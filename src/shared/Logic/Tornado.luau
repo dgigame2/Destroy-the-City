@@ -24,7 +24,6 @@ export type Form = {
 export type Config = {
 	MaxLevels: { number },
 	Xp: { number },
-	PropXp: number,
 	Evolve: { Seconds: number, FormSeconds: number },
 	Radius: { Base: number, Step: number },
 	Dps: { Base: number, Growth: number },
@@ -89,9 +88,9 @@ function Tornado.evolve(cfg: Config, level: number, xp: number, rebirths: number
 	return level, xp
 end
 
--- XP de um objeto destruído (props têm valor 0 e dão só PropXp), com o bônus dos rebirths.
-function Tornado.xpFor(cfg: Config, value: number, rebirths: number): number
-	return (value + cfg.PropXp) * Tornado.xpBonus(cfg, rebirths)
+-- XP de um objeto destruído (Logic/Resistance), com o bônus dos rebirths.
+function Tornado.xpFor(cfg: Config, xp: number, rebirths: number): number
+	return xp * Tornado.xpBonus(cfg, rebirths)
 end
 
 function Tornado.radius(cfg: Config, level: number): number

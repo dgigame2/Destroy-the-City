@@ -1,9 +1,7 @@
 --!strict
 -- O jogador é um tornado. Números do crescimento (fórmulas em Logic/Tornado, testadas no Lune).
--- Calibragem (Garden Village, escala 1 [MEDIDO]): 2442 objetos; metade são props com vida 20;
--- casas/prédios de 20 a ~2456 de vida.
---   Nível 1: raio 6, 30 de dano/s  -> prop cai em < 1 s, casa pequena (~60) em ~2 s.
---   Nível 15: raio ~28, ~1.360 de dano/s -> o maior prédio cai em ~2 s.
+-- Calibragem do ritmo: `lune run xprate` (Garden Village).
+--   Nível 1: raio 6, 30 de dano/s. Vida das construções: MatchConfig.Resistance (~5 s na forma em que abrem).
 -- Nível máximo: MaxLevels[rebirths + 1]; cada rebirth libera mais níveis que o anterior (decisão do usuário, 23/11).
 -- Subir de nível é na mão: a barra enche, o XP continua juntando e o jogador aperta EVOLVE (R), que sobe todos os níveis pagos.
 
@@ -32,26 +30,24 @@ return table.freeze({
 		1344,
 		1533,
 		-- 1 rebirth (16 e 17)
-		8050,
-		12075,
+		11000,
+		25000,
 		-- 2 rebirths (18 a 20)
-		25700,
-		30400,
-		37400,
+		53500,
+		68000,
+		82500,
 		-- 3 rebirths (21 a 24)
-		55800,
-		65100,
-		74400,
-		83700,
+		155000,
+		187000,
+		264000,
+		290000,
 		-- 4 rebirths (25 a 29)
-		174000,
-		197000,
-		220000,
-		243000,
-		267000,
+		800000,
+		857000,
+		961000,
+		975000,
+		1220000,
 	}),
-	-- XP de cada objeto destruído = valor da construção + PropXp (props valem 0 de valor e dão só isto)
-	PropXp = 0.4,
 
 	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
 	-- Durante a animação não leva nem dá dano em jogadores; continua destruindo a cidade.

@@ -27,7 +27,7 @@ return function(t)
 	end)
 
 	t.test("morte com qualquer XP acumulado mantém o nível", function()
-		t.equal(Pvp.levelAfterDeath(8, tcfg.PropXp), 8)
+		t.equal(Pvp.levelAfterDeath(8, 2), 8)
 		t.equal(Pvp.levelAfterDeath(8, Tornado.xpToNext(tcfg, 8)), 8)
 	end)
 

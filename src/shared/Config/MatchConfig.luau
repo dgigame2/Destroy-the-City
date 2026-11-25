@@ -9,8 +9,12 @@
 -- GridCell = tamanho da célula da grade espacial do servidor (studs).
 -- Value = valor de destruição: área (studs²) × altura^HeightExp × Weight[categoria] × Scale.
 --   Categorias com peso 0 (flores, postes...) quebram, mas não contam no progresso.
--- HpPerValue = vida por ponto de valor (PROVISÓRIO: o simulador da Etapa 1 calibra; ver AUDITORIA §11).
--- PropHp = vida dos objetos que não contam no progresso.
+-- Resistance = vida, XP e dano reduzido (Logic/Resistance):
+--   Classes[c] abre na forma c (TornadoConfig.Forms). Min = valor a partir do qual é desta classe;
+--   Hp = ~5 s do dano do nível em que a forma abre; Xp calibrado com `lune run xprate`.
+--   Override = classe fixa de um modelo. PerClass = dano que sobra por classe acima da forma.
+--   Prop = objetos pequenos (classe 0): XP por modelo ou categoria; vida = XP x HpPerXp.
+--   Heal = sem dano por Delay s, a construção recupera Share da vida máxima a cada Every s.
 -- VictorySeconds = tempo da comemoração antes de voltar ao lobby.
 
 return table.freeze({
@@ -43,8 +47,41 @@ return table.freeze({
 			Beach = 0,
 		}),
 	}),
-	HpPerValue = 10,
-	PropHp = 20,
+	Resistance = table.freeze({
+		Classes = table.freeze({
+			table.freeze({ Min = 4, Hp = 150, Xp = 12 }),
+			table.freeze({ Min = 6.5, Hp = 290, Xp = 20 }),
+			table.freeze({ Min = 10, Hp = 720, Xp = 45 }),
+			table.freeze({ Min = 19.8, Hp = 1750, Xp = 80 }),
+			table.freeze({ Min = 25, Hp = 3400, Xp = 160 }),
+			table.freeze({ Min = 40, Hp = 8300, Xp = 200 }),
+			table.freeze({ Min = 100, Hp = 20000, Xp = 300 }),
+			table.freeze({ Min = 400, Hp = 50000, Xp = 450 }),
+		}),
+		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3 }),
+		MaxScale = 1.6,
+		PerClass = 0.2,
+		Prop = table.freeze({
+			HpPerXp = 8,
+			Default = 2,
+			ByTemplate = table.freeze({
+				Truck = 8,
+				Bus = 8,
+				Gazebo = 8,
+				Playground = 8,
+				Yacht = 8,
+				Iceberg = 8,
+				Fountain = 5,
+				BusStop = 5,
+				Slide = 3,
+				Seesaw = 3,
+				PicnicTable = 3,
+				PatioSet = 3,
+			}),
+			ByCategory = table.freeze({ Vehicle = 5, Boat = 5, Stall = 5, Tree = 3 }),
+		}),
+		Heal = table.freeze({ Delay = 5, Every = 0.5, Share = 0.1 }),
+	}),
 	VictorySeconds = 8,
 	-- dinheiro da partida por destruição: Value × PerValue; quem destrói fica com DestroyerShare e o resto é
 	-- dividido entre a party inteira (D5: com 4 jogadores o dinheiro não fica 4× menor). PROVISÓRIO.

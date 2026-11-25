@@ -1,15 +1,19 @@
 --!strict
 -- Da cidade gerada (Logic/CityGen) para os dados da partida (puro, testável no Lune):
---   * valor de destruição e vida de cada construção (MatchConfig.Value / HpPerValue);
+--   * valor de destruição, classe, vida e XP de cada construção (MatchConfig.Value / Logic/Resistance);
 --   * caixa do footprint no mundo (XZ) para a grade espacial do servidor;
 --   * altura do chão numa posição (validar a mira sem raycast em peças).
 -- Servidor e clientes geram o MESMO layout pela semente do mapa, então os ids (índice da Placement) batem.
+
+local Resistance = if script then require(script.Parent.Resistance) else require("./Resistance")
 
 local MatchCity = {}
 
 export type Info = {
 	MaxHp: number,
 	Value: number,
+	Class: number, -- 0 = objeto pequeno
+	Xp: number,
 	Box: { number }, -- {minX, minZ, maxX, maxZ} no mundo
 	Height: number,
 	Category: string,
@@ -83,13 +87,16 @@ function MatchCity.infos(
 			local category = if entry then entry.Category else "Building"
 			local weight = cfg.Value.Weight[category] or 0
 			local value = MatchCity.value(max[1] - min[1], max[3] - min[3], max[2] - min[2], weight, cfg)
-			cached = { min, max, value, category, max[2] - min[2] }
+			local class, hp, xp = Resistance.stats(cfg.Resistance, p.Template, category, value)
+			cached = { min, max, value, category, max[2] - min[2], class, hp, xp }
 			cache[p.Template] = cached
 		end
 		local value = cached[3]
 		list[i] = {
-			MaxHp = if value > 0 then value * cfg.HpPerValue else cfg.PropHp,
+			MaxHp = cached[7],
 			Value = value,
+			Class = cached[6],
+			Xp = cached[8],
 			Box = MatchCity.worldBox(cached[1], cached[2], p.Rotation, p.X, p.Z),
 			Height = cached[5],
 			Category = cached[4],

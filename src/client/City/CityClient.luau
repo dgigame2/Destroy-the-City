@@ -42,9 +42,15 @@ local pending: { Protocol.Delta } = {}
 local resyncing = false
 local buildingsFolder: Folder? = nil
 local destroyedListeners: { (number, Vector3) -> () } = {}
+local damagedListeners: { (number, MatchCity.Info, number, number) -> () } = {}
 
 function CityClient.onDestroyed(callback: (number, Vector3) -> ())
 	table.insert(destroyedListeners, callback)
+end
+
+-- Levou dano e continua de pé: (id, dados, altura do chão, vida que sobrou).
+function CityClient.onDamaged(callback: (number, MatchCity.Info, number, number) -> ())
+	table.insert(damagedListeners, callback)
 end
 
 function CityClient.state(): CityState.State?
@@ -124,11 +130,17 @@ end
 local function applyEntries(entries: { Protocol.Entry }, animate: boolean)
 	local s = state :: CityState.State
 	for _, e in entries do
+		local before = s.Hp[e.Id]
 		local fell, revived = CityState.apply(s, e.Id, e.Hp, L)
 		if fell then
 			destroyBuilding(e.Id, animate)
 		elseif revived then
 			restoreBuilding(e.Id)
+		-- vida igual também é dano: pouco demais para mudar o byte (prédio gigante)
+		elseif animate and before and s.Hp[e.Id] <= before then
+			for _, callback in damagedListeners do
+				callback(e.Id, infos[e.Id], placements[e.Id].Y, s.Hp[e.Id])
+			end
 		end
 	end
 end

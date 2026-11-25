@@ -32,6 +32,8 @@ local seq = 0
 -- regeneração: construções destruídas, em ordem de quando voltam
 local regen: { { Id: number, At: number } } = {}
 local regenHead = 1
+local damagedAt: { [number]: number } = {} -- construção viva machucada -> último dano (cura depois de um tempo)
+local nextHeal = 0
 
 function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	layout = CityWorld.layout(map, mapScale)
@@ -45,6 +47,7 @@ function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	grid = g
 	seq = 0
 	table.clear(regen)
+	table.clear(damagedAt)
 	regenHead = 1
 end
 
@@ -85,6 +88,9 @@ function CityService.hit(id: number, damage: number): (number, boolean)
 	if killed then
 		SpatialGrid.remove(grid :: SpatialGrid.Grid, id)
 		table.insert(regen, { Id = id, At = os.clock() + MatchConfig.RegenSeconds })
+		damagedAt[id] = nil
+	elseif dealt > 0 then
+		damagedAt[id] = os.clock()
 	end
 	return dealt, killed
 end
@@ -122,6 +128,21 @@ local function regenerate()
 	if regenHead > 512 then -- compacta a fila de vez em quando
 		regen = table.move(regen, regenHead, #regen, 1, {})
 		regenHead = 1
+	end
+end
+
+-- Construção que ficou um tempo sem levar dano recupera a vida aos poucos (ninguém derruba gigante de pouquinho).
+local function heal()
+	local s, now = state, os.clock()
+	if s == nil or now < nextHeal then
+		return
+	end
+	local cfg = MatchConfig.Resistance.Heal
+	nextHeal = now + cfg.Every
+	for id, at in damagedAt do
+		if now - at >= cfg.Delay and CityState.heal(s, id, s.MaxHp[id] * cfg.Share) then
+			damagedAt[id] = nil
+		end
 	end
 end
 
@@ -172,6 +193,7 @@ function CityService.start()
 		if acc >= MatchConfig.DeltaInterval then
 			acc = 0
 			regenerate()
+			heal()
 			flush()
 		end
 	end)

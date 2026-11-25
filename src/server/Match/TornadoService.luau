@@ -11,7 +11,10 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MatchCity = require(Shared.Logic.MatchCity)
+local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
+local MatchConfig = require(Shared.Config.MatchConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -22,6 +25,7 @@ local MatchService = require(script.Parent.MatchService)
 local TornadoService = {}
 
 local cfg = TornadoConfig :: Tornado.Config
+local rcfg = MatchConfig.Resistance
 
 -- Grupos de colisão: o tornado atravessa construções e destroços, mas pisa no chão.
 -- O cliente põe as próprias peças nos grupos (a cidade só existe no cliente).
@@ -97,19 +101,18 @@ local function rebirth(player: Player): boolean
 	return true
 end
 
--- Dano na cidade num círculo; paga ao jogador o XP do que cair (também usado pela rajada do PvP).
+-- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
+-- Paga ao jogador o XP do que cair (também usado pela rajada do PvP).
 -- Devolve quantas construções caíram (as skills usam para a explosão final).
 function TornadoService.hitCity(player: Player, x: number, z: number, radius: number, damage: number): number
-	local state = CityService.state()
-	if state == nil then
-		return 0
-	end
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+	local form = Tornado.form(cfg, levelOf(player))
 	local gain, count = 0, 0
 	for _, id in CityService.query(x, z, radius, cfg.MaxTargets) do
-		local _, killed = CityService.hit(id, damage)
+		local info = CityService.info(id) :: MatchCity.Info
+		local _, killed = CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form))
 		if killed then
-			gain += Tornado.xpFor(cfg, state.Value[id], rebirths)
+			gain += Tornado.xpFor(cfg, info.Xp, rebirths)
 			count += 1
 		end
 	end

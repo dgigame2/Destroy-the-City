@@ -152,4 +152,19 @@ return table.freeze({
 		Transparency = 0.7, -- parede de luz (a linha do topo é sólida)
 		Color = { 255, 60, 90 },
 	}),
+	-- barra de vida do que está apanhando (client/City/TargetBars). Px na tela; Reach em raios e o resto em studs.
+	TargetBar = table.freeze({
+		Max = 8, -- barras ao mesmo tempo
+		Seconds = 2, -- some depois disto sem dano
+		Width = 170,
+		Height = 14,
+		Text = 16,
+		Reach = 1.5,
+		ReachExtra = 30,
+		MaxHeight = 2, -- altura máxima, em raios do tornado
+		Above = 2,
+		Back = { 30, 32, 40 },
+		Fill = { 78, 220, 90 },
+		Strong = { 255, 140, 40 },
+	}),
 })

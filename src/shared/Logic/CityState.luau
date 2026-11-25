@@ -87,6 +87,19 @@ function CityState.hit(state: State, id: number, damage: number): (number, boole
 	return damage, false
 end
 
+-- Recupera vida de uma construção viva. Devolve true quando não há mais o que curar.
+function CityState.heal(state: State, id: number, amount: number): boolean
+	if not valid(state, id) or state.Dead[id] or not (amount > 0) then
+		return true
+	end
+	local hp = math.min(state.Hp[id] + amount, state.MaxHp[id])
+	if hp ~= state.Hp[id] then
+		state.Hp[id] = hp
+		state.Dirty[id] = true
+	end
+	return hp >= state.MaxHp[id]
+end
+
 function CityState.fraction(state: State, id: number): number
 	if not valid(state, id) then
 		return 0

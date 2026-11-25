@@ -56,9 +56,9 @@ return function(t)
 	end)
 
 	t.test("o rebirth acelera o XP (dobra cada)", function()
-		t.near(Tornado.xpFor(cfg, 10, 1), (10 + cfg.PropXp) * 2)
+		t.near(Tornado.xpFor(cfg, 10, 1), 20)
 		t.near(Tornado.xpBonus(cfg, 4), 16)
-		t.near(Tornado.xpFor(cfg, 0, 0), cfg.PropXp) -- prop dá só o mínimo
+		t.near(Tornado.xpFor(cfg, 2, 0), 2)
 	end)
 
 	t.test("tamanho, dano e velocidade só crescem com o nível", function()
@@ -79,12 +79,6 @@ return function(t)
 		local landscape = Tornado.cameraDistance(18, 24, 70, 16 / 9)
 		t.truthy(Tornado.cameraDistance(18, 24, 70, 9 / 16) > landscape)
 		t.truthy(Tornado.cameraDistance(18, 24, 55, 16 / 9) > landscape)
-	end)
-
-	t.test("calibragem: nível 1 derruba prop em < 1 s; nível 15 derruba o maior prédio em 1 a 4 s", function()
-		t.truthy(20 / Tornado.dps(cfg, 1, 0) < 1)
-		local t15 = 2456 / Tornado.dps(cfg, BASE, 0)
-		t.truthy(t15 > 1 and t15 < 4)
 	end)
 
 	t.test("formas: 1ª no nível 1, última no máximo, em ordem", function()
