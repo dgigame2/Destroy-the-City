@@ -87,7 +87,9 @@ function TornadoVfx.new(root: BasePart, def: SpinModelConfig.Model, own: boolean
 			at.Parent = root
 			local e = Instance.new("ParticleEmitter")
 			e.Texture = ElementFxConfig.Textures.Smoke
-			e.Color = ColorSequence.new(rgb(if j.Dust then def.DustColor else def.Light), rgb(def.Tint))
+			e.Color = if j.Dust
+				then ColorSequence.new(rgb(def.DustColor))
+				else ColorSequence.new(rgb(def.Light), rgb(def.Tint))
 			if j.Squash > 0 then
 				e.Orientation = Enum.ParticleOrientation.VelocityParallel
 				e.Squash = NumberSequence.new(j.Squash)

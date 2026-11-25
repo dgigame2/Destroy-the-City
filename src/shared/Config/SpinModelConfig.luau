@@ -34,7 +34,7 @@ local models: { [string]: Model } = {
 	Breeze = {
 		Light = { 235, 245, 252 },
 		Tint = { 150, 200, 230 },
-		DustColor = { 214, 222, 224 },
+		DustColor = { 115, 93, 68 },
 		Height = 4.7,
 		Profile = {
 			{ 0, 0.05 },
@@ -65,12 +65,13 @@ return table.freeze({
 	Models = table.freeze(models),
 	MaxDistance = 260, -- studs: além disso o vento desliga (o corpo continua)
 	PieceTilt = 0.9, -- quanto cada peça inclina junto com a curva do corpo
-	-- corpo: onda em espiral + topo que atrasa ao andar (Logic/TornadoSway)
+	-- corpo: onda em espiral + topo que atrasa e pé que arrasta ao andar (Logic/TornadoSway)
 	Sway = table.freeze({
 		Wave = 0.17,
 		WaveSpeed = 2.6,
 		MoveWave = 0.8,
 		Lean = 0.5,
+		Drag = 1,
 		Stiffness = 45,
 		Damping = 5.5,
 	}),

@@ -11,8 +11,19 @@ return table.freeze({
 		MinScale = 0.54, -- EVOLVE com 44 px de altura no celular
 		MaxScale = 1.3,
 		XpScale = 0.8, -- painel de XP menor que o mockup (pedido do usuário: poluir menos a tela)
-		-- círculos: giro dos raios (graus/s), brilho que pulsa, e a força extra quando a forma muda (Burst some em BurstSeconds)
-		Ring = table.freeze({ Spin = 15, Pulse = 1.2, SwirlAlpha = 0.65, Burst = 8, BurstSeconds = 0.8 }),
+		-- círculos (emblema escuro): fundo, aro na cor da forma e miolo (frações do círculo). O aro pisca branco ao trocar de forma.
+		Ring = table.freeze({
+			Back = table.freeze({ 16, 26, 51 }),
+			Inner = table.freeze({ 27, 42, 77 }),
+			Locked = table.freeze({ 104, 118, 148 }), -- miolo claro: a silhueta preta precisa aparecer
+			RimVivid = 1.4,
+			RimSize = 0.93,
+			InnerSize = 0.82,
+			BurstSeconds = 0.8,
+			Fit = 0.95, -- menor = tornado maior (o miolo corta o que passar)
+			Spin = 0.35, -- voltas/s
+			Ambient = 190, -- luz do tornado (255 estoura)
+		}),
 		W = 958,
 		H = 191,
 		Top = 16, -- px do mockup até o topo da TELA (faixa da barra do Roblox)
@@ -23,8 +34,6 @@ return table.freeze({
 		Panel = "rbxassetid://115578309678110",
 		RingLeft = "rbxassetid://108263855239503",
 		RingRight = "rbxassetid://97923442195355",
-		RingSwirl = "rbxassetid://97740097690893",
-		RingGlow = "rbxassetid://102905552193226",
 		XpTrack = "rbxassetid://87259960699244",
 		XpFill = "rbxassetid://136106324487930",
 		HpTrack = "rbxassetid://91383017122424",

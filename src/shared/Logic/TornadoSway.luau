@@ -1,6 +1,7 @@
 --!strict
 -- Movimento do corpo dos tornados em peças (puro, sem Instances). t = altura: 0 no pé, 1 no topo.
 --   Onda: uma volta completa em espiral do pé ao topo. Um lado compensa o outro, então o meio do corpo não sai do eixo.
+--   Ponta: ao andar, o pé arrasta atrás do corpo (mesma mola do topo).
 --   Inércia: ao andar, o topo fica para trás (mola); ao parar, passa um pouco do ponto e volta.
 
 local TornadoSway = {}
@@ -10,6 +11,7 @@ export type Config = {
 	WaveSpeed: number, -- rad/s
 	MoveWave: number, -- quanto a onda acelera andando (0.6 = +60%)
 	Lean: number, -- atraso do topo na velocidade máxima
+	Drag: number, -- atraso do pé, em múltiplos do atraso do topo
 	Stiffness: number,
 	Damping: number,
 }
@@ -33,11 +35,11 @@ function TornadoSway.step(cfg: Config, s: State, dt: number, mx: number, mz: num
 	s.Phase = (s.Phase + cfg.WaveSpeed * (1 + cfg.MoveWave * length) * step) % (2 * math.pi)
 end
 
--- Deslocamento do corpo na altura t (o pé nunca sai do lugar).
+-- Deslocamento do corpo na altura t (o pé só sai do lugar andando).
 function TornadoSway.offset(cfg: Config, s: State, t: number): (number, number)
 	local wave = cfg.Wave * (1 - (1 - math.min(t, 1)) ^ 4)
 	local angle = 2 * math.pi * t - s.Phase
-	local lean = t ^ 1.6
+	local lean = t ^ 1.6 + cfg.Drag * (1 - math.min(t, 1)) ^ 4
 	return math.cos(angle) * wave + s.X * lean, math.sin(angle) * wave + s.Z * lean
 end
 

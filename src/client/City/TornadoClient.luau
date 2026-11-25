@@ -635,34 +635,31 @@ local function portrait(parent: Frame, side: number)
 	ring.AnchorPoint = Vector2.new(0.5, 0.5)
 	ring.Position = if side == 0 then UDim2.fromOffset(78, 99) else UDim2.fromOffset(863, 95)
 	ring.Parent = parent
-	-- camadas animadas atrás do tornado: raios girando e brilho pulsando
-	local function layer(name: string, id: string): ImageLabel
-		local image = Style.art(name, id, UDim2.new(1, -29, 1, -29), 6)
-		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		image.Position = UDim2.fromScale(0.5, 0.5)
-		image.Parent = ring
-		return image
+	local ringFx = hud.Ring
+	-- emblema: discos empilhados (UIStroke não acompanha o UIScale do HUD)
+	local function disc(name: string, size: number, color: { number }): Frame
+		local frame = Instance.new("Frame")
+		frame.Name = name
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position = UDim2.fromScale(0.5, 0.5)
+		frame.Size = UDim2.new(size, -29 * size, size, -29 * size)
+		frame.BackgroundColor3 = Color3.fromRGB(color[1], color[2], color[3])
+		frame.BorderSizePixel = 0
+		frame.ZIndex = 6
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = frame
+		frame.Parent = ring
+		return frame
 	end
-	local swirl = layer("Swirl", hudArt.RingSwirl)
-	local glow = layer("Glow", hudArt.RingGlow)
-	local changedAt = -math.huge
-	RunService.RenderStepped:Connect(function(dt)
-		local ringFx = hud.Ring
-		local now = os.clock()
-		local burst = math.clamp(1 - (now - changedAt) / ringFx.BurstSeconds, 0, 1)
-		local pulse = 0.5 + 0.5 * math.sin(now * ringFx.Pulse)
-		swirl.Rotation = (swirl.Rotation + ringFx.Spin * (1 + ringFx.Burst * burst) * dt) % 360
-		swirl.ImageTransparency = ringFx.SwirlAlpha + 0.12 * (1 - pulse) - 0.3 * burst
-		local size = 0.8 + 0.2 * pulse
-		glow.Size = UDim2.new(size, -29 * size, size, -29 * size)
-		local strength = if side == 0 then 0.3 else 0.75 -- a Breeze é branca: menos brilho atrás dela
-		glow.ImageTransparency = 1 - math.min(strength * (0.7 + 0.3 * pulse) + burst, 1)
-	end)
+	disc("Back", 1, ringFx.Back)
+	local rim = disc("Rim", ringFx.RimSize, ringFx.Inner)
+	local inner = disc("Inner", ringFx.InnerSize, ringFx.Inner)
 	local view = Instance.new("ViewportFrame")
 	view.Name = if side == 0 then "CurrentForm" else "NextForm"
 	view.AnchorPoint = Vector2.new(0.5, 0.5)
 	view.Position = UDim2.fromScale(0.5, 0.5)
-	view.Size = UDim2.new(1, -32, 1, -32)
+	view.Size = inner.Size
 	view.BackgroundTransparency = 1
 	view.ZIndex = 7
 	view.Parent = ring
@@ -675,16 +672,34 @@ local function portrait(parent: Frame, side: number)
 	view.CurrentCamera = camera
 	local light = view.LightColor
 	local displayed: Model? = nil
+	local center, angle = Vector3.zero, 0
+	RunService.RenderStepped:Connect(function(dt)
+		angle = (angle + dt * ringFx.Spin * math.pi * 2) % (math.pi * 2)
+		if displayed then
+			displayed:PivotTo(CFrame.new(center) * CFrame.Angles(0, angle, 0))
+		end
+	end)
 	return function(name: string?, silhouette: boolean?)
-		view.Ambient = if silhouette then Color3.new(0, 0, 0) else Color3.fromRGB(205, 215, 230)
+		view.Ambient = if silhouette
+			then Color3.new(0, 0, 0)
+			else Color3.fromRGB(ringFx.Ambient, ringFx.Ambient, ringFx.Ambient)
 		view.LightColor = if silhouette then Color3.new(0, 0, 0) else light
+		local fill = if silhouette then ringFx.Locked else ringFx.Inner
+		inner.BackgroundColor3 = Color3.fromRGB(fill[1], fill[2], fill[3])
 		ring.Visible = name ~= nil
 		if not name or (displayed and displayed.Name == name) then
 			return
 		end
 		if displayed then
 			displayed:Destroy()
-			changedAt = os.clock()
+		end
+		for _, form in cfg.Forms do
+			if form.Name == name then
+				local h, sat = Color3.fromRGB(form.Color[1], form.Color[2], form.Color[3]):ToHSV()
+				local color = Color3.fromHSV(h, math.min(sat * ringFx.RimVivid, 1), 1) -- mesma cor da forma, mais viva
+				rim.BackgroundColor3 = if displayed then Color3.new(1, 1, 1) else color
+				TweenService:Create(rim, TweenInfo.new(ringFx.BurstSeconds), { BackgroundColor3 = color }):Play()
+			end
 		end
 		displayed = VisualModels.clone((name:gsub(" ", "_")))
 		if displayed then
@@ -692,7 +707,12 @@ local function portrait(parent: Frame, side: number)
 			displayed:PivotTo(CFrame.identity)
 			displayed.Parent = view
 			local bounds, size = displayed:GetBoundingBox()
-			local distance = 0.72 * size.Magnitude / (2 * math.sin(math.rad(camera.FieldOfView / 2)))
+			center = bounds.Position
+			displayed.WorldPivot = CFrame.new(center) -- gira no próprio eixo
+			local across = math.max(size.X, size.Z)
+			local distance = ringFx.Fit
+				* math.sqrt(across * across + size.Y * size.Y)
+				/ (2 * math.sin(math.rad(camera.FieldOfView / 2)))
 			camera.CFrame = CFrame.lookAt(bounds.Position + Vector3.new(0, 0.35, 1).Unit * distance, bounds.Position)
 		end
 	end

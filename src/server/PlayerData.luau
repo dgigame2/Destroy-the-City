@@ -237,6 +237,20 @@ local function write(player: Player, release: boolean): boolean
 	return false
 end
 
+local releasing: { [Player]: boolean } = {} -- saves finais em andamento; o BindToClose espera todos
+
+-- Save final: grava, solta a trava e esquece o jogador (uma vez só, mesmo saindo enquanto o servidor fecha).
+local function release(player: Player)
+	if releasing[player] then
+		return
+	end
+	releasing[player] = true
+	write(player, true)
+	data[player] = nil
+	tokens[player] = nil
+	releasing[player] = nil
+end
+
 function PlayerData.save(player: Player): boolean
 	return write(player, false)
 end
@@ -377,8 +391,7 @@ function PlayerData.init(onReady: (Player) -> ())
 			if token then
 				-- saiu enquanto carregava: devolve a trava sem mudar os dados
 				data[player], tokens[player] = entry, token
-				write(player, true)
-				data[player] = nil
+				release(player)
 			end
 			return
 		end
@@ -399,24 +412,16 @@ function PlayerData.init(onReady: (Player) -> ())
 			return -- ainda carregando: `added` devolve a trava
 		end
 		runBeforeSave({ player })
-		write(player, true)
-		data[player] = nil
-		tokens[player] = nil
+		release(player)
 	end)
 	game:BindToClose(function()
 		runBeforeSave(Players:GetPlayers())
-		local pending = 0
-		for _, player in Players:GetPlayers() do
-			if tokens[player] then
-				pending += 1
-				task.spawn(function()
-					write(player, true)
-					pending -= 1
-				end)
-			end
+		-- pelos tokens, não por GetPlayers: quem acabou de sair já não está na lista, mas o save dele pode estar no meio
+		for player in tokens do
+			task.spawn(release, player)
 		end
 		local deadline = os.clock() + SHUTDOWN_DEADLINE
-		while pending > 0 and os.clock() < deadline do
+		while next(releasing) and os.clock() < deadline do
 			task.wait(0.1)
 		end
 	end)
