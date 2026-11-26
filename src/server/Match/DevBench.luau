@@ -8,6 +8,7 @@
 --   game.ServerStorage.DevLevel:Invoke(5)       -- todos os elementos no nível 5
 --   game.ServerStorage.DevWreck:Invoke(90, 40)  -- derruba a cidade até 90%, 40 construções/s (pior caso
 --                                               -- do cliente: muito destroço e desabamentos seguidos)
+--   game.ServerStorage.DevTall:Invoke(3)        -- derruba os 3 prédios mais altos perto do jogador
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -135,6 +136,34 @@ function DevBench.start()
 		return wreckTo(math.clamp(pct or 90, 1, 98), math.clamp(perSecond or 40, 1, 500))
 	end
 	wreck.Parent = ServerStorage
+	-- derruba as `count` construções mais altas a até 300 studs do 1º jogador (medir prédio grande caindo)
+	local tall = Instance.new("BindableFunction")
+	tall.Name = "DevTall"
+	tall.OnInvoke = function(count: number?)
+		local state = CityService.state()
+		local root = Players:GetPlayers()[1] and Players:GetPlayers()[1].Character
+		local part = root and root:FindFirstChild("HumanoidRootPart")
+		if state == nil or part == nil or not part:IsA("BasePart") then
+			return { Error = "partida ainda não começou" }
+		end
+		local alive = {}
+		for _, id in CityService.query(part.Position.X, part.Position.Z, 300, 2000) do
+			local info = CityService.info(id)
+			if info and not state.Dead[id] then
+				table.insert(alive, { Id = id, Height = info.Height, Hp = info.MaxHp })
+			end
+		end
+		table.sort(alive, function(a, b)
+			return a.Height > b.Height
+		end)
+		local heights = {}
+		for i = 1, math.min(count or 1, #alive) do
+			CityService.hit(alive[i].Id, alive[i].Hp)
+			table.insert(heights, alive[i].Height)
+		end
+		return heights
+	end
+	tall.Parent = ServerStorage
 	local bench = Instance.new("BindableFunction")
 	bench.Name = "DevBench"
 	bench.OnInvoke = function(casters: number?, seconds: number?, fx: boolean?)

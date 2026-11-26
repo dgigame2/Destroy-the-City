@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="192" height="192">
+  <linearGradient id="g" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="30%" stop-color="#FFFFFF"/><stop offset="88%" stop-color="#CFE8FF"/></linearGradient>
+  <g stroke="#0B1A33" stroke-width="6" stroke-linejoin="round">
+    <path fill="url(#g)" d="M14 52C26 34 43 29 65 29C72 22 80 18 90 18C105 18 115 30 115 45C115 63 103 77 85 79C74 80 62 75 57 66C51 56 54 45 63 40C71 35 82 37 87 44C93 51 89 61 81 63C93 64 102 56 102 46C102 36 93 31 83 33C69 36 63 49 48 49H33C25 49 19 50 14 52Z"/>
+    <path fill="#CFE8FF" d="M15 83C26 70 39 65 56 66C63 73 72 79 84 81C74 87 60 87 47 84C34 81 24 82 15 83Z"/>
+    <path fill="url(#g)" d="M32 109C43 97 55 94 70 95C82 96 95 91 104 84C101 98 90 107 74 109C61 110 46 105 32 109Z"/>
+  </g>
+  <ellipse cx="69" cy="53" rx="5" ry="4" fill="#FFFFFF" transform="rotate(-35 69 53)"/>
+</svg>

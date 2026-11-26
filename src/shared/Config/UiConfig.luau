@@ -8,7 +8,7 @@ return table.freeze({
 	-- (altura Ref); Style.hudScale converte para a tela.
 	Hud = table.freeze({
 		Ref = 1136,
-		MinScale = 0.54, -- EVOLVE com 44 px de altura no celular
+		MinScale = 0.38, -- celular: HUD menor (pedido do usuário: poluía a tela); EVOLVE fica com ~31 x 157 px
 		MaxScale = 1.3,
 		XpScale = 0.8, -- painel de XP menor que o mockup (pedido do usuário: poluir menos a tela)
 		-- círculos (emblema escuro): fundo, aro na cor da forma e miolo (frações do círculo). O aro pisca branco ao trocar de forma.
@@ -22,12 +22,17 @@ return table.freeze({
 			BurstSeconds = 0.8,
 			Fit = 0.95, -- menor = tornado maior (o miolo corta o que passar)
 			Spin = 0.35, -- voltas/s
+			SpinHz = 24, -- vezes por s que o giro é desenhado (cada vez redesenha o ViewportFrame; 60 = todo frame)
 			Ambient = 190, -- luz do tornado (255 estoura)
 		}),
 		W = 958,
 		H = 191,
 		Top = 16, -- px do mockup até o topo da TELA (faixa da barra do Roblox)
-		TouchKey = table.freeze({ W = 84, H = 72 }),
+		TouchKey = table.freeze({ W = 70, H = 60 }),
+		TopMinScale = 0.33, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~11 px)
+		-- botões de toque (BLAST, SKILL): medidas em px para uma tela com o lado menor = Ref (iPhone 13, aprovado pelo
+		-- usuário); em outro aparelho tudo multiplica por lado menor / Ref (mesma proporção da tela), entre Min e Max
+		Touch = table.freeze({ Ref = 390, Min = 0.85, Max = 1.6 }), -- Max: no tablet (iPad 810) cresce menos (seria enorme)
 		TouchHp = 0.75, -- a vida encolhe no toque (área do analógico)
 	}),
 	HudArt = table.freeze({
@@ -44,6 +49,9 @@ return table.freeze({
 		Key = "rbxassetid://111658632518800",
 		Heart = "rbxassetid://139146450900812",
 		Crosshair = "rbxassetid://138251780391330",
+		Blast = "rbxassetid://105973224297751", -- tecla turquesa do BLAST de toque (gerar.py)
+		BlastIcon = "rbxassetid://125888416379882", -- espiral de vento com caudas (GPT, escolhido pelo usuário; assets/ui/hud/svg)
+		SkillIcon = "rbxassetid://70665983967270", -- tornado com raio (GPT, escolhido pelo usuário; some durante a recarga)
 		Window = "rbxassetid://127237472141539",
 		WindowTitle = "rbxassetid://126553752480222",
 		WindowClose = "rbxassetid://78354882625589",

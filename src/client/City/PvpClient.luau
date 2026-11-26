@@ -256,6 +256,7 @@ local function buildHud(): () -> ()
 	keysHolder.Size = UDim2.fromOffset(226, 144)
 	keysHolder.Parent = gui
 	keysScale.Parent = keysHolder
+	local touchButtons: { { GuiObject } } = {} -- botão de toque, tamanho e distância do canto (px na tela de referência)
 	local function fitHud()
 		local s = Style.hudScale(gui)
 		keysScale.Scale = s
@@ -264,8 +265,25 @@ local function buildHud(): () -> ()
 		hpHolder.Position = UDim2.new(0.5, 0, 1, -10)
 		-- líder: em cima da vida
 		leader.Position = UDim2.new(0.5, 0, 1, -16 - 84 * hpScale.Scale)
+		-- botões de toque: mesma proporção em todo aparelho (medidas em px de uma tela com o lado menor = Ref)
+		local vp = (Workspace.CurrentCamera :: Camera).ViewportSize
+		local t = math.clamp(math.min(vp.X, vp.Y) / hud.Touch.Ref, hud.Touch.Min, hud.Touch.Max)
+		for _, entry in touchButtons do
+			local button, size, corner = entry[1], entry[2] :: any, entry[3] :: any
+			button.Size = UDim2.fromOffset(size.X * t, size.Y * t)
+			button.Position = UDim2.new(1, -corner.X * t, 1, -corner.Y * t)
+			for _, child in button:GetChildren() do
+				if child:IsA("TextLabel") and string.sub(child.Name, -4) == "Name" then -- nome embaixo da tecla
+					child.TextSize = 15 * t
+					child.Size = UDim2.fromOffset(90 * t, 24 * t)
+				end
+			end
+		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHud)
+	-- a tela do aparelho (lado menor) pode mudar depois da ScreenGui (rotação, simulador, janela)
+	local camera = Workspace.CurrentCamera :: Camera
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHud)
 	fitHud()
 	leader.Parent = gui
 	local crown = Style.label("Leader", "", 14)
@@ -277,14 +295,26 @@ local function buildHud(): () -> ()
 	crownHolder = leader
 	crownLabel = crown
 
-	-- botões junto do pulo (o pulo do Roblox fica no canto de baixo à direita)
+	-- sem pulo no jogo: BLAST no canto de baixo à direita e SKILL ao lado. Tecla turquesa com vento (design do GPT)
 	if touch then
-		local holder, hit = Style.button("BurstButton", Style.Themes.Blue, "BLAST")
-		holder.AnchorPoint = Vector2.new(1, 1)
-		holder.Position = UDim2.new(1, -24, 1, -150)
-		holder.Size = UDim2.fromOffset(84, 84)
-		holder.Parent = gui
-		hit.Activated:Connect(function()
+		local blast = Style.artButton("BurstButton", hudArt.Blast, "", UDim2.new(), 40)
+		blast.AnchorPoint = Vector2.new(1, 1)
+		blast.Parent = gui
+		table.insert(touchButtons, { blast, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(16, 42) } :: any)
+		local icon = Style.art("Icon", hudArt.BlastIcon, UDim2.fromScale(0.62, 0.72), 8)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.45)
+		icon.Parent = blast
+		local name = Style.heavy("BlastName", "BLAST", 15)
+		name.AnchorPoint = Vector2.new(0.5, 0)
+		name.Position = UDim2.new(0.5, 0, 1, 2)
+		name.Size = UDim2.fromOffset(90, 24)
+		name.Parent = blast
+		local blastCover = cooldownCover(blast)
+		RunService.RenderStepped:Connect(function()
+			blastCover((nextBurst - os.clock()) / pcfg.Burst.Cooldown)
+		end)
+		blast.Activated:Connect(function()
 			burst(cameraFlat())
 		end)
 	end
@@ -303,20 +333,35 @@ local function buildHud(): () -> ()
 	qHit.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(0.5, 0.5)
 	qHit.Position = if touch then UDim2.new(1, -130, 1, -112) else UDim2.fromOffset(41, 33)
 	qHit.Parent = if touch then gui else plate("SKILL", 0)
+	if touch then
+		table.insert(touchButtons, { qHit, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(104, 42) } :: any)
+		fitHud()
+	end
 	qHit.Activated:Connect(special)
 	local skillCover = cooldownCover(qHit)
 	RunService.RenderStepped:Connect(function()
 		skillCover((nextSpecial - os.clock()) / specialCooldown)
 	end)
 	if touch then
+		local skillIcon = Style.art("Icon", hudArt.SkillIcon, UDim2.fromScale(0.62, 0.72), 8)
+		skillIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		skillIcon.Position = UDim2.fromScale(0.5, 0.45)
+		skillIcon.Parent = qHit
+		-- o número da recarga substitui o ícone (sugestão do GPT: lê melhor no celular)
+		RunService.RenderStepped:Connect(function()
+			skillIcon.Visible = nextSpecial <= os.clock()
+		end)
 		local qName = Style.heavy("SkillName", "SKILL", 15)
 		qName.AnchorPoint = Vector2.new(0.5, 0)
 		qName.Position = UDim2.new(0.5, 0, 1, 2)
 		qName.Size = UDim2.fromOffset(90, 24)
 		qName.Parent = qHit
 	else
-		-- só o lembrete do clique (não é botão: o clique passa para o ataque)
-		local click = Style.art("AttackKey", hudArt.Key, keySize, 6)
+		-- também é botão: tocar na plaquinha ataca para onde a câmera olha (tela de toque sem o botão BLAST)
+		local click = Style.artButton("AttackKey", hudArt.Key, "", keySize, 40)
+		click.Activated:Connect(function()
+			burst(cameraFlat())
+		end)
 		click.AnchorPoint = Vector2.new(0.5, 0.5)
 		click.Position = UDim2.fromOffset(41, 33)
 		click.Parent = plate("ATTACK", 75)

@@ -134,18 +134,9 @@ for cx, cy, w, h in ((24, 8, 3, 8), (24, 40, 3, 8), (8, 24, 8, 3), (40, 24, 8, 3
     d = np.minimum(d, c.rr(cx - w / 2, cy - h / 2, w, h, 1.5))
 c.paint(c.cover(d - 1.8), rgb("#202838")); c.paint(c.cover(d), rgb("#FFFFFF")); c.save("Crosshair")
 
-# ---- janela de rebirth (px da propria janela, UiConfig.RebirthMenu)
-c = Canvas(440, 373)
-b = c.box(0, 0, 440, 373, 26, [(4, INK), (5, "#132D58"), (1.5, "#0A1C40")])
-c.face(*b, "#16417F", "#0B2C63", "#6D91C9", "#2A5592", 2, 2, (21, 20, 10, 9, 14), .55); c.save("Window")
-for name, w, h, r, top, bot, hi, lo, ink in (
-    ("WindowTitle", 362, 56, 16, "#FFBB08", "#FF8B05", "#FFE796", "#D05E04", "#0A0F20"),
-    ("WindowClose", 56, 56, 16, "#FF4A4D", "#E3040C", "#FFA9A6", "#A00008", "#0A0F20"),
-    ("RowPurple", 400, 46, 14, "#C840FF", "#9A08EC", "#F0A6FF", "#6909AC", INK),
-    ("RowCyan", 400, 46, 14, "#16E7FC", "#04BFE8", "#A5FBFF", "#0796C4", INK),
-    ("RowRed", 400, 46, 14, "#FF3A3D", "#F00810", "#FF9A98", "#B00008", INK),
-    ("RowBlue", 400, 46, 14, "#3E9BFF", "#1566E0", "#A9D4FF", "#0C429C", INK),
-):
-    c = Canvas(w, h)
-    b = c.box(0, 0, w, h, r, [(3.5, ink)])
-    c.face(*b, top, bot, hi, lo, 2, 3.5, (20, 18, 9, 8, 6), .7); c.save(name)
+# BLAST de toque (design do GPT, 25/11): tecla turquesa igual a roxa da SKILL + tres tracos de vento
+c = Canvas(68, 58)
+b = c.box(0, 0, 68, 58, 12, [(3, "#04282B")])
+c.face(*b, "#24CFC5", "#007F83", "#9CF5EE", "#004D53", 2.5, 4, (16, 16, 9, 8, 5), .8); c.save("Blast")
+# Icones das teclas de toque (BlastIcon, SkillIcon): desenhados pelo GPT em SVG (svg/), escolhidos pelo usuario em 25/11.
+# PNG: Edge headless --default-background-color=00000000 --window-size=192,192 --screenshot

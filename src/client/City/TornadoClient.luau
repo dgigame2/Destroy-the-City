@@ -672,10 +672,13 @@ local function portrait(parent: Frame, side: number)
 	view.CurrentCamera = camera
 	local light = view.LightColor
 	local displayed: Model? = nil
-	local center, angle = Vector3.zero, 0
+	local center, angle, since = Vector3.zero, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		angle = (angle + dt * ringFx.Spin * math.pi * 2) % (math.pi * 2)
-		if displayed then
+		-- mexer no modelo redesenha o ViewportFrame (medido: ~1,9 ms cada a 60 fps), então só SpinHz vezes por s
+		since += dt
+		if displayed and since >= 1 / ringFx.SpinHz then
+			since = 0
 			displayed:PivotTo(CFrame.new(center) * CFrame.Angles(0, angle, 0))
 		end
 	end)
@@ -734,16 +737,21 @@ local function buildHud()
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
 	local function fitBar()
-		-- menor que o mockup, mas o EVOLVE nunca abaixo de 44 px
+		-- menor que o mockup (celular até hud.MinScale)
 		local full = Style.hudScale(gui)
-		scale.Scale = math.min(full, math.max(full * hud.XpScale, hud.MinScale))
-		-- sobe para a faixa da barra do Roblox só se não encostar nos botões dela
+		local wanted = math.min(full, math.max(full * hud.XpScale, hud.MinScale))
+		-- SEMPRE em cima, na faixa da barra do Roblox (pedido do usuário: no meio da tela ocupa demais).
+		-- Centro da tela inteira; tela estreita: encolhe até caber entre os botões do Roblox (piso TopMinScale,
+		-- texto ainda legível) e, se nem assim couber, anda para a direita dos botões.
 		local free = GuiService.TopbarInset
-		local half = hud.W / 2 * scale.Scale + UiConfig.Gap
-		local center = gui.AbsolutePosition.X + gui.AbsoluteSize.X / 2
-		local fits = free.Width > 0 and center - half >= free.Min.X and center + half <= free.Max.X
-		holder.Position =
-			UDim2.new(0.5, 0, 0, if fits then hud.Top * scale.Scale - UiConfig.TopbarInset else UiConfig.Gap)
+		local left = gui.AbsolutePosition.X
+		local screenCenter = (Workspace.CurrentCamera :: Camera).ViewportSize.X / 2
+		local room = math.min(screenCenter - free.Min.X, free.Max.X - screenCenter) - UiConfig.Gap
+		local s = if free.Width > 0 then math.clamp(room / (hud.W / 2), hud.TopMinScale, wanted) else wanted
+		local half = hud.W / 2 * s + UiConfig.Gap
+		local x = if free.Width > 0 then math.max(screenCenter, free.Min.X + half) else screenCenter
+		scale.Scale = s
+		holder.Position = UDim2.fromOffset(x - left, hud.Top * s - UiConfig.TopbarInset)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBar)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitBar)
