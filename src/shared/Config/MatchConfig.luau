@@ -11,7 +11,9 @@
 --   Categorias com peso 0 (flores, postes...) quebram, mas não contam no progresso.
 -- Resistance = vida, XP e dano reduzido (Logic/Resistance):
 --   Classes[c] abre na forma c (TornadoConfig.Forms). Min = valor a partir do qual é desta classe;
---   Hp = ~5 s do dano do nível em que a forma abre; Xp calibrado com `lune run xprate`.
+--   Hp = ~5 s do dano do nível em que a forma abre. Xp = escada de 26/11: ir atrás da classe que acabou de abrir
+--   rende ~100% (c2–c5) e ~85% (c6–c8, limitado pela caminhada) do que farmar as classes velhas (análise no Obsidian,
+--   "Progressao - analise 26-11"). O XP de quem cai é dividido pelo dano de quem ajudou (Logic/Assist).
 --   Override = classe fixa de um modelo. PerClass = dano que sobra por classe acima da forma.
 --   Prop = objetos pequenos (classe 0): XP por modelo ou categoria; vida = XP x HpPerXp.
 --   Heal = sem dano por Delay s, a construção recupera Share da vida máxima a cada Every s.
@@ -50,13 +52,13 @@ return table.freeze({
 	Resistance = table.freeze({
 		Classes = table.freeze({
 			table.freeze({ Min = 4, Hp = 150, Xp = 12 }),
-			table.freeze({ Min = 6.5, Hp = 290, Xp = 20 }),
-			table.freeze({ Min = 10, Hp = 720, Xp = 45 }),
-			table.freeze({ Min = 19.8, Hp = 1750, Xp = 80 }),
-			table.freeze({ Min = 25, Hp = 3400, Xp = 160 }),
-			table.freeze({ Min = 40, Hp = 8300, Xp = 200 }),
-			table.freeze({ Min = 100, Hp = 20000, Xp = 300 }),
-			table.freeze({ Min = 400, Hp = 50000, Xp = 450 }),
+			table.freeze({ Min = 6.5, Hp = 290, Xp = 36 }),
+			table.freeze({ Min = 10, Hp = 720, Xp = 80 }),
+			table.freeze({ Min = 19.8, Hp = 1750, Xp = 300 }),
+			table.freeze({ Min = 25, Hp = 3400, Xp = 800 }),
+			table.freeze({ Min = 40, Hp = 8300, Xp = 1600 }),
+			table.freeze({ Min = 100, Hp = 20000, Xp = 3200 }),
+			table.freeze({ Min = 400, Hp = 50000, Xp = 6000 }),
 		}),
 		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3 }),
 		MaxScale = 1.6,

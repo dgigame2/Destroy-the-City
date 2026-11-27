@@ -214,11 +214,13 @@ local function onDelta(payload: unknown)
 	applyEntries(delta.Entries, true)
 end
 
+local HOLD_SECONDS = 60 -- cidade que não fica pronta nisso (montagem travada) solta o personagem do mesmo jeito
 local function holdCharacter(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 	if root and not ready then
 		root.Anchored = true
-		while not ready and character.Parent do
+		local giveUp = os.clock() + HOLD_SECONDS
+		while not ready and character.Parent and os.clock() < giveUp do
 			task.wait(0.1)
 		end
 		root.Anchored = false
@@ -276,10 +278,18 @@ function CityClient.init()
 		task.spawn(holdCharacter, localPlayer.Character)
 	end
 	task.spawn(function()
-		while ReplicatedStorage:GetAttribute("MatchMap") == nil do
-			ReplicatedStorage:GetAttributeChangedSignal("MatchMap"):Wait()
+		-- mapa E escala (atributos "geralmente" chegam em ordem; não dá para contar com isso)
+		while
+			ReplicatedStorage:GetAttribute("MatchMap") == nil or ReplicatedStorage:GetAttribute("MatchScale") == nil
+		do
+			task.wait(0.1)
 		end
-		build()
+		local ok, err = pcall(build)
+		if not ok then
+			-- montagem quebrou: solta o personagem (holdCharacter espera `ready`) em vez de prender para sempre
+			warn("[CityClient] falha ao montar a cidade:", err)
+			ready = true
+		end
 	end)
 end
 

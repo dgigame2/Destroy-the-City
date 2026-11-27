@@ -184,12 +184,14 @@ local function onBurst(player: Player, dx: any, dz: any)
 	end
 	local level = levelOf(player)
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-	local reach = Tornado.radius(tcfg, level) * pcfg.Burst.Reach + pcfg.Burst.ReachExtra
+	local radius = Tornado.radius(tcfg, level)
+	local reach = radius * pcfg.Burst.Reach + pcfg.Burst.ReachExtra
 	local pos = root.Position
 	local hit = pcfg.Burst.HpShare * Pvp.maxHp(pcfg, level)
 	for _, other in Players:GetPlayers() do
 		local r = if other ~= player then rootOf(other) else nil
-		if r and Pvp.inFront(pos.X, pos.Z, x, z, r.Position.X, r.Position.Z, reach, pcfg.Burst.MinDot) then
+		local victimRadius = Tornado.radius(tcfg, levelOf(other))
+		if r and Pvp.burstHits(pcfg, pos.X, pos.Z, x, z, r.Position.X, r.Position.Z, radius, victimRadius) then
 			damage(other, player, hit)
 		end
 	end

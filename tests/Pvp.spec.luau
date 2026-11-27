@@ -65,6 +65,23 @@ return function(t)
 		t.truthy(Pvp.inFront(0, 0, 1, 0, 0, 0, 10, cfg.Burst.MinDot)) -- em cima
 	end)
 
+	t.test("rajada: tornados do mesmo nível encostados se acertam em qualquer nível", function()
+		for level = 1, tcfg.MaxLevels[#tcfg.MaxLevels] do
+			local r = Tornado.radius(tcfg, level)
+			-- vítima na frente, borda com borda (centros a 2 raios)
+			t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, 2 * r, 0, r, r), `nível {level}`)
+		end
+	end)
+
+	t.test("rajada: dentro do funil acerta de qualquer lado; fora, atrás ou longe, não", function()
+		local r = 10
+		t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, -8, 0, r, r)) -- atrás, mas dentro do funil
+		t.equal(Pvp.burstHits(cfg, 0, 0, 1, 0, -12, 0, r, r), false) -- atrás e fora do funil
+		local reach = r * cfg.Burst.Reach + cfg.Burst.ReachExtra + r
+		t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, reach - 0.1, 0, r, r))
+		t.equal(Pvp.burstHits(cfg, 0, 0, 1, 0, reach + 0.1, 0, r, r), false)
+	end)
+
 	t.test(
 		"PvP equilibrado: mesmo nível = mesma vida e mesmo dano; 1 nível de diferença não decide sozinho",
 		function()

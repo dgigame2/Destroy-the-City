@@ -781,21 +781,16 @@ return table.freeze({
 				Villa = 0.57,
 				Car = 0.6,
 			}, { SnowPine = 4, Snowman = 0.5, SnowPile = 1.5, Bush = 1, Hedge = 1 }, 0.3),
-			Lodge = spec(
-				"Lot",
-				{
-					SkiLodge = 2,
-					SnowCabin = 3,
-					Cafe = 0.35,
-					CafeFlowers = 0.24,
-					CafeGrocery = 0.41,
-					Shop = 0.22,
-					ShopBakery = 0.32,
-					ShopFlowers = 0.46,
-				},
-				FROST_NATURE,
-				0.3
-			),
+			Lodge = spec("Lot", {
+				SkiLodge = 2,
+				SnowCabin = 3,
+				Cafe = 0.35,
+				CafeFlowers = 0.24,
+				CafeGrocery = 0.41,
+				Shop = 0.22,
+				ShopBakery = 0.32,
+				ShopFlowers = 0.46,
+			}, FROST_NATURE, 0.3),
 		},
 		{ SnowPile = 2, IceCrystal = 2, IceBlock = 1, Snowman = 0.6 },
 		FROST_PLANNER

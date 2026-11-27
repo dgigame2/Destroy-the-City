@@ -19,9 +19,9 @@ return function(t)
 		t.equal(Tornado.evolve(cfg, 1, need - 1, 0), nil) -- barra não cheia
 	end)
 
-	t.test("nível máximo: 15, 17, 20, 24 e 29; toda barra tem XP e só cresce", function()
+	t.test("nível máximo: 14, 18, 22, 26 e 29; toda barra tem XP e só cresce", function()
 		t.equal(Tornado.maxLevel(cfg, 0), BASE)
-		t.equal(Tornado.maxLevel(cfg, 1), 17)
+		t.equal(Tornado.maxLevel(cfg, 1), 18)
 		t.equal(Tornado.maxLevel(cfg, 999), TOP)
 		t.equal(Tornado.rebirthsFor(cfg, 1), 0)
 		t.equal(Tornado.rebirthsFor(cfg, BASE), 0)
@@ -35,7 +35,16 @@ return function(t)
 		end
 		local full = Tornado.xpToNext(cfg, BASE) * 2
 		t.equal(Tornado.canEvolve(cfg, BASE, full, 0), false) -- no máximo não evolui
-		t.truthy(Tornado.canEvolve(cfg, BASE, full, 1)) -- com 1 rebirth vai ao 16
+		t.truthy(Tornado.canEvolve(cfg, BASE, full, 1)) -- com 1 rebirth vai ao 15
+	end)
+
+	t.test("cada rebirth libera exatamente uma forma nova, logo no 1º nível novo", function()
+		for r = 1, Tornado.maxRebirths(cfg) do
+			local first, top = Tornado.maxLevel(cfg, r - 1) + 1, Tornado.maxLevel(cfg, r)
+			local before = Tornado.form(cfg, first - 1)
+			t.equal(Tornado.form(cfg, first), before + 1, `rebirth {r}: forma nova no nível {first}`)
+			t.equal(Tornado.form(cfg, top), before + 1, `rebirth {r}: só uma forma nova até o {top}`)
+		end
 	end)
 
 	t.test("rebirth: só no máximo, com a barra cheia e com rebirth sobrando", function()
@@ -55,9 +64,9 @@ return function(t)
 		t.truthy(Tornado.addXp(cfg, BASE, 0, 1e15, 0) > Tornado.xpToNext(cfg, BASE))
 	end)
 
-	t.test("o rebirth acelera o XP (dobra cada)", function()
-		t.near(Tornado.xpFor(cfg, 10, 1), 20)
-		t.near(Tornado.xpBonus(cfg, 4), 16)
+	t.test("o rebirth acelera o XP (triplica cada)", function()
+		t.near(Tornado.xpFor(cfg, 10, 1), 30)
+		t.near(Tornado.xpBonus(cfg, 4), 81)
 		t.near(Tornado.xpFor(cfg, 2, 0), 2)
 	end)
 
@@ -135,7 +144,7 @@ return function(t)
 		t.equal(Tornado.rebirthColor(palette, 2), palette[2].Color)
 		t.equal(Tornado.rebirthColor(palette, 3), palette[3].Color)
 		t.equal(Tornado.rebirthColor(palette, Tornado.maxRebirths(cfg)), palette[#palette].Color)
-		t.equal(Tornado.maxLevel(cfg, 3), 24)
+		t.equal(Tornado.maxLevel(cfg, 3), 26)
 		t.equal(cfg.Forms[Tornado.form(cfg, 13)].Name, "Supertornado")
 	end)
 

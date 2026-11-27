@@ -2,51 +2,54 @@
 -- O jogador é um tornado. Números do crescimento (fórmulas em Logic/Tornado, testadas no Lune).
 -- Calibragem do ritmo: `lune run xprate` (Garden Village).
 --   Nível 1: raio 6, 30 de dano/s. Vida das construções: MatchConfig.Resistance (~5 s na forma em que abrem).
--- Nível máximo: MaxLevels[rebirths + 1]; cada rebirth libera mais níveis que o anterior (decisão do usuário, 23/11).
+-- Nível máximo: MaxLevels[rebirths + 1]; cada rebirth libera exatamente uma forma nova, no 1º nível novo
+-- (15, 19, 23, 27). Decidido em 26/11 (antes 15/17/20/24/29: o 1º rebirth não trazia forma nova).
 -- Subir de nível é na mão: a barra enche, o XP continua juntando e o jogador aperta EVOLVE (R), que sobe todos os níveis pagos.
 
 return table.freeze({
-	MaxLevels = table.freeze({ 15, 17, 20, 24, 29 }), -- por quantidade de rebirths (0 a 4)
+	MaxLevels = table.freeze({ 14, 18, 22, 26, 29 }), -- por quantidade de rebirths (0 a 4)
 	Tick = 0.2, -- segundos entre cada checagem de contato (servidor)
 	MaxTargets = 24, -- construções atingidas por tick, no máximo
 
-	-- XP da barra de cada nível. Meta por ciclo: 15, 20, 30, 45 e 70 min (3 h no total).
-	-- Conta: minutos da barra x XP/min do nível x bônus do ciclo em que o nível estreia (`lune run xprate`).
+	-- XP da barra de cada nível (26/11). Calibrada no mapa atual com o bot (`lune run xprate`): cada nível novo de um
+	-- ciclo leva 2/3/4/5 min (1 rebirth), 4/5/6/7 (2), 6/7/8/9 (3) e 8/9/10 (4); ciclo 0 de 0,3 a 1,2 min; cada barra
+	-- >= 8% acima da anterior. Bot solo: ~131 min no total. RECALIBRAR quando o mapa novo (1,5x, mais denso) existir.
+	-- Conta: minutos da barra x XP/min do nível x bônus do ciclo em que o nível estreia.
 	Xp = table.freeze({
-		-- sem rebirth (1 a 15)
-		31,
-		43,
-		58,
-		80,
-		109,
-		148,
-		205,
-		281,
-		383,
-		523,
-		716,
-		978,
-		1183,
-		1344,
-		1533,
-		-- 1 rebirth (16 e 17)
-		11000,
-		25000,
-		-- 2 rebirths (18 a 20)
-		53500,
-		68000,
-		82500,
-		-- 3 rebirths (21 a 24)
-		155000,
-		187000,
-		264000,
-		290000,
-		-- 4 rebirths (25 a 29)
-		800000,
-		857000,
-		961000,
-		975000,
-		1220000,
+		-- sem rebirth (1 a 14)
+		30,
+		42,
+		55,
+		110,
+		150,
+		190,
+		240,
+		420,
+		580,
+		810,
+		880,
+		2100,
+		2500,
+		3900,
+		-- 1 rebirth (15 a 18): Hurricane no 15
+		27000,
+		56000,
+		91000,
+		130000,
+		-- 2 rebirths (19 a 22): Typhoon no 19
+		590000,
+		720000,
+		980000,
+		1300000,
+		-- 3 rebirths (23 a 26): Firenado no 23
+		5200000,
+		7000000,
+		8500000,
+		9600000,
+		-- 4 rebirths (27 a 29): Void Storm no 27
+		26000000,
+		31000000,
+		36000000,
 	}),
 
 	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
@@ -135,9 +138,9 @@ return table.freeze({
 		CenterColor = table.freeze({ 223, 247, 255 }),
 	}),
 
-	-- Rebirth: volta ao nível 1; cada um multiplica o XP por XpFactor (2x, 4x, 8x, 16x), dá +10% de dano
-	-- e aumenta o nível máximo
-	Rebirth = table.freeze({ XpFactor = 2, DamageBonus = 0.1 }),
+	-- Rebirth: volta ao nível 1; cada um multiplica o XP por XpFactor (3x, 9x, 27x, 81x), dá +10% de dano
+	-- e aumenta o nível máximo. x3 (26/11, antes x2): refazer os níveis antigos leva ~1/3 do tempo deles.
+	Rebirth = table.freeze({ XpFactor = 3, DamageBonus = 0.1 }),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
 	Forms = table.freeze({

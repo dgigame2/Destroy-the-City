@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EconomyConfig = require(Shared.Config.EconomyConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Lease = require(Shared.Logic.Lease)
+local SaveRetry = require(Shared.Logic.SaveRetry)
 local Tornado = require(Shared.Logic.Tornado)
 
 local IS_STUDIO = RunService:IsStudio()
@@ -28,8 +29,14 @@ local LEASE_SECONDS = 90 -- menos de ~30 s é inseguro (relógio dos servidores)
 local AUTOSAVE_SECONDS = 30 -- no máximo LEASE / 3 (o autosave também renova a trava)
 local CLAIM_ATTEMPTS = 6 -- 6 x 1,5 s = ~7,5 s esperando outro servidor soltar o save
 local CLAIM_RETRY_SECONDS = 1.5
-local SAVE_ATTEMPTS = 3
+local SAVE_ATTEMPTS = 3 -- autosave e saves do meio do jogo (o save final insiste até o prazo, ver SaveRetry)
 local SHUTDOWN_DEADLINE = 25 -- o servidor espera no máximo 30 s no BindToClose
+-- save final de quem saiu: insiste por até isto. Seguro mesmo depois de a trava vencer: cada gravação confere se a
+-- trava ainda é deste servidor, então nunca grava por cima de outro servidor que já pegou o save.
+local FINAL_SAVE_SECONDS = 300
+-- o autosave só roda se sobrar cota de gravação no DataStore além desta reserva (a cota fica para os saves finais)
+local BUDGET_RESERVE = 10
+local AUTOSAVE_RETRY_SECONDS = 10 -- autosave que falhou (ou foi pulado) tenta de novo mais cedo
 
 export type Data = {
 	Coins: number,
@@ -51,6 +58,17 @@ local PlayerData = {}
 local data: { [Player]: Data } = {}
 -- Token da trava de quem carregou com sucesso. Sem token = sem save (load falhou ou trava perdida).
 local tokens: { [Player]: string } = {}
+-- Save final pedido (saiu ou servidor fechando): o perfil CONGELA. Nada mais muda (XP, gemas, compras, prêmios),
+-- então o save final grava exatamente o último estado e nada ganho depois dele pode se perder.
+local closing: { [Player]: boolean } = {}
+
+-- Perfil que ainda pode mudar (nil = não carregou ou está congelado para o save final).
+local function editable(player: Player): Data?
+	if closing[player] then
+		return nil
+	end
+	return data[player]
+end
 local store: DataStore? = nil
 do
 	local ok, result = pcall(function()
@@ -189,20 +207,40 @@ local function claim(player: Player, token: string): (LoadStatus, any)
 	return status, saved
 end
 
--- Grava o save (e renova ou solta a trava). Só grava se a trava ainda é deste servidor.
-local function write(player: Player, release: boolean): boolean
-	local entry, token = data[player], tokens[player]
-	if entry == nil or token == nil or store == nil then
-		return false
+-- Cópia funda (as tabelas de dentro também): o save grava UM momento, nunca metade antes e metade depois.
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
 	end
-	local snapshot = table.clone(entry) :: any
+	local out = {}
+	for k, v in value do
+		out[k] = deepCopy(v)
+	end
+	return out
+end
+
+-- O que vai para o DataStore (sem os campos da partida e dos saves antigos), com a trava renovada AGORA.
+local function snapshotOf(entry: Data, token: string, release: boolean): any
+	local snapshot = deepCopy(entry)
 	-- dinheiro é da partida (zera em toda partida); campos antigos de saves velhos saem
 	snapshot.Points = nil
 	snapshot.Coins = nil
 	snapshot.Upgrades = nil -- saves antigos
 	snapshot.Schema = SCHEMA
 	snapshot.Session = if release then nil else Lease.new(token, game.JobId, os.time(), LEASE_SECONDS)
-	for attempt = 1, SAVE_ATTEMPTS do
+	return snapshot
+end
+
+-- Grava o save (e renova ou solta a trava). Só grava se a trava ainda é deste servidor.
+-- O retrato e a validade da trava saem DENTRO do UpdateAsync: um save que esperou na fila grava o estado de agora.
+local function writeNow(player: Player, release: boolean, deadline: number?): boolean
+	local entry, token = data[player], tokens[player]
+	if entry == nil or token == nil or store == nil then
+		return false
+	end
+	local attempt = 0
+	while true do
+		attempt += 1
 		local lost = false
 		local ok, err = pcall(function()
 			(store :: DataStore):UpdateAsync(keyOf(player), function(old: any, keyInfo: DataStoreKeyInfo?)
@@ -210,7 +248,7 @@ local function write(player: Player, release: boolean): boolean
 					lost = true
 					return nil
 				end
-				return snapshot, { player.UserId }, keyInfo and keyInfo:GetMetadata()
+				return snapshotOf(entry, token, release), { player.UserId }, keyInfo and keyInfo:GetMetadata()
 			end)
 		end)
 		if ok and lost then
@@ -230,37 +268,71 @@ local function write(player: Player, release: boolean): boolean
 		if permanent(err) then
 			break
 		end
-		if attempt < SAVE_ATTEMPTS then
-			task.wait(0.5 * 2 ^ attempt + math.random())
+		-- save final insiste até o prazo; autosave para cedo e cede a vez se o save final foi pedido
+		local closingNow = closing[player] == true and not release
+		local wait = SaveRetry.nextWait(attempt, os.clock(), deadline, SAVE_ATTEMPTS, closingNow, math.random())
+		if wait == nil then
+			break
 		end
+		task.wait(wait)
 	end
 	return false
 end
 
-local releasing: { [Player]: boolean } = {} -- saves finais em andamento; o BindToClose espera todos
+-- Um save por vez por jogador (autosave, compra, rebirth e saída na fila): um save antigo nunca termina depois
+-- de um mais novo e grava por cima.
+local writing: { [Player]: boolean } = {}
+local function write(player: Player, release: boolean, deadline: number?): boolean
+	while writing[player] do
+		task.wait(0.05)
+	end
+	writing[player] = true
+	local ok, result = pcall(writeNow, player, release, deadline)
+	writing[player] = nil
+	if not ok then
+		warn("[PlayerData] save error", player.Name, result)
+		return false
+	end
+	return result
+end
 
--- Save final: grava, solta a trava e esquece o jogador (uma vez só, mesmo saindo enquanto o servidor fecha).
-local function release(player: Player)
+local releasing: { [Player]: boolean } = {} -- saves finais em andamento; o BindToClose espera todos
+local shutdownAt: number? = nil -- prazo do fechamento do servidor (nil = não está fechando)
+-- UserId com save final ainda tentando gravar: quem volta para ESTE servidor espera, senão carregaria o save velho
+local pendingFinal: { [number]: boolean } = {}
+
+-- Save final: congela o perfil, grava (insistindo até o prazo), solta a trava e esquece o jogador
+-- (uma vez só, mesmo saindo enquanto o servidor fecha).
+local function release(player: Player, shutdown: number?)
 	if releasing[player] then
 		return
 	end
 	releasing[player] = true
-	write(player, true)
+	closing[player] = true
+	pendingFinal[player.UserId] = true
+	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
+		-- só acontece com o DataStore fora do ar durante todo o prazo: fica o último save que deu certo
+		warn("[PlayerData] FINAL SAVE FAILED for", player.Name, "- kept the last successful save")
+	end
 	data[player] = nil
 	tokens[player] = nil
+	closing[player] = nil
 	releasing[player] = nil
+	pendingFinal[player.UserId] = nil
 end
 
 function PlayerData.save(player: Player): boolean
 	return write(player, false)
 end
 
+-- Perfil do jogador para LER e MUDAR. nil = save não carregou ou está congelado para o save final (quem chama
+-- trata como "não carregou": não dá XP, não entrega compra, não muda nada).
 function PlayerData.get(player: Player): Data?
-	return data[player]
+	return editable(player)
 end
 
 function PlayerData.addCoins(player: Player, amount: number)
-	local entry = data[player]
+	local entry = editable(player)
 	if entry then
 		entry.Coins += amount
 		player:SetAttribute("Coins", entry.Coins)
@@ -268,7 +340,7 @@ function PlayerData.addCoins(player: Player, amount: number)
 end
 
 function PlayerData.spend(player: Player, amount: number): boolean
-	local entry = data[player]
+	local entry = editable(player)
 	if entry == nil or entry.Coins < amount then
 		return false
 	end
@@ -278,7 +350,7 @@ function PlayerData.spend(player: Player, amount: number): boolean
 end
 
 function PlayerData.addGems(player: Player, amount: number)
-	local entry = data[player]
+	local entry = editable(player)
 	if entry then
 		entry.Gems += amount
 		player:SetAttribute("Gems", entry.Gems)
@@ -286,7 +358,7 @@ function PlayerData.addGems(player: Player, amount: number)
 end
 
 function PlayerData.spendGems(player: Player, amount: number): boolean
-	local entry = data[player]
+	local entry = editable(player)
 	if entry == nil or entry.Gems < amount then
 		return false
 	end
@@ -297,7 +369,7 @@ end
 
 -- Dinheiro da partida deste jogador (zera em toda partida nova: slots e poderes não são permanentes).
 function PlayerData.setRunState(player: Player, coins: number)
-	local entry = data[player]
+	local entry = editable(player)
 	if entry == nil then
 		return
 	end
@@ -307,7 +379,7 @@ end
 
 -- Progresso do tornado (só o TornadoService chama). Atualiza o save e os atributos que o cliente lê.
 function PlayerData.setTornado(player: Player, level: number, xp: number, rebirths: number)
-	local entry = data[player]
+	local entry = editable(player)
 	if entry == nil then
 		return
 	end
@@ -318,16 +390,22 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 end
 
 function PlayerData.addWin(player: Player)
-	local entry = data[player]
+	local entry = editable(player)
 	if entry then
 		entry.Wins += 1
 		player:SetAttribute("Wins", entry.Wins)
 	end
 end
 
+-- Esta compra com Robux já foi entregue (está nos recibos)?
+function PlayerData.hasReceipt(player: Player, receiptId: string): boolean
+	local entry = data[player]
+	return entry ~= nil and table.find(entry.Receipts, receiptId) ~= nil
+end
+
 -- Marca uma compra com Robux como entregue. Retorna false se já tinha sido entregue.
 function PlayerData.markReceipt(player: Player, receiptId: string): boolean
-	local entry = data[player]
+	local entry = editable(player)
 	if entry == nil or table.find(entry.Receipts, receiptId) then
 		return false
 	end
@@ -355,11 +433,21 @@ local function runBeforeSave(players: { Player })
 	end
 end
 
+-- Ainda sobra cota de gravação além da reserva dos saves finais? (sem como medir: sim)
+local function budgetLeft(): boolean
+	local ok, budget = pcall(function()
+		return DataStoreService:GetRequestBudgetForRequestType(Enum.DataStoreRequestType.UpdateAsync)
+	end)
+	return not ok or budget > BUDGET_RESERVE + #Players:GetPlayers()
+end
+
 local function autosave(player: Player)
 	task.wait(math.random() * AUTOSAVE_SECONDS) -- espalha: os jogadores não salvam no mesmo segundo
-	while tokens[player] and player.Parent do
-		write(player, false)
-		task.wait(AUTOSAVE_SECONDS)
+	while tokens[player] and player.Parent and not closing[player] do
+		-- com a cota no fim, pula esta vez: um autosave preso na fila do DataStore atrasaria o save final
+		local saved = budgetLeft() and write(player, false)
+		-- falhou ou pulou: tenta de novo em 10 s (menos progresso fica só na memória)
+		task.wait(if saved then AUTOSAVE_SECONDS else AUTOSAVE_RETRY_SECONDS)
 	end
 end
 
@@ -373,6 +461,10 @@ function PlayerData.init(onReady: (Player) -> ())
 	local function added(player: Player)
 		local entry = fresh()
 		local token: string? = nil
+		-- voltou para este servidor com o save final da sessão anterior ainda gravando: espera ele terminar
+		while pendingFinal[player.UserId] and player.Parent do
+			task.wait(0.5)
+		end
 		if store then
 			local candidate = HttpService:GenerateGUID(false)
 			local status, saved = claim(player, candidate)
@@ -387,11 +479,11 @@ function PlayerData.init(onReady: (Player) -> ())
 				return
 			end
 		end
-		if player.Parent == nil then
+		if player.Parent == nil or shutdownAt then
 			if token then
-				-- saiu enquanto carregava: devolve a trava sem mudar os dados
+				-- saiu (ou o servidor começou a fechar) enquanto carregava: devolve a trava sem mudar os dados
 				data[player], tokens[player] = entry, token
-				release(player)
+				release(player, shutdownAt)
 			end
 			return
 		end
@@ -416,11 +508,16 @@ function PlayerData.init(onReady: (Player) -> ())
 	end)
 	game:BindToClose(function()
 		runBeforeSave(Players:GetPlayers())
+		local deadline = os.clock() + SHUTDOWN_DEADLINE
+		shutdownAt = deadline -- quem ainda está carregando devolve a trava assim que terminar
+		-- congela TODO mundo antes de começar a gravar: nada ganho durante o fechamento fica de fora do save
+		for player in data do
+			closing[player] = true
+		end
 		-- pelos tokens, não por GetPlayers: quem acabou de sair já não está na lista, mas o save dele pode estar no meio
 		for player in tokens do
-			task.spawn(release, player)
+			task.spawn(release, player, deadline)
 		end
-		local deadline = os.clock() + SHUTDOWN_DEADLINE
 		while next(releasing) and os.clock() < deadline do
 			task.wait(0.1)
 		end

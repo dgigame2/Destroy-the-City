@@ -101,4 +101,26 @@ function Pvp.deathProgress(tornado: Tornado.Config, level: number, xp: number): 
 	return math.floor(math.clamp(xp / need, 0, 1) * 100), xp >= need
 end
 
+-- Rajada acerta a vítima? Alcance até o CENTRO dela = raio do atacante x Reach + ReachExtra + raio da vítima (antes
+-- era centro a centro sem o raio da vítima: tornados que se encostavam não se acertavam a partir do ~L5).
+-- Vítima com o centro dentro do funil do atacante leva sempre, de qualquer lado; fora dele, só no cone.
+function Pvp.burstHits(
+	cfg: Config,
+	ox: number,
+	oz: number,
+	dx: number,
+	dz: number,
+	tx: number,
+	tz: number,
+	attackerRadius: number,
+	victimRadius: number
+): boolean
+	local vx, vz = tx - ox, tz - oz
+	if vx * vx + vz * vz <= attackerRadius * attackerRadius then
+		return true
+	end
+	local reach = attackerRadius * cfg.Burst.Reach + cfg.Burst.ReachExtra + victimRadius
+	return Pvp.inFront(ox, oz, dx, dz, tx, tz, reach, cfg.Burst.MinDot)
+end
+
 return Pvp

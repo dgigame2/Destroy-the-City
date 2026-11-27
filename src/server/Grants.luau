@@ -60,7 +60,8 @@ function Grants.give(player: Player, reward: Reward, icon: string?): string
 		end
 	end
 	if text ~= "" then
-		notify(player, "+ " .. text, icon or "🎁")
+		-- à parte: o aviso nunca dá erro nem espera no meio de uma entrega (compra com Robux marca o recibo logo depois)
+		task.spawn(notify, player, "+ " .. text, icon or "🎁")
 	end
 	return text
 end

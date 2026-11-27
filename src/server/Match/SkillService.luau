@@ -39,7 +39,7 @@ type Active = {
 	Radius: number,
 	Level: number,
 	Rebirths: number,
-	CX: number, -- última posição conhecida do tornado (se ele morrer ou sair, a skill termina ali)
+	CX: number, -- última posição do tornado (se ele morrer ou sair, a skill acaba na hora, sem explosão)
 	CZ: number,
 	Collected: number,
 	Trail: { { X: number, Z: number, R: number, Until: number } },
@@ -112,7 +112,14 @@ local function step(dt: number)
 	for i = #actives, 1, -1 do
 		local a = actives[i]
 		local def = a.Def
-		local root = if a.Player.Parent then PvpService.rootOf(a.Player) else nil
+		local hp = a.Player:GetAttribute("Hp") :: number?
+		if a.Player.Parent == nil or (hp ~= nil and hp <= 0) then
+			-- dono morreu ou saiu: a skill acaba ali (morto não destrói nada, e quem saiu não ganha crédito).
+			-- Só isso cancela: o corpo sumir por um instante não.
+			table.remove(actives, i)
+			continue
+		end
+		local root = PvpService.rootOf(a.Player)
 		if root then
 			a.CX, a.CZ = root.Position.X, root.Position.Z
 		end

@@ -27,8 +27,9 @@ local TornadoService = {}
 local cfg = TornadoConfig :: Tornado.Config
 local rcfg = MatchConfig.Resistance
 
--- Grupos de colisão: o tornado atravessa construções e destroços, mas pisa no chão.
--- O cliente põe as próprias peças nos grupos (a cidade só existe no cliente).
+-- Grupos de colisão: o tornado atravessa construções, destroços e os outros tornados, mas pisa no chão.
+-- O servidor põe o corpo de cada jogador no grupo "Tornado" (replica para todos); o cliente põe a cidade em
+-- "CityBuildings" (a cidade só existe no cliente).
 local function registerCollisionGroups()
 	for _, name in { "Tornado", "CityBuildings" } do
 		if not PhysicsService:IsCollisionGroupRegistered(name) then
@@ -36,6 +37,7 @@ local function registerCollisionGroups()
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable("Tornado", "CityBuildings", false)
+	PhysicsService:CollisionGroupSetCollidable("Tornado", "Tornado", false)
 end
 
 local evolvingUntil: { [Player]: number } = {} -- animação do EVOLVE em andamento
@@ -88,8 +90,9 @@ end
 -- Volta ao nível 1 com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
 local function rebirth(player: Player): boolean
 	local entry = PlayerData.get(player)
-	if entry == nil or os.clock() < (evolvingUntil[player] or 0) then
-		return false
+	local hp = player:GetAttribute("Hp") :: number?
+	if entry == nil or (hp ~= nil and hp <= 0) or os.clock() < (evolvingUntil[player] or 0) then
+		return false -- morto (PvP) não faz rebirth, igual ao EVOLVE
 	end
 	if not Tornado.canRebirth(cfg, entry.Level, entry.Xp, entry.Rebirths) then
 		return false
@@ -101,28 +104,46 @@ local function rebirth(player: Player): boolean
 	return true
 end
 
--- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
--- Paga ao jogador o XP do que cair (também usado pela rajada do PvP).
--- Devolve quantas construções caíram (as skills usam para a explosão final).
-function TornadoService.hitCity(player: Player, x: number, z: number, radius: number, damage: number): number
-	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-	local form = Tornado.form(cfg, levelOf(player))
-	local gain, count = 0, 0
-	for _, id in CityService.query(x, z, radius, cfg.MaxTargets) do
-		local info = CityService.info(id) :: MatchCity.Info
-		local _, killed = CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form))
-		if killed then
-			gain += Tornado.xpFor(cfg, info.Xp, rebirths)
-			count += 1
+-- XP de uma construção que caiu, dividido pelas partes (cada um com o próprio bônus de rebirth).
+local function pay(gains: { [Player]: number }, info: MatchCity.Info, shares: { [Player]: number })
+	for who, share in shares do
+		if who.Parent ~= nil then
+			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
+			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths)
 		end
 	end
-	if gain > 0 then
-		TornadoService.give(player, gain)
+end
+
+local function giveAll(gains: { [Player]: number })
+	for who, gain in gains do
+		TornadoService.give(who, gain)
 	end
+end
+
+-- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
+-- O XP do que cair é dividido pelo dano de cada um que ajudou (CityService + Logic/Assist), cada um com o
+-- próprio bônus de rebirth (também usado pela rajada do PvP e pelas skills).
+-- Devolve quantas construções caíram (as skills usam para a explosão final).
+function TornadoService.hitCity(player: Player, x: number, z: number, radius: number, damage: number): number
+	local form = Tornado.form(cfg, levelOf(player))
+	local gains: { [Player]: number } = {}
+	local count = 0
+	for _, id in CityService.query(x, z, radius, cfg.MaxTargets) do
+		local info = CityService.info(id) :: MatchCity.Info
+		local _, killed, shares = CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form), player)
+		if killed then
+			count += 1
+			pay(gains, info, shares or { [player] = 1 })
+		end
+	end
+	giveAll(gains)
 	return count
 end
 
+-- Contato de todos os tornados no mesmo tick entra JUNTO (CityService.hitShared): quem encosta no mesmo objeto
+-- divide o XP, em vez de o primeiro da lista de jogadores levar tudo o que cai num golpe só.
 local function step()
+	local parts: { [number]: { [Player]: number } } = {}
 	for _, player in Players:GetPlayers() do
 		if not player:GetAttribute("InMatch") or player:GetAttribute("Hp") == 0 then
 			continue -- morto (PvP) não destrói nada até renascer
@@ -134,21 +155,34 @@ local function step()
 		end
 		local level = levelOf(player)
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local form = Tornado.form(cfg, level)
+		local damage = Tornado.dps(cfg, level, rebirths) * cfg.Tick
 		local pos = root.Position
-		TornadoService.hitCity(
-			player,
-			pos.X,
-			pos.Z,
-			Tornado.radius(cfg, level),
-			Tornado.dps(cfg, level, rebirths) * cfg.Tick
-		)
+		for _, id in CityService.query(pos.X, pos.Z, Tornado.radius(cfg, level), cfg.MaxTargets) do
+			local info = CityService.info(id) :: MatchCity.Info
+			local p = parts[id] or {}
+			parts[id] = p
+			p[player] = (p[player] or 0) + damage * Resistance.factor(rcfg, info.Class, form)
+		end
 	end
+	local gains: { [Player]: number } = {}
+	for id, p in parts do
+		local _, killed, shares = CityService.hitShared(id, p)
+		if killed and shares then
+			pay(gains, CityService.info(id) :: MatchCity.Info, shares)
+		end
+	end
+	giveAll(gains)
 end
 
--- Corpo invisível para todos (no servidor replica; no cliente o Roblox reseta a transparência local).
+-- Corpo invisível para todos (no servidor replica; no cliente o Roblox reseta a transparência local) e no grupo
+-- "Tornado" (um tornado atravessa o outro).
 local function hide(d: Instance)
-	if d:IsA("BasePart") or d:IsA("Decal") then
-		(d :: any).Transparency = 1
+	if d:IsA("BasePart") then
+		d.Transparency = 1
+		d.CollisionGroup = "Tornado"
+	elseif d:IsA("Decal") then
+		d.Transparency = 1
 	end
 end
 

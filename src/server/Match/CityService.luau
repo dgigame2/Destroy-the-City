@@ -19,6 +19,7 @@ local Templates = require(Shared.Buildings.Templates)
 local CityWorld = require(Shared.City.CityWorld)
 local Remotes = require(Shared.Remotes)
 local RateLimit = require(Shared.Logic.RateLimit)
+local Assist = require(Shared.Logic.Assist)
 
 local Players = game:GetService("Players")
 
@@ -34,6 +35,9 @@ local regen: { { Id: number, At: number } } = {}
 local regenHead = 1
 local damagedAt: { [number]: number } = {} -- construção viva machucada -> último dano (cura depois de um tempo)
 local nextHeal = 0
+-- dano que entrou de cada jogador em cada construção viva: o XP é dividido entre quem ajudou (Logic/Assist).
+-- Zera quando a construção cai ou cura inteira.
+local credit: { [number]: { [Player]: number } } = {}
 
 function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	layout = CityWorld.layout(map, mapScale)
@@ -48,6 +52,7 @@ function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	seq = 0
 	table.clear(regen)
 	table.clear(damagedAt)
+	table.clear(credit)
 	regenHead = 1
 end
 
@@ -78,21 +83,46 @@ function CityService.query(x: number, z: number, radius: number, limit: number):
 	return SpatialGrid.queryCircle(grid, x, z, radius, limit)
 end
 
--- Dano com autoridade do servidor. Devolve (dano que entrou, destruiu agora?).
-function CityService.hit(id: number, damage: number): (number, boolean)
+-- Dano com autoridade do servidor. `parts` = dano pedido por jogador (o crédito de cada um no XP, Logic/Assist).
+-- Devolve (dano que entrou, destruiu agora?, fração do XP de cada um que ajudou — só quando destruiu).
+local function apply(id: number, damage: number, parts: { [Player]: number }?): (number, boolean, { [Player]: number }?)
 	local s = state
 	if s == nil then
-		return 0, false
+		return 0, false, nil
 	end
 	local dealt, killed = CityState.hit(s, id, damage)
+	if parts and dealt > 0 then
+		local c = credit[id] or {}
+		credit[id] = c
+		Assist.add(c, parts, dealt)
+	end
 	if killed then
 		SpatialGrid.remove(grid :: SpatialGrid.Grid, id)
 		table.insert(regen, { Id = id, At = os.clock() + MatchConfig.RegenSeconds })
 		damagedAt[id] = nil
+		local c = credit[id]
+		credit[id] = nil
+		return dealt, true, if c then Assist.shares(c) else nil
 	elseif dealt > 0 then
 		damagedAt[id] = os.clock()
 	end
-	return dealt, killed
+	return dealt, killed, nil
+end
+
+-- Vários jogadores no mesmo tick: entra a soma, e quem bateu junto não perde a parte no golpe que mata.
+function CityService.hitShared(id: number, parts: { [Player]: number }): (number, boolean, { [Player]: number }?)
+	local damage = 0
+	for _, asked in parts do
+		if asked > 0 then
+			damage += asked
+		end
+	end
+	return apply(id, damage, parts)
+end
+
+-- Uma fonte só. `by` = jogador que bateu; sem `by` (ex.: fim da cidade), ninguém ganha crédito.
+function CityService.hit(id: number, damage: number, by: Player?): (number, boolean, { [Player]: number }?)
+	return apply(id, damage, if by then { [by] = damage } else nil)
 end
 
 local function flush()
@@ -140,8 +170,16 @@ local function heal()
 	local cfg = MatchConfig.Resistance.Heal
 	nextHeal = now + cfg.Every
 	for id, at in damagedAt do
-		if now - at >= cfg.Delay and CityState.heal(s, id, s.MaxHp[id] * cfg.Share) then
-			damagedAt[id] = nil
+		if now - at >= cfg.Delay then
+			local before = s.Hp[id]
+			local full = CityState.heal(s, id, s.MaxHp[id] * cfg.Share)
+			local c = credit[id]
+			if full then
+				damagedAt[id] = nil
+				credit[id] = nil -- curou inteira: quem bateu antes não ganha parte
+			elseif c then
+				Assist.heal(c, s.Hp[id] - before, s.MaxHp[id] - before)
+			end
 		end
 	end
 end
@@ -173,6 +211,9 @@ function CityService.start()
 	local buckets: { [Player]: RateLimit.Bucket } = {}
 	Players.PlayerRemoving:Connect(function(player)
 		buckets[player] = nil
+		for _, c in credit do
+			c[player] = nil -- quem saiu não recebe parte (e não fica preso na memória)
+		end
 	end)
 	Remotes.func(Remotes.Names.Functions.CitySnapshot).OnServerInvoke = function(player: Player)
 		local bucket = buckets[player] or RateLimit.new(1, 3, os.clock())
