@@ -64,10 +64,12 @@ return function(t)
 		Wind.addCopy(cfg, data, "Car")
 		Wind.addCopy(cfg, data, "Cone")
 		t.equal((Wind.equip(data, "Car")), true)
-		t.equal((Wind.equip(data, "Cone")), false)
+		t.equal((Wind.equip(data, "Cone")), true) -- slot cheio: troca Car por Cone
+		t.equal(data.Equipped[1], "Cone")
+		t.equal(#data.Equipped, 1)
 		data.Slots = 2
-		t.equal((Wind.equip(data, "Cone")), true)
 		t.equal((Wind.equip(data, "Car")), true)
+		t.equal((Wind.equip(data, "Car")), true) -- equipar de novo tira
 		t.equal(#data.Equipped, 1)
 	end)
 

@@ -209,7 +209,8 @@ end
 
 -- Janela da coleção (arte em assets/ui/objects; mockup do usuário 28/11) --------------------------------------
 
-local W, H, HEADER, ROW = 840, 500, 74, 92
+local W, H, HEADER, ROW = 990, 500, 74, 92
+local SLOTCOL = 140 -- coluna fixa dos 3 slots à direita da lista (a janela cresceu essa largura)
 local hudArt = require(Shared.Config.UiConfig).HudArt
 
 local function stars(n: number): string
@@ -378,7 +379,7 @@ local function buildUi()
 	local inner = Instance.new("Frame")
 	inner.Name = "Inner"
 	inner.Position = UDim2.fromOffset(14, HEADER + 10)
-	inner.Size = UDim2.new(1, -28, 1, -HEADER - 24)
+	inner.Size = UDim2.new(1, -28 - SLOTCOL - 10, 1, -HEADER - 24)
 	inner.BackgroundColor3 = Color3.fromRGB(178, 236, 252)
 	inner.ZIndex = 21
 	corner(inner, 18)
@@ -386,6 +387,54 @@ local function buildUi()
 	inner.Parent = window
 	studs(inner, 21, 18, 0.6)
 	studs(window, 20, 26, 0.6)
+
+	-- slots: só indicadores (equipar/tirar continua nos botões da lista); quadrados pela altura da coluna
+	local slotCol = Instance.new("Frame")
+	slotCol.Name = "Slots"
+	slotCol.BackgroundTransparency = 1
+	slotCol.AnchorPoint = Vector2.new(1, 0)
+	slotCol.Position = UDim2.new(1, -14, 0, HEADER + 10)
+	slotCol.Size = UDim2.new(0, SLOTCOL, 1, -HEADER - 24)
+	slotCol.ZIndex = 21
+	slotCol.Parent = window
+	local slotLayout = Instance.new("UIListLayout")
+	slotLayout.Padding = UDim.new(0, 12)
+	slotLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	slotLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	slotLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	slotLayout.Parent = slotCol
+	local slotViews: { { Base: ImageLabel, Icon: ImageLabel, Lock: ImageLabel } } = {}
+	for i = 1, cfg.MaxSlots do
+		local base = image(`Slot{i}`, art.SlotEmpty, UDim2.new(1, 0, 1 / cfg.MaxSlots, -8), 22)
+		base.LayoutOrder = i
+		base.ScaleType = Enum.ScaleType.Fit
+		local square = Instance.new("UIAspectRatioConstraint")
+		square.DominantAxis = Enum.DominantAxis.Height
+		square.Parent = base
+		base.Parent = slotCol
+		local icon = image("Icon", "", UDim2.fromScale(0.6, 0.6), 23)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.42)
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Parent = base
+		local lock = image("Lock", art.SlotLock, UDim2.fromScale(0.5, 0.5), 23)
+		lock.AnchorPoint = Vector2.new(0.5, 0.5)
+		lock.Position = UDim2.fromScale(0.5, 0.42)
+		lock.ScaleType = Enum.ScaleType.Fit
+		lock.Parent = base
+		local caption = Style.heavy("Caption", `SLOT {i}`, 22)
+		caption.AnchorPoint = Vector2.new(0.5, 1)
+		caption.Position = UDim2.fromScale(0.5, 0.94)
+		caption.Size = UDim2.fromScale(0.9, 0.2)
+		caption.TextScaled = true
+		caption.ZIndex = 24
+		caption.Parent = base
+		slotViews[i] = { Base = base, Icon = icon, Lock = lock }
+	end
+	local iconOf: { [string]: string } = {}
+	for _, object in WindConfig.Objects do
+		iconOf[object.Id] = object.Icon
+	end
 
 	local track = image("Track", art.ScrollTrack, UDim2.new(0, 16, 1, -20), 22)
 	track.AnchorPoint = Vector2.new(1, 0)
@@ -495,6 +544,13 @@ local function buildUi()
 		info.Text = if locked
 			then `UNLOCKS AT REBIRTH {cfg.UnlockRebirths}`
 			else `SCRAP {scrap}   SLOTS {#equipped}/{slots}`
+		for i, view in slotViews do
+			local id = if locked or i > slots then nil else equipped[i]
+			view.Lock.Visible = locked or i > slots
+			view.Base.Image = if id then art.SlotOn else art.SlotEmpty
+			view.Icon.Image = if id then iconOf[id] or "" else ""
+			view.Icon.Visible = id ~= nil
+		end
 		for _, object in WindConfig.Objects do
 			local row = rows[object.Id]
 			local mine = owned[object.Id]

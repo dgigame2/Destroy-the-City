@@ -189,7 +189,7 @@ function Wind.buy(cfg: Config, data: Data, id: string): (boolean, string)
 	return true, "OK"
 end
 
--- Equipa (ou tira, se já está equipado). Sem slot livre: não equipa.
+-- Equipa (ou tira, se já está equipado). Sem slot livre: tira o equipado mais antigo e põe o novo no lugar.
 function Wind.equip(data: Data, id: string): (boolean, string)
 	if data.Owned[id] == nil then
 		return false, "Not owned"
@@ -199,7 +199,10 @@ function Wind.equip(data: Data, id: string): (boolean, string)
 		table.remove(data.Equipped, at)
 		return true, "Unequipped"
 	end
-	if #data.Equipped >= data.Slots then
+	while #data.Equipped >= data.Slots and #data.Equipped > 0 do
+		table.remove(data.Equipped, 1)
+	end
+	if data.Slots <= 0 then
 		return false, "No free slot"
 	end
 	table.insert(data.Equipped, id)

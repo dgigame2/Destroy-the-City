@@ -231,6 +231,10 @@ return table.freeze({
 		ButtonBase = "rbxassetid://122462625922333", -- botão OBJECTS da esquerda (quadrado azul com studs)
 		ButtonChest = "rbxassetid://77459885041184",
 		Stud = "rbxassetid://115520133305679", -- tile 32x32 de stud, repetido (ScaleType.Tile)
+		-- coluna de slots à direita (Slots_Objects_Claude, enviada em 28/11)
+		SlotEmpty = "rbxassetid://78367349255932", -- Slot_Neutro.png
+		SlotOn = "rbxassetid://84611538275333", -- Slot_Equipado.png
+		SlotLock = "rbxassetid://111655259458265", -- Cadeado.png
 	}),
 	RarityColor = table.freeze({
 		Common = table.freeze({ 235, 235, 240 }),
