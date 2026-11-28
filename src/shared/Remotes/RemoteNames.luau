@@ -36,6 +36,7 @@ return table.freeze({
 		CreateParty = "CreateParty", -- (padIndex, {Map, Difficulty, Size}) -> (sucesso, motivo)
 		CancelParty = "CancelParty", -- (padIndex) -> () botão BACK
 		WindBuy = "WindBuy", -- (objeto) -> (sucesso, motivo) comprar Objeto no Vento com Scrap
+		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),
 })

@@ -163,6 +163,17 @@ add("scrap", function(player, arg)
 	return `Scrap {math.floor(w.Scrap)}`
 end)
 
+add("gears", function(player, arg)
+	local w = PlayerData.wind(player)
+	local amount = number(arg)
+	if w == nil or amount == nil then
+		return "Use: /gears 100"
+	end
+	w.Gears = math.max(0, w.Gears + math.floor(amount))
+	PlayerData.publishWind(player)
+	return `Gears {w.Gears}`
+end)
+
 add("slots", function(player, arg)
 	local w = PlayerData.wind(player)
 	local count = number(arg)

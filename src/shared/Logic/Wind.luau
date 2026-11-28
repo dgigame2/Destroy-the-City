@@ -36,6 +36,10 @@ export type Config = {
 	MaxSlots: number,
 	XpCap: number,
 	DailyKills: number,
+	GearsUnlock: number,
+	GearsPerRebirth: number,
+	GearsDrop: number,
+	GearCost: { number },
 }
 
 export type Owned = { Stars: number, Pieces: number }
@@ -46,6 +50,7 @@ export type Data = {
 	Slots: number,
 	Kills: { [string]: number }, -- destruições do objeto até a 1ª cópia (garantia)
 	Scrap: number,
+	Gears: number, -- 2ª moeda: sobe 1★ direto (forceStar)
 	Day: number, -- dia da missão diária das peças
 	DayKills: number,
 }
@@ -76,7 +81,7 @@ function Wind.value(from: number, to: number, stars: number, maxStars: number): 
 end
 
 function Wind.new(cfg: Config): Data
-	return { Owned = {}, Equipped = {}, Slots = cfg.FreeSlots, Kills = {}, Scrap = 0, Day = -1, DayKills = 0 }
+	return { Owned = {}, Equipped = {}, Slots = cfg.FreeSlots, Kills = {}, Scrap = 0, Gears = 0, Day = -1, DayKills = 0 }
 end
 
 local function count(value: any, low: number, high: number, default: number): number
@@ -122,6 +127,7 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 	end
 	local scrap = tonumber(saved.Scrap)
 	data.Scrap = if scrap and scrap == scrap then math.clamp(scrap, 0, 1e12) else 0
+	data.Gears = count(saved.Gears, 0, 1e9, 0)
 	data.Day = count(saved.Day, -1, 1e9, -1)
 	data.DayKills = count(saved.DayKills, 0, 1e9, 0)
 	return data
@@ -186,6 +192,39 @@ function Wind.buy(cfg: Config, data: Data, id: string): (boolean, string)
 	end
 	data.Scrap -= object.Price
 	Wind.addCopy(cfg, data, id)
+	return true, "OK"
+end
+
+-- Gears abertos com estes rebirths?
+function Wind.gearsUnlocked(cfg: Config, rebirths: number): boolean
+	return rebirths >= cfg.GearsUnlock
+end
+
+-- Gears ganhos ao chegar neste nº de rebirths. `bars` = XP no rebirth ÷ XP da barra do nível máximo (1 = barra
+-- cheia, 3 = três barras). Sem teto: quanto mais XP acumulado além da barra, mais Gears.
+function Wind.gearsForRebirth(cfg: Config, rebirths: number, bars: number?): number
+	if not Wind.gearsUnlocked(cfg, rebirths) then
+		return 0
+	end
+	return math.floor(cfg.GearsPerRebirth * math.max(1, bars or 1))
+end
+
+-- Gasta Gears para subir 1★ direto. As peças guardadas continuam (e podem subir mais uma).
+function Wind.forceStar(cfg: Config, data: Data, id: string): (boolean, string)
+	local owned = data.Owned[id]
+	if owned == nil then
+		return false, "Not owned"
+	end
+	if owned.Stars >= cfg.MaxStars then
+		return false, "Max stars"
+	end
+	local cost = cfg.GearCost[owned.Stars]
+	if data.Gears < cost then
+		return false, "Not enough Gears"
+	end
+	data.Gears -= cost
+	owned.Stars += 1
+	promote(cfg, owned)
 	return true, "OK"
 end
 

@@ -255,7 +255,14 @@ local function studs(parent: GuiObject, z: number, radius: number, transparency:
 	tile.Parent = parent
 end
 
-type Row = { Label: TextLabel, Sub: TextLabel, Button: ImageButton, Text: TextLabel }
+type Row = {
+	Label: TextLabel,
+	Sub: TextLabel,
+	Button: ImageButton,
+	Text: TextLabel,
+	Star: ImageButton,
+	StarText: TextLabel,
+}
 
 local function buildUi()
 	local art = WindConfig.Art
@@ -302,6 +309,60 @@ local function buildUi()
 	end
 	openHit.MouseButton1Up:Connect(openRelease)
 	openHit.MouseLeave:Connect(openRelease)
+
+	-- moedas no canto superior esquerdo, abaixo dos botões do Roblox (ícone + número, uma embaixo da outra); cada uma só depois de abrir
+	local wallet = Instance.new("Frame")
+	wallet.Name = "Currencies"
+	wallet.BackgroundTransparency = 1
+	wallet.Position = UDim2.fromOffset(12, 12)
+	wallet.Size = UDim2.fromOffset(240, 140)
+	wallet.ZIndex = 5
+	wallet.Parent = gui
+	local walletList = Instance.new("UIListLayout")
+	walletList.Padding = UDim.new(0, 6)
+	walletList.SortOrder = Enum.SortOrder.LayoutOrder
+	walletList.Parent = wallet
+	local walletScale = Instance.new("UIScale")
+	walletScale.Parent = wallet
+	local function coin(order: number, icon: string): (Frame, TextLabel)
+		local line = Instance.new("Frame")
+		line.Name = `Coin{order}`
+		line.BackgroundTransparency = 1
+		line.LayoutOrder = order
+		line.Size = UDim2.new(1, 0, 0, 62)
+		line.Parent = wallet
+		local img = image("Icon", icon, UDim2.fromOffset(62, 62), 6)
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Parent = line
+		local amount = Style.heavy("Amount", "0", 50)
+		local outline = amount:FindFirstChildOfClass("UIStroke")
+		if outline then -- contorno preto grosso (referência do usuário 28/11)
+			outline.Thickness = 5
+		end
+		amount.TextXAlignment = Enum.TextXAlignment.Left
+		amount.Position = UDim2.fromOffset(70, 0)
+		amount.Size = UDim2.new(1, -70, 1, 0)
+		amount.ZIndex = 6
+		amount.Parent = line
+		return line, amount
+	end
+	local scrapLine, scrapAmount = coin(1, art.ScrapIcon)
+	local gearLine, gearAmount = coin(2, art.GearIcon)
+	local function commas(n: number): string
+		local s = tostring(math.floor(n))
+		return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+	end
+	local function updateWallet()
+		local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+		scrapLine.Visible = Wind.unlocked(cfg, rebirths)
+		gearLine.Visible = Wind.gearsUnlocked(cfg, rebirths)
+		scrapAmount.Text = commas((localPlayer:GetAttribute("Scrap") :: number?) or 0)
+		gearAmount.Text = commas((localPlayer:GetAttribute("Gears") :: number?) or 0)
+	end
+	for _, name in { "Scrap", "Gears", "Rebirths" } do
+		localPlayer:GetAttributeChangedSignal(name):Connect(updateWallet)
+	end
+	updateWallet()
 
 	-- moldura: azul claro com contorno escuro, cabeçalho azul e painel de dentro
 	local window = Instance.new("Frame")
@@ -366,7 +427,8 @@ local function buildUi()
 	info.TextXAlignment = Enum.TextXAlignment.Right
 	info.AnchorPoint = Vector2.new(1, 0.5)
 	info.Position = UDim2.new(1, -86, 0.5, 0)
-	info.Size = UDim2.fromOffset(420, 40)
+	info.Size = UDim2.fromOffset(470, 40)
+	info.TextScaled = true -- SCRAP + GEARS + SLOTS cabem sem encostar no título
 	info.ZIndex = 23
 	info.Parent = header
 	local closeHit, closeText = Style.artButton("Close", hudArt.WindowClose, "X", UDim2.fromOffset(60, 60), 34)
@@ -403,7 +465,7 @@ local function buildUi()
 	slotLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	slotLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	slotLayout.Parent = slotCol
-	local slotViews: { { Base: ImageLabel, Icon: ImageLabel, Lock: ImageLabel } } = {}
+	local slotViews: { { Base: ImageLabel, Icon: ImageLabel, Lock: ImageLabel, Hit: TextButton, Id: string? } } = {}
 	for i = 1, cfg.MaxSlots do
 		local base = image(`Slot{i}`, art.SlotEmpty, UDim2.new(1, 0, 1 / cfg.MaxSlots, -8), 22)
 		base.LayoutOrder = i
@@ -429,7 +491,14 @@ local function buildUi()
 		caption.TextScaled = true
 		caption.ZIndex = 24
 		caption.Parent = base
-		slotViews[i] = { Base = base, Icon = icon, Lock = lock }
+		local hit = Instance.new("TextButton")
+		hit.Name = "Hit"
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = 25
+		hit.Parent = base
+		slotViews[i] = { Base = base, Icon = icon, Lock = lock, Hit = hit, Id = nil }
 	end
 	local iconOf: { [string]: string } = {}
 	for _, object in WindConfig.Objects do
@@ -492,14 +561,18 @@ local function buildUi()
 		label.RichText = true
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.Position = UDim2.fromOffset(112, 8)
-		label.Size = UDim2.new(1, -350, 0, 40)
+		label.Size = UDim2.new(1, -470, 0, 40) -- espaço para o botão de Gears + o botão principal
 		label.ZIndex = 25
 		label.Parent = row
 		local sub = Style.heavy("Sub", "", 24)
 		sub.TextXAlignment = Enum.TextXAlignment.Left
 		sub.Position = UDim2.fromOffset(112, 50)
-		sub.Size = UDim2.new(1, -350, 0, 30)
+		sub.Size = UDim2.new(1, -470, 0, 30)
 		sub.ZIndex = 25
+		sub.TextScaled = true -- descrição + peças encolhem em vez de vazar
+		local subMax = Instance.new("UITextSizeConstraint")
+		subMax.MaxTextSize = 24
+		subMax.Parent = sub
 		sub.Parent = row
 
 		local button, text = Style.artButton("Action", art.Locked, "", UDim2.fromOffset(210, 66), 30)
@@ -508,7 +581,18 @@ local function buildUi()
 		button.ZIndex = 25
 		text.ZIndex = 26
 		button.Parent = row
-		rows[object.Id] = { Label = label, Sub = sub, Button = button, Text = text }
+		-- Gears: +1★ direto (só aparece com o objeto, Gears abertos e abaixo de 5★)
+		local starHit, starText = Style.artButton("Star", art.Buy, "", UDim2.fromOffset(110, 66), 26)
+		starHit.AnchorPoint = Vector2.new(1, 0.5)
+		starHit.Position = UDim2.new(1, -234, 0.5, 0)
+		starHit.ZIndex = 25
+		starText.ZIndex = 26
+		starHit.Parent = row
+		starHit.Activated:Connect(function()
+			ask(Remotes.Names.Functions.WindStar, object.Id)
+		end)
+		rows[object.Id] =
+			{ Label = label, Sub = sub, Button = button, Text = text, Star = starHit, StarText = starText }
 		button.Activated:Connect(function()
 			local data = HttpService:JSONDecode((localPlayer:GetAttribute("Wind") :: string?) or "{}")
 			local owned = data.Owned and data.Owned[object.Id]
@@ -516,6 +600,15 @@ local function buildUi()
 				ask(Remotes.Names.Functions.WindEquip, object.Id)
 			elseif object.Source == "City" and object.Price then
 				ask(Remotes.Names.Functions.WindBuy, object.Id)
+			end
+		end)
+	end
+
+	-- clicar num slot ocupado tira o objeto dele (mesmo remote do botão UNEQUIP)
+	for _, view in slotViews do
+		view.Hit.Activated:Connect(function()
+			if view.Id then
+				ask(Remotes.Names.Functions.WindEquip, view.Id)
 			end
 		end)
 	end
@@ -536,6 +629,8 @@ local function buildUi()
 		local equipped = data.Equipped or {}
 		local slots = data.Slots or cfg.FreeSlots
 		local scrap = (localPlayer:GetAttribute("Scrap") :: number?) or 0
+		local gears = (localPlayer:GetAttribute("Gears") :: number?) or 0
+		local gearsOn = Wind.gearsUnlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
 		-- travado até o rebirth 1: a janela é só vitrine (o botão mostra o aviso e não abre)
 		local locked = not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
 		openLock.Visible = locked
@@ -543,9 +638,10 @@ local function buildUi()
 		openChest.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
 		info.Text = if locked
 			then `UNLOCKS AT REBIRTH {cfg.UnlockRebirths}`
-			else `SCRAP {scrap}   SLOTS {#equipped}/{slots}`
+			else `SCRAP {scrap}{if gearsOn then `   GEARS {gears}` else ""}   SLOTS {#equipped}/{slots}`
 		for i, view in slotViews do
 			local id = if locked or i > slots then nil else equipped[i]
+			view.Id = id
 			view.Lock.Visible = locked or i > slots
 			view.Base.Image = if id then art.SlotOn else art.SlotEmpty
 			view.Icon.Image = if id then iconOf[id] or "" else ""
@@ -554,6 +650,10 @@ local function buildUi()
 		for _, object in WindConfig.Objects do
 			local row = rows[object.Id]
 			local mine = owned[object.Id]
+			local cost = mine and cfg.GearCost[mine.Stars]
+			row.Star.Visible = not locked and gearsOn and cost ~= nil
+			row.StarText.Text = if cost then `+★ {cost}` else ""
+			row.Star.ImageColor3 = if cost and gears >= cost then Color3.new(1, 1, 1) else Color3.fromRGB(150, 150, 160)
 			local color = hex(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
 			local rarity = `<font color="{color}">({object.Rarity})</font>`
 			row.Sub.Text = object.Text
@@ -583,6 +683,7 @@ local function buildUi()
 		local area = gui.AbsoluteSize
 		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
 		openScale.Scale = Style.hudScale(gui)
+		walletScale.Scale = Style.hudScale(gui)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -607,6 +708,11 @@ local function buildUi()
 			window.Visible = false
 		end
 		refresh()
+	end)
+	localPlayer:GetAttributeChangedSignal("Gears"):Connect(function()
+		if window.Visible then
+			refresh()
+		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Scrap"):Connect(function()
 		if window.Visible then

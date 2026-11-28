@@ -153,6 +153,7 @@ function PlayerData.publishWind(player: Player)
 	player:SetAttribute("Wind", HttpService:JSONEncode({ Owned = w.Owned, Equipped = w.Equipped, Slots = w.Slots }))
 	player:SetAttribute("WindEquipped", table.concat(w.Equipped, ","))
 	player:SetAttribute("Scrap", math.floor(w.Scrap))
+	player:SetAttribute("Gears", w.Gears)
 end
 
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.

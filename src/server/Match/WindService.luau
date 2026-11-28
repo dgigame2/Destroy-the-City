@@ -5,7 +5,7 @@
 --     WindHp e WindBlast (PvpService), WindHeal (aqui);
 --   * buffs com gatilho rodam aqui: Scrap (Caixa de correio), Burst (Barril, Vaca), Auto (Hidrante, OVNI, Tubarão),
 --     Skill (Avião, ao usar o Q). Efeito automático NÃO dispara outro efeito (sem reação em cadeia).
---   * remotes: WindBuy (comprar com Scrap) e WindEquip (equipar/tirar).
+--   * remotes: WindBuy (comprar com Scrap), WindEquip (equipar/tirar) e WindStar (Gears: +1★ direto).
 -- O cliente desenha a órbita e os efeitos (client/City/WindClient) pelo evento WindFx.
 
 local Players = game:GetService("Players")
@@ -123,6 +123,12 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 	local changed = false
 	if info.Class >= 1 then
 		w.Scrap += info.Class * WindConfig.ScrapPerClass * share
+		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		if Wind.gearsUnlocked(cfg, rebirths) and rng:NextNumber() < cfg.GearsDrop then
+			w.Gears += 1
+			say(player, "+1 GEAR")
+			changed = true
+		end
 	end
 	local template = CityService.templateOf(id)
 	if template then
@@ -258,6 +264,22 @@ local function equip(player: Player, id: unknown): (boolean, string)
 	return ok, reason
 end
 
+local function star(player: Player, id: unknown): (boolean, string)
+	local w = PlayerData.wind(player)
+	if w == nil or type(id) ~= "string" or not allowed(player) then
+		return false, "Try again"
+	end
+	if not Wind.gearsUnlocked(cfg, (player:GetAttribute("Rebirths") :: number?) or 0) then
+		return false, `Gears unlock at Rebirth {cfg.GearsUnlock}`
+	end
+	local ok, reason = Wind.forceStar(cfg, w, id)
+	if ok then
+		PlayerData.publishWind(player)
+		task.spawn(PlayerData.save, player)
+	end
+	return ok, reason
+end
+
 -- Comandos de teste e entrega de compra: dá uma cópia (ou estrelas) e publica.
 function WindService.give(player: Player, id: string, stars: number?): boolean
 	local w = PlayerData.wind(player)
@@ -288,6 +310,7 @@ end
 function WindService.start()
 	Remotes.func(Remotes.Names.Functions.WindBuy).OnServerInvoke = buy
 	Remotes.func(Remotes.Names.Functions.WindEquip).OnServerInvoke = equip
+	Remotes.func(Remotes.Names.Functions.WindStar).OnServerInvoke = star
 	TornadoService.onKill(onKill)
 	SkillService.onUse(onSkillUsed)
 	Players.PlayerAdded:Connect(onPlayer)

@@ -53,7 +53,7 @@ local objects: { Object } = {
 		Name = "Car",
 		Rarity = "Common",
 		Source = "City",
-		Drop = 0.0015,
+		Drop = 0.00075,
 		Price = 500,
 		Color = { 220, 70, 60 },
 		Text = "+Speed",
@@ -65,7 +65,7 @@ local objects: { Object } = {
 		Name = "Cone",
 		Rarity = "Common",
 		Source = "City",
-		Drop = 0.008,
+		Drop = 0.004,
 		Price = 500,
 		Color = { 255, 140, 40 },
 		Text = "+XP",
@@ -77,7 +77,7 @@ local objects: { Object } = {
 		Name = "Mailbox",
 		Rarity = "Common",
 		Source = "City",
-		Drop = 0.008,
+		Drop = 0.004,
 		Price = 500,
 		Color = { 60, 110, 220 },
 		Text = "Scrap every 10 kills",
@@ -89,7 +89,7 @@ local objects: { Object } = {
 		Name = "Barrel",
 		Rarity = "Uncommon",
 		Source = "City",
-		Drop = 0.003,
+		Drop = 0.0015,
 		Price = 900,
 		Color = { 200, 90, 30 },
 		Text = "Explodes buildings",
@@ -101,7 +101,7 @@ local objects: { Object } = {
 		Name = "Hydrant",
 		Rarity = "Uncommon",
 		Source = "City",
-		Drop = 0.006,
+		Drop = 0.003,
 		Price = 900,
 		Color = { 230, 50, 50 },
 		Text = "Water jet",
@@ -113,7 +113,7 @@ local objects: { Object } = {
 		Name = "Truck",
 		Rarity = "Rare",
 		Source = "City",
-		Drop = 0.0055,
+		Drop = 0.00275,
 		Price = 1600,
 		Color = { 90, 140, 90 },
 		Text = "+Max HP",
@@ -125,7 +125,7 @@ local objects: { Object } = {
 		Name = "Ice Cream",
 		Rarity = "Rare",
 		Source = "City",
-		Drop = 0.004,
+		Drop = 0.002,
 		Price = 1600,
 		Color = { 250, 180, 220 },
 		Text = "+BLAST damage",
@@ -137,7 +137,7 @@ local objects: { Object } = {
 		Name = "Food Cart",
 		Rarity = "Epic",
 		Source = "City",
-		Drop = 0.0045,
+		Drop = 0.00225,
 		Price = 3000,
 		Color = { 240, 200, 60 },
 		Text = "Heal on kill",
@@ -149,10 +149,10 @@ local objects: { Object } = {
 		Name = "Plane",
 		Rarity = "Legendary",
 		Source = "City",
-		Drop = 0.002,
+		Drop = 0.001,
 		Price = nil,
 		Color = { 235, 235, 245 },
-		Text = "Q: air strike",
+		Text = "Q: bombing run ahead",
 		Buffs = { { Kind = "Skill", TargetsFrom = 1, TargetsTo = 3, Seconds = 4 } },
 	},
 	{
@@ -175,7 +175,7 @@ local objects: { Object } = {
 		Rarity = "Event",
 		Source = "Event",
 		Color = { 120, 230, 120 },
-		Text = "Beam",
+		Text = "Laser zaps buildings",
 		Buffs = { { Kind = "Auto", PeriodFrom = 14, PeriodTo = 8, Seconds = 4, Range = 2.5 } },
 	},
 	{
@@ -207,11 +207,18 @@ return table.freeze({
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
 	UnlockRebirths = 1,
-	GuaranteeAt = 10, -- 1ª cópia garantida nesta destruição do objeto
+	GuaranteeAt = 25, -- 1ª cópia garantida nesta destruição do objeto (28/11: era 10, drops caíram pela metade)
 	StarCost = table.freeze({ 2, 3, 4, 6 }), -- peças para 2★, 3★, 4★, 5★
 	MaxStars = 5,
 	FreeSlots = 1,
 	MaxSlots = 3,
+	-- Gears (28/11): 2ª moeda, sobe 1★ direto num objeto (as peças continuam subindo estrela também).
+	-- Ganha a partir do rebirth GearsUnlock: GearsPerRebirth x (XP no rebirth ÷ barra do nível máximo, mínimo 1, sem teto) a cada rebirth + chance GearsDrop por construção
+	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
+	GearsUnlock = 2,
+	GearsPerRebirth = 5,
+	GearsDrop = 0.002,
+	GearCost = table.freeze({ 10, 20, 35, 60 }),
 	XpCap = 1, -- soma dos buffs de XP: no máximo +100% (2x)
 	-- Scrap por construção derrubada = classe da construção (props = 0), dividido como o XP. A CALIBRAR.
 	ScrapPerClass = 1,
@@ -235,6 +242,9 @@ return table.freeze({
 		SlotEmpty = "rbxassetid://78367349255932", -- Slot_Neutro.png
 		SlotOn = "rbxassetid://84611538275333", -- Slot_Equipado.png
 		SlotLock = "rbxassetid://111655259458265", -- Cadeado.png
+		-- moedas no canto superior direito (assets/ui/currency, enviada em 28/11)
+		GearIcon = "rbxassetid://120480607250571",
+		ScrapIcon = "rbxassetid://83902502085636",
 	}),
 	RarityColor = table.freeze({
 		Common = table.freeze({ 235, 235, 240 }),

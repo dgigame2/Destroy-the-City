@@ -14,8 +14,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MatchCity = require(Shared.Logic.MatchCity)
 local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
+local Wind = require(Shared.Logic.Wind)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
@@ -107,7 +109,14 @@ local function rebirth(player: Player): boolean
 	if not Tornado.canRebirth(cfg, entry.Level, entry.Xp, entry.Rebirths) then
 		return false
 	end
-	PlayerData.setTornado(player, 1, 0, entry.Rebirths + 1)
+	local rebirths = entry.Rebirths + 1
+	local bars = entry.Xp / Tornado.xpToNext(cfg, entry.Level) -- XP acumulado além da barra vira mais Gears
+	PlayerData.setTornado(player, 1, 0, rebirths)
+	local w = PlayerData.wind(player)
+	if w then -- Gears a partir do rebirth 2 (WindConfig.GearsUnlock)
+		w.Gears += Wind.gearsForRebirth(WindConfig :: any, rebirths, bars)
+		PlayerData.publishWind(player)
+	end
 	applySpeed(player)
 	MatchService.toSpawn(player) -- recomeça do ponto de nascimento
 	task.spawn(PlayerData.save, player) -- rebirth é marco importante: salva já

@@ -119,4 +119,27 @@ return function(t)
 		Wind.daily(cfg, data, 8)
 		t.equal(data.DayKills, 1)
 	end)
+
+	t.test("Gears: só do rebirth 2, sobe 1★ direto e mantém as peças", function()
+		t.equal(Wind.gearsForRebirth(cfg, 1), 0)
+		t.equal(Wind.gearsForRebirth(cfg, 2), cfg.GearsPerRebirth)
+		t.equal(Wind.gearsForRebirth(cfg, 2, 3), cfg.GearsPerRebirth * 3) -- 3 barras de XP = 3x Gears
+		t.equal(Wind.gearsForRebirth(cfg, 2, 0.5), cfg.GearsPerRebirth) -- nunca menos que a barra cheia
+		t.equal(Wind.gearsForRebirth(cfg, 1, 10), 0)
+		local data = Wind.new(cfg)
+		t.equal((Wind.forceStar(cfg, data, "Car")), false)
+		Wind.addCopy(cfg, data, "Car")
+		Wind.addCopy(cfg, data, "Car") -- 1 peça guardada
+		t.equal((Wind.forceStar(cfg, data, "Car")), false) -- sem Gears
+		data.Gears = cfg.GearCost[1]
+		t.equal((Wind.forceStar(cfg, data, "Car")), true)
+		t.equal(data.Owned.Car.Stars, 2)
+		t.equal(data.Owned.Car.Pieces, 1)
+		t.equal(data.Gears, 0)
+		data.Owned.Car.Stars = cfg.MaxStars
+		data.Gears = 999
+		t.equal((Wind.forceStar(cfg, data, "Car")), false)
+		t.equal(data.Gears, 999)
+		t.equal(Wind.sanitize(cfg, { Gears = -5 }).Gears, 0)
+	end)
 end
