@@ -6,7 +6,7 @@
 --   * Morte: perde a barra de XP, ou um nível se já estava vazia. Quem matou ganha XP. O MatchService renasce o
 --     jogador no ponto de nascimento; ao nascer ganha escudo (ShieldUntil, hora do servidor).
 --   * Só luta quem tem até LevelGap níveis de diferença (aviso para quem tenta); briga em andamento continua.
---   * Escudo na animação do EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura. Sem área segura (decisão do usuário: o mapa separa pequenos e grandes).
+--   * Escudo na animação do EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +19,7 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
+local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 
@@ -74,7 +75,15 @@ local function evolving(player: Player): boolean
 end
 
 -- Diferença de nível permite? Se não, avisa quem tentou (no máximo um aviso a cada NoticeEvery).
+local function inSafeZone(player: Player): boolean
+	local root = rootOf(player)
+	return root ~= nil and CityService.inSafeZone(root.Position.X, root.Position.Z)
+end
+
 local function canFight(victim: Player, attacker: Player): boolean
+	if inSafeZone(victim) or inSafeZone(attacker) then
+		return false
+	end
 	local fightUntil = (attacker:GetAttribute(Pvp.fightKey(victim.UserId)) :: number?) or 0
 	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now()) then
 		return true

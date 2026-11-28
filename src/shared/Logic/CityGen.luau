@@ -17,6 +17,7 @@
 -- Paredes invisíveis acompanham a costa (ninguém entra no mar).
 
 local Placement = if script then require(script.Parent.Placement) else require("./Placement")
+local SafePlaza = if script then require(script.Parent.SafePlaza) else require("./SafePlaza")
 
 local CityGen = {}
 
@@ -56,6 +57,7 @@ export type StreetGrid = {
 }
 
 export type Plan = {
+	SafeZone: Rect?,
 	Width: number,
 	Depth: number,
 	DefaultDistrict: string,
@@ -100,6 +102,8 @@ export type Grid = {
 }
 
 export type Layout = {
+	SafeZone: Rect?, -- limites X/Z em studs
+	SafeZoneY: number?,
 	Size: { number }, -- tamanho da grade em studs (X, Z)
 	Grid: Grid,
 	Placements: { Placement },
@@ -143,6 +147,7 @@ type Config = {
 	BarrierThickness: number,
 	ColliderHeight: number,
 	SpawnsPerZone: number,
+	SafePlaza: SafePlaza.Config,
 }
 type Rng = {
 	next: (any) -> number,
@@ -952,7 +957,8 @@ local function dressFront(
 	local ax, az = math.abs(d[2]), math.abs(d[1]) -- ao longo da fachada
 	for k = -1, 1 do
 		local j = index(grid, fx + ax * k, fz + az * k)
-		if j and grid.Kind[j] == "Walk" then
+		-- célula já ocupada (caixa de correio/vaso da casa vizinha, posto antes): a porta usa as livres ao lado
+		if j and grid.Kind[j] == "Walk" and not grid.Occupied[j] then
 			access[j] = true
 		end
 	end
@@ -1978,6 +1984,9 @@ local function toCells(plan: Plan, cfg: Config): Plan
 	end
 	local result = table.clone(plan)
 	result.Width, result.Depth = plan.Width * f, plan.Depth * f
+	if plan.SafeZone then
+		result.SafeZone = rectCells(plan.SafeZone)
+	end
 	local coast = table.clone(plan.Coast)
 	coast.Inset *= f
 	coast.Radius *= f
@@ -2050,6 +2059,9 @@ local function scalePlan(plan: Plan, k: number): Plan
 	end
 	local result = table.clone(plan)
 	result.Width, result.Depth = math.floor(plan.Width * k + 0.5), math.floor(plan.Depth * k + 0.5)
+	if plan.SafeZone then
+		result.SafeZone = r(plan.SafeZone)
+	end
 	local coast = table.clone(plan.Coast)
 	coast.Inset *= k
 	coast.Radius *= k
@@ -2157,6 +2169,19 @@ function CityGen.generate(
 		layout.Index = Placement.newIndex(24)
 		layout.Access = {}
 	end
+	local safe = plan.SafeZone
+	if safe then
+		local x0, z0 = CityGen.cellToWorld(grid, cfg.CellSize, safe[1], safe[2])
+		local x1, z1 = CityGen.cellToWorld(grid, cfg.CellSize, safe[3], safe[4])
+		layout.SafeZone = { x0, z0, x1, z1 }
+		layout.SafeZoneY = cfg.Heights.Plaza
+		for z = safe[2], safe[4] - 1 do
+			for x = safe[1], safe[3] - 1 do
+				local i = index(grid, x, z) :: number
+				grid.Kind[i], grid.Height[i], grid.Occupied[i] = "Plaza", cfg.Heights.Plaza, true
+			end
+		end
+	end
 	placeSites(layout, plan, templates, rng, cfg)
 	if planner then
 		-- ordem do planejamento: construções e acessos -> infraestrutura -> natureza -> decoração das regiões
@@ -2189,6 +2214,14 @@ function CityGen.generate(
 	end
 	walls(layout, cfg)
 	spawns(layout, #plan.Zones, rng, cfg)
+	if safe and layout.SafeZone then
+		-- vários nascimentos em anel em volta do monumento (Logic/SafePlaza)
+		local list = {}
+		for _, spot in SafePlaza.layout(layout.SafeZone, cfg.SafePlaza).Spawns do
+			table.insert(list, { spot.X, cfg.Heights.Plaza, spot.Z })
+		end
+		layout.Spawns[1] = list
+	end
 	return layout
 end
 
@@ -2240,6 +2273,16 @@ function CityGen.zoneAt(layout: Layout, cellSize: number, x: number, z: number):
 	local cz = math.floor(z / cellSize + grid.Depth / 2)
 	local i = index(grid, cx, cz)
 	return if i then grid.Zone[i] else nil
+end
+
+-- Praça segura: elipse inscrita no retângulo da praça (a mesma base da cúpula e do anel desenhados no chão).
+function CityGen.inSafeZone(bounds: Rect?, x: number, z: number): boolean
+	if bounds == nil then
+		return false
+	end
+	local rx, rz = (bounds[3] - bounds[1]) / 2, (bounds[4] - bounds[2]) / 2
+	local dx, dz = (x - (bounds[1] + bounds[3]) / 2) / rx, (z - (bounds[2] + bounds[4]) / 2) / rz
+	return dx * dx + dz * dz <= 1
 end
 
 return CityGen

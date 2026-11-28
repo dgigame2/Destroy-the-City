@@ -12,7 +12,7 @@ type RGB = { number }
 export type Palette = { [string]: { RGB } }
 
 export type Biome = {
-	Border: string, -- "Island" | "Beach" | "IceSea" (Logic/CityTerrain)
+	Border: string, -- "Island" | "Beach" | "IceSea" | "Valley" (Logic/CityTerrain)
 	Ground: { RGB }, -- xadrez da grama dos terrenos
 	Wild: { RGB }, -- margem natural entre a cidade e o mar (CityGen Coast.Wild)
 	Road: { RGB },
@@ -29,6 +29,9 @@ export type Biome = {
 	Foam: RGB, -- espuma colada na costa
 	Mountain: { RGB }, -- montanhas do horizonte (de baixo para cima)
 	MountainTop: RGB,
+	Meadow: { RGB }?, -- Valley: campo em volta da cidade (atrás das paredes da costa)
+	Hill: { RGB }?, -- Valley: colinas (de baixo para cima)
+	Range: { RGB }?, -- Valley: serras (de baixo para cima)
 	MarginDecor: { [string]: number }, -- árvores das ilhotas (não é comível)
 	SeaDecor: { [string]: number }, -- barcos, pedras, icebergs no mar
 	-- clima do mapa (server/LightingService.applyBiome)
@@ -210,7 +213,7 @@ local maps: { MapInfo } = {
 			Pine = { { 52, 150, 70 }, { 60, 164, 80 } },
 		}),
 		Biome = biome({
-			Border = "Island",
+			Border = "Valley", -- cidade num vale: campo, árvores, colinas e serras em volta (sem mar)
 			Ground = { { 122, 204, 82 }, { 110, 194, 74 } },
 			Wild = { { 108, 192, 70 }, { 98, 182, 64 } },
 			Road = { { 196, 174, 142 }, { 188, 166, 134 } },
@@ -227,6 +230,9 @@ local maps: { MapInfo } = {
 			Foam = { 236, 248, 255 },
 			Mountain = { { 92, 182, 70 }, { 74, 160, 60 }, { 120, 124, 138 } },
 			MountainTop = { 246, 249, 252 },
+			Meadow = { { 92, 166, 66 } }, -- um pouco mais escuro que a cidade (o campo não brilha mais que as ruas)
+			Hill = { { 88, 174, 62 }, { 76, 160, 58 }, { 66, 146, 54 } },
+			Range = { { 70, 144, 62 }, { 84, 132, 84 }, { 120, 126, 132 }, { 140, 144, 152 }, { 156, 160, 168 } },
 			MarginDecor = { Tree = 1.5, Oak = 1.25, BentTree = 1.25, Pine = 2, Bush = 1, WideBush = 1 },
 			SeaDecor = { Boat = 3, Rock = 1, FlatRock = 0.5, TallRock = 0.5, Yacht = 1 },
 			-- manhã ensolarada de primavera: sol quente, sombras macias, céu com nuvens fofas
@@ -235,8 +241,8 @@ local maps: { MapInfo } = {
 				OutdoorAmbient = { 158, 152, 160 },
 				AtmosphereColor = { 196, 220, 255 },
 				AtmosphereDecay = { 120, 156, 232 },
-				AtmosphereDensity = 0.12,
-				Haze = 0.4,
+				AtmosphereDensity = 0.17, -- névoa leve: as serras somem no horizonte
+				Haze = 0.9,
 				Glare = 0.35,
 				Saturation = 0.32, -- cores vivas mas macias (referências)
 				Contrast = 0.06,
@@ -246,7 +252,7 @@ local maps: { MapInfo } = {
 				ShadowSoftness = 0.55,
 				Bloom = { Intensity = 0.5, Size = 28, Threshold = 1.4 },
 				SunRays = { Intensity = 0.1, Spread = 0.7 },
-				Clouds = { Cover = 0.62, Density = 0.6, Color = { 255, 255, 255 } },
+				Clouds = { Cover = 0.35, Density = 0.5, Color = { 255, 255, 255 } }, -- poucas: as nuvens em bloco são o destaque
 			},
 		}),
 	},

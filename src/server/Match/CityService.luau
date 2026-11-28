@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CityGen = require(Shared.Logic.CityGen)
 local CityState = require(Shared.Logic.CityState)
 local SpatialGrid = require(Shared.Logic.SpatialGrid)
 local Protocol = require(Shared.Logic.Protocol)
@@ -62,6 +63,10 @@ end
 
 function CityService.info(id: number): MatchCity.Info?
 	return infos[id]
+end
+
+function CityService.inSafeZone(x: number, z: number): boolean
+	return CityGen.inSafeZone(layout and layout.SafeZone, x, z)
 end
 
 function CityService.layout(): any

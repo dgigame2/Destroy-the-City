@@ -90,6 +90,33 @@ return function(t)
 			local terrain = CityTerrain.generate(layout.Grid, map.Biome, Rng.new(map.Seed + 77), CityConfig, Templates)
 			local name = `{map.Id} {difficulty.Name}`
 
+			if plan.SafeZone then
+				t.test(`{name}: praça segura central, livre de alvos e com spawn protegido`, function()
+					local safe = layout.SafeZone
+					t.truthy(safe ~= nil)
+					local cx, cz = (safe[1] + safe[3]) / 2, (safe[2] + safe[4]) / 2
+					-- todos os nascimentos (anel em volta do monumento) dentro da proteção
+					t.truthy(#layout.Spawns[1] > 1)
+					for _, spawn in layout.Spawns[1] do
+						t.truthy(CityGen.inSafeZone(safe, spawn[1], spawn[3]))
+					end
+					-- elipse inscrita na praça: centro e meio das bordas dentro; cantos e fora da borda, fora
+					t.truthy(CityGen.inSafeZone(safe, cx, cz))
+					t.truthy(CityGen.inSafeZone(safe, safe[1] + 0.5, cz))
+					t.truthy(CityGen.inSafeZone(safe, cx, safe[4] - 0.5))
+					t.truthy(not CityGen.inSafeZone(safe, safe[1], safe[2]))
+					t.truthy(not CityGen.inSafeZone(safe, safe[3] + 0.5, cz))
+					t.truthy(not CityGen.inSafeZone(safe, cx, safe[4] + 0.5))
+					t.truthy(#layout.Barriers == 0)
+					for _, target in layout.Placements do
+						t.truthy(not CityGen.inSafeZone(safe, target.X, target.Z))
+					end
+					for _, kind in layout.Grid.Kind do
+						t.truthy(kind ~= "Water")
+					end
+				end)
+			end
+
 			t.test(`{name}: planta sem problemas (marcos cabem, zonas limitam o tamanho)`, function()
 				if #layout.Problems > 0 then
 					error(table.concat(layout.Problems, "; "))
@@ -229,7 +256,7 @@ return function(t)
 					local far = 0
 					for _, s in terrain.Slabs do
 						t.truthy(s.Size[1] <= 2048 and s.Size[2] <= 2048 and s.Size[3] <= 2048)
-						if s.Name == "Sea" then
+						if s.Name == "Sea" or s.Name == "Meadow" then -- mar, ou campo no bioma Valley
 							far = math.max(far, math.abs(s.Pos[1]) + s.Size[1] / 2)
 						end
 					end

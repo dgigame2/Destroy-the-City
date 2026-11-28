@@ -3,10 +3,14 @@
 -- a cada LodInterval s calcula a faixa de cada chunk em volta do jogador (Logic/Quality.band, com histerese)
 -- e troca só os chunks que mudaram de faixa, os mais perto primeiro e no máximo ChunksPerStep por vez:
 --   Near: construção inteira;
---   Mid:  sem os detalhes pequenos (peças com volume <= DetailVolume);
---   Far:  1 caixa (impostor) da cor da parede no lugar da construção; props pequenos somem.
--- Destroços seguem a mesma regra: pilha perto/médio, 1 caixa baixa longe (nunca somem de vez).
--- Peça escondida = Parent nil (sai do render e da física). Distâncias vêm do Tier (client/City/QualityTier).
+--   Mid:  sem os detalhes pequenos (peças com volume <= DetailVolume); props pequenos (poste, arbusto,
+--         carro, banco...) nem são montados;
+--   Far:  o modelo nem existe (é desmontado e liberado da memória); só 1 caixa (impostor) no lugar das
+--         construções altas. Props pequenos somem.
+-- O modelo só é MONTADO quando o chunk chega perto (Build) e é destruído quando fica longe: mapa grande sem
+-- ter todas as construções na memória. A montagem respeita um orçamento por quadro (BuildBudget).
+-- Destroços: pilha perto/médio; longe são apagados (não voltam).
+-- Distâncias vêm do Tier (client/City/QualityTier).
 -- Os modelos do Blender (Etapa 3) trazem LOD1 próprio; aqui o "Mid" é provisório (tira os detalhes).
 
 local Players = game:GetService("Players")
@@ -26,6 +30,8 @@ type Detail = { Part: BasePart, Parent: Instance }
 export type Record = {
 	Id: number,
 	Model: Model?,
+	Build: (() -> Model)?, -- monta o modelo (nil depois de cair)
+	Small: boolean, -- prop pequeno: só existe na faixa Near
 	Details: { Detail },
 	DetailsOn: boolean,
 	Impostor: BasePart?,
@@ -46,6 +52,7 @@ local buildingsFolder: Instance? = nil
 local wreckFolder: Instance? = nil
 local farFolder: Instance? = nil
 local running = false
+local stepping = false
 local SIZE = QualityConfig.ChunkSize
 local HALF = SIZE * math.sqrt(2) / 2
 
@@ -65,16 +72,67 @@ local function chunkBand(chunk: Chunk, at: Vector3, current: Quality.Band?): Qua
 	return Quality.band(d, current, tier.Near, tier.Mid, QualityConfig.Hysteresis, HALF)
 end
 
+local function collectDetails(rec: Record, model: Model)
+	table.clear(rec.Details)
+	for _, part in model:GetDescendants() do
+		if
+			part:IsA("BasePart")
+			and Quality.isDetail(part.Size.X, part.Size.Y, part.Size.Z, QualityConfig.DetailVolume)
+		then
+			table.insert(rec.Details, { Part = part, Parent = part.Parent :: Instance })
+		end
+	end
+	rec.DetailsOn = true
+end
+
+-- Desmonta o modelo (e os detalhes soltos da faixa Mid, que não são filhos dele).
+local function unload(rec: Record)
+	local model = rec.Model
+	if model == nil then
+		return
+	end
+	if not rec.DetailsOn then
+		for _, d in rec.Details do
+			d.Part:Destroy()
+		end
+	end
+	table.clear(rec.Details)
+	model:Destroy()
+	rec.Model = nil
+end
+
 -- Mostra um registro na faixa dada.
 local function apply(rec: Record, band: Quality.Band)
 	if rec.Dead then
-		if rec.Wreck then
-			rec.Wreck.Parent = if band ~= "Far" then wreckFolder else nil
-		end
 		if rec.WreckBox then
-			rec.WreckBox.Parent = if band == "Far" then farFolder else nil
+			rec.WreckBox:Destroy()
+			rec.WreckBox = nil
+		end
+		if rec.Wreck then
+			if band == "Far" then
+				rec.Wreck:Destroy() -- longe: destroço não existe
+				rec.Wreck = nil
+			else
+				rec.Wreck.Parent = wreckFolder
+			end
 		end
 		return
+	end
+	local show = band == "Near" or (band == "Mid" and not rec.Small)
+	if not show then
+		unload(rec)
+		if band == "Far" and rec.Impostor == nil and rec.MakeImpostor then
+			rec.Impostor = rec.MakeImpostor()
+		end
+		if rec.Impostor then
+			rec.Impostor.Parent = if band == "Far" then farFolder else nil
+		end
+		return
+	end
+	if rec.Model == nil and rec.Build then
+		local built = (rec.Build :: () -> Model)()
+		rec.Model = built
+		collectDetails(rec, built)
 	end
 	local model = rec.Model
 	if model == nil then
@@ -87,13 +145,9 @@ local function apply(rec: Record, band: Quality.Band)
 			d.Part.Parent = if wantDetails then d.Parent else nil
 		end
 	end
-	model.Parent = if band ~= "Far" then buildingsFolder else nil
-	if band == "Far" and rec.Impostor == nil and rec.MakeImpostor then
-		rec.Impostor = rec.MakeImpostor()
-		rec.MakeImpostor = nil
-	end
+	model.Parent = buildingsFolder
 	if rec.Impostor then
-		rec.Impostor.Parent = if band == "Far" then farFolder else nil
+		rec.Impostor.Parent = nil
 	end
 end
 
@@ -109,23 +163,23 @@ local function chunkFor(x: number, z: number): Chunk
 	return chunk
 end
 
--- Registra uma construção (modelo ainda SEM pai). Já entra na faixa do chunk dela.
--- makeImpostor: cria a caixa de longe só quando precisar (nil = some de longe).
-function LodManager.add(id: number, model: Model, x: number, z: number, makeImpostor: (() -> BasePart?)?)
-	local details = {}
-	for _, part in model:GetDescendants() do
-		if
-			part:IsA("BasePart")
-			and Quality.isDetail(part.Size.X, part.Size.Y, part.Size.Z, QualityConfig.DetailVolume)
-		then
-			table.insert(details, { Part = part, Parent = part.Parent :: Instance })
-		end
-	end
+-- Registra uma construção. build monta o modelo (sem pai) quando o chunk chegar perto.
+-- makeImpostor: cria a caixa de longe só quando precisar (nil = some de longe). small: prop pequeno.
+function LodManager.add(
+	id: number,
+	build: () -> Model,
+	x: number,
+	z: number,
+	makeImpostor: (() -> BasePart?)?,
+	small: boolean
+)
 	local chunk = chunkFor(x, z)
 	local rec: Record = {
 		Id = id,
-		Model = model,
-		Details = details,
+		Model = nil,
+		Build = build,
+		Small = small,
+		Details = {},
 		DetailsOn = true,
 		Impostor = nil,
 		MakeImpostor = makeImpostor,
@@ -163,6 +217,7 @@ function LodManager.markDead(id: number, wreck: Instance?, wreckBox: BasePart?, 
 		rec.Impostor = nil
 	end
 	rec.MakeImpostor = nil
+	rec.Build = nil
 	rec.Model = nil
 	if not rec.DetailsOn then
 		-- detalhes soltos (faixa Mid) não são filhos do modelo: destruir junto, senão vazam
@@ -179,7 +234,14 @@ function LodManager.markDead(id: number, wreck: Instance?, wreckBox: BasePart?, 
 end
 
 -- A construção voltou (regeneração): some com os destroços e o modelo novo entra no LOD.
-function LodManager.revive(id: number, model: Model, x: number, z: number, makeImpostor: (() -> BasePart?)?)
+function LodManager.revive(
+	id: number,
+	build: () -> Model,
+	x: number,
+	z: number,
+	makeImpostor: (() -> BasePart?)?,
+	small: boolean
+)
 	local rec = records[id]
 	if rec then
 		if rec.Wreck then
@@ -195,7 +257,7 @@ function LodManager.revive(id: number, model: Model, x: number, z: number, makeI
 		end
 		records[id] = nil
 	end
-	LodManager.add(id, model, x, z, makeImpostor)
+	LodManager.add(id, build, x, z, makeImpostor, small)
 end
 
 function LodManager.reveal(id: number)
@@ -205,17 +267,24 @@ function LodManager.reveal(id: number)
 	end
 end
 
--- Modelo vivo da construção (nil depois de cair).
+-- Modelo montado da construção (nil depois de cair ou enquanto está longe e desmontada).
 function LodManager.model(id: number): Model?
 	local rec = records[id]
 	return if rec then rec.Model else nil
 end
 
+-- Já caiu (no cliente)?
+function LodManager.dead(id: number): boolean
+	local rec = records[id]
+	return rec ~= nil and rec.Dead
+end
+
 local function step()
 	local at = focus()
-	if at == nil then
+	if at == nil or stepping then
 		return
 	end
+	stepping = true
 	-- chunks que mudaram de faixa, mais perto primeiro
 	local changed: { { Chunk: Chunk, Band: Quality.Band, D: number } } = {}
 	for _, chunk in chunkList do
@@ -231,13 +300,23 @@ local function step()
 	table.sort(changed, function(a, b)
 		return a.D < b.D
 	end)
+	-- montar modelos custa: no máximo BuildBudget segundos por quadro, o resto no quadro seguinte
+	local started = os.clock()
 	for i = 1, math.min(#changed, QualityConfig.ChunksPerStep) do
 		local c = changed[i]
 		c.Chunk.Band = c.Band
-		for _, id in c.Chunk.Ids do
-			apply(records[id], c.Band)
+		for _, id in table.clone(c.Chunk.Ids) do
+			local rec = records[id]
+			if rec and c.Chunk.Band == c.Band then
+				apply(rec, c.Band)
+			end
+			if os.clock() - started > QualityConfig.BuildBudget then
+				task.wait()
+				started = os.clock()
+			end
 		end
 	end
+	stepping = false
 end
 
 -- Quantas peças cada faixa está mostrando agora (DevBench / medição).

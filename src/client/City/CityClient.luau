@@ -8,21 +8,29 @@
 -- Visibilidade por distância: LodManager (chunks, Tier do client/City/QualityTier).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CityState = require(Shared.Logic.CityState)
+local CityGen = require(Shared.Logic.CityGen)
 local Protocol = require(Shared.Logic.Protocol)
 local MatchCity = require(Shared.Logic.MatchCity)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
+local CityConfig = require(Shared.Config.CityConfig)
+local QualityConfig = require(Shared.Config.QualityConfig)
+local FacadeConfig = require(Shared.Config.FacadeConfig)
+local FacadeLayout = require(Shared.Logic.FacadeLayout)
 local ModelCatalog = require(Shared.Config.ModelCatalog)
 local Templates = require(Shared.Buildings.Templates)
 local CityWorld = require(Shared.City.CityWorld)
+local Builder = require(Shared.City.Builder)
 local Remotes = require(Shared.Remotes)
 
 local LodManager = require(script.Parent.LodManager)
+local MergedModels = require(script.Parent.MergedModels)
 local QualityTier = require(script.Parent.QualityTier)
 local WreckPresenter = require(script.Parent.WreckPresenter)
 
@@ -32,7 +40,6 @@ local localPlayer = Players.LocalPlayer
 local L = MatchConfig.HpLevels
 
 local state: CityState.State? = nil
-local models: { [number]: Model } = {}
 local placements: { any } = {}
 local infos: { MatchCity.Info } = {}
 local cityMap: CityWorld.MapInfo? = nil -- guardado no build() para remontar o que regenera
@@ -75,14 +82,58 @@ function CityClient.buildings(): Folder?
 	return buildingsFolder
 end
 
--- Caixa de longe (LOD Far): o footprint e a altura da construção, na cor da parede. Props baixos
--- (bancos, postes, placas) não ganham caixa: de longe só somem.
+-- Caixa de longe (LOD Far): o footprint e a altura da construção, na cor de parede da paleta (o modelo
+-- nem está montado). Props baixos (bancos, postes, placas) não ganham caixa: de longe só somem.
 local IMPOSTOR_MIN_HEIGHT = 4
-local function impostor(model: Model, info: MatchCity.Info, groundY: number): BasePart?
-	if info.Height < IMPOSTOR_MIN_HEIGHT then
+
+-- Tier Low: cada textura é desenhada à parte (13 mil no Low custavam ~15% de FPS no Galaxy A06 simulado).
+-- Só os lados virados para a câmera ficam montados (no máximo 2 + teto); os de trás nem apareceriam.
+local FACADE_REFRESH = 0.5 -- segundos entre conferências da câmera
+local facadeSides: { [BasePart]: { Texture } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function refreshFacades()
+	local low = QualityTier.current().Name == "Low"
+	local cam = workspace.CurrentCamera.CFrame.Position
+	for box, sides in facadeSides do
+		if box.Parent == nil then
+			continue
+		end
+		local toCam = cam - box.Position
+		local half = box.Size / 2
+		for _, t in sides do
+			local n = Vector3.FromNormalId(t.Face)
+			-- lado visível se a câmera está do lado de fora da face
+			local show = not low or toCam:Dot(n) > half:Dot(Vector3.new(math.abs(n.X), 0, math.abs(n.Z)))
+			local parent = if show then box else nil
+			if t.Parent ~= parent then
+				t.Parent = parent
+			end
+		end
+	end
+end
+
+-- A fachada pinta a parede de branco para o tingimento dar a cor do mapa; modelo sem "Wall" (avião, árvore,
+-- contêiner...) já vem com as cores certas e não pode ser tingido (o tingimento escurece tudo).
+local wallCache: { [string]: boolean } = {}
+local function hasWall(name: string): boolean
+	if wallCache[name] == nil then
+		local found = false
+		for _, b in (Templates :: any)[name].Boxes do
+			if b.Role == "Wall" then
+				found = true
+				break
+			end
+		end
+		wallCache[name] = found
+	end
+	return wallCache[name]
+end
+
+local function impostor(info: MatchCity.Info, placement: any): BasePart?
+	if info.Height < IMPOSTOR_MIN_HEIGHT or cityMap == nil then
 		return nil
 	end
-	local wall = model:FindFirstChild("Wall", true)
+	local groundY = placement.Y
 	local box = Instance.new("Part")
 	box.Name = "Far"
 	box.Anchored = true
@@ -90,22 +141,108 @@ local function impostor(model: Model, info: MatchCity.Info, groundY: number): Ba
 	box.CanTouch = false
 	box.CastShadow = false
 	box.Material = Enum.Material.SmoothPlastic
-	box.Color = if wall and wall:IsA("BasePart") then wall.Color else Color3.fromRGB(200, 200, 205)
+	box.Color = Builder.color((cityMap :: CityWorld.MapInfo).Palette, "Wall", placement.Variant)
 	local b = info.Box
 	box.Size = Vector3.new(b[3] - b[1], info.Height, b[4] - b[2])
 	box.Position = Vector3.new((b[1] + b[3]) / 2, groundY + info.Height / 2, (b[2] + b[4]) / 2)
+	-- janelas nas laterais e telhado no topo (textura do xadrez tingida): a troca para a caixa não fica
+	-- um bloco branco liso. Texturas são baratas perto de peças.
+	local palette = (cityMap :: CityWorld.MapInfo).Palette
+	local art = QualityConfig.Impostor
+	local function paint(face: Enum.NormalId, color: Color3, tile: number)
+		local t = Instance.new("Texture")
+		t.Texture = CityConfig.CheckerTexture.Id
+		t.Face = face
+		t.Color3 = color
+		t.StudsPerTileU = tile
+		t.StudsPerTileV = tile
+		t.Parent = box
+	end
+	local facade = FacadeConfig[placement.Template]
+	if facade then
+		-- fachada desenhada do próprio modelo (atlas: 4 lados + teto girado). A caixa some e só a textura
+		-- aparece: fora do recorte do prédio é transparente. A parede vem branca e é tingida com a cor dela.
+		box.Transparency = 1
+		local sides: { Texture } = {}
+		local toLocal = CFrame.Angles(0, -math.rad(placement.Rotation), 0)
+		local size = box.Size
+		for _, face in
+			{ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }
+		do
+			local slot, uSize, vSize
+			if face == Enum.NormalId.Top then
+				slot, uSize, vSize = FacadeLayout.topSlot(placement.Rotation), size.X, size.Z
+			else
+				local n = toLocal:VectorToWorldSpace(Vector3.FromNormalId(face))
+				slot = FacadeLayout.sideSlot(n.X, n.Z)
+				uSize = if face == Enum.NormalId.Front or face == Enum.NormalId.Back then size.X else size.Z
+				vSize = size.Y
+			end
+			local t = Instance.new("Texture")
+			t.Texture = "rbxassetid://" .. facade
+			t.Face = face
+			t.Color3 = if hasWall(placement.Template) then box.Color else Color3.new(1, 1, 1)
+			t.StudsPerTileU, t.OffsetStudsU = FacadeLayout.tileU(slot, uSize)
+			t.StudsPerTileV, t.OffsetStudsV = FacadeLayout.tileV(vSize)
+			t.Parent = box
+			if face ~= Enum.NormalId.Top then
+				table.insert(sides, t)
+			end
+		end
+		facadeSides[box] = sides
+		return box
+	else
+		local window = Builder.color(palette, "Window", placement.Variant):Lerp(Color3.new(0, 0, 0), art.WindowDarken)
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+			paint(face, window, art.WindowTile)
+		end
+	end
+	paint(Enum.NormalId.Top, Builder.color(palette, "Roof", placement.Variant), art.RoofTile)
 	return box
 end
 
+-- Prop pequeno (poste, arbusto, carro...): só é montado na faixa Near do LOD.
+local function isSmall(info: MatchCity.Info): boolean
+	return info.Category ~= "Building" or info.Height < IMPOSTOR_MIN_HEIGHT
+end
+
+local function lodAdd(id: number, revive: boolean)
+	local placement, info = placements[id], infos[id]
+	local small = isSmall(info)
+	local function build(): Model
+		-- prop de muitas peças: a versão unida (1 peça), se já ficou pronta
+		local merged = if small then MergedModels.get(placement.Template, placement.Variant) else nil
+		if merged then
+			local cframe = CFrame.new(placement.X, placement.Y, placement.Z)
+				* CFrame.Angles(0, math.rad(placement.Rotation), 0)
+			local tier = (Templates :: any)[placement.Template].Tier
+			return MergedModels.model(merged, cframe, id, placement.Template, tier)
+		end
+		return CityWorld.building(cityMap :: CityWorld.MapInfo, placement, id)
+	end
+	local function far(): BasePart?
+		return impostor(info, placement)
+	end
+	if revive then
+		LodManager.revive(id, build, placement.X, placement.Z, far, small)
+	else
+		LodManager.add(id, build, placement.X, placement.Z, far, small)
+	end
+end
+
 local function destroyBuilding(id: number, animate: boolean)
-	local model = models[id]
-	if model == nil then
+	if LodManager.dead(id) then
 		return
 	end
-	models[id] = nil
-	local position = model:GetPivot().Position
-	local info = infos[id]
-	WreckPresenter.destroy(id, model, placements[id], info.Height, animate, info.Value > 0)
+	local placement, info = placements[id], infos[id]
+	local position = Vector3.new(placement.X, placement.Y, placement.Z)
+	local model = LodManager.model(id)
+	if model == nil then
+		-- longe e desmontada: só marca como caída (sem destroço longe)
+		LodManager.markDead(id, nil, nil, true)
+	else
+		WreckPresenter.destroy(id, model, placement, info.Height, animate, info.Value > 0)
+	end
 	if animate then
 		for _, callback in destroyedListeners do
 			task.spawn(callback, id, position)
@@ -115,16 +252,10 @@ end
 
 -- A construção voltou (regeneração): tira os destroços e monta o modelo de novo.
 local function restoreBuilding(id: number)
-	if models[id] ~= nil or cityMap == nil then
+	if not LodManager.dead(id) or cityMap == nil then
 		return
 	end
-	local placement = placements[id]
-	local model = CityWorld.building(cityMap :: CityWorld.MapInfo, placement, id)
-	models[id] = model
-	local info = infos[id]
-	LodManager.revive(id, model, placement.X, placement.Z, function()
-		return impostor(model, info, placement.Y)
-	end)
+	lodAdd(id, true)
 end
 
 local function applyEntries(entries: { Protocol.Entry }, animate: boolean)
@@ -231,6 +362,7 @@ local function build()
 	local mapId = ReplicatedStorage:GetAttribute("MatchMap") :: string
 	local map = CityWorld.map(mapId) :: CityWorld.MapInfo
 	cityMap = map
+	MergedModels.init(map.Palette)
 	local scale = (ReplicatedStorage:GetAttribute("MatchScale") :: number?) or 1
 	local layout = CityWorld.layout(map, scale)
 	placements = layout.Placements
@@ -241,6 +373,18 @@ local function build()
 	folder.Name = "City"
 	folder.Parent = Workspace
 	CityWorld.terrain(map, layout, folder, true)
+	-- cúpula da SAFE ZONE discreta por dentro: com a câmera dentro dela, quase some (de fora continua azul)
+	local dome = folder:FindFirstChild("SafeZoneDome", true) :: BasePart?
+	if dome then
+		RunService.RenderStepped:Connect(function()
+			local camera = Workspace.CurrentCamera
+			local p = camera and camera.CFrame.Position
+			local inside = p ~= nil
+				and p.Y < dome.Position.Y + dome.Size.Y / 2
+				and CityGen.inSafeZone(layout.SafeZone, p.X, p.Z)
+			dome.LocalTransparencyModifier = if inside then 0.8 else 0
+		end)
+	end
 	local buildings = Instance.new("Folder")
 	buildings.Name = "Buildings"
 	buildings.Parent = folder
@@ -250,13 +394,8 @@ local function build()
 	wrecks.Parent = folder
 	LodManager.init(buildings, wrecks, folder)
 	-- cada construção entra já na faixa de LOD do chunk dela (as de longe nem entram no render)
-	for id, placement in placements do
-		local model = CityWorld.building(map, placement, id)
-		models[id] = model
-		local info = infos[id]
-		LodManager.add(id, model, placement.X, placement.Z, function()
-			return impostor(model, info, placement.Y)
-		end)
+	for id in placements do
+		lodAdd(id, false)
 		if id % WreckConfig.BuildPerFrame == 0 then
 			task.wait()
 		end
@@ -272,6 +411,12 @@ end
 function CityClient.init()
 	QualityTier.init()
 	WreckPresenter.init()
+	task.spawn(function()
+		while true do
+			task.wait(FACADE_REFRESH)
+			refreshFacades()
+		end
+	end)
 	Remotes.event(Remotes.Names.Events.CityDelta).OnClientEvent:Connect(onDelta)
 	localPlayer.CharacterAdded:Connect(holdCharacter)
 	if localPlayer.Character then

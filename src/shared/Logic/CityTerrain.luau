@@ -5,7 +5,8 @@
 --     entre a grama/areia e a água;
 --   * o mar começa claro (raso, com espuma colada na costa) e escurece longe da terra;
 --   * fora da cidade: ilhotas com árvores, pedras, barcos (ou icebergs) e uma cadeia de montanhas no horizonte.
--- Estilos do bioma (Border): Island (ilha verde), Beach (praia larga, mar turquesa), IceSea (mar de gelo).
+-- Estilos do bioma (Border): Island (ilha verde), Beach (praia larga, mar turquesa), IceSea (mar de gelo),
+-- Valley (cidade num vale: campo verde no lugar do mar -> faixa de árvores -> colinas -> serras, nuvens em bloco).
 -- O jogador fica na terra (paredes invisíveis da costa, CityGen.Walls). Todos os blocos são alinhados aos
 -- eixos e só se encostam.
 
@@ -477,6 +478,19 @@ end
 -- Mar dentro da grade: raso (claro) perto da terra, fundo (escuro) longe; espuma colada na costa.
 local function innerSea(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	local w, d, size = grid.Width, grid.Depth, cfg.CellSize
+	if biome.Border == "Valley" then
+		-- vale: campo verde contínuo onde seria mar (atrás das paredes da costa)
+		for _, r in
+			greedy(w, d, function(x, z)
+				return if grid.Kind[z * w + x + 1] == "Sea" then "M" else nil
+			end)
+		do
+			local x0, z0 = (r[1] - w / 2) * size, (r[2] - d / 2) * size
+			local x1, z1 = (r[3] - w / 2) * size, (r[4] - d / 2) * size
+			table.insert(out, slab("Meadow", x0, -cfg.BaseDepth, z0, x1, cfg.Heights.Wild, z1, biome.Meadow[1]))
+		end
+		return
+	end
 	local top = biome.SeaLevel
 	local dist = seaDistance(grid, cfg.ShallowCells + 1)
 	local material = if biome.Border == "IceSea" then "Ice" else "Water"
@@ -510,10 +524,12 @@ end
 -- Mar fora da grade até o horizonte: peças de no máximo MaxPart studs (limite do Roblox: 2048 por lado),
 -- em faixas em volta da grade, até SeaSize de distância. Só se encostam.
 local function outerSea(out: { Slab }, hx: number, hz: number, biome: Biome, cfg: any)
-	local top, reach, tile = biome.SeaLevel, cfg.SeaSize, cfg.SeaTile
-	local y0 = top - cfg.OuterSeaDepth
-	local material = if biome.Border == "IceSea" then "Ice" else "Water"
-	local color = biome.Sea[2]
+	local valley = biome.Border == "Valley"
+	local top = if valley then cfg.Heights.Wild else biome.SeaLevel
+	local reach, tile = cfg.SeaSize, cfg.SeaTile
+	local y0 = if valley then -cfg.BaseDepth else top - cfg.OuterSeaDepth
+	local material = if biome.Border == "IceSea" then "Ice" elseif valley then nil else "Water"
+	local color = if valley then biome.Meadow[1] else biome.Sea[2] -- campo: uma cor só (sem quadrado em volta da cidade)
 	-- cortes em X e Z: bordas da grade e passos de `tile` para fora
 	local function cuts(half: number): { number }
 		local list = { -half, half }
@@ -541,7 +557,7 @@ local function outerSea(out: { Slab }, hx: number, hz: number, biome: Biome, cfg
 			local x0, x1, z0, z1 = xs[i], xs[i + 1], zs[j], zs[j + 1]
 			local inside = x0 >= -hx - 0.01 and x1 <= hx + 0.01 and z0 >= -hz - 0.01 and z1 <= hz + 0.01
 			if not inside then
-				local p = slab("Sea", x0, y0, z0, x1, top, z1, color)
+				local p = slab(if valley then "Meadow" else "Sea", x0, y0, z0, x1, top, z1, color)
 				p.Material = material
 				table.insert(out, p)
 			end
@@ -733,6 +749,152 @@ local function mountains(result: Result, rng: Rng, biome: Biome, used: { Circle 
 	end
 end
 
+-- Peças grandes demais (grade da cidade maior que 2048 studs na escala Insane) viram pedaços que só se encostam.
+local function splitBig(result: Result, max: number)
+	local list = {}
+	for _, s in result.Slabs do
+		local nx, nz = math.ceil(s.Size[1] / max), math.ceil(s.Size[3] / max)
+		if nx * nz == 1 then
+			table.insert(list, s)
+			continue
+		end
+		local x0, z0 = s.Pos[1] - s.Size[1] / 2, s.Pos[3] - s.Size[3] / 2
+		local w, d = s.Size[1] / nx, s.Size[3] / nz
+		for i = 0, nx - 1 do
+			for j = 0, nz - 1 do
+				local piece = table.clone(s)
+				piece.Size = { w, s.Size[2], d }
+				piece.Pos = { x0 + (i + 0.5) * w, s.Pos[2], z0 + (j + 0.5) * d }
+				table.insert(list, piece)
+			end
+		end
+	end
+	result.Slabs = list
+end
+
+-- Vale: grupos de árvores no campo logo depois da cidade (faixa de vegetação). Só cenário.
+local function valleyTrees(
+	result: Result,
+	rng: Rng,
+	biome: Biome,
+	templates: { [string]: Template },
+	used: { Circle },
+	cfg: any
+)
+	local v = cfg.Valley
+	local hx, hz = result.Half[1], result.Half[2]
+	for _ = 1, v.TreeGroups do
+		local x, z = freeSpot(rng, used, hx, hz, v.TreeBand[1], v.TreeBand[2], 4)
+		if x == nil or z == nil then
+			continue
+		end
+		table.remove(used) -- o centro do grupo não ocupa lugar; cada árvore ocupa o seu
+		for _ = 1, rng:int(v.TreesPerGroup[1], v.TreesPerGroup[2]) do
+			local name = rng:weighted(biome.MarginDecor)
+			local radius = footprintRadius(templates, name)
+			local a, d = rng:next() * math.pi * 2, rng:next() * v.GroupRadius
+			local tx, tz = x + math.cos(a) * d, z + math.sin(a) * d
+			local free = math.abs(tx) - radius > hx + v.TreeBand[1] or math.abs(tz) - radius > hz + v.TreeBand[1]
+			for _, c in used do
+				if free and (c.X - tx) ^ 2 + (c.Z - tz) ^ 2 < (c.R + radius) ^ 2 then
+					free = false
+				end
+			end
+			if free then
+				table.insert(used, { X = tx, Z = tz, R = radius })
+				addDecor(result.Decor, rng, name, tx, cfg.Heights.Wild, tz)
+			end
+		end
+	end
+end
+
+-- Vale: morros em degraus com base larga. `kind` = "Hills" (perto, baixos, verdes) ou "Ranges" (serras
+-- longe, altas, verde -> rocha; neve só nos picos mais altos).
+local function valleyMountains(result: Result, rng: Rng, biome: Biome, used: { Circle }, cfg: any, kind: string)
+	local v = cfg.Valley[kind]
+	local hx, hz = result.Half[1], result.Half[2]
+	for _ = 1, v.Count do
+		local width = v.Size[1] + rng:next() * (v.Size[2] - v.Size[1])
+		local x, z = freeSpot(rng, used, hx, hz, v.Band[1], v.Band[2], width * 0.72)
+		if x == nil or z == nil then
+			continue
+		end
+		local levels = rng:int(v.Levels[1], v.Levels[2])
+		local height = width * (v.Height[1] + rng:next() * (v.Height[2] - v.Height[1]))
+		local stretch = 0.6 + rng:next() * 0.4 -- crista comprida num dos eixos
+		local alongX = rng:next() < 0.5
+		local colors = biome[v.Colors]
+		local snowy = height >= cfg.Valley.SnowAbove
+		local y = cfg.Heights.Wild
+		local cx, cz = x, z
+		local lastX, lastZ = width, width
+		for level = 1, levels do
+			local f = 1 - (level - 1) / levels * v.Taper
+			local sx, sz = width * f, width * f * stretch
+			if not alongX then
+				sx, sz = sz, sx
+			end
+			-- cada degrau anda um pouco para um lado (crista irregular), sem sair de cima do degrau de baixo
+			if level > 1 then
+				cx += (rng:next() * 2 - 1) * (lastX - sx) / 2
+				cz += (rng:next() * 2 - 1) * (lastZ - sz) / 2
+			end
+			lastX, lastZ = sx, sz
+			local h = height / levels * (0.7 + rng:next() * 0.6)
+			local color = if level == levels and snowy then biome.MountainTop else colors[math.min(level, #colors)]
+			table.insert(
+				result.Slabs,
+				slab("Mountain", cx - sx / 2, y, cz - sz / 2, cx + sx / 2, y + h, cz + sz / 2, color)
+			)
+			y += h
+		end
+	end
+end
+
+-- Nuvens em bloco: grupos espaçados, de tamanhos e alturas variados (base larga e dois montinhos em cima).
+local function valleyClouds(result: Result, rng: Rng, used: { Circle }, cfg: any)
+	local v = cfg.Valley.Clouds
+	local hx, hz = result.Half[1], result.Half[2]
+	local placed: { Circle } = {}
+	local white = { 255, 255, 255 }
+	for _ = 1, v.Count * 8 do
+		if #placed >= v.Count then
+			break
+		end
+		local w = v.Size[1] + rng:next() * (v.Size[2] - v.Size[1])
+		local x = (rng:next() * 2 - 1) * (hx + v.Spread)
+		local z = (rng:next() * 2 - 1) * (hz + v.Spread)
+		-- só fora da cidade (em cima dela ficariam nas paredes invisíveis da costa)
+		local free = math.abs(x) - w > hx or math.abs(z) - w > hz
+		-- longe das outras nuvens e de qualquer morro (serra alta furaria a nuvem)
+		for _, c in placed do
+			if free and (c.X - x) ^ 2 + (c.Z - z) ^ 2 < (c.R + w) ^ 2 then
+				free = false
+			end
+		end
+		for _, c in used do
+			if free and (c.X - x) ^ 2 + (c.Z - z) ^ 2 < (c.R + w) ^ 2 then
+				free = false
+			end
+		end
+		if free then
+			table.insert(placed, { X = x, Z = z, R = w })
+			local y = v.Height[1] + rng:next() * (v.Height[2] - v.Height[1])
+			local d, h = w * (0.45 + rng:next() * 0.2), w * 0.14
+			local split = x - w / 2 + w * (0.45 + rng:next() * 0.15)
+			table.insert(result.Slabs, slab("Cloud", x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, white))
+			table.insert(
+				result.Slabs,
+				slab("Cloud", x - w * 0.35, y + h, z - d * 0.3, split, y + h * 2.2, z + d * 0.3, white)
+			)
+			table.insert(
+				result.Slabs,
+				slab("Cloud", split, y + h, z - d * 0.25, x + w * 0.38, y + h * 1.6, z + d * 0.25, white)
+			)
+		end
+	end
+end
+
 function CityTerrain.generate(grid: Grid, biome: Biome, rng: Rng, cfg: any, templates: { [string]: Template }): Result
 	local size = cfg.CellSize
 	local hx, hz = grid.Width * size / 2, grid.Depth * size / 2
@@ -744,10 +906,19 @@ function CityTerrain.generate(grid: Grid, biome: Biome, rng: Rng, cfg: any, temp
 	innerSea(out, grid, biome, cfg)
 	outerSea(out, hx, hz, biome, cfg)
 	local used: { Circle } = {}
+	if biome.Border == "Valley" then
+		valleyTrees(result, rng, biome, templates, used, cfg)
+		valleyMountains(result, rng, biome, used, cfg, "Hills")
+		valleyMountains(result, rng, biome, used, cfg, "Ranges")
+		valleyClouds(result, rng, used, cfg)
+		splitBig(result, cfg.SeaTile)
+		return result
+	end
 	innerSeaDecor(result, grid, rng, biome, templates, used, cfg)
 	mountains(result, rng, biome, used, cfg)
 	islets(result, rng, biome, templates, used, cfg)
 	seaDecor(result, rng, biome, templates, used, cfg)
+	splitBig(result, cfg.SeaTile)
 	return result
 end
 

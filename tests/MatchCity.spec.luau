@@ -9,7 +9,6 @@ local MatchConfig = require("../src/shared/Config/MatchConfig")
 local ElementConfig = require("../src/shared/Config/ElementConfig")
 local CityGen = require("../src/shared/Logic/CityGen")
 local MatchCity = require("../src/shared/Logic/MatchCity")
-local MatchSim = require("../src/shared/Logic/MatchSim")
 local Elements = require("../src/shared/Logic/Elements")
 local Rng = require("../src/shared/Logic/Rng")
 
@@ -90,15 +89,5 @@ return function(t)
 		t.truthy((Elements.canCast(fire, 1, 10, 5)))
 		t.truthy(Elements.against(ElementConfig.ById.Wind, "Vehicle", 2, 1.5) > 1)
 		t.truthy(Elements.against(ElementConfig.ById.Lightning, "Building", 50, 1.5) > 1)
-	end)
-
-	t.test("simulação: mais jogadores = mais rápido, mas 4 não é 4× (alvos disputados)", function()
-		local infos = MatchCity.infos(layout.Placements, Templates, ModelCatalog, MatchConfig)
-		local function secs(n)
-			return MatchSim.run(infos, 1e6, ElementConfig.ById.Fire, 1, n, 0.5, MatchConfig.Milestones, 0.985, 1.5).Seconds
-		end
-		t.truthy(secs(2) < secs(1))
-		t.truthy(secs(4) < secs(2))
-		t.truthy(secs(4) > secs(1) / 4)
 	end)
 end

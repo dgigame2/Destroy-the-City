@@ -82,4 +82,10 @@ return table.freeze({
 	Hysteresis = 0.12, -- sair de uma faixa precisa de +12% de distância (sem troca seca indo e voltando)
 	DetailVolume = 6, -- peças com volume até isso (studs³) são "detalhe" e somem na faixa Mid
 	ChunksPerStep = 6, -- chunks trocados por atualização (espalha o custo de reparent)
+	-- props de muitas peças viram 1 peça unida (client/City/MergedModels): a partir de MinParts peças,
+	-- Variants versões de cor por modelo
+	Merge = table.freeze({ MinParts = 10, Variants = 4 }),
+	-- caixa de longe: tamanho do quadriculado das janelas (laterais) e do telhado (topo), em studs
+	Impostor = table.freeze({ WindowTile = 6, RoofTile = 8, WindowDarken = 0.45 }),
+	BuildBudget = 0.004, -- segundos por quadro montando/desmontando modelos do LOD (o resto vai para o quadro seguinte)
 })

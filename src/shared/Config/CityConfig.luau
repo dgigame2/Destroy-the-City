@@ -5,7 +5,27 @@
 
 return table.freeze({
 	-- Mudou as plantas/geração das cidades? Aumente: runs salvas de versões antigas recomeçam a cidade.
-	LayoutVersion = 10,
+	LayoutVersion = 13,
+	-- Praça segura (Logic/SafePlaza + City/CityWorld): cúpula, anel no chão, placas, monumento e caminhos.
+	SafeZoneArt = table.freeze({
+		Height = 34, -- altura mínima da cúpula
+		DomeRise = 1, -- altura da cúpula = raio da praça x isso (1 = meia esfera redonda; mais vira ovo)
+		Edge = 0.6, -- espessura do anel neon
+		Ring = 56, -- pedaços do anel
+		SignWidth = 26,
+		SignHeight = 7,
+		SignLift = 9, -- placa por cima da entrada (o tornado passa embaixo)
+		PathWidth = 20, -- caminhos em cruz do centro até as entradas
+		MonumentHeight = 30,
+	}),
+	SafePlaza = table.freeze({
+		Spawns = 8,
+		SpawnRing = 0.45,
+		DecorRing = 0.86,
+		DecorStep = 12,
+		GateGap = 16,
+		DecorCycle = table.freeze({ "Bench", "Lamp", "Bush", "Flowers", "Bench", "FlowerPot" }),
+	}),
 	CellSize = 3, -- lado de cada célula da grade
 	PlanUnit = 6, -- as plantas (CityPlans) são desenhadas em unidades de 6 studs
 	WalkCells = 1, -- largura da calçada (em células) em volta das ruas
@@ -75,6 +95,33 @@ return table.freeze({
 	InnerDecorMinCells = 4,
 	InnerDecorChance = 0.35,
 	WildChance = 0.05, -- árvores/moitas na margem natural (por célula; destrutíveis, contam na área)
+	-- Vale (bioma Border = "Valley"): faixa de árvores -> colinas -> serras -> nuvens. Distâncias = da borda da grade.
+	Valley = table.freeze({
+		TreeGroups = 30, -- cada árvore são ~10 peças fixas (sem LOD): poucas e em grupos
+		TreesPerGroup = { 3, 5 },
+		GroupRadius = 30,
+		TreeBand = { 6, 300 },
+		Hills = table.freeze({
+			Count = 34,
+			Size = { 160, 360 },
+			Band = { 320, 900 },
+			Height = { 0.18, 0.34 },
+			Levels = { 3, 4 },
+			Taper = 0.5, -- base larga
+			Colors = "Hill",
+		}),
+		Ranges = table.freeze({
+			Count = 40,
+			Size = { 380, 900 },
+			Band = { 1000, 2800 },
+			Height = { 0.35, 0.7 },
+			Levels = { 4, 6 },
+			Taper = 0.75,
+			Colors = "Range",
+		}),
+		SnowAbove = 380, -- neve só nos picos mais altos
+		Clouds = table.freeze({ Count = 18, Size = { 70, 180 }, Height = { 240, 460 }, Spread = 1800 }),
+	}),
 	Mountains = 18, -- montanhas no horizonte
 	MountainSize = { 180, 420 },
 	MountainNear = 650,

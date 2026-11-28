@@ -396,11 +396,11 @@ local GARDEN_PLANNER = table.freeze({
 		Garden = group(0.18, 3, 6, 3), -- 1ª etapa: jardim (canteiros, mesas, bancos) em ilhas
 		Market = group(0.06, 2, 4, 3),
 		Park = group(0.09, 3, 6, 4),
-		Downtown = group(0.015, 1, 3, 2),
-		-- pátios (asfalto): poucos cones e contêineres soltos
-		Industrial = group(0.006, 1, 2, 3),
+		Downtown = group(0.04, 1, 3, 2), -- fontes, coretos e parquinhos nos miolos entre as torres
+		-- pátios (asfalto): contêineres e caminhões nas docas da usina e dos galpões; poucos no aeroporto
+		Industrial = group(0.02, 1, 3, 3),
 		Harbor = group(0.006, 1, 2, 3),
-		Airport = group(0.003, 1, 2, 3),
+		Airport = group(0.008, 1, 2, 3),
 	}),
 	DrivewayCar = 0.45,
 	Houses = table.freeze({
@@ -451,7 +451,7 @@ local GARDEN_PLANNER = table.freeze({
 	-- densidade com função (mais coisa para destruir sem perder a cara de cidade)
 	Yard = table.freeze({
 		Mailbox = 0.7,
-		Fence = 0.75,
+		Fence = 0.58,
 		BackGap = 3, -- cerca a 9 studs do fundo da casa
 		Plant = 0.85,
 		Plants = table.freeze({ Bush = 2, WideBush = 1, Hedge = 2, Flowers = 1 }),
@@ -461,7 +461,12 @@ local GARDEN_PLANNER = table.freeze({
 	PlazaChance = 0.2, -- praça com bancos, vasos e carrinhos (cada um longe do outro igual)
 	Backs = GARDEN_BACKS,
 	Kits = GARDEN_KITS,
-	Boost = table.freeze({ Commercial = table.freeze({ GasStation = 1.6 }) }), -- mais postos na vila
+	-- mais postos na vila; mercados e prédios médios (classe 4) no anel do meio
+	Boost = table.freeze({
+		Commercial = table.freeze({ GasStation = 1.6, Supermarket = 2.4 }),
+		Apartments = table.freeze({ Apartment = 6, ApartmentTall = 3 }),
+		Downtown = table.freeze({ Tower = 3, OfficeTower = 4, GlassTower = 4 }), -- classe 6 em mais quarteirões
+	}),
 })
 
 -- Outra cidade = o planejador da Garden com o que muda nela (quintal, kits, praia, grupos).
