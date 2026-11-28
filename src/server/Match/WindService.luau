@@ -1,0 +1,310 @@
+--!strict
+-- Objetos no Vento no SERVIDOR (regras em Logic/Wind, números em Config/WindConfig):
+--   * cada construção que cai: Scrap (pela parte do XP), chance do objeto cair, missão diária das peças;
+--   * buffs fixos viram atributos lidos por quem aplica: WindSpeed (TornadoService), WindXp (TornadoService),
+--     WindHp e WindBlast (PvpService), WindHeal (aqui);
+--   * buffs com gatilho rodam aqui: Scrap (Caixa de correio), Burst (Barril, Vaca), Auto (Hidrante, OVNI, Tubarão),
+--     Skill (Avião, ao usar o Q). Efeito automático NÃO dispara outro efeito (sem reação em cadeia).
+--   * remotes: WindBuy (comprar com Scrap) e WindEquip (equipar/tirar).
+-- O cliente desenha a órbita e os efeitos (client/City/WindClient) pelo evento WindFx.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Wind = require(Shared.Logic.Wind)
+local Tornado = require(Shared.Logic.Tornado)
+local MatchCity = require(Shared.Logic.MatchCity)
+local RateLimit = require(Shared.Logic.RateLimit)
+local WindConfig = require(Shared.Config.WindConfig)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Remotes = require(Shared.Remotes)
+
+local CityService = require(script.Parent.CityService)
+local TornadoService = require(script.Parent.TornadoService)
+local SkillService = require(script.Parent.SkillService)
+local PlayerData = require(script.Parent.Parent.PlayerData)
+
+local WindService = {}
+
+local cfg = (WindConfig :: any) :: Wind.Config
+local tcfg = TornadoConfig :: Tornado.Config
+local AUTO_TICK = 0.5 -- segundos entre as checagens dos buffs Auto
+
+type Runtime = { Kills: number, Bursts: { [string]: number }, NextAuto: { [string]: number } }
+local runtime: { [Player]: Runtime } = {}
+local busy: { [Player]: boolean } = {} -- dano de um objeto em andamento: as quedas dele não disparam outro efeito
+local rng = Random.new()
+
+local function rt(player: Player): Runtime
+	local r = runtime[player]
+	if r == nil then
+		r = { Kills = 0, Bursts = {}, NextAuto = {} }
+		runtime[player] = r
+	end
+	return r
+end
+
+local function say(player: Player, text: string)
+	Remotes.event(Remotes.Names.Events.Notice):FireClient(player, text)
+end
+
+local function fx(player: Player, id: string, x: number, z: number, radius: number)
+	Remotes.unreliable(Remotes.Names.Unreliable.WindFx):FireAllClients(player.UserId, id, x, z, radius)
+end
+
+local function nameOf(id: string): string
+	local object = Wind.find(cfg, id) :: any
+	return if object then object.Name else id
+end
+
+-- Objetos abertos para este jogador (WindConfig.UnlockRebirths)?
+local function unlocked(player: Player): boolean
+	return Wind.unlocked(cfg, (player:GetAttribute("Rebirths") :: number?) or 0)
+end
+
+-- Recalcula os atributos dos buffs fixos (chamado quando a coleção/equipados ou os rebirths mudam).
+-- Travado (antes do rebirth 1): nenhum buff vale.
+local function applyBonus(player: Player)
+	local w = PlayerData.wind(player)
+	if w == nil then
+		return
+	end
+	local b = if unlocked(player) then Wind.bonus(cfg, w) else { Speed = 0, Xp = 0, Hp = 0, Blast = 0, Heal = 0 }
+	player:SetAttribute("WindSpeed", b.Speed)
+	player:SetAttribute("WindXp", b.Xp)
+	player:SetAttribute("WindHp", b.Hp)
+	player:SetAttribute("WindBlast", b.Blast)
+	player:SetAttribute("WindHeal", b.Heal)
+	TornadoService.applySpeed(player)
+end
+
+local function dpsOf(player: Player): number
+	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+	return Tornado.dps(tcfg, level, rebirths)
+end
+
+local function radiusOf(player: Player): number
+	return Tornado.radius(tcfg, (player:GetAttribute("TornadoLevel") :: number?) or 1)
+end
+
+-- Dano de um objeto: as construções que caírem dão XP/Scrap normalmente, mas não disparam outro efeito.
+local function strike(player: Player, x: number, z: number, radius: number, seconds: number, limit: number?): number
+	busy[player] = true
+	local ok, count = pcall(TornadoService.hitCity, player, x, z, radius, dpsOf(player) * seconds, limit)
+	busy[player] = nil
+	return if ok then count else 0
+end
+
+local function announce(player: Player, id: string, result: string)
+	local w = PlayerData.wind(player)
+	local owned = w and w.Owned[id]
+	local name = string.upper(nameOf(id))
+	if result == "new" then
+		say(player, `NEW OBJECT: {name}!`)
+	elseif result == "star" and owned then
+		say(player, `{name} → {owned.Stars}★`)
+	else
+		say(player, `+1 {name} piece`)
+	end
+end
+
+local function aliveInMatch(player: Player): boolean
+	return player:GetAttribute("InMatch") == true and ((player:GetAttribute("Hp") :: number?) or 0) > 0
+end
+
+-- Cada construção que caiu com parte deste jogador.
+local function onKill(player: Player, id: number, info: MatchCity.Info, share: number)
+	local w = PlayerData.wind(player)
+	if w == nil or not unlocked(player) then
+		return
+	end
+	local changed = false
+	if info.Class >= 1 then
+		w.Scrap += info.Class * WindConfig.ScrapPerClass * share
+	end
+	local template = CityService.templateOf(id)
+	if template then
+		local result = Wind.onKill(cfg, w, template, rng:NextNumber())
+		if result then
+			announce(player, template, result)
+			changed = true
+		end
+	end
+	for _, got in Wind.daily(cfg, w, math.floor(os.time() / 86400)) do
+		announce(player, got, "piece")
+		changed = true
+	end
+	local heal = (player:GetAttribute("WindHeal") :: number?) or 0
+	if heal > 0 and info.Class >= 1 and aliveInMatch(player) then
+		local hp = player:GetAttribute("Hp") :: number
+		local max = (player:GetAttribute("MaxHp") :: number?) or hp
+		player:SetAttribute("Hp", math.min(max, hp + max * heal))
+	end
+	if not busy[player] then
+		local r = rt(player)
+		r.Kills += 1
+		local cx, cz = (info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2
+		for _, t in Wind.triggers(w, cfg) do
+			local buff = t.Buff
+			if buff.Kind == "Scrap" and r.Kills % (buff.Every or 10) == 0 then
+				w.Scrap += Wind.value(buff.From or 0, buff.To or 0, t.Stars, cfg.MaxStars)
+				fx(player, t.Id, cx, cz, 0)
+			elseif buff.Kind == "Burst" and info.Class >= 1 and aliveInMatch(player) then
+				local n = (r.Bursts[t.Id] or 0) + 1
+				local every = math.round(Wind.value(buff.EveryFrom or 8, buff.EveryTo or 5, t.Stars, cfg.MaxStars))
+				if n >= every then
+					n = 0
+					local radius = radiusOf(player) * (buff.Radius or 1)
+					strike(player, cx, cz, radius, buff.Seconds or 1)
+					fx(player, t.Id, cx, cz, radius)
+				end
+				r.Bursts[t.Id] = n
+			end
+		end
+	end
+	player:SetAttribute("Scrap", math.floor(w.Scrap))
+	if changed then
+		PlayerData.publishWind(player) -- muda "Wind": applyBonus roda pelo atributo
+	end
+end
+
+-- Auto: acerta a construção mais perto quando o tempo do objeto passa (só se houver alvo).
+local function autoTick()
+	local now = os.clock()
+	for _, player in Players:GetPlayers() do
+		local w = PlayerData.wind(player)
+		if w == nil or #w.Equipped == 0 or not aliveInMatch(player) or not unlocked(player) then
+			continue
+		end
+		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root == nil then
+			continue
+		end
+		local r = rt(player)
+		for _, t in Wind.triggers(w, cfg) do
+			local buff = t.Buff
+			if buff.Kind ~= "Auto" or now < (r.NextAuto[t.Id] or 0) then
+				continue
+			end
+			local pos = root.Position
+			local target = CityService.query(pos.X, pos.Z, radiusOf(player) * (buff.Range or 2), 1)[1]
+			local info = target and CityService.info(target)
+			if info then
+				local period = Wind.value(buff.PeriodFrom or 12, buff.PeriodTo or 8, t.Stars, cfg.MaxStars)
+				r.NextAuto[t.Id] = now + period
+				local cx, cz = (info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2
+				strike(player, cx, cz, 1, buff.Seconds or 1, 1)
+				fx(player, t.Id, cx, cz, 0)
+			end
+		end
+	end
+end
+
+-- Q usado: Avião acerta construções à frente.
+local function onSkillUsed(player: Player, x: number, z: number, dx: number, dz: number, radius: number)
+	local w = PlayerData.wind(player)
+	if w == nil or not unlocked(player) then
+		return
+	end
+	for _, t in Wind.triggers(w, cfg) do
+		local buff = t.Buff
+		if buff.Kind == "Skill" then
+			local n = math.round(Wind.value(buff.TargetsFrom or 1, buff.TargetsTo or 3, t.Stars, cfg.MaxStars))
+			local ax, az = x + dx * radius * 2, z + dz * radius * 2
+			strike(player, ax, az, radius * 2, buff.Seconds or 1, n)
+			fx(player, t.Id, ax, az, radius * 2)
+		end
+	end
+end
+
+local buckets: { [Player]: RateLimit.Bucket } = {}
+local function allowed(player: Player): boolean
+	local bucket = buckets[player] or RateLimit.new(4, 8, os.clock())
+	buckets[player] = bucket
+	return RateLimit.take(bucket, os.clock())
+end
+
+local function buy(player: Player, id: unknown): (boolean, string)
+	local w = PlayerData.wind(player)
+	if w == nil or type(id) ~= "string" or not allowed(player) then
+		return false, "Try again"
+	end
+	if not unlocked(player) then
+		return false, "Unlocks at Rebirth 1"
+	end
+	local ok, reason = Wind.buy(cfg, w, id)
+	if ok then
+		PlayerData.publishWind(player)
+		task.spawn(PlayerData.save, player)
+	end
+	return ok, reason
+end
+
+local function equip(player: Player, id: unknown): (boolean, string)
+	local w = PlayerData.wind(player)
+	if w == nil or type(id) ~= "string" or not allowed(player) then
+		return false, "Try again"
+	end
+	if not unlocked(player) then
+		return false, "Unlocks at Rebirth 1"
+	end
+	local ok, reason = Wind.equip(w, id)
+	if ok then
+		PlayerData.publishWind(player)
+	end
+	return ok, reason
+end
+
+-- Comandos de teste e entrega de compra: dá uma cópia (ou estrelas) e publica.
+function WindService.give(player: Player, id: string, stars: number?): boolean
+	local w = PlayerData.wind(player)
+	if w == nil or Wind.find(cfg, id) == nil then
+		return false
+	end
+	Wind.addCopy(cfg, w, id)
+	if stars then
+		w.Owned[id].Stars = math.clamp(math.floor(stars), 1, cfg.MaxStars)
+	end
+	PlayerData.publishWind(player)
+	return true
+end
+
+local function onPlayer(player: Player)
+	player:GetAttributeChangedSignal("Wind"):Connect(function()
+		applyBonus(player)
+	end)
+	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		applyBonus(player)
+	end)
+	player.CharacterAdded:Connect(function()
+		task.defer(applyBonus, player)
+	end)
+	applyBonus(player)
+end
+
+function WindService.start()
+	Remotes.func(Remotes.Names.Functions.WindBuy).OnServerInvoke = buy
+	Remotes.func(Remotes.Names.Functions.WindEquip).OnServerInvoke = equip
+	TornadoService.onKill(onKill)
+	SkillService.onUse(onSkillUsed)
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		runtime[player] = nil
+		busy[player] = nil
+		buckets[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(AUTO_TICK)
+			autoTick()
+		end
+	end)
+end
+
+return WindService

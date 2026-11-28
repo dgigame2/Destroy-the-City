@@ -24,6 +24,7 @@ local MatchService = require(script.Parent.MatchService)
 local PvpService = require(script.Parent.PvpService)
 local SkillService = require(script.Parent.SkillService)
 local TornadoService = require(script.Parent.TornadoService)
+local WindService = require(script.Parent.WindService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 
 local DevCommands = {}
@@ -134,6 +135,46 @@ end)
 
 add("regen", function()
 	return `City restored ({CityService.reviveAll()} buildings)`
+end)
+
+-- Objetos no Vento
+add("obj", function(player, arg)
+	if arg == nil then
+		return "Use: /obj Car (Cone, Mailbox, Barrel, Hydrant, Truck, IceCreamStand, FoodCart, Plane, Cow, UFO, Shark)"
+	end
+	return if WindService.give(player, arg) then `+1 {arg}` else "Unknown object"
+end)
+
+add("objmax", function(player, arg)
+	if arg == nil then
+		return "Use: /objmax Car"
+	end
+	return if WindService.give(player, arg, 5) then `{arg} 5★` else "Unknown object"
+end)
+
+add("scrap", function(player, arg)
+	local w = PlayerData.wind(player)
+	local amount = number(arg)
+	if w == nil or amount == nil then
+		return "Use: /scrap 1000"
+	end
+	w.Scrap = math.max(0, w.Scrap + amount)
+	PlayerData.publishWind(player)
+	return `Scrap {math.floor(w.Scrap)}`
+end)
+
+add("slots", function(player, arg)
+	local w = PlayerData.wind(player)
+	local count = number(arg)
+	if w == nil or count == nil then
+		return "Use: /slots 3"
+	end
+	w.Slots = math.clamp(math.floor(count), 1, 3)
+	while #w.Equipped > w.Slots do
+		table.remove(w.Equipped)
+	end
+	PlayerData.publishWind(player)
+	return `Slots {w.Slots}`
 end)
 
 add("help", function()

@@ -1,0 +1,264 @@
+--!strict
+-- Objetos no Vento: regras puras (sem Instances), testadas em tests/Wind.spec.luau. Números em Config/WindConfig.
+-- Data = parte do save do jogador (PlayerData.Wind).
+
+export type Buff = {
+	Kind: string,
+	From: number?,
+	To: number?,
+	Every: number?,
+	EveryFrom: number?,
+	EveryTo: number?,
+	PeriodFrom: number?,
+	PeriodTo: number?,
+	Seconds: number?,
+	Radius: number?,
+	Range: number?,
+	TargetsFrom: number?,
+	TargetsTo: number?,
+}
+
+export type Object = {
+	Id: string,
+	Source: string,
+	Drop: number?,
+	Price: number?,
+	Buffs: { Buff },
+}
+
+export type Config = {
+	Objects: { Object },
+	UnlockRebirths: number,
+	GuaranteeAt: number,
+	StarCost: { number },
+	MaxStars: number,
+	FreeSlots: number,
+	MaxSlots: number,
+	XpCap: number,
+	DailyKills: number,
+}
+
+export type Owned = { Stars: number, Pieces: number }
+
+export type Data = {
+	Owned: { [string]: Owned },
+	Equipped: { string },
+	Slots: number,
+	Kills: { [string]: number }, -- destruições do objeto até a 1ª cópia (garantia)
+	Scrap: number,
+	Day: number, -- dia da missão diária das peças
+	DayKills: number,
+}
+
+-- Bônus somados dos objetos equipados (frações; 0.1 = +10%).
+export type Bonus = { Speed: number, Xp: number, Hp: number, Blast: number, Heal: number }
+
+local Wind = {}
+
+-- Objetos no Vento abertos com estes rebirths?
+function Wind.unlocked(cfg: Config, rebirths: number): boolean
+	return rebirths >= cfg.UnlockRebirths
+end
+
+function Wind.find(cfg: Config, id: string): Object?
+	for _, object in cfg.Objects do
+		if object.Id == id then
+			return object
+		end
+	end
+	return nil
+end
+
+-- 1★ = from, 5★ = to (linear).
+function Wind.value(from: number, to: number, stars: number, maxStars: number): number
+	local t = math.clamp((stars - 1) / math.max(maxStars - 1, 1), 0, 1)
+	return from + (to - from) * t
+end
+
+function Wind.new(cfg: Config): Data
+	return { Owned = {}, Equipped = {}, Slots = cfg.FreeSlots, Kills = {}, Scrap = 0, Day = -1, DayKills = 0 }
+end
+
+local function count(value: any, low: number, high: number, default: number): number
+	local n = tonumber(value)
+	if n == nil or n ~= n then
+		return default
+	end
+	return math.clamp(math.floor(n), low, high)
+end
+
+-- Copia só o que é válido do save (objeto que saiu do jogo some; números fora da faixa voltam para a faixa).
+function Wind.sanitize(cfg: Config, saved: any): Data
+	local data = Wind.new(cfg)
+	if type(saved) ~= "table" then
+		return data
+	end
+	if type(saved.Owned) == "table" then
+		for id, owned in saved.Owned do
+			if type(id) == "string" and type(owned) == "table" and Wind.find(cfg, id) then
+				data.Owned[id] = {
+					Stars = count(owned.Stars, 1, cfg.MaxStars, 1),
+					Pieces = count(owned.Pieces, 0, 1e6, 0),
+				}
+			end
+		end
+	end
+	data.Slots = count(saved.Slots, cfg.FreeSlots, cfg.MaxSlots, cfg.FreeSlots)
+	if type(saved.Equipped) == "table" then
+		for _, id in saved.Equipped do
+			if type(id) == "string" and data.Owned[id] and not table.find(data.Equipped, id) then
+				if #data.Equipped < data.Slots then
+					table.insert(data.Equipped, id)
+				end
+			end
+		end
+	end
+	if type(saved.Kills) == "table" then
+		for id, n in saved.Kills do
+			if type(id) == "string" and Wind.find(cfg, id) then
+				data.Kills[id] = count(n, 0, 1e9, 0)
+			end
+		end
+	end
+	local scrap = tonumber(saved.Scrap)
+	data.Scrap = if scrap and scrap == scrap then math.clamp(scrap, 0, 1e12) else 0
+	data.Day = count(saved.Day, -1, 1e9, -1)
+	data.DayKills = count(saved.DayKills, 0, 1e9, 0)
+	return data
+end
+
+-- Sobe estrelas enquanto houver peças.
+local function promote(cfg: Config, owned: Owned): boolean
+	local up = false
+	while owned.Stars < cfg.MaxStars and owned.Pieces >= cfg.StarCost[owned.Stars] do
+		owned.Pieces -= cfg.StarCost[owned.Stars]
+		owned.Stars += 1
+		up = true
+	end
+	return up
+end
+
+-- Ganhou uma cópia: "new" (1ª), "star" (peça que subiu estrela) ou "piece".
+function Wind.addCopy(cfg: Config, data: Data, id: string): string
+	local owned = data.Owned[id]
+	if owned == nil then
+		data.Owned[id] = { Stars = 1, Pieces = 0 }
+		data.Kills[id] = nil
+		return "new"
+	end
+	if owned.Stars >= cfg.MaxStars then
+		return "piece" -- 5★: a peça não tem uso (fica guardada)
+	end
+	owned.Pieces += 1
+	return if promote(cfg, owned) then "star" else "piece"
+end
+
+-- Destruiu este objeto da cidade. `roll` em [0, 1). Devolve o resultado de addCopy ou nil (não caiu).
+function Wind.onKill(cfg: Config, data: Data, id: string, roll: number): string?
+	local object = Wind.find(cfg, id)
+	if object == nil or object.Source ~= "City" or object.Drop == nil then
+		return nil
+	end
+	if data.Owned[id] == nil then
+		local kills = (data.Kills[id] or 0) + 1
+		data.Kills[id] = kills
+		if kills >= cfg.GuaranteeAt then
+			return Wind.addCopy(cfg, data, id)
+		end
+	end
+	if roll < object.Drop then
+		return Wind.addCopy(cfg, data, id)
+	end
+	return nil
+end
+
+-- Comprar na loja com Scrap: só objeto da cidade com preço e que ainda não tem.
+function Wind.buy(cfg: Config, data: Data, id: string): (boolean, string)
+	local object = Wind.find(cfg, id)
+	if object == nil or object.Price == nil then
+		return false, "Not for sale"
+	end
+	if data.Owned[id] then
+		return false, "Owned"
+	end
+	if data.Scrap < object.Price then
+		return false, "Not enough Scrap"
+	end
+	data.Scrap -= object.Price
+	Wind.addCopy(cfg, data, id)
+	return true, "OK"
+end
+
+-- Equipa (ou tira, se já está equipado). Sem slot livre: não equipa.
+function Wind.equip(data: Data, id: string): (boolean, string)
+	if data.Owned[id] == nil then
+		return false, "Not owned"
+	end
+	local at = table.find(data.Equipped, id)
+	if at then
+		table.remove(data.Equipped, at)
+		return true, "Unequipped"
+	end
+	if #data.Equipped >= data.Slots then
+		return false, "No free slot"
+	end
+	table.insert(data.Equipped, id)
+	return true, "Equipped"
+end
+
+-- Bônus fixos dos equipados. XP somado tem teto (cfg.XpCap).
+function Wind.bonus(cfg: Config, data: Data): Bonus
+	local b = { Speed = 0, Xp = 0, Hp = 0, Blast = 0, Heal = 0 }
+	for _, id in data.Equipped do
+		local object, owned = Wind.find(cfg, id), data.Owned[id]
+		if object and owned then
+			for _, buff in object.Buffs do
+				local add = (b :: any)[buff.Kind]
+				if add ~= nil and buff.From and buff.To then
+					(b :: any)[buff.Kind] = add + Wind.value(buff.From, buff.To, owned.Stars, cfg.MaxStars)
+				end
+			end
+		end
+	end
+	b.Xp = math.min(b.Xp, cfg.XpCap)
+	return b
+end
+
+-- Buffs com gatilho (Burst, Auto, Scrap, Skill) dos equipados, com a estrela de cada um.
+function Wind.triggers(data: Data, cfg: Config): { { Id: string, Buff: Buff, Stars: number } }
+	local list = {}
+	for _, id in data.Equipped do
+		local object, owned = Wind.find(cfg, id), data.Owned[id]
+		if object and owned then
+			for _, buff in object.Buffs do
+				if buff.Kind == "Burst" or buff.Kind == "Auto" or buff.Kind == "Scrap" or buff.Kind == "Skill" then
+					table.insert(list, { Id = id, Buff = buff, Stars = owned.Stars })
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- Missão diária das peças: conta destruições do dia; ao chegar em DailyKills, cada item que não cai
+-- (evento/Robux) e ainda não está no 5★ ganha 1 peça. Devolve os ids que ganharam (uma vez por dia).
+function Wind.daily(cfg: Config, data: Data, day: number): { string }
+	if data.Day ~= day then
+		data.Day = day
+		data.DayKills = 0
+	end
+	data.DayKills += 1
+	local got = {}
+	if data.DayKills == cfg.DailyKills then
+		for id, owned in data.Owned do
+			local object = Wind.find(cfg, id)
+			if object and object.Source ~= "City" and owned.Stars < cfg.MaxStars then
+				Wind.addCopy(cfg, data, id)
+				table.insert(got, id)
+			end
+		end
+	end
+	return got
+end
+
+return Wind

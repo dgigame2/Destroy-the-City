@@ -46,11 +46,21 @@ local function levelOf(player: Player): number
 	return (player:GetAttribute("TornadoLevel") :: number?) or 1
 end
 
+-- Velocidade do nível + bônus dos Objetos no Vento (atributo WindSpeed, posto pelo WindService).
 local function applySpeed(player: Player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player))
+		local bonus = (player:GetAttribute("WindSpeed") :: number?) or 0
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus)
 	end
+end
+TornadoService.applySpeed = applySpeed
+
+-- Quem quer saber de cada construção que caiu (Objetos no Vento): (jogador, id, info, parte do jogador).
+type KillListener = (Player, number, MatchCity.Info, number) -> ()
+local killListeners: { KillListener } = {}
+function TornadoService.onKill(callback: KillListener)
+	table.insert(killListeners, callback)
 end
 
 -- Soma o XP como veio. O bônus de rebirth é só da destruição (hitCity): o XP por matar já é parte da barra da vítima.
@@ -104,12 +114,17 @@ local function rebirth(player: Player): boolean
 	return true
 end
 
--- XP de uma construção que caiu, dividido pelas partes (cada um com o próprio bônus de rebirth).
-local function pay(gains: { [Player]: number }, info: MatchCity.Info, shares: { [Player]: number })
+-- XP de uma construção que caiu, dividido pelas partes (cada um com o próprio bônus de rebirth e o bônus de XP
+-- dos Objetos no Vento, atributo WindXp).
+local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info, shares: { [Player]: number })
 	for who, share in shares do
 		if who.Parent ~= nil then
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
-			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths)
+			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)
+			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind
+			for _, listener in killListeners do
+				task.spawn(listener, who, id, info, share)
+			end
 		end
 	end
 end
@@ -123,17 +138,24 @@ end
 -- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
 -- O XP do que cair é dividido pelo dano de cada um que ajudou (CityService + Logic/Assist), cada um com o
 -- próprio bônus de rebirth (também usado pela rajada do PvP e pelas skills).
--- Devolve quantas construções caíram (as skills usam para a explosão final).
-function TornadoService.hitCity(player: Player, x: number, z: number, radius: number, damage: number): number
+-- Devolve quantas construções caíram (as skills usam para a explosão final). `limit` = no máximo tantas (padrão MaxTargets).
+function TornadoService.hitCity(
+	player: Player,
+	x: number,
+	z: number,
+	radius: number,
+	damage: number,
+	limit: number?
+): number
 	local form = Tornado.form(cfg, levelOf(player))
 	local gains: { [Player]: number } = {}
 	local count = 0
-	for _, id in CityService.query(x, z, radius, cfg.MaxTargets) do
+	for _, id in CityService.query(x, z, radius, limit or cfg.MaxTargets) do
 		local info = CityService.info(id) :: MatchCity.Info
 		local _, killed, shares = CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form), player)
 		if killed then
 			count += 1
-			pay(gains, info, shares or { [player] = 1 })
+			pay(gains, id, info, shares or { [player] = 1 })
 		end
 	end
 	giveAll(gains)
@@ -169,7 +191,7 @@ local function step()
 	for id, p in parts do
 		local _, killed, shares = CityService.hitShared(id, p)
 		if killed and shares then
-			pay(gains, CityService.info(id) :: MatchCity.Info, shares)
+			pay(gains, id, CityService.info(id) :: MatchCity.Info, shares)
 		end
 	end
 	giveAll(gains)

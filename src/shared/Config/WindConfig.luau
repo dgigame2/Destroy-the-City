@@ -1,0 +1,244 @@
+--!strict
+-- Objetos no Vento (28/11, versão 6 da nota "Mecanica extra - Objetos no Vento (Debris)" no Obsidian).
+-- Objeto destruído na cidade tem chance de cair na coleção (1ª cópia garantida na GuaranteeAt-ésima destruição dele).
+-- Equipado, ele gira em volta do tornado e dá um buff único. Repetido vira Peça; as peças sobem a estrela sozinhas.
+-- Moeda nova (Scrap, salva na conta) compra objetos da cidade na loja. Coleção e Scrap ficam depois do rebirth.
+-- Buff de 1★ a 5★: From no 1★, To no 5★ (linear). Números são o 1º chute: calibrar com jogadores.
+--
+-- Kinds:
+--   Speed  +From→To de velocidade (sempre, inclusive em briga)
+--   Xp     +From→To de XP por destruição
+--   Scrap  a cada Every destruições, +From→To de Scrap
+--   Burst  a cada EveryFrom→EveryTo construções derrubadas, dano em área onde a última caiu (Seconds do dano/s,
+--          raio = Radius x raio do tornado)
+--   Auto   a cada PeriodFrom→PeriodTo s, acerta a construção mais perto (até Range x raio) com Seconds do dano/s
+--   Hp     +From→To de vida máxima (PvP)
+--   Heal   cada construção derrubada cura From→To da vida máxima (PvP)
+--   Blast  a rajada (BLAST) dá +From→To de dano na cidade
+--   Skill  ao usar o Q, acerta TargetsFrom→TargetsTo construções à frente com Seconds do dano/s
+
+export type Buff = {
+	Kind: string,
+	From: number?,
+	To: number?,
+	Every: number?,
+	EveryFrom: number?,
+	EveryTo: number?,
+	PeriodFrom: number?,
+	PeriodTo: number?,
+	Seconds: number?,
+	Radius: number?,
+	Range: number?,
+	TargetsFrom: number?,
+	TargetsTo: number?,
+}
+
+export type Object = {
+	Id: string, -- também é o nome do modelo da cidade (Templates) quando Source = "City"
+	Name: string,
+	Rarity: string,
+	Source: string, -- "City" (cai e vende), "Event" (Cow Party / OVNI, ainda não existe), "Robux"
+	Drop: number?, -- chance por destruição DESTE objeto
+	Price: number?, -- em Scrap; nil = não vende na loja
+	Icon: string, -- ícone da janela OBJECTS (assets/ui/objects/Icons)
+	Color: { number }, -- cor da órbita/efeito quando não há modelo
+	Text: string, -- descrição curta para a coleção
+	Buffs: { Buff },
+}
+
+local objects: { Object } = {
+	{
+		Id = "Car",
+		Icon = "rbxassetid://80760353819804",
+		Name = "Car",
+		Rarity = "Common",
+		Source = "City",
+		Drop = 0.0015,
+		Price = 500,
+		Color = { 220, 70, 60 },
+		Text = "+Speed",
+		Buffs = { { Kind = "Speed", From = 0.06, To = 0.14 } },
+	},
+	{
+		Id = "Cone",
+		Icon = "rbxassetid://79147238199162",
+		Name = "Cone",
+		Rarity = "Common",
+		Source = "City",
+		Drop = 0.008,
+		Price = 500,
+		Color = { 255, 140, 40 },
+		Text = "+XP",
+		Buffs = { { Kind = "Xp", From = 0.1, To = 0.25 } },
+	},
+	{
+		Id = "Mailbox",
+		Icon = "rbxassetid://120558639862433",
+		Name = "Mailbox",
+		Rarity = "Common",
+		Source = "City",
+		Drop = 0.008,
+		Price = 500,
+		Color = { 60, 110, 220 },
+		Text = "Scrap every 10 kills",
+		Buffs = { { Kind = "Scrap", Every = 10, From = 5, To = 15 } },
+	},
+	{
+		Id = "Barrel",
+		Icon = "rbxassetid://116953603507163",
+		Name = "Barrel",
+		Rarity = "Uncommon",
+		Source = "City",
+		Drop = 0.003,
+		Price = 900,
+		Color = { 200, 90, 30 },
+		Text = "Explodes buildings",
+		Buffs = { { Kind = "Burst", EveryFrom = 8, EveryTo = 5, Seconds = 2, Radius = 1.4 } },
+	},
+	{
+		Id = "Hydrant",
+		Icon = "rbxassetid://102445945897931",
+		Name = "Hydrant",
+		Rarity = "Uncommon",
+		Source = "City",
+		Drop = 0.006,
+		Price = 900,
+		Color = { 230, 50, 50 },
+		Text = "Water jet",
+		Buffs = { { Kind = "Auto", PeriodFrom = 12, PeriodTo = 8, Seconds = 3, Range = 2.5 } },
+	},
+	{
+		Id = "Truck",
+		Icon = "rbxassetid://80173770256632",
+		Name = "Truck",
+		Rarity = "Rare",
+		Source = "City",
+		Drop = 0.0055,
+		Price = 1600,
+		Color = { 90, 140, 90 },
+		Text = "+Max HP",
+		Buffs = { { Kind = "Hp", From = 0.03, To = 0.08 } },
+	},
+	{
+		Id = "IceCreamStand",
+		Icon = "rbxassetid://125491181941056",
+		Name = "Ice Cream",
+		Rarity = "Rare",
+		Source = "City",
+		Drop = 0.004,
+		Price = 1600,
+		Color = { 250, 180, 220 },
+		Text = "+BLAST damage",
+		Buffs = { { Kind = "Blast", From = 0.1, To = 0.25 } },
+	},
+	{
+		Id = "FoodCart",
+		Icon = "rbxassetid://109301494460269",
+		Name = "Food Cart",
+		Rarity = "Epic",
+		Source = "City",
+		Drop = 0.0045,
+		Price = 3000,
+		Color = { 240, 200, 60 },
+		Text = "Heal on kill",
+		Buffs = { { Kind = "Heal", From = 0.005, To = 0.015 } },
+	},
+	{
+		Id = "Plane",
+		Icon = "rbxassetid://82762990762291",
+		Name = "Plane",
+		Rarity = "Legendary",
+		Source = "City",
+		Drop = 0.002,
+		Price = nil,
+		Color = { 235, 235, 245 },
+		Text = "Q: air strike",
+		Buffs = { { Kind = "Skill", TargetsFrom = 1, TargetsTo = 3, Seconds = 4 } },
+	},
+	{
+		Id = "Cow",
+		Icon = "rbxassetid://83031733471375",
+		Name = "Cow",
+		Rarity = "Event",
+		Source = "Event",
+		Color = { 245, 245, 245 },
+		Text = "+XP, jumps on buildings",
+		Buffs = {
+			{ Kind = "Xp", From = 0.1, To = 0.25 },
+			{ Kind = "Burst", EveryFrom = 4, EveryTo = 2, Seconds = 1.5, Radius = 1 },
+		},
+	},
+	{
+		Id = "UFO",
+		Icon = "rbxassetid://129884927257042",
+		Name = "UFO",
+		Rarity = "Event",
+		Source = "Event",
+		Color = { 120, 230, 120 },
+		Text = "Beam",
+		Buffs = { { Kind = "Auto", PeriodFrom = 14, PeriodTo = 8, Seconds = 4, Range = 2.5 } },
+	},
+	{
+		Id = "Shark",
+		Icon = "rbxassetid://101998879190930",
+		Name = "Shark",
+		Rarity = "Exclusive",
+		Source = "Robux",
+		Color = { 90, 130, 170 },
+		Text = "+XP, bites buildings",
+		Buffs = {
+			{ Kind = "Xp", From = 0.25, To = 0.5 },
+			{ Kind = "Auto", PeriodFrom = 9, PeriodTo = 6, Seconds = 3, Range = 2 },
+		},
+	},
+}
+
+for _, object in objects do
+	for _, buff in object.Buffs do
+		table.freeze(buff)
+	end
+	table.freeze(object.Buffs)
+	table.freeze(object.Color)
+	table.freeze(object)
+end
+
+return table.freeze({
+	Objects = table.freeze(objects),
+	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
+	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
+	UnlockRebirths = 1,
+	GuaranteeAt = 10, -- 1ª cópia garantida nesta destruição do objeto
+	StarCost = table.freeze({ 2, 3, 4, 6 }), -- peças para 2★, 3★, 4★, 5★
+	MaxStars = 5,
+	FreeSlots = 1,
+	MaxSlots = 3,
+	XpCap = 1, -- soma dos buffs de XP: no máximo +100% (2x)
+	-- Scrap por construção derrubada = classe da construção (props = 0), dividido como o XP. A CALIBRAR.
+	ScrapPerClass = 1,
+	-- Item que nunca cai (evento/Robux) ganha 1 peça por dia depois de DailyKills destruições no dia.
+	DailyKills = 250,
+	-- arte da janela OBJECTS (assets/ui/objects/UI, enviada ao Roblox em 28/11)
+	Art = table.freeze({
+		Chest = "rbxassetid://113348207860526",
+		Row = "rbxassetid://107914993815834",
+		Buy = "rbxassetid://79811476843352",
+		Equip = "rbxassetid://81914966759449",
+		Unequip = "rbxassetid://134218244481909",
+		Locked = "rbxassetid://97067207134096",
+		Other = "rbxassetid://98698292678569", -- DROP ONLY / EVENT / ROBUX
+		ScrollThumb = "rbxassetid://71289023154681",
+		ScrollTrack = "rbxassetid://89019966617211",
+		ButtonBase = "rbxassetid://122462625922333", -- botão OBJECTS da esquerda (quadrado azul com studs)
+		ButtonChest = "rbxassetid://77459885041184",
+		Stud = "rbxassetid://115520133305679", -- tile 32x32 de stud, repetido (ScaleType.Tile)
+	}),
+	RarityColor = table.freeze({
+		Common = table.freeze({ 235, 235, 240 }),
+		Uncommon = table.freeze({ 90, 200, 90 }),
+		Rare = table.freeze({ 70, 140, 255 }),
+		Epic = table.freeze({ 180, 90, 255 }),
+		Legendary = table.freeze({ 255, 190, 40 }),
+		Event = table.freeze({ 255, 120, 180 }),
+		Exclusive = table.freeze({ 255, 80, 80 }),
+	}),
+})

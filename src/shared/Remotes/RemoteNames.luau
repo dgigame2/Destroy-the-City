@@ -22,6 +22,7 @@ return table.freeze({
 		-- servidor -> todos: (skill, userId, início, ox, oy, oz, dirX, dirZ, raio) Q começou; o cliente calcula as zonas
 		SkillFx = "SkillFx",
 		SkillEndFx = "SkillEndFx", -- servidor -> todos: (userId, x, z, raio, força) explosão final do Q
+		WindFx = "WindFx", -- servidor -> todos: (userId, objeto, x, z, raio) efeito de um Objeto no Vento
 	}),
 	Functions = table.freeze({
 		CitySnapshot = "CitySnapshot", -- cliente -> servidor: () -> buffer Protocol.Snapshot (entrada/seq perdido)
@@ -34,5 +35,7 @@ return table.freeze({
 		Special = "Special", -- (dirX, dirZ) -> nome da skill ou nil (Q; o servidor confere vida, forma e recarga)
 		CreateParty = "CreateParty", -- (padIndex, {Map, Difficulty, Size}) -> (sucesso, motivo)
 		CancelParty = "CancelParty", -- (padIndex) -> () botão BACK
+		WindBuy = "WindBuy", -- (objeto) -> (sucesso, motivo) comprar Objeto no Vento com Scrap
+		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),
 })

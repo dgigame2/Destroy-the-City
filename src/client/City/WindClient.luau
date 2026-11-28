@@ -1,0 +1,591 @@
+--!strict
+-- Objetos no Vento no CLIENTE (o servidor decide tudo: server/Match/WindService):
+--   * órbita: os objetos equipados de cada jogador (atributo "WindEquipped") giram em volta do tornado dele,
+--     em 3 alturas; modelo da cidade em miniatura (ou uma bola colorida quando não há modelo);
+--   * efeito: WindFx (anel/clarão na cor do objeto) quando um buff dispara;
+--   * botão OBJECTS + janela: coleção, estrelas, peças, equipar e comprar com Scrap.
+-- shortcut: janela simples (Style.window/button), sem ícone 3D por objeto; refinar com a arte do HUD depois.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Builder = require(Shared.City.Builder)
+local CityWorld = require(Shared.City.CityWorld)
+local Templates = require(Shared.Buildings.Templates)
+local Tornado = require(Shared.Logic.Tornado)
+local Wind = require(Shared.Logic.Wind)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local WindConfig = require(Shared.Config.WindConfig)
+local Remotes = require(Shared.Remotes)
+
+local Style = require(script.Parent.Parent.Ui.Style)
+local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+
+local WindClient = {}
+
+local localPlayer = Players.LocalPlayer
+local tcfg = TornadoConfig :: Tornado.Config
+local cfg = (WindConfig :: any) :: Wind.Config
+
+local ORBIT_SPIN = 0.6 -- voltas por segundo
+local ORBIT_DISTANCE = 1.35 -- x raio do tornado
+local HEIGHTS = { 0.5, 1.5, 2.5 } -- x raio: pé, meio, boca
+local SIZE = 0.45 -- maior lado do objeto, x raio
+local FAR = 260 -- studs: longe da câmera não desenha
+
+local folder: Folder? = nil
+type Visual = { Ids: string, Models: { PVInstance } }
+local visuals: { [Player]: Visual } = {}
+
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+local function objectOf(id: string): any
+	return Wind.find(cfg, id)
+end
+
+local function palette(): any
+	local id = ReplicatedStorage:GetAttribute("MatchMap") :: string?
+	local map = id and CityWorld.map(id)
+	return map and map.Palette
+end
+
+-- Miniatura do objeto: modelo da cidade (mesmo nome) ou bola colorida.
+local function buildModel(id: string): PVInstance
+	local object = objectOf(id)
+	local template = (Templates :: any)[id]
+	local pal = palette()
+	if template and pal then
+		local ok, model = pcall(Builder.build, template, pal, 1, CFrame.identity)
+		if ok and model then
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.CastShadow = false
+				end
+			end
+			local extent = model:GetExtentsSize()
+			local biggest = math.max(extent.X, extent.Y, extent.Z, 0.1)
+			-- escala em que o maior lado = 1 stud; a órbita multiplica pelo tamanho que quer
+			model:SetAttribute("UnitScale", model:GetScale() / biggest)
+			return model
+		end
+	end
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.one
+	ball.Material = Enum.Material.Neon
+	ball.Color = if object then rgb(object.Color) else Color3.new(1, 1, 1)
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanQuery = false
+	ball.CanTouch = false
+	ball.CastShadow = false
+	return ball
+end
+
+local function clear(v: Visual)
+	for _, m in v.Models do
+		m:Destroy()
+	end
+	table.clear(v.Models)
+end
+
+local function rebuild(player: Player)
+	local ids = (player:GetAttribute("WindEquipped") :: string?) or ""
+	local v = visuals[player]
+	if v == nil then
+		v = { Ids = "", Models = {} }
+		visuals[player] = v
+	end
+	if v.Ids == ids then
+		return
+	end
+	v.Ids = ids
+	clear(v)
+	for id in string.gmatch(ids, "[^,]+") do
+		table.insert(v.Models, buildModel(id))
+	end
+end
+
+local function setSize(model: PVInstance, size: number)
+	if model:IsA("Model") then
+		local scale = ((model:GetAttribute("UnitScale") :: number?) or 1) * size
+		if math.abs(model:GetScale() - scale) > scale * 0.02 then
+			model:ScaleTo(scale)
+		end
+	elseif model:IsA("BasePart") then
+		model.Size = Vector3.one * size
+	end
+end
+
+local function update()
+	local camera = Workspace.CurrentCamera
+	local camPos = camera and camera.CFrame.Position or Vector3.zero
+	local t = os.clock()
+	for player, v in visuals do
+		if #v.Models == 0 then
+			continue
+		end
+		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local show = root ~= nil
+			and Wind.unlocked(cfg, (player:GetAttribute("Rebirths") :: number?) or 0)
+			and player:GetAttribute("InMatch") == true
+			and ((player:GetAttribute("Hp") :: number?) or 1) > 0
+			and (root.Position - camPos).Magnitude < FAR + 100
+		for _, model in v.Models do
+			model.Parent = if show then folder else nil
+		end
+		if not show or root == nil then
+			continue
+		end
+		local r = Tornado.radius(tcfg, (player:GetAttribute("TornadoLevel") :: number?) or 1)
+		local n = #v.Models
+		for i, model in v.Models do
+			local angle = t * ORBIT_SPIN * math.pi * 2 + (i - 1) * math.pi * 2 / n
+			local y = HEIGHTS[(i - 1) % #HEIGHTS + 1] * r
+			local pos = root.Position
+				+ Vector3.new(math.cos(angle) * r * ORBIT_DISTANCE, y - r * 0.3, math.sin(angle) * r * ORBIT_DISTANCE)
+			setSize(model, r * SIZE)
+			model:PivotTo(CFrame.new(pos) * CFrame.Angles(t * 1.7 + i, -angle, t * 1.1))
+		end
+	end
+end
+
+local function watch(player: Player)
+	player:GetAttributeChangedSignal("WindEquipped"):Connect(function()
+		rebuild(player)
+	end)
+	rebuild(player)
+end
+
+-- Anel (área) ou clarão (alvo único) na cor do objeto.
+local function onFx(userId: number, id: string, x: number, z: number, radius: number)
+	local owner = Players:GetPlayerByUserId(userId)
+	-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
+	local root = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local camera = Workspace.CurrentCamera
+	if root == nil or camera == nil or (camera.CFrame.Position - root.Position).Magnitude > FAR then
+		return
+	end
+	local object = objectOf(id)
+	local color = if object then rgb(object.Color) else Color3.new(1, 1, 1)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = color
+	part.Transparency = 0.25
+	local y = root.Position.Y - 2
+	local goal: { [string]: any }
+	if radius > 0 then
+		part.Shape = Enum.PartType.Cylinder
+		part.Size = Vector3.new(0.6, radius * 0.6, radius * 0.6)
+		part.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2)
+		goal = { Size = Vector3.new(0.6, radius * 2, radius * 2), Transparency = 1 }
+	else
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.one * 4
+		part.CFrame = CFrame.new(x, y + 4, z)
+		goal = { Size = Vector3.one * 14, Transparency = 1 }
+	end
+	part.Parent = folder
+	TweenService:Create(part, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	task.delay(0.55, part.Destroy, part)
+end
+
+-- Janela da coleção (arte em assets/ui/objects; mockup do usuário 28/11) --------------------------------------
+
+local W, H, HEADER, ROW = 840, 500, 74, 92
+local hudArt = require(Shared.Config.UiConfig).HudArt
+
+local function stars(n: number): string
+	return string.rep("★", n) .. string.rep("☆", cfg.MaxStars - n)
+end
+
+local function hex(c: { number }): string
+	return string.format("#%02X%02X%02X", c[1], c[2], c[3])
+end
+
+local function corner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+
+local function stroke(parent: Instance, color: Color3, thickness: number)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+end
+
+local function image(name: string, id: string, size: UDim2, z: number): ImageLabel
+	local img = Instance.new("ImageLabel")
+	img.Name = name
+	img.BackgroundTransparency = 1
+	img.Image = id
+	img.Size = size
+	img.ZIndex = z
+	return img
+end
+
+-- Textura de stud repetida (infinita) por cima de uma superfície, com os mesmos cantos dela.
+local function studs(parent: GuiObject, z: number, radius: number, transparency: number)
+	local tile = image("Studs", WindConfig.Art.Stud, UDim2.fromScale(1, 1), z)
+	tile.ScaleType = Enum.ScaleType.Tile
+	tile.TileSize = UDim2.fromOffset(32, 32)
+	tile.ImageTransparency = transparency
+	corner(tile, radius)
+	tile.Parent = parent
+end
+
+type Row = { Label: TextLabel, Sub: TextLabel, Button: ImageButton, Text: TextLabel }
+
+local function buildUi()
+	local art = WindConfig.Art
+	local navy = Color3.fromRGB(18, 32, 72)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "WindObjects"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 2
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+	-- botão OBJECTS: base quadrada azul com studs + baú + nome embaixo (arte do usuário 28/11)
+	local openHit = Instance.new("ImageButton")
+	openHit.Name = "OpenObjects"
+	openHit.BackgroundTransparency = 1
+	openHit.Image = art.ButtonBase
+	openHit.AnchorPoint = Vector2.new(0, 0.5)
+	openHit.Position = UDim2.new(0, 10, 0.42, 0)
+	openHit.Size = UDim2.fromOffset(96, 96)
+	openHit.ZIndex = 5
+	openHit.Parent = gui
+	local openChest = image("Chest", art.ButtonChest, UDim2.fromScale(0.72, 0.72), 6)
+	openChest.AnchorPoint = Vector2.new(0.5, 0.5)
+	openChest.Position = UDim2.fromScale(0.5, 0.44)
+	openChest.Parent = openHit
+	local openText = Style.heavy("Text", "OBJECTS", 22)
+	openText.AnchorPoint = Vector2.new(0.5, 1)
+	openText.Position = UDim2.new(0.5, 0, 1, 4)
+	openText.Size = UDim2.new(1, 10, 0, 26)
+	openText.ZIndex = 7
+	openText.Parent = openHit
+	local openLock = Style.heavy("Lock", "🔒", 26)
+	openLock.AnchorPoint = Vector2.new(1, 0)
+	openLock.Position = UDim2.new(1, 4, 0, -4)
+	openLock.Size = UDim2.fromOffset(30, 30)
+	openLock.ZIndex = 8
+	openLock.Parent = openHit
+	local openScale = Instance.new("UIScale")
+	openScale.Parent = openHit
+	openHit.MouseButton1Down:Connect(function()
+		openChest.Size = UDim2.fromScale(0.66, 0.66)
+	end)
+	local function openRelease()
+		openChest.Size = UDim2.fromScale(0.72, 0.72)
+	end
+	openHit.MouseButton1Up:Connect(openRelease)
+	openHit.MouseLeave:Connect(openRelease)
+
+	-- moldura: azul claro com contorno escuro, cabeçalho azul e painel de dentro
+	local window = Instance.new("Frame")
+	window.Name = "Objects"
+	window.AnchorPoint = Vector2.new(0.5, 0.5)
+	window.Position = UDim2.fromScale(0.5, 0.5)
+	window.Size = UDim2.fromOffset(W, H)
+	window.BackgroundColor3 = Color3.fromRGB(94, 200, 245)
+	window.Visible = false
+	window.Active = true
+	window.ZIndex = 20
+	corner(window, 26)
+	stroke(window, navy, 5)
+	window.Parent = gui
+	local fit = Instance.new("UIScale")
+	fit.Parent = window
+
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, HEADER)
+	header.BackgroundColor3 = Color3.new(1, 1, 1)
+	header.ZIndex = 21
+	corner(header, 26)
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new(Color3.fromRGB(52, 178, 245), Color3.fromRGB(20, 120, 220))
+	grad.Parent = header
+	header.Parent = window
+	-- metade de baixo sem arredondar (os cantos de baixo do cabeçalho ficam retos)
+	local headerFill = Instance.new("Frame")
+	headerFill.BorderSizePixel = 0
+	headerFill.BackgroundColor3 = Color3.new(1, 1, 1)
+	headerFill.Position = UDim2.fromScale(0, 0.5)
+	headerFill.Size = UDim2.fromScale(1, 0.5)
+	headerFill.ZIndex = 21
+	local fillGrad = Instance.new("UIGradient")
+	fillGrad.Rotation = 90
+	fillGrad.Color = ColorSequence.new(Color3.fromRGB(36, 149, 232), Color3.fromRGB(20, 120, 220))
+	fillGrad.Parent = headerFill
+	headerFill.Parent = header
+	studs(header, 22, 26, 0.55)
+	local headerLine = Instance.new("Frame")
+	headerLine.BorderSizePixel = 0
+	headerLine.BackgroundColor3 = navy
+	headerLine.Position = UDim2.new(0, 0, 1, -4)
+	headerLine.Size = UDim2.new(1, 0, 0, 4)
+	headerLine.ZIndex = 23
+	headerLine.Parent = header
+
+	local chest = image("Chest", art.Chest, UDim2.fromOffset(78, 78), 23)
+	chest.AnchorPoint = Vector2.new(0, 0.5)
+	chest.Position = UDim2.new(0, 18, 0.5, 0)
+	chest.Parent = header
+	local title = Style.heavy("Title", "OBJECTS", 44)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.new(0, 104, 0.5, 0)
+	title.Size = UDim2.fromOffset(330, 50)
+	title.ZIndex = 23
+	title.Parent = header
+	local info = Style.heavy("Info", "", 30)
+	info.TextXAlignment = Enum.TextXAlignment.Right
+	info.AnchorPoint = Vector2.new(1, 0.5)
+	info.Position = UDim2.new(1, -86, 0.5, 0)
+	info.Size = UDim2.fromOffset(420, 40)
+	info.ZIndex = 23
+	info.Parent = header
+	local closeHit, closeText = Style.artButton("Close", hudArt.WindowClose, "X", UDim2.fromOffset(60, 60), 34)
+	closeText.ZIndex = 25
+	closeHit.AnchorPoint = Vector2.new(1, 0.5)
+	closeHit.Position = UDim2.new(1, -14, 0.5, 0)
+	closeHit.ZIndex = 24
+	closeHit.Parent = header
+
+	local inner = Instance.new("Frame")
+	inner.Name = "Inner"
+	inner.Position = UDim2.fromOffset(14, HEADER + 10)
+	inner.Size = UDim2.new(1, -28, 1, -HEADER - 24)
+	inner.BackgroundColor3 = Color3.fromRGB(178, 236, 252)
+	inner.ZIndex = 21
+	corner(inner, 18)
+	stroke(inner, Color3.fromRGB(40, 120, 190), 3)
+	inner.Parent = window
+	studs(inner, 21, 18, 0.6)
+	studs(window, 20, 26, 0.6)
+
+	local track = image("Track", art.ScrollTrack, UDim2.new(0, 16, 1, -20), 22)
+	track.AnchorPoint = Vector2.new(1, 0)
+	track.Position = UDim2.new(1, -8, 0, 10)
+	track.Parent = inner
+
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Position = UDim2.fromOffset(10, 10)
+	list.Size = UDim2.new(1, -18, 1, -20) -- a barra cai no meio do trilho
+	list.ScrollBarThickness = 16
+	list.TopImage = ""
+	list.MidImage = art.ScrollThumb
+	list.BottomImage = ""
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.CanvasSize = UDim2.new()
+	list.ZIndex = 23
+	list.Parent = inner
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = list
+
+	local asking = false
+	local function ask(name: string, id: string)
+		if asking then
+			return
+		end
+		asking = true
+		local ok, success, reason = pcall(function()
+			return Remotes.func(name):InvokeServer(id)
+		end)
+		asking = false
+		if ok and not success and type(reason) == "string" then
+			InterfaceController.toast(string.upper(reason))
+		end
+	end
+
+	local rows: { [string]: Row } = {}
+	for index, object in WindConfig.Objects do
+		local row = image(object.Id, art.Row, UDim2.new(1, -24, 0, ROW), 24)
+		row.LayoutOrder = index
+		row.ScaleType = Enum.ScaleType.Slice
+		row.SliceCenter = Rect.new(24, 24, 744, 72)
+		row.Parent = list
+
+		local icon = image("Icon", object.Icon, UDim2.fromOffset(84, 84), 25)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 14, 0.5, 0)
+		icon.Parent = row
+
+		local label = Style.heavy("Name", "", 32)
+		label.RichText = true
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Position = UDim2.fromOffset(112, 8)
+		label.Size = UDim2.new(1, -350, 0, 40)
+		label.ZIndex = 25
+		label.Parent = row
+		local sub = Style.heavy("Sub", "", 24)
+		sub.TextXAlignment = Enum.TextXAlignment.Left
+		sub.Position = UDim2.fromOffset(112, 50)
+		sub.Size = UDim2.new(1, -350, 0, 30)
+		sub.ZIndex = 25
+		sub.Parent = row
+
+		local button, text = Style.artButton("Action", art.Locked, "", UDim2.fromOffset(210, 66), 30)
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.Position = UDim2.new(1, -14, 0.5, 0)
+		button.ZIndex = 25
+		text.ZIndex = 26
+		button.Parent = row
+		rows[object.Id] = { Label = label, Sub = sub, Button = button, Text = text }
+		button.Activated:Connect(function()
+			local data = HttpService:JSONDecode((localPlayer:GetAttribute("Wind") :: string?) or "{}")
+			local owned = data.Owned and data.Owned[object.Id]
+			if owned then
+				ask(Remotes.Names.Functions.WindEquip, object.Id)
+			elseif object.Source == "City" and object.Price then
+				ask(Remotes.Names.Functions.WindBuy, object.Id)
+			end
+		end)
+	end
+
+	local function setButton(row: Row, id: string, text: string)
+		row.Button.Image = id
+		row.Text.Text = text
+	end
+
+	local function refresh()
+		local ok, data = pcall(function()
+			return HttpService:JSONDecode((localPlayer:GetAttribute("Wind") :: string?) or "{}")
+		end)
+		if not ok or type(data) ~= "table" then
+			data = {}
+		end
+		local owned = data.Owned or {}
+		local equipped = data.Equipped or {}
+		local slots = data.Slots or cfg.FreeSlots
+		local scrap = (localPlayer:GetAttribute("Scrap") :: number?) or 0
+		-- travado até o rebirth 1: a janela é só vitrine (o botão mostra o aviso e não abre)
+		local locked = not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
+		openLock.Visible = locked
+		openHit.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
+		openChest.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
+		info.Text = if locked
+			then `UNLOCKS AT REBIRTH {cfg.UnlockRebirths}`
+			else `SCRAP {scrap}   SLOTS {#equipped}/{slots}`
+		for _, object in WindConfig.Objects do
+			local row = rows[object.Id]
+			local mine = owned[object.Id]
+			local color = hex(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
+			local rarity = `<font color="{color}">({object.Rarity})</font>`
+			row.Sub.Text = object.Text
+			if locked then
+				row.Label.Text = `{object.Name} {rarity}`
+				setButton(row, art.Locked, "LOCKED")
+			elseif mine then
+				local nextCost = cfg.StarCost[mine.Stars]
+				row.Label.Text = `{object.Name} <font color="#FFD23C">{stars(mine.Stars)}</font>`
+				row.Sub.Text = object.Text
+					.. (if nextCost then `  ·  pieces {mine.Pieces}/{nextCost}` else "  ·  MAX")
+				local on = table.find(equipped, object.Id) ~= nil
+				setButton(row, if on then art.Unequip else art.Equip, if on then "UNEQUIP" else "EQUIP")
+			else
+				row.Label.Text = `{object.Name} {rarity}`
+				if object.Source == "City" and object.Price then
+					setButton(row, if scrap >= object.Price then art.Buy else art.Other, `BUY {object.Price}`)
+				else
+					local other = if object.Source == "City" then "DROP ONLY" else string.upper(object.Source)
+					setButton(row, art.Other, other)
+				end
+			end
+		end
+	end
+
+	local function resize()
+		local area = gui.AbsoluteSize
+		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
+		openScale.Scale = Style.hudScale(gui)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
+
+	openHit.Activated:Connect(function()
+		-- travado: só o aviso na tela, a janela não abre
+		if not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
+			InterfaceController.toast(`REQUIRES REBIRTH {cfg.UnlockRebirths}`)
+			return
+		end
+		window.Visible = not window.Visible
+		if window.Visible then
+			refresh()
+		end
+	end)
+	closeHit.Activated:Connect(function()
+		window.Visible = false
+	end)
+	localPlayer:GetAttributeChangedSignal("Wind"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		if not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
+			window.Visible = false
+		end
+		refresh()
+	end)
+	localPlayer:GetAttributeChangedSignal("Scrap"):Connect(function()
+		if window.Visible then
+			refresh()
+		end
+	end)
+	refresh()
+end
+
+function WindClient.init()
+	local f = Instance.new("Folder")
+	f.Name = "WindObjects"
+	f.Parent = Workspace
+	folder = f
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function(player)
+		local v = visuals[player]
+		if v then
+			clear(v)
+			visuals[player] = nil
+		end
+	end)
+	-- o mapa (paleta) pode chegar depois: refaz os modelos quando chegar
+	ReplicatedStorage:GetAttributeChangedSignal("MatchMap"):Connect(function()
+		for player, v in visuals do
+			v.Ids = ""
+			rebuild(player)
+		end
+	end)
+	Remotes.unreliable(Remotes.Names.Unreliable.WindFx).OnClientEvent:Connect(onFx)
+	RunService.RenderStepped:Connect(update)
+	task.spawn(buildUi)
+end
+
+return WindClient

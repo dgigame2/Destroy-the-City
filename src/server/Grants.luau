@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared.Config.ShopConfig)
 local EconomyConfig = require(Shared.Config.EconomyConfig)
+local WindConfig = require(Shared.Config.WindConfig)
+local Wind = require(Shared.Logic.Wind)
 local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -53,6 +55,26 @@ function Grants.give(player: Player, reward: Reward, icon: string?): string
 	if reward.Kind == "Gems" then
 		PlayerData.addGems(player, reward.Amount or 0)
 		text = (reward.Amount or 0) .. " Gems"
+	elseif reward.Kind == "WindSlot" then
+		-- slot extra dos Objetos no Vento; já no máximo vira Scrap (o botão some no máximo, isto é só garantia)
+		local w = PlayerData.wind(player)
+		if w then
+			if w.Slots < WindConfig.MaxSlots then
+				w.Slots += 1
+				text = "Object Slot"
+			else
+				w.Scrap += 1000
+				text = "1000 Scrap"
+			end
+			PlayerData.publishWind(player)
+		end
+	elseif reward.Kind == "WindObject" then
+		local w = PlayerData.wind(player)
+		if w and reward.Id and Wind.find(WindConfig :: any, reward.Id) then
+			Wind.addCopy(WindConfig :: any, w, reward.Id)
+			PlayerData.publishWind(player)
+			text = reward.Id
+		end
 	elseif reward.Kind == "Item" then
 		local item = Grants.findItem(reward.Id or "")
 		if item then
