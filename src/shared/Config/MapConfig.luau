@@ -137,6 +137,8 @@ local BASE: Palette = {
 	-- floricultura (CornerFlowers)
 	FlowerPink = { { 236, 84, 150 } },
 	PinkLight = { { 250, 196, 218 } },
+	-- faixas entre os andares do prédio Office (o Glass tem reflexo no jogo)
+	PaleBlue = { { 168, 210, 248 } },
 	Body = { { 40, 200, 110 }, { 236, 64, 64 }, { 50, 130, 245 }, { 252, 200, 50 }, { 245, 245, 245 } },
 	Tire = { { 40, 40, 46 } },
 	Light = { { 255, 236, 160 } },
