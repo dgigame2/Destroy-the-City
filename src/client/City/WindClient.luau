@@ -423,14 +423,42 @@ local function buildUi()
 	title.Size = UDim2.fromOffset(330, 50)
 	title.ZIndex = 23
 	title.Parent = header
-	local info = Style.heavy("Info", "", 30)
-	info.TextXAlignment = Enum.TextXAlignment.Right
+	-- direita do cabeçalho: [sucata] SCRAP n  [engrenagem] GEARS n  SLOTS a/b (alinhado à direita, cresce p/ esquerda)
+	local info = Instance.new("Frame")
+	info.Name = "Info"
+	info.BackgroundTransparency = 1
 	info.AnchorPoint = Vector2.new(1, 0.5)
-	info.Position = UDim2.new(1, -86, 0.5, 0)
-	info.Size = UDim2.fromOffset(470, 40)
-	info.TextScaled = true -- SCRAP + GEARS + SLOTS cabem sem encostar no título
+	info.Position = UDim2.new(1, -90, 0.5, 0)
+	info.Size = UDim2.fromOffset(540, 50)
 	info.ZIndex = 23
 	info.Parent = header
+	local infoList = Instance.new("UIListLayout")
+	infoList.FillDirection = Enum.FillDirection.Horizontal
+	infoList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	infoList.VerticalAlignment = Enum.VerticalAlignment.Center
+	infoList.SortOrder = Enum.SortOrder.LayoutOrder
+	infoList.Padding = UDim.new(0, 6)
+	infoList.Parent = info
+	local function infoText(order: number): TextLabel
+		local label = Style.heavy(`Text{order}`, "", 28)
+		label.LayoutOrder = order
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromOffset(0, 40)
+		label.ZIndex = 23
+		label.Parent = info
+		return label
+	end
+	local function infoIcon(order: number, id: string): ImageLabel
+		local icon = image(`Icon{order}`, id, UDim2.fromOffset(40, 40), 23)
+		icon.LayoutOrder = order
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Parent = info
+		return icon
+	end
+	local scrapIcon, scrapText = infoIcon(1, art.ScrapIcon), infoText(2)
+	local gearIcon, gearText = infoIcon(3, art.GearIcon), infoText(4)
+	local slotsText = infoText(5)
+	scrapText.Text, gearText.Text = "", ""
 	local closeHit, closeText = Style.artButton("Close", hudArt.WindowClose, "X", UDim2.fromOffset(60, 60), 34)
 	closeText.ZIndex = 25
 	closeHit.AnchorPoint = Vector2.new(1, 0.5)
@@ -505,10 +533,25 @@ local function buildUi()
 		iconOf[object.Id] = object.Icon
 	end
 
-	local track = image("Track", art.ScrollTrack, UDim2.new(0, 16, 1, -20), 22)
+	-- barra de rolagem desenhada (sem esticar imagem): trilho azul-claro estreito + puxador arredondado
+	local track = Instance.new("Frame")
+	track.Name = "Track"
+	track.BackgroundColor3 = Color3.fromRGB(214, 244, 255)
 	track.AnchorPoint = Vector2.new(1, 0)
-	track.Position = UDim2.new(1, -8, 0, 10)
+	track.Position = UDim2.new(1, -10, 0, 12)
+	track.Size = UDim2.new(0, 12, 1, -24)
+	track.ZIndex = 22
+	corner(track, 6)
+	stroke(track, navy, 2)
 	track.Parent = inner
+	local thumb = Instance.new("Frame")
+	thumb.Name = "Thumb"
+	thumb.BackgroundColor3 = Color3.fromRGB(36, 149, 232)
+	thumb.AnchorPoint = Vector2.new(0.5, 0)
+	thumb.ZIndex = 23
+	corner(thumb, 4)
+	stroke(thumb, navy, 2)
+	thumb.Parent = track
 
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "List"
@@ -516,14 +559,24 @@ local function buildUi()
 	list.BorderSizePixel = 0
 	list.Position = UDim2.fromOffset(10, 10)
 	list.Size = UDim2.new(1, -18, 1, -20) -- a barra cai no meio do trilho
-	list.ScrollBarThickness = 16
-	list.TopImage = ""
-	list.MidImage = art.ScrollThumb
-	list.BottomImage = ""
+	list.ScrollBarThickness = 0 -- a barra é o Track/Thumb acima
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	list.ZIndex = 23
 	list.Parent = inner
+	local function placeThumb()
+		local view, canvas = list.AbsoluteWindowSize.Y, list.AbsoluteCanvasSize.Y
+		local frac = if canvas > 0 then math.clamp(view / canvas, 0.15, 1) else 1
+		local room = math.max(canvas - view, 1)
+		local t = math.clamp(list.CanvasPosition.Y / room, 0, 1)
+		thumb.Size = UDim2.new(0, 6, frac, -6)
+		thumb.Position = UDim2.new(0.5, 0, (1 - frac) * t, 3)
+		track.Visible = frac < 1
+	end
+	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
+		list:GetPropertyChangedSignal(prop):Connect(placeThumb)
+	end
+	task.defer(placeThumb)
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -561,13 +614,13 @@ local function buildUi()
 		label.RichText = true
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.Position = UDim2.fromOffset(112, 8)
-		label.Size = UDim2.new(1, -470, 0, 40) -- espaço para o botão de Gears + o botão principal
+		label.Size = UDim2.new(1, -492, 0, 40) -- espaço para o botão de Gears + o botão principal
 		label.ZIndex = 25
 		label.Parent = row
 		local sub = Style.heavy("Sub", "", 24)
 		sub.TextXAlignment = Enum.TextXAlignment.Left
 		sub.Position = UDim2.fromOffset(112, 50)
-		sub.Size = UDim2.new(1, -470, 0, 30)
+		sub.Size = UDim2.new(1, -492, 0, 30)
 		sub.ZIndex = 25
 		sub.TextScaled = true -- descrição + peças encolhem em vez de vazar
 		local subMax = Instance.new("UITextSizeConstraint")
@@ -582,12 +635,40 @@ local function buildUi()
 		text.ZIndex = 26
 		button.Parent = row
 		-- Gears: +1★ direto (só aparece com o objeto, Gears abertos e abaixo de 5★)
-		local starHit, starText = Style.artButton("Star", art.Buy, "", UDim2.fromOffset(110, 66), 26)
+		-- botão +1★: "+1 ★" em cima, engrenagem + preço embaixo; amarelo só se dá para comprar
+		local starHit, starTop = Style.artButton("Star", art.Buy, "", UDim2.fromOffset(120, 76), 32)
 		starHit.AnchorPoint = Vector2.new(1, 0.5)
 		starHit.Position = UDim2.new(1, -234, 0.5, 0)
 		starHit.ZIndex = 25
-		starText.ZIndex = 26
+		starTop.RichText = true
+		starTop.Text = `+1<font color="#FFD23C" size="38">★</font>`
+		starTop.Size = UDim2.fromScale(1, 0.55)
+		starTop.Position = UDim2.fromScale(0, 0.04)
+		starTop.ZIndex = 26
 		starHit.Parent = row
+		local price = Instance.new("Frame")
+		price.Name = "Price"
+		price.BackgroundTransparency = 1
+		price.Position = UDim2.fromScale(0, 0.56)
+		price.Size = UDim2.fromScale(1, 0.38)
+		price.ZIndex = 26
+		price.Parent = starHit
+		local priceList = Instance.new("UIListLayout")
+		priceList.FillDirection = Enum.FillDirection.Horizontal
+		priceList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		priceList.VerticalAlignment = Enum.VerticalAlignment.Center
+		priceList.Padding = UDim.new(0, 4)
+		priceList.SortOrder = Enum.SortOrder.LayoutOrder
+		priceList.Parent = price
+		local priceIcon = image("Gear", art.GearIcon, UDim2.fromOffset(24, 24), 26)
+		priceIcon.ScaleType = Enum.ScaleType.Fit
+		priceIcon.Parent = price
+		local starText = Style.heavy("Cost", "", 24)
+		starText.AutomaticSize = Enum.AutomaticSize.X
+		starText.Size = UDim2.fromOffset(0, 28)
+		starText.LayoutOrder = 1
+		starText.ZIndex = 26
+		starText.Parent = price
 		starHit.Activated:Connect(function()
 			ask(Remotes.Names.Functions.WindStar, object.Id)
 		end)
@@ -636,9 +717,11 @@ local function buildUi()
 		openLock.Visible = locked
 		openHit.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
 		openChest.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
-		info.Text = if locked
-			then `UNLOCKS AT REBIRTH {cfg.UnlockRebirths}`
-			else `SCRAP {scrap}{if gearsOn then `   GEARS {gears}` else ""}   SLOTS {#equipped}/{slots}`
+		scrapIcon.Visible, scrapText.Visible = not locked, not locked
+		gearIcon.Visible, gearText.Visible = not locked and gearsOn, not locked and gearsOn
+		scrapText.Text = `SCRAP {math.floor(scrap)}   `
+		gearText.Text = `GEARS {gears}   `
+		slotsText.Text = if locked then `UNLOCKS AT REBIRTH {cfg.UnlockRebirths}` else `SLOTS {#equipped}/{slots}`
 		for i, view in slotViews do
 			local id = if locked or i > slots then nil else equipped[i]
 			view.Id = id
@@ -652,8 +735,8 @@ local function buildUi()
 			local mine = owned[object.Id]
 			local cost = mine and cfg.GearCost[mine.Stars]
 			row.Star.Visible = not locked and gearsOn and cost ~= nil
-			row.StarText.Text = if cost then `+★ {cost}` else ""
-			row.Star.ImageColor3 = if cost and gears >= cost then Color3.new(1, 1, 1) else Color3.fromRGB(150, 150, 160)
+			row.StarText.Text = if cost then tostring(cost) else ""
+			row.Star.Image = if cost and gears >= cost then art.Buy else art.Other
 			local color = hex(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
 			local rarity = `<font color="{color}">({object.Rarity})</font>`
 			row.Sub.Text = object.Text
