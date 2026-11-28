@@ -781,7 +781,7 @@ local function buildHud()
 	local label = Style.hudText(holder, "Level", 466, 94, 560, 48, 5)
 	local bonusText = Style.hudText(holder, "Bonus", 331, 146, 140, 34, 4)
 	Style.hudText(holder, "Divider", 425, 145, 20, 34, 4).Text = "|"
-	local nextText = Style.hudText(holder, "Next", 582, 146, 290, 34, 4)
+	local nextText = Style.hudText(holder, "Next", 598, 146, 250, 34, 4) -- começa depois do "|"
 
 	-- EVOLVE! / REBIRTH! embaixo do painel; a tecla R só onde há teclado
 	local keyboard = UserInputService.KeyboardEnabled
@@ -944,9 +944,14 @@ local function buildHud()
 		local locked = needed > rebirths
 		nextPortrait(upcoming and upcoming.Name, locked)
 		nextText.TextSize = if locked then 30 else 34
+		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
+		local cap = Tornado.maxLevel(cfg, rebirths)
 		nextText.Text = if not upcoming
 			then "MAX FORM"
-			elseif locked then `NEED {needed} REBIRTH{if needed > 1 then "S" else ""}`
+			elseif locked and needed == rebirths + 1 then (if level >= cap
+				then "REBIRTH NOW!"
+				else `REBIRTH LVL {cap}`)
+			elseif locked then `NEED {needed} REBIRTHS`
 			else `NEXT: LVL {upcoming.From}`
 		label.Text = `XP {short(xp)}/{short(need)}`
 		formText.Text = string.upper(form)
