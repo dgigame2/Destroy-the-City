@@ -1154,6 +1154,112 @@ local models: { [string]: { MeshPiece } } = {
 		},
 	},
 
+	-- Church = igreja branca de assets/blender/build_houses.py (Church.glb x1,15). Blocos, terreno 11x23, valor e
+	-- fachada de longe continuam os da igreja de blocos; só a mesh muda.
+	Church = {
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Church_PlaneFlap",
+			Size = { 10.695, 0.747, 18.112 },
+			Center = { 0.000, 0.374, -0.144 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Church_WallWhite",
+			Size = { 10.120, 15.467, 17.883 },
+			Center = { 0.000, 8.366, -0.316 },
+			Yaw = 180,
+		},
+		{
+			Role = "RoofBrown",
+			Mesh = "M_Church_RoofBrown",
+			Size = { 11.730, 11.677, 18.630 },
+			Center = { 0.000, 12.389, -0.115 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlue",
+			Mesh = "M_Church_ToyBlue",
+			Size = { 2.461, 4.393, 0.391 },
+			Center = { 0.000, 2.829, -9.062 },
+			Yaw = 180,
+		},
+		{
+			Role = "Glass",
+			Mesh = "M_Church_Glass",
+			Size = { 10.442, 12.880, 17.859 },
+			Center = { 0.000, 9.602, -0.144 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_Church_ContainerYellow",
+			Size = { 2.357, 13.742, 4.087 },
+			Center = { 0.000, 14.116, -6.984 },
+			Yaw = 180,
+		},
+	},
+	-- Office = prédio branco de 5 andares de assets/blender/build_houses.py (Office.glb x1,15). Blocos, terreno 18x18,
+	-- valor e fachada de longe continuam os do Office de blocos; só a mesh muda.
+	Office = {
+		{
+			Role = "ToyMetal",
+			Mesh = "M_Office_ToyMetal",
+			Size = { 16.905, 27.772, 13.167 },
+			Center = { 0.000, 13.886, -0.431 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Office_WallWhite",
+			Size = { 17.595, 24.725, 13.973 },
+			Center = { 0.000, 13.397, -0.489 },
+			Yaw = 180,
+		},
+		{
+			Role = "PaleBlue",
+			Mesh = "M_Office_PaleBlue",
+			Size = { 17.595, 15.295, 12.995 },
+			Center = { 0.000, 12.477, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_Office_ToyDark",
+			Size = { 2.530, 0.966, 0.115 },
+			Center = { 3.795, 26.691, 0.207 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Office_TruckCab",
+			Size = { 16.330, 22.137, 11.753 },
+			Center = { 0.000, 12.161, -0.011 },
+			Yaw = 180,
+		},
+		{
+			Role = "Glass",
+			Mesh = "M_Office_Glass",
+			Size = { 16.399, 20.999, 9.282 },
+			Center = { 0.000, 12.477, -1.259 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Office_PlaneFlap",
+			Size = { 4.025, 1.150, 1.610 },
+			Center = { 0.000, 0.575, -6.440 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlueDark",
+			Mesh = "M_Office_ToyBlueDark",
+			Size = { 0.092, 2.817, 0.057 },
+			Center = { 0.000, 2.559, -5.894 },
+			Yaw = 180,
+		},
+	},
 	-- assets/blender/build_yard.py (Doghouse.glb)
 	Doghouse = {
 		{

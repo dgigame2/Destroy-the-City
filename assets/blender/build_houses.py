@@ -21,6 +21,7 @@ k.setup({
     "Metal": (120, 126, 142), "FlowerPink": (236, 84, 150), "PinkLight": (250, 196, 218), "WallWhite": (250, 248, 240),
     "ToyYellow": (250, 180, 30), "ToyBlue": (0, 104, 250), "TruckGreen": (40, 164, 48), "TruckLime": (140, 216, 70),
     "ToyPurple": (160, 56, 210), "TowerNavy": (36, 62, 140), "Plank": (230, 186, 104),
+    "Pot": (210, 112, 66), "ContainerYellow": (255, 210, 20), "PaleBlue": (168, 210, 248), "ToyMetal": (124, 132, 170),
 })
 lamp = k.mats["Light"].node_tree.nodes["Principled BSDF"]
 lamp.inputs["Emission Color"].default_value = (1, .8, .45, 1)
@@ -893,9 +894,127 @@ def grocery():
     return k.finish("Grocery")
 
 
+# ---------- 12. Church (igreja branca, telhado em degraus, torre com sino) ----------
+def cross_pts(cx, z0, h, w, t, arm=.64):
+    za = z0 + h * arm
+    return [(cx - t / 2, z0), (cx + t / 2, z0), (cx + t / 2, za - t / 2), (cx + w / 2, za - t / 2), (cx + w / 2, za + t / 2),
+            (cx + t / 2, za + t / 2), (cx + t / 2, z0 + h), (cx - t / 2, z0 + h), (cx - t / 2, za + t / 2), (cx - w / 2, za + t / 2),
+            (cx - w / 2, za - t / 2), (cx - t / 2, za - t / 2)]
+
+
+def lathe(role, x, y, z, profile, n=14):
+    rings = [[(x + r * math.cos(2 * math.pi * j / n), y + r * math.sin(2 * math.pi * j / n), z + zz) for j in range(n)] for r, zz in profile]
+    loft(role, rings, bevel=0, smooth=True)
+
+
+def church():
+    k.begin()
+    HW, YF, YB, ZB, ZE, M = 4.4, -7.5, 7.5, .6, 6.4, .8
+    # fachada mais estreita que a nave e um pouco à frente (as paredes do lado aparecem por fora dela)
+    FW, YFF, YN = HW - .6, YF - .25, YF + .9
+    X, XF = HW + .7, HW
+    # base cinza, nave, bloco da fachada com o frontão
+    box("PlaneFlap", 0, (YN + YB) / 2, 0, 2 * HW + .5, YB - YN + .5, ZB + .05, bevel=.12, seg=2)
+    box("PlaneFlap", 0, (YFF + YN) / 2, 0, 2 * FW + .5, YN - YFF + .5, ZB + .05, bevel=.12, seg=2)
+    box("WallWhite", 0, (YN + YB) / 2, ZB, 2 * HW, YB - YN, ZE - ZB, bevel=.15, seg=2)
+    prism("WallWhite", [(-FW, ZB), (FW, ZB), (FW, ZE), (0, ZE + M * FW), (-FW, ZE)], YFF, YN + .7, bevel=.15, seg=2)
+    # telhado: friso em V na fachada (mais estreito) e degraus ao longo da nave
+    zo, zi = ZE + M * FW + .8, ZE + M * FW - .3
+    prism("RoofBrown", [(-XF, zi - M * XF), (0, zi), (XF, zi - M * XF), (XF, zo - M * XF), (0, zo), (-XF, zo - M * XF)], YFF - .45,
+          YN + .4, bevel=.2, seg=2)
+    for i in range(4):
+        hw, z0 = X - i * 1.25, ZE - .2 + i * 1.07
+        box("RoofBrown", 0, (YN - .2 + YB + .5) / 2, z0, 2 * hw, YB + .5 - (YN - .2), 1.12, bevel=.25, seg=2)
+    # porta azul com moldura branca, janelas azul-claras, cruz amarela no frontão
+    f = face("front", YFF)
+    door(f, 0, ZB - .05, 2.1, 3.8, "WallWhite", wood="ToyBlue", line="ToyBlue", kind="rr", fw=.3, planks=False, knob="ToyBlue")
+    for s in (-2.4, 2.4):
+        fpoly("Glass", f, rr_pts(s, 2.75, 1.1, 2.2, .3), -.02, .14, bevel=.06)
+    shape("ContainerYellow", [cross_pts(0, 6.3, 2.0, 1.5, .5)], YFF - .1, .2, bevel=.04)
+    for kind, plane in (("left", -HW), ("right", HW)):
+        for c in (-1.0, 3.6):
+            fpoly("Glass", face(kind, plane, c), rr_pts(0, 2.9, 1.1, 2.3, .3), -.02, .14, bevel=.06)
+    fpoly("Glass", face("back", YB), rr_pts(0, 2.9, 1.15, 2.2, .3), -.02, .14, bevel=.06)
+    # torre do sino: base, câmara aberta na frente (arco), sino, telhado de quatro águas e cruz
+    TS, TY, ZO, ZT = 2.8, YF + 2.6, 11.4, 14.0
+    # paredes da torre sem chanfro: as peças encostam sem deixar risco
+    ZTB = 8.6
+    for m in (-1, 1):
+        box("WallWhite", m * (TS / 2 - .175), TY, ZTB, .35, TS, ZT - ZTB, bevel=0)
+    box("WallWhite", 0, TY + TS / 2 - .175, ZTB, TS - .7, .35, ZT - ZTB, bevel=0)
+    box("WallWhite", 0, TY, ZTB, TS - .7, TS - .7, ZO - ZTB, bevel=0)
+    inner = arch_pts(0, ZO, 1.5, 2.05, n=8)
+    spring = ZO + 2.05 - .75
+    hw_t = TS / 2 - .35
+    outer = [(hw_t, ZTB)]
+    for i in range(9):
+        a = math.pi * i / 8
+        ca, sa = math.cos(a), math.sin(a)
+        t = min(hw_t / abs(ca) if abs(ca) > 1e-6 else 1e9, (ZT - spring) / sa if sa > 1e-6 else 1e9)
+        outer.append((t * ca, spring + t * sa))
+    outer[3], outer[7] = (hw_t, ZT), (-hw_t, ZT)  # cantos de cima exatos (45° e 135°)
+    outer.append((-hw_t, ZTB))
+    ring("WallWhite", face("front", TY - TS / 2), outer, inner, -.35, 0, bevel=0)
+    box("Glass", 0, TY + TS / 2 - .38, ZO, TS - .72, .06, ZT - ZO - .05, bevel=0)
+    lathe("ContainerYellow", 0, TY, ZO + .35, ((.62, 0), (.6, .1), (.48, .3), (.41, .65), (.37, .95), (.26, 1.13), (.1, 1.22)))
+    box("ContainerYellow", 0, TY, ZO + 1.5, .22, .5, .4, bevel=.06)
+    ball("ContainerYellow", 0, TY, ZO + .3, .14, n=6)
+    box("RoofBrown", 0, TY, ZT - .05, TS + .9, TS + .9, .6, bevel=.22, seg=2)
+    box("RoofBrown", 0, TY, ZT + .5, TS + .45, TS + .45, 1.35, top=.16, bevel=.12)
+    shape("ContainerYellow", [cross_pts(0, ZT + 1.75, 2.5, 2.05, .62)], TY - .31, .62, bevel=.08)
+    return k.finish("Church")
+
+
+# ---------- 13. Office (prédio branco de 5 andares, faixas azul-claras, marquise na entrada) ----------
+def shine_window(f, s, z0, w, h, shine=True):
+    fpoly("TruckCab", f, rect(s, z0, w, h), -.02, .1, bevel=.05 if shine else 0)
+    if shine:
+        q = h * .25
+        for x0, wd in ((-.1, .3), (.18, .12)):
+            a = s + x0 * w
+            fpoly("Glass", f, [(a - q, z0 + .22), (a - q + wd, z0 + .22), (a + q + wd, z0 + h - .22), (a + q, z0 + h - .22)], .1, .13, bevel=0)
+
+
+def office():
+    k.begin()
+    HW, HD, Z0, HF, BAND, N = 7.0, 5.0, .9, 3.3, .85, 5
+    YF, YB = -HD, HD
+    ztop = Z0 + N * HF + (N - 1) * BAND
+    box("ToyMetal", 0, 0, 0, 2 * HW + .7, 2 * HD + .7, Z0 + .05, bevel=.22, seg=2)
+    box("WallWhite", 0, 0, Z0, 2 * HW, 2 * HD, ztop - Z0, bevel=.2, seg=2)
+    for i in range(1, N):
+        box("PaleBlue", 0, 0, Z0 + i * HF + (i - 1) * BAND, 2 * HW + 1.3, 2 * HD + 1.3, BAND, bevel=.3, seg=2)
+    box("WallWhite", 0, 0, ztop, 2 * HW + 1.3, 2 * HD + 1.3, 1.6, bevel=.5, seg=2)
+    # ar-condicionado no teto, com grade na frente
+    box("ToyMetal", -2.6, 2.0, ztop + 1.55, 5.6, 3.6, 1.8, bevel=.4, seg=2)
+    for dz in (.5, .85, 1.2):
+        box("ToyDark", -3.3, 2.0 - 1.82, ztop + 1.55 + dz - .06, 2.2, .1, .14, bevel=0)
+    # janelas: 4 na frente e atrás, 2 de cada lado, em cada andar (térreo da frente: só as das pontas)
+    for i in range(N):
+        wz = Z0 + i * (HF + BAND) + .6
+        for sx in (-4.95, -1.65, 1.65, 4.95):
+            if not (i == 0 and abs(sx) < 3):
+                shine_window(face("front", YF), sx, wz, 2.4, 2.1)
+            shine_window(face("back", YB), sx, wz, 2.4, 2.1, shine=False)
+        for kind, plane in (("left", -HW), ("right", HW)):
+            for c in (-1.9, 1.9):
+                shine_window(face(kind, plane, c), 0, wz, 2.2, 2.1)
+    # entrada: pilares escuros, marquise branca, piso claro, porta dupla azul com puxadores
+    for m in (-1, 1):
+        box("ToyMetal", m * 2.2, YF - .55, 0, .95, 1.1, 3.55, bevel=.15)
+    box("WallWhite", 0, YF - .7, 3.55, 6.0, 1.6, .65, bevel=.25, seg=2)
+    box("PlaneFlap", 0, YF - .6, 0, 3.5, 1.4, Z0 + .1, bevel=.06)
+    fd = face("front", YF)
+    frect("TruckCab", fd, 0, Z0 + .05, 2.9, 2.55, -.02, .12, bevel=.04)
+    frect("ToyBlueDark", fd, 0, Z0 + .1, .08, 2.45, .1, .15, bevel=0)
+    for m in (-1, 1):
+        frect("WallWhite", fd, m * .3, Z0 + 1.2, .12, .7, .1, .2, bevel=.03)
+    return k.finish("Office")
+
+
 BUILDERS = {"Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
             "Townhouse": townhouse, "GableHouse": gable_house, "Mansion": mansion,
-            "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery}
+            "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office}
 names = [a for a in ARGS[1:] if a in BUILDERS] or list(BUILDERS)
 for name in names:
     built[name] = BUILDERS[name]()
@@ -906,7 +1025,8 @@ if "export" in ARGS:
 k.stage((110, 228, 90), (1200, 1200))
 SPOT = {"Cottage": (14, 7.0, 1.0), "Bungalow": (14.5, 6.6, 1.0), "CornerStore": (14, 5.0, 1.0), "House": (15.5, 8.0, 1.0), "BigHouse": (19.5, 7.0, 1.0),
         "Townhouse": (21, 5.0, 1.0), "GableHouse": (16.5, 6.5, 1.0), "Mansion": (19.5, 6.5, 1.0),
-        "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0)}
+        "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0),
+        "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0)}
 for name, meshes in built.items():
     for other, ms in built.items():
         for o in ms:
