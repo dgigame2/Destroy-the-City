@@ -38,6 +38,7 @@ export type Config = {
 	DailyKills: number,
 	GearsUnlock: number,
 	GearsPerRebirth: number,
+	GearsStep: number,
 	GearsDrop: number,
 	GearCost: { number },
 }
@@ -206,7 +207,8 @@ function Wind.gearsForRebirth(cfg: Config, rebirths: number, bars: number?): num
 	if not Wind.gearsUnlocked(cfg, rebirths) then
 		return 0
 	end
-	return math.floor(cfg.GearsPerRebirth * math.max(1, bars or 1))
+	local base = cfg.GearsPerRebirth + cfg.GearsStep * (rebirths - cfg.GearsUnlock)
+	return math.floor(base * math.max(1, bars or 1))
 end
 
 -- Gasta Gears para subir 1★ direto. As peças guardadas continuam (e podem subir mais uma).

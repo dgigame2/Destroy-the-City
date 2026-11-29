@@ -213,10 +213,12 @@ return table.freeze({
 	FreeSlots = 1,
 	MaxSlots = 3,
 	-- Gears (28/11): 2ª moeda, sobe 1★ direto num objeto (as peças continuam subindo estrela também).
-	-- Ganha a partir do rebirth GearsUnlock: GearsPerRebirth x (XP no rebirth ÷ barra do nível máximo, mínimo 1, sem teto) a cada rebirth + chance GearsDrop por construção
+	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
+	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, sem teto) + chance GearsDrop por construção
 	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
 	GearsUnlock = 2,
 	GearsPerRebirth = 5,
+	GearsStep = 10,
 	GearsDrop = 0.002,
 	GearCost = table.freeze({ 10, 20, 35, 60 }),
 	XpCap = 1, -- soma dos buffs de XP: no máximo +100% (2x)

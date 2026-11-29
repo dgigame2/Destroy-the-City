@@ -125,6 +125,9 @@ return function(t)
 		t.equal(Wind.gearsForRebirth(cfg, 2), cfg.GearsPerRebirth)
 		t.equal(Wind.gearsForRebirth(cfg, 2, 3), cfg.GearsPerRebirth * 3) -- 3 barras de XP = 3x Gears
 		t.equal(Wind.gearsForRebirth(cfg, 2, 0.5), cfg.GearsPerRebirth) -- nunca menos que a barra cheia
+		t.equal(Wind.gearsForRebirth(cfg, 3), 15) -- base cresce por rebirth
+		t.equal(Wind.gearsForRebirth(cfg, 4), 25)
+		t.equal(Wind.gearsForRebirth(cfg, 4, 2), 50) -- XP extra multiplica a base
 		t.equal(Wind.gearsForRebirth(cfg, 1, 10), 0)
 		local data = Wind.new(cfg)
 		t.equal((Wind.forceStar(cfg, data, "Car")), false)

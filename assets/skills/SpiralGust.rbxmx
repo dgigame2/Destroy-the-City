@@ -1,0 +1,7 @@
+<roblox version="4"><Item class="MeshPart"><Properties>
+<string name="Name">SpiralGust</string>
+<Content name="MeshContent"><uri>rbxassetid://134986581581870</uri></Content>
+<Vector3 name="InitialSize"><X>778.819</X><Y>87.5556</Y><Z>778.1318</Z></Vector3>
+<Vector3 name="size"><X>1</X><Y>0.11242</Y><Z>0.99912</Z></Vector3>
+<Color3uint8 name="Color3uint8">4294967295</Color3uint8><bool name="DoubleSided">true</bool><bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanTouch">false</bool><bool name="CanQuery">false</bool><bool name="CastShadow">false</bool><token name="Material">272</token>
+</Properties><Item class="SurfaceAppearance"><Properties><Content name="ColorMap"><url>rbxassetid://124990420203596</url></Content><token name="AlphaMode">1</token></Properties></Item></Item></roblox>
