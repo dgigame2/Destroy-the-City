@@ -185,6 +185,19 @@ local function bend(vfx: Vfx, t: number): (number, number, CFrame)
 	return x, z, tilt
 end
 
+-- Peça inteira apoiada na ponta: gira sobre o pé e inclina pela reta pé-corpo (a ponta não faz círculo).
+local function stand(vfx: Vfx): (number, number, CFrame)
+	local x0, z0 = TornadoSway.offset(sway, vfx.Sway, 0)
+	local x1, z1 = TornadoSway.offset(sway, vfx.Sway, SpinModelConfig.FootAim)
+	local span = SpinModelConfig.FootAim * vfx.Def.Height
+	local sx, sz = (x1 - x0) / span, (z1 - z0) / span
+	local slope = math.sqrt(sx * sx + sz * sz)
+	local tilt = if slope > 1e-4
+		then CFrame.fromAxisAngle(Vector3.new(sz, 0, -sx) / slope, math.atan(slope) * SpinModelConfig.PieceTilt)
+		else CFrame.identity
+	return x0, z0, tilt
+end
+
 -- base: chão do tornado, sem giro. angle: giro acumulado do corpo. mx, mz: velocidade / velocidade de andar.
 function TornadoVfx.update(
 	vfx: Vfx,
@@ -203,9 +216,12 @@ function TornadoVfx.update(
 		if piece and part:IsA("BasePart") then
 			local o, c = piece.Origin, piece.Center
 			local x, z, tilt = bend(vfx, o[2] / height)
+			if piece.Foot then
+				x, z, tilt = stand(vfx)
+			end
 			part.CFrame = base
 				* CFrame.new((o[1] + x) * unit, o[2] * unit, (o[3] + z) * unit)
-				* tilt
+				* (if piece.Flat then CFrame.identity else tilt)
 				* CFrame.Angles(0, angle * piece.Speed, 0)
 				* CFrame.new(c[1] * unit, c[2] * unit, c[3] * unit)
 		end
