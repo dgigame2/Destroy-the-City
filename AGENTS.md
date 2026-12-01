@@ -4,7 +4,7 @@ Jogo Roblox: o jogador é um **tornado** que destrói a cidade, sobe de nível, 
 Responda em português, simples e direto.
 
 ## Leia primeiro
-- Status e histórico de tudo que foi feito: `C:\Users\Win11-User\Documents\DisasterEvolution\fwjelaa-vault-0.1.0-new\fwjelaa\fwjelaa vault\90 Nosso Estudio\Contexto - Disaster Evolution.md`
+- Status e histórico de tudo que foi feito: `%USERPROFILE%\Documents\pack\fwjelaa vault\90 Nosso Estudio\Contexto - Disaster Evolution.md`
 - Design: `Design - Disaster Evolution (Tornado).md` na mesma pasta. Monetização (ainda em discussão): `Monetizacao - Disaster Evolution.md`.
 - Ao terminar um trabalho, **acrescente uma seção nessa nota de Contexto** (o que mudou, arquivos, como testar, nº de testes).
 
@@ -17,8 +17,8 @@ Responda em português, simples e direto.
 
 ## Regras
 - Depois de mudar código, rode **`lune run check fix`** na pasta do projeto (build + testes + Selene + StyLua) e só diga que está pronto se terminar com "Pipeline completo: tudo OK".
-- Depois, rode a checagem do fwjelaa (hoje: 0 erros, 0 avisos, 10 "info" antigos):
-  `powershell -NoProfile -ExecutionPolicy Bypass -File "C:/Vaults/fwjelaa/hooks/scripts/fwjelaa-check.ps1" -Scan src`
+- Depois, rode a checagem do fwjelaa (hoje: 0 erros, 0 avisos, 13 "info" antigos):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Documents\pack\hooks\scripts\fwjelaa-check.ps1" -Scan src` (rodar no PowerShell)
 - Lógica nova não trivial → função pura em `Logic` + teste. Número novo → `Config`.
 - Mudança mínima que resolve; não adicionar features fora da lista. Ideias novas vão para a lista "Pendente / próximo" da nota.
 - **Não commitar sem o usuário pedir.** Branch atual: `evolution`. Sem remote.
