@@ -1366,6 +1366,151 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 	},
+	-- WaterTower = caixa d'água de assets/blender/build_houses.py (WaterTower.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os da caixa d'água de blocos; só a mesh muda.
+	WaterTower = {
+		{
+			Role = "WallWhite",
+			Mesh = "M_WaterTower_WallWhite",
+			Size = { 15.000, 35.400, 15.000 },
+			Center = { 0.000, 17.700, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyCyan",
+			Mesh = "M_WaterTower_ToyCyan",
+			Size = { 13.500, 10.800, 13.500 },
+			Center = { 0.000, 28.500, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyRed",
+			Mesh = "M_WaterTower_ToyRed",
+			Size = { 11.400, 4.100, 11.400 },
+			Center = { 0.000, 37.350, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "PaleSteel",
+			Mesh = "M_WaterTower_PaleSteel",
+			Size = { 14.165, 20.400, 14.165 },
+			Center = { 0.000, 11.400, 0.000 },
+			Yaw = 180,
+		},
+	},
+	-- Warehouse = galpão de telhado azul de assets/blender/build_houses.py (Warehouse.glb, escala 1): lado comprido
+	-- para a rua, portão na empena do lado. Blocos, terreno, valor e fachada de longe continuam; só a mesh muda.
+	Warehouse = {
+		{
+			Role = "WallWhite",
+			Mesh = "M_Warehouse_WallWhite",
+			Size = { 32.300, 17.900, 23.600 },
+			Center = { 0.000, 8.950, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Warehouse_TruckCab",
+			Size = { 29.700, 6.650, 22.800 },
+			Center = { 0.000, 3.325, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "RoofBlue",
+			Mesh = "M_Warehouse_RoofBlue",
+			Size = { 30.800, 18.100, 23.400 },
+			Center = { 0.000, 9.050, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "SkyPane",
+			Mesh = "M_Warehouse_SkyPane",
+			Size = { 20.082, 2.322, 15.641 },
+			Center = { -0.511, 15.124, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Warehouse_PlaneFlap",
+			Size = { 0.470, 7.000, 10.130 },
+			Center = { 14.785, 3.500, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Steel",
+			Mesh = "M_Warehouse_Steel",
+			Size = { 0.250, 5.650, 10.130 },
+			Center = { 15.075, 3.325, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_Warehouse_ContainerYellow",
+			Size = { 0.750, 3.600, 18.546 },
+			Center = { 14.925, 5.400, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "FlowerPink",
+			Mesh = "M_Warehouse_FlowerPink",
+			Size = { 0.800, 1.800, 8.640 },
+			Center = { 14.950, 10.500, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "FenceWood",
+			Mesh = "M_Warehouse_FenceWood",
+			Size = { 3.000, 5.800, 22.600 },
+			Center = { 11.600, 2.900, 0.000 },
+			Yaw = 180,
+		},
+	},
+	-- CoolingTower = torre redonda de assets/blender/build_houses.py (CoolingTower.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os dos blocos empilhados; só a mesh muda.
+	CoolingTower = {
+		{
+			Role = "ToyDark",
+			Mesh = "M_CoolingTower_ToyDark",
+			Size = { 20.000, 25.000, 20.000 },
+			Center = { 0.000, 12.500, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_CoolingTower_WallWhite",
+			Size = { 19.074, 21.400, 19.074 },
+			Center = { 0.000, 12.400, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_CoolingTower_PlaneFlap",
+			Size = { 17.463, 16.950, 17.463 },
+			Center = { 0.000, 14.775, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "PaleSteel",
+			Mesh = "M_CoolingTower_PaleSteel",
+			Size = { 17.455, 2.500, 19.150 },
+			Center = { 0.000, 4.050, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Steel",
+			Mesh = "M_CoolingTower_Steel",
+			Size = { 17.511, 1.820, 19.440 },
+			Center = { 0.000, 4.060, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_CoolingTower_ContainerYellow",
+			Size = { 9.659, 2.700, 17.634 },
+			Center = { 0.000, 4.050, 0.000 },
+			Yaw = 180,
+		},
+	},
 	-- assets/blender/build_yard.py (Doghouse.glb)
 	Doghouse = {
 		{

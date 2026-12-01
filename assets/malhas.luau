@@ -4,7 +4,7 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
+-- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
 local CITY = {
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
@@ -213,6 +213,25 @@ local CITY = {
 	M_Apartment_ToyMetal = 85048875350240,
 	M_Apartment_ToyRed = 96401458665050,
 	M_Apartment_WallWhite = 90320983011751,
+	M_WaterTower_PaleSteel = 96430695228899,
+	M_WaterTower_ToyCyan = 88924903255694,
+	M_WaterTower_ToyRed = 136105453690710,
+	M_WaterTower_WallWhite = 121663743583922,
+	M_Warehouse_ContainerYellow = 97436558840883,
+	M_Warehouse_FenceWood = 82854903568006,
+	M_Warehouse_FlowerPink = 79752543594359,
+	M_Warehouse_SkyPane = 80828696355343,
+	M_Warehouse_PlaneFlap = 122781635523067,
+	M_Warehouse_RoofBlue = 127535612042425,
+	M_Warehouse_Steel = 88659864205247,
+	M_Warehouse_TruckCab = 126543126819183,
+	M_Warehouse_WallWhite = 139671320903202,
+	M_CoolingTower_ContainerYellow = 70429807404872,
+	M_CoolingTower_ToyDark = 100989379207611,
+	M_CoolingTower_PaleSteel = 133125430706320,
+	M_CoolingTower_PlaneFlap = 94804109940522,
+	M_CoolingTower_Steel = 104607360283974,
+	M_CoolingTower_WallWhite = 124062851639636,
 	M_FactoryHall_Glass = 85220549382490,
 	M_FactoryHall_IceBlue = 95671190811767,
 	M_FactoryHall_PlaneFlap = 79782673289273,
