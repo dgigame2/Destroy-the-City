@@ -47,6 +47,7 @@ task.spawn(MatchService.run)
 TornadoService.start()
 PvpService.start()
 require(script.Match.SkillService).start() -- Q: uma skill por forma
+require(script.Match.WindService).start() -- Objetos no Vento: drops, Scrap, loja e buffs
 require(script.Match.DevCommands).start() -- comandos de chat de teste (só Studio ou dono do jogo)
 
 -- Só no Studio: atalhos de teste (não existem no jogo publicado).

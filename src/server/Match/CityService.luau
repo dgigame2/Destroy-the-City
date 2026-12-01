@@ -65,6 +65,12 @@ function CityService.info(id: number): MatchCity.Info?
 	return infos[id]
 end
 
+-- Nome do modelo (Templates) da construção `id` (Objetos no Vento: qual objeto caiu).
+function CityService.templateOf(id: number): string?
+	local p = layout and layout.Placements[id]
+	return p and p.Template
+end
+
 function CityService.inSafeZone(x: number, z: number): boolean
 	return CityGen.inSafeZone(layout and layout.SafeZone, x, z)
 end

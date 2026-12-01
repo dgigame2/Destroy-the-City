@@ -46,6 +46,11 @@ function PvpService.rootOf(player: Player): BasePart?
 end
 local rootOf = PvpService.rootOf
 
+-- Vida máxima do nível + bônus dos Objetos no Vento (atributo WindHp, posto pelo WindService).
+local function maxHpOf(player: Player, level: number): number
+	return Pvp.maxHp(pcfg, level) * (1 + ((player:GetAttribute("WindHp") :: number?) or 0))
+end
+
 function PvpService.levelOf(player: Player): number
 	return (player:GetAttribute("TornadoLevel") :: number?) or 1
 end
@@ -165,7 +170,7 @@ local function step(dt: number)
 		end
 		local hp = player:GetAttribute("Hp") :: number
 		local elapsed = t - states[player].LastHit
-		local healed = Pvp.regen(pcfg, hp, Pvp.maxHp(pcfg, levelOf(player)), elapsed, dt)
+		local healed = Pvp.regen(pcfg, hp, maxHpOf(player, levelOf(player)), elapsed, dt)
 		if healed ~= hp then
 			player:SetAttribute("Hp", healed)
 		end
@@ -210,7 +215,9 @@ local function onBurst(player: Player, dx: any, dz: any)
 		pos.X + x * half,
 		pos.Z + z * half,
 		half,
-		Tornado.dps(tcfg, level, rebirths) * pcfg.Burst.CitySeconds
+		Tornado.dps(tcfg, level, rebirths)
+			* pcfg.Burst.CitySeconds
+			* (1 + ((player:GetAttribute("WindBlast") :: number?) or 0))
 	)
 	Remotes.unreliable(Remotes.Names.Unreliable.BurstFx):FireAllClients(player.UserId, x, z)
 end
@@ -219,7 +226,7 @@ local function onPlayer(player: Player)
 	states[player] = { LastHit = -math.huge, NextBurst = 0, EvolveUntil = 0, NextNotice = 0 }
 	local lastLevel = levelOf(player)
 	local function onCharacter(character: Model)
-		local maxHp = Pvp.maxHp(pcfg, levelOf(player))
+		local maxHp = maxHpOf(player, levelOf(player))
 		player:SetAttribute("MaxHp", maxHp)
 		player:SetAttribute("Hp", maxHp)
 		player:SetAttribute("ShieldUntil", now() + pcfg.Shield.Spawn)
@@ -236,15 +243,20 @@ local function onPlayer(player: Player)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)
 	end
-	player:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
-		local level = levelOf(player)
-		local newMax = Pvp.maxHp(pcfg, level)
+	-- vida máxima mudou (nível ou Objetos no Vento): mantém a mesma porcentagem de vida
+	local function refreshMax()
+		local newMax = maxHpOf(player, levelOf(player))
 		local oldMax = (player:GetAttribute("MaxHp") :: number?) or newMax
 		local hp = (player:GetAttribute("Hp") :: number?) or newMax
 		player:SetAttribute("MaxHp", newMax)
 		if hp > 0 then
 			player:SetAttribute("Hp", Pvp.rescale(hp, oldMax, newMax))
 		end
+	end
+	player:GetAttributeChangedSignal("WindHp"):Connect(refreshMax)
+	player:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
+		local level = levelOf(player)
+		refreshMax()
 		if level > lastLevel then
 			local seconds = Tornado.evolveSeconds(tcfg, lastLevel, level)
 			states[player].EvolveUntil = now() + seconds

@@ -16,9 +16,11 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EconomyConfig = require(Shared.Config.EconomyConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local WindConfig = require(Shared.Config.WindConfig)
 local Lease = require(Shared.Logic.Lease)
 local SaveRetry = require(Shared.Logic.SaveRetry)
 local Tornado = require(Shared.Logic.Tornado)
+local Wind = require(Shared.Logic.Wind)
 
 local IS_STUDIO = RunService:IsStudio()
 -- Studio grava em outro store: teste nunca mexe no save dos jogadores de verdade.
@@ -51,6 +53,7 @@ export type Data = {
 	Level: number, -- tornado
 	Xp: number, -- XP na barra do nível atual
 	Rebirths: number,
+	Wind: Wind.Data, -- Objetos no Vento: coleção, equipados, slots, Scrap (fica no rebirth)
 }
 
 local PlayerData = {}
@@ -95,6 +98,7 @@ local function fresh(): Data
 		Level = 1,
 		Xp = 0,
 		Rebirths = 0,
+		Wind = Wind.new(WindConfig :: any),
 	}
 end
 
@@ -121,6 +125,7 @@ local function merge(entry: Data, saved: any)
 			end
 		end
 	end
+	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
 	if type(saved.Daily) == "table" then
 		entry.Daily.LastDay = tonumber(saved.Daily.LastDay) or -1
 		entry.Daily.Streak = tonumber(saved.Daily.Streak) or 0
@@ -135,6 +140,26 @@ local function merge(entry: Data, saved: any)
 			end
 		end
 	end
+end
+
+-- Objetos no Vento para o cliente: "Wind" (JSON da coleção, equipados e slots), "WindEquipped" (ids separados por
+-- vírgula: os outros clientes desenham a órbita) e "Scrap" (inteiro).
+function PlayerData.publishWind(player: Player)
+	local entry = data[player]
+	if entry == nil then
+		return
+	end
+	local w = entry.Wind
+	player:SetAttribute("Wind", HttpService:JSONEncode({ Owned = w.Owned, Equipped = w.Equipped, Slots = w.Slots }))
+	player:SetAttribute("WindEquipped", table.concat(w.Equipped, ","))
+	player:SetAttribute("Scrap", math.floor(w.Scrap))
+	player:SetAttribute("Gears", w.Gears)
+end
+
+-- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
+function PlayerData.wind(player: Player): Wind.Data?
+	local entry = editable(player)
+	return entry and entry.Wind
 end
 
 -- Publica para o cliente (atributos). Tabelas viram JSON.
@@ -155,6 +180,7 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("TornadoLevel", entry.Level)
 	player:SetAttribute("TornadoXp", entry.Xp)
 	player:SetAttribute("Rebirths", entry.Rebirths)
+	PlayerData.publishWind(player)
 end
 
 local function keyOf(player: Player): string

@@ -18,6 +18,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Wind = require(Shared.Logic.Wind)
+local WindConfig = require(Shared.Config.WindConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -86,6 +88,8 @@ type Visual = {
 	HasAura: boolean,
 	CameraClose: boolean,
 	Wind: { Ribbon },
+	SpiralActive: boolean?,
+	Spiral: MeshPart?,
 	WindAge: number,
 	WindDirection: Vector3,
 	WindBands: number,
@@ -440,6 +444,18 @@ local function updateWind(v: Visual, dt: number)
 	local height = r * v.Form.Height * (wind.HeightStart + (wind.HeightEnd - wind.HeightStart) * progress)
 	local angle = math.atan2(v.WindDirection.Z, v.WindDirection.X) + wind.Sweep * eased
 	local drift = v.WindDirection * (if v.WindIn then 0 else r * wind.AimDrift * eased)
+	local spiral = v.Spiral
+	if spiral then
+		if v.SpiralActive then
+			local diameter = radius * 2
+			spiral.Size = spiral.Size * (diameter / math.max(spiral.Size.X, spiral.Size.Z))
+			spiral.CFrame = v.Root.CFrame
+				* CFrame.new(drift.X, spiral.Size.Y / 2, drift.Z)
+				* CFrame.Angles(0, -angle, 0)
+			spiral.Transparency = progress * progress
+			return
+		end
+	end
 	local width = r * wind.Width * (1 - progress)
 	for i, band in v.Wind do
 		band.Beam.Enabled = i <= v.WindBands and progress < 1
@@ -458,6 +474,10 @@ local function updateWind(v: Visual, dt: number)
 end
 
 local function gust(v: Visual, inward: boolean, seconds: number)
+	v.SpiralActive = false
+	if v.Spiral then
+		v.Spiral.Transparency = 1
+	end
 	v.WindIn, v.WindSeconds, v.WindAge = inward, seconds, 0
 end
 
@@ -616,8 +636,27 @@ local function onBurstFx(userId: number, dx: number, dz: number)
 	local player = Players:GetPlayerByUserId(userId)
 	local v = player and visuals[player]
 	if v then
+		if not v.Spiral then
+			local template = ReplicatedStorage.SkillAssets:FindFirstChild("SpiralGust")
+			if template and template:IsA("MeshPart") and template.MeshId ~= "" then
+				local spiral = template:Clone()
+				spiral.Transparency = 1
+				spiral.Parent = v.Root
+				v.Spiral = spiral
+			end
+		end
+		if v.Spiral then
+			local surface = v.Spiral:FindFirstChildOfClass("SurfaceAppearance")
+			if surface then
+				surface.Color = Color3.fromRGB(table.unpack(v.Form.Color))
+			end
+			for _, band in v.Wind do
+				band.Beam.Enabled = false
+			end
+		end
 		v.WindDirection = Vector3.new(dx, 0, dz)
 		gust(v, false, wind.Seconds)
+		v.SpiralActive = v.Spiral ~= nil
 	end
 end
 
@@ -781,7 +820,7 @@ local function buildHud()
 	local label = Style.hudText(holder, "Level", 466, 94, 560, 48, 5)
 	local bonusText = Style.hudText(holder, "Bonus", 331, 146, 140, 34, 4)
 	Style.hudText(holder, "Divider", 425, 145, 20, 34, 4).Text = "|"
-	local nextText = Style.hudText(holder, "Next", 582, 146, 290, 34, 4)
+	local nextText = Style.hudText(holder, "Next", 598, 146, 250, 34, 4) -- começa depois do "|"
 
 	-- EVOLVE! / REBIRTH! embaixo do painel; a tecla R só onde há teclado
 	local keyboard = UserInputService.KeyboardEnabled
@@ -845,7 +884,7 @@ local function buildHud()
 	closeText.ZIndex = 23
 	closeHit.Parent = window
 	local rows: { TextLabel } = {}
-	for i, id in { hudArt.RowPurple, hudArt.RowCyan, hudArt.RowRed, hudArt.RowBlue } do
+	for i, id in { hudArt.RowPurple, hudArt.RowCyan, hudArt.RowRed, hudArt.RowBlue, hudArt.WindowTitle } do
 		local row = Style.art("Row" .. i, id, UDim2.fromOffset(W - 36, 44), 21)
 		row.Position = UDim2.fromOffset(18, 76 + (i - 1) * 49)
 		row.Parent = window
@@ -855,6 +894,7 @@ local function buildHud()
 		text.Parent = row
 		rows[i] = text
 	end
+	local gearsRow = rows[5].Parent :: GuiObject -- linha GEARS (5ª)
 	local reset = Style.heavy("Reset", "BACK TO LEVEL 1 - BONUSES STAY", 17)
 	reset.Position = UDim2.fromOffset(18, 269)
 	reset.Size = UDim2.fromOffset(W - 36, 24)
@@ -867,13 +907,33 @@ local function buildHud()
 	confirmText.ZIndex = 22
 	confirmHit.Parent = window
 
+	-- Gears que este rebirth vai dar (mesma conta do servidor, TornadoService.rebirth); XP segue subindo com a janela aberta
+	local function gearsGain(): number
+		local level, xp, rebirths = progress()
+		return Wind.gearsForRebirth(WindConfig :: any, rebirths + 1, xp / Tornado.xpToNext(cfg, level))
+	end
+	-- Linha GEARS aparece quando o rebirth dá Gears: a janela cresce 49 px para cima (borda de baixo fica)
+	local function layout()
+		local gain = gearsGain()
+		local extra = if gain > 0 then 49 else 0
+		rows[5].Text = `GEARS +{gain}`
+		local altura = H + extra
+		local area = gui.AbsoluteSize
+		local s = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
+		fit.Scale = s
+		local shift = math.max(0, math.min(extra / 2 * s, (area.Y - altura * s) / 2 - 8))
+		window.Size = UDim2.fromOffset(W, altura)
+		window.Position = UDim2.new(0.5, 0, 0.5, -shift)
+		gearsRow.Visible = extra > 0
+		reset.Position = UDim2.fromOffset(18, 269 + extra)
+	end
+
 	local function openWindow()
 		local level, xp, rebirths = progress()
 		if not Tornado.canRebirth(cfg, level, xp, rebirths) then
 			return
 		end
-		local area = gui.AbsoluteSize
-		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
+		layout()
 		local r = rebirths
 		local fromMax, toMax = Tornado.maxLevel(cfg, r), Tornado.maxLevel(cfg, r + 1)
 		local unlocked = nil
@@ -944,9 +1004,14 @@ local function buildHud()
 		local locked = needed > rebirths
 		nextPortrait(upcoming and upcoming.Name, locked)
 		nextText.TextSize = if locked then 30 else 34
+		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
+		local cap = Tornado.maxLevel(cfg, rebirths)
 		nextText.Text = if not upcoming
 			then "MAX FORM"
-			elseif locked then `NEED {needed} REBIRTH{if needed > 1 then "S" else ""}`
+			elseif locked and needed == rebirths + 1 then (if level >= cap
+				then "REBIRTH NOW!"
+				else `REBIRTH LVL {cap}`)
+			elseif locked then `NEED {needed} REBIRTHS`
 			else `NEXT: LVL {upcoming.From}`
 		label.Text = `XP {short(xp)}/{short(need)}`
 		formText.Text = string.upper(form)
@@ -961,6 +1026,7 @@ local function buildHud()
 		if not rebirth then
 			window.Visible = false
 		end
+		layout()
 	end
 	window:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(refresh)

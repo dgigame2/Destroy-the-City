@@ -157,6 +157,13 @@ local function step(dt: number)
 	end
 end
 
+-- Quem quer saber quando alguém usou o Q (Objetos no Vento: Avião): (jogador, x, z, dirX, dirZ, raio).
+type UseListener = (Player, number, number, number, number, number) -> ()
+local useListeners: { UseListener } = {}
+function SkillService.onUse(callback: UseListener)
+	table.insert(useListeners, callback)
+end
+
 local function onSkill(player: Player, dx: any, dz: any): string?
 	if not PvpService.alive(player) then
 		return nil
@@ -201,6 +208,9 @@ local function onSkill(player: Player, dx: any, dz: any): string?
 	})
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillFx)
 		:FireAllClients(index, player.UserId, t, pos.X, pos.Y, pos.Z, x, z, radius)
+	for _, listener in useListeners do
+		task.spawn(listener, player, pos.X, pos.Z, x :: number, z :: number, radius)
+	end
 	return def.Name
 end
 

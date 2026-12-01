@@ -11,10 +11,26 @@ export type Product = {
 	PriceLabel: string,
 	Name: string,
 	Icon: string,
-	Grant: { Kind: string, Amount: number },
+	Grant: { Kind: string, Amount: number, Id: string? },
 }
 
 local products: { Product } = {
+	{
+		Key = "WindSlot",
+		ProductId = 0,
+		PriceLabel = "149",
+		Name = "Object Slot",
+		Icon = "🌀",
+		Grant = { Kind = "WindSlot", Amount = 1 },
+	},
+	{
+		Key = "Shark",
+		ProductId = 0,
+		PriceLabel = "200",
+		Name = "Shark",
+		Icon = "🦈",
+		Grant = { Kind = "WindObject", Amount = 1, Id = "Shark" },
+	},
 	{
 		Key = "Gems100",
 		ProductId = 0,
