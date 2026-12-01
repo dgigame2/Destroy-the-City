@@ -48,6 +48,44 @@ return function(t)
 		end
 	end)
 
+	t.test("Vaca e OVNI são pagos; todo objeto de Robux tem produto", function()
+		local products = require("../src/shared/Config/ProductConfig")
+		local sold = {}
+		for _, product in products do
+			if product.Grant.Kind == "WindObject" then
+				sold[product.Grant.Id] = true
+			end
+		end
+		for _, id in { "Cow", "UFO" } do
+			t.equal((Wind.find(cfg, id) :: any).Source, "Robux")
+		end
+		for _, object in cfg.Objects do
+			if object.Source == "Robux" then
+				t.truthy(sold[object.Id], object.Id)
+			end
+		end
+	end)
+
+	t.test("todo objeto tem um buff que o jogo aplica", function()
+		local known = {
+			Speed = true,
+			Xp = true,
+			Hp = true,
+			Blast = true,
+			Heal = true,
+			Scrap = true,
+			Burst = true,
+			Auto = true,
+			Skill = true,
+		}
+		for _, object in cfg.Objects do
+			t.truthy(#object.Buffs > 0, object.Id)
+			for _, buff in object.Buffs do
+				t.truthy(known[buff.Kind], `{object.Id} {buff.Kind}`)
+			end
+		end
+	end)
+
 	t.test("loja: precisa de Scrap, não vende o que já tem nem o Avião", function()
 		local data = Wind.new(cfg)
 		t.equal((Wind.buy(cfg, data, "Car")), false)

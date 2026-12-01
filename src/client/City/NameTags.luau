@@ -1,0 +1,110 @@
+--!strict
+-- Name tag comprada (atributo "NameTag", posto pelo PerkService) em cima de cada tornado, e o chat dourado do VIP.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Tornado = require(Shared.Logic.Tornado)
+
+local Style = require(script.Parent.Parent.Ui.Style)
+local Options = require(script.Parent.Parent.Options)
+
+local localPlayer = Players.LocalPlayer
+local tcfg = TornadoConfig :: Tornado.Config
+
+local COLORS: { [string]: { Color3 } } = {
+	ROOKIE = { Color3.fromRGB(190, 255, 120), Color3.fromRGB(40, 190, 70) },
+	SWEET = { Color3.fromRGB(255, 190, 230), Color3.fromRGB(80, 220, 255) },
+	DRAGON = { Color3.fromRGB(255, 120, 255), Color3.fromRGB(110, 60, 255) },
+	VIP = { Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 160, 0) },
+}
+
+type Tag = { Gui: BillboardGui, Label: TextLabel, Gradient: UIGradient }
+
+local NameTags = {}
+local tags: { [Player]: Tag } = {}
+
+local function tagFor(player: Player): Tag
+	local tag = tags[player]
+	if tag then
+		return tag
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "NameTag_" .. player.UserId
+	gui.Size = UDim2.fromOffset(140, 22)
+	gui.SizeOffset = Vector2.new(0, 1.8) -- acima do nível/vida (PvpClient)
+	gui.ResetOnSpawn = false
+	local label = Style.heavy("Tag", "", 18)
+	label.Size = UDim2.fromScale(1, 1)
+	label.Parent = gui
+	local gradient = Instance.new("UIGradient")
+	gradient.Parent = label
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	tag = { Gui = gui, Label = label, Gradient = gradient }
+	tags[player] = tag
+	return tag
+end
+
+local function update()
+	local spin = (os.clock() * 0.6) % 1
+	for _, player in Players:GetPlayers() do
+		local text = player:GetAttribute("NameTag")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if type(text) ~= "string" or text == "" or not Options.get().NameTags then
+			local old = tags[player]
+			if old then
+				old.Gui.Enabled = false
+			end
+			continue
+		end
+		local tag = tagFor(player)
+		if root == nil or not root:IsA("BasePart") then
+			tag.Gui.Enabled = false
+			continue
+		end
+		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+		local form = tcfg.Forms[Tornado.form(tcfg, level)]
+		tag.Gui.Enabled = true
+		tag.Gui.Adornee = root
+		tag.Gui.StudsOffsetWorldSpace =
+			Vector3.new(0, Tornado.radius(tcfg, level) * (form.Height + form.Crown / 2) + TornadoConfig.RootToGround, 0)
+		local colors = COLORS[text] or COLORS.VIP
+		if tag.Label.Text ~= text then
+			tag.Label.Text = text
+			tag.Gradient.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, colors[1]),
+				ColorSequenceKeypoint.new(0.5, colors[2]),
+				ColorSequenceKeypoint.new(1, colors[1]),
+			})
+		end
+		-- só a DRAGON é animada
+		tag.Gradient.Offset = if text == "DRAGON" then Vector2.new(spin * 2 - 1, 0) else Vector2.zero
+	end
+end
+
+function NameTags.init()
+	Players.PlayerRemoving:Connect(function(player)
+		local tag = tags[player]
+		if tag then
+			tag.Gui:Destroy()
+			tags[player] = nil
+		end
+	end)
+	RunService.RenderStepped:Connect(update)
+	TextChatService.OnIncomingMessage = function(message: TextChatMessage)
+		local source = message.TextSource
+		local sender = source and Players:GetPlayerByUserId(source.UserId)
+		if sender and sender:GetAttribute("Vip") then
+			local properties = Instance.new("TextChatMessageProperties")
+			properties.PrefixText = `<font color="#FFC21A">[VIP] {message.PrefixText}</font>`
+			return properties
+		end
+		return nil
+	end
+end
+
+return NameTags

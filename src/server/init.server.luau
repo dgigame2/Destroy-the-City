@@ -41,6 +41,7 @@ if oldAnimate then
 end
 
 StoreService.init()
+require(script.PerkService).start() -- compras permanentes, game passes, name tag e opções salvas
 
 MatchService.init()
 task.spawn(MatchService.run)

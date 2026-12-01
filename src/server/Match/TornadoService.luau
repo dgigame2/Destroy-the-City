@@ -51,9 +51,10 @@ end
 -- Velocidade do nível + bônus dos Objetos no Vento (atributo WindSpeed, posto pelo WindService).
 local function applySpeed(player: Player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
+	if humanoid and os.clock() >= (evolvingUntil[player] or 0) then -- no EVOLVE a velocidade volta sozinha
 		local bonus = (player:GetAttribute("WindSpeed") :: number?) or 0
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus)
+		local turbo = (player:GetAttribute("PerkSpeed") :: number?) or 0
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus) * (1 + turbo)
 	end
 end
 TornadoService.applySpeed = applySpeed
@@ -114,7 +115,8 @@ local function rebirth(player: Player): boolean
 	PlayerData.setTornado(player, 1, 0, rebirths)
 	local w = PlayerData.wind(player)
 	if w then -- Gears a partir do rebirth 2 (WindConfig.GearsUnlock)
-		w.Gears += Wind.gearsForRebirth(WindConfig :: any, rebirths, bars)
+		local double = (player:GetAttribute("PerkGears") :: number?) or 1
+		w.Gears += Wind.gearsForRebirth(WindConfig :: any, rebirths, bars) * double
 		PlayerData.publishWind(player)
 	end
 	applySpeed(player)
@@ -130,7 +132,8 @@ local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info
 		if who.Parent ~= nil then
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
 			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)
-			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind
+			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
+			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk
 			for _, listener in killListeners do
 				task.spawn(listener, who, id, info, share)
 			end
@@ -142,6 +145,11 @@ local function giveAll(gains: { [Player]: number })
 	for who, gain in gains do
 		TornadoService.give(who, gain)
 	end
+end
+
+-- Multiplicador de dano comprado (PerkService).
+local function damageBonus(player: Player): number
+	return (player:GetAttribute("PerkDamage") :: number?) or 1
 end
 
 -- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
@@ -159,6 +167,7 @@ function TornadoService.hitCity(
 	local form = Tornado.form(cfg, levelOf(player))
 	local gains: { [Player]: number } = {}
 	local count = 0
+	damage *= damageBonus(player)
 	for _, id in CityService.query(x, z, radius, limit or cfg.MaxTargets) do
 		local info = CityService.info(id) :: MatchCity.Info
 		local _, killed, shares = CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form), player)
@@ -187,7 +196,10 @@ local function step()
 		local level = levelOf(player)
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		local form = Tornado.form(cfg, level)
-		local damage = Tornado.dps(cfg, level, rebirths) * cfg.Tick
+		local damage = Tornado.dps(cfg, level, rebirths) * cfg.Tick * damageBonus(player)
+		if player:GetAttribute("AutoRebirth") and rebirth(player) then
+			continue -- pass: renasceu agora, este tick não bate com os números antigos
+		end
 		local pos = root.Position
 		for _, id in CityService.query(pos.X, pos.Z, Tornado.radius(cfg, level), cfg.MaxTargets) do
 			local info = CityService.info(id) :: MatchCity.Info
@@ -224,6 +236,9 @@ local function onPlayer(player: Player)
 		end
 		character.DescendantAdded:Connect(hide)
 		task.defer(applySpeed, player)
+	end)
+	player:GetAttributeChangedSignal("PerkSpeed"):Connect(function()
+		applySpeed(player)
 	end)
 end
 

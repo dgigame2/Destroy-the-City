@@ -8,6 +8,7 @@ local ShopConfig = require(Shared.Config.ShopConfig)
 local EconomyConfig = require(Shared.Config.EconomyConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Wind = require(Shared.Logic.Wind)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -49,6 +50,77 @@ function Grants.giveItem(player: Player, item: ShopConfig.Item): string
 	return item.Name
 end
 
+-- Compra repetida (o botão some; isto é só garantia) vira Scrap.
+local function repeated(player: Player, w: Wind.Data): string
+	w.Scrap += MonetizationConfig.RepeatScrap
+	PlayerData.publishWind(player)
+	return `{MonetizationConfig.RepeatScrap} Scrap`
+end
+
+local function giveBundle(player: Player, id: string): string
+	local entry = PlayerData.get(player)
+	local w = PlayerData.wind(player)
+	if entry == nil or w == nil then
+		return ""
+	end
+	for _, bundle in MonetizationConfig.Bundles do
+		if bundle.Key ~= id then
+			continue
+		end
+		if entry.Perks.Bundles[id] then
+			return repeated(player, w)
+		end
+		entry.Perks.Bundles[id] = true
+		if bundle.Object then
+			Wind.addCopy(WindConfig :: any, w, bundle.Object)
+		end
+		PlayerData.publishWind(player)
+		PlayerData.publishPerks(player)
+		return bundle.Name
+	end
+	return ""
+end
+
+local function giveStarter(player: Player): string
+	local entry = PlayerData.get(player)
+	local w = PlayerData.wind(player)
+	if entry == nil or w == nil then
+		return ""
+	end
+	if entry.Perks.Starter then
+		return repeated(player, w)
+	end
+	local pack = MonetizationConfig.Starter
+	entry.Perks.BoostUntil = math.max(entry.Perks.BoostUntil, os.time()) + pack.BoostSeconds
+	w.Scrap += pack.Scrap
+	w.Gears += pack.Gears
+	w.Slots = math.min(WindConfig.MaxSlots, w.Slots + pack.Slots)
+	if w.Owned[pack.Object] == nil then
+		Wind.addCopy(WindConfig :: any, w, pack.Object)
+	end
+	w.Owned[pack.Object].Stars = math.max(w.Owned[pack.Object].Stars, pack.Stars)
+	entry.Perks.Starter = true -- por último: se algo acima falhar, o Roblox tenta de novo
+	PlayerData.publishWind(player)
+	PlayerData.publishPerks(player)
+	return "Starter Pack"
+end
+
+-- Degrau do Forever XP: fica o maior (quem pagou um degrau mais alto fora de ordem leva ele).
+local function giveForever(player: Player, step: number): string
+	local entry = PlayerData.get(player)
+	local w = PlayerData.wind(player)
+	local def = MonetizationConfig.Forever[step]
+	if entry == nil or w == nil or def == nil then
+		return ""
+	end
+	if entry.Perks.Forever >= step then
+		return repeated(player, w)
+	end
+	entry.Perks.Forever = step
+	PlayerData.publishPerks(player)
+	return `{def.Mult}x XP forever`
+end
+
 -- Entrega um prêmio genérico e avisa o jogador. Retorna o texto mostrado.
 function Grants.give(player: Player, reward: Reward, icon: string?): string
 	local text = ""
@@ -75,6 +147,12 @@ function Grants.give(player: Player, reward: Reward, icon: string?): string
 			PlayerData.publishWind(player)
 			text = reward.Id
 		end
+	elseif reward.Kind == "Bundle" then
+		text = giveBundle(player, reward.Id or "")
+	elseif reward.Kind == "Starter" then
+		text = giveStarter(player)
+	elseif reward.Kind == "Forever" then
+		text = giveForever(player, reward.Amount or 0)
 	elseif reward.Kind == "Item" then
 		local item = Grants.findItem(reward.Id or "")
 		if item then

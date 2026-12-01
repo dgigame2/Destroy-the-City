@@ -17,6 +17,7 @@ local Remotes = require(Shared.Remotes)
 
 local Screens = require(script.Parent.Parent.Ui.Screens)
 local Style = require(script.Parent.Parent.Ui.Style)
+local Options = require(script.Parent.Parent.Options)
 local Feedback = require(script.Parent.Parent.Feedback)
 
 local localPlayer = Players.LocalPlayer
@@ -365,7 +366,9 @@ function InterfaceController.init()
 	setupMatchBar()
 
 	Remotes.event(Remotes.Names.Events.Notice).OnClientEvent:Connect(function(text: string)
-		InterfaceController.toast(text, Style.Colors.Gold)
+		if Options.get().Notices then
+			InterfaceController.toast(text, Style.Colors.Gold)
+		end
 	end)
 	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent:Connect(InterfaceController.popup)
 

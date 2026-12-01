@@ -29,6 +29,7 @@ local Skills = require(Shared.Logic.Skills)
 local SkillConfig = require(Shared.Config.SkillConfig)
 
 local Style = require(script.Parent.Parent.Ui.Style)
+local Options = require(script.Parent.Parent.Options)
 
 local PvpClient = {}
 
@@ -40,6 +41,7 @@ local specialCooldown = 1 -- recarga da última skill usada (o preto da tecla)
 local nextSpecial = 0 -- só para mostrar a recarga; quem confere é o servidor
 local crownHolder: Frame? = nil
 local crownLabel: TextLabel? = nil
+local crownLevel: TextLabel? = nil
 
 local function myRoot(): BasePart?
 	local character = localPlayer.Character
@@ -100,6 +102,12 @@ local function onKnock(vx: any, vz: any, seconds: any)
 	end
 end
 
+-- posição do mouse sem a barra do Roblox (a mesma medida do input.Position)
+local function mousePoint(): Vector3
+	local mouse = UserInputService:GetMouseLocation()
+	return Vector3.new(mouse.X, mouse.Y - GuiService:GetGuiInset().Y, 0)
+end
+
 local asking = false
 local function special()
 	local root = myRoot()
@@ -109,14 +117,7 @@ local function special()
 	end
 	-- PC: para onde o mouse aponta; celular: para onde a câmera olha
 	local dir = if UserInputService.MouseEnabled and not UserInputService.TouchEnabled
-		then aimAt(
-			Vector3.new(
-				UserInputService:GetMouseLocation().X,
-				UserInputService:GetMouseLocation().Y - GuiService:GetGuiInset().Y,
-				0
-			),
-			root
-		)
+		then aimAt(mousePoint(), root)
 		else cameraFlat()
 	asking = true
 	local ok, name = pcall(function()
@@ -128,8 +129,9 @@ local function special()
 	end
 	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local _, def = Skills.forForm(SkillConfig, Tornado.form(tcfg, level))
-	specialCooldown = def.Cooldown
-	nextSpecial = os.clock() + def.Cooldown
+	local cooldown = def.Cooldown * ((localPlayer:GetAttribute("PerkCooldown") :: number?) or 1)
+	specialCooldown = cooldown
+	nextSpecial = os.clock() + cooldown
 end
 
 -- ===== HUD =====
@@ -165,34 +167,13 @@ local HP_COLOR = Color3.fromRGB(235, 70, 70)
 local LOCKED_COLOR = Color3.fromRGB(170, 175, 185)
 local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 
--- Mouse branco da tecla ATTACK (medidas do mockup).
-local function mouseIcon(parent: GuiObject): Frame
-	local w, h = 28, 37
-	local function piece(name: string, size: Vector2, pos: Vector2, color: Color3, z: number, to: GuiObject): Frame
-		local frame = Instance.new("Frame")
-		frame.Name = name
-		frame.Size = UDim2.fromOffset(size.X, size.Y)
-		frame.Position = UDim2.fromOffset(pos.X, pos.Y)
-		frame.BackgroundColor3 = color
-		frame.BorderSizePixel = 0
-		frame.ZIndex = z
-		frame.Parent = to
-		return frame
-	end
-	local black, white = Color3.fromRGB(22, 10, 36), Color3.new(1, 1, 1)
-	local body = piece("Mouse", Vector2.new(w, h), Vector2.zero, white, 7, parent)
-	body.AnchorPoint = Vector2.new(0.5, 0.5)
-	body.Position = UDim2.fromScale(0.5, 0.5)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = body
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Color = black
-	stroke.Parent = body
-	piece("Split", Vector2.new(3, 17), Vector2.new(w / 2 - 1.5, 0), black, 9, body)
-	piece("Line", Vector2.new(w, 3), Vector2.new(0, 17), black, 9, body)
-	return body
+-- Mouse da tecla ATTACK.
+local function mouseIcon(parent: GuiObject): ImageLabel
+	local icon = Style.art("Mouse", UiConfig.Icons.AttackMouse, UDim2.fromOffset(44, 44), 7)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.45)
+	icon.Parent = parent
+	return icon
 end
 
 -- Preto da recarga: cobre a tecla inteira e desce até sumir. Retorna quem atualiza (fração que falta, 0 a 1).
@@ -242,9 +223,8 @@ local function buildHud(): () -> ()
 	Style.art("FillArt", hudArt.HpFill, UDim2.fromOffset(585, 43), 3).Parent = clip
 	Style.art("Heart", hudArt.Heart, UDim2.fromOffset(92, 84), 7).Parent = hpHolder
 	local hpText = Style.hudText(hpHolder, "HpText", 365, 42, 500, 41, 5)
-	local leader, crownFace = Style.panel("Crown", Style.Themes.Blue, 9)
+	local leader = Style.block("Crown", "navy", UDim2.fromOffset(260, 46), 3, 16)
 	leader.AnchorPoint = Vector2.new(0.5, 1)
-	leader.Size = UDim2.fromOffset(192, 28)
 	leader.Visible = false
 	local hpScale = Instance.new("UIScale")
 	hpScale.Parent = hpHolder
@@ -253,7 +233,7 @@ local function buildHud(): () -> ()
 	keysHolder.Name = "Keys"
 	keysHolder.BackgroundTransparency = 1
 	keysHolder.AnchorPoint = Vector2.new(1, 1)
-	keysHolder.Size = UDim2.fromOffset(226, 144)
+	keysHolder.Size = UDim2.fromOffset(260, 144)
 	keysHolder.Parent = gui
 	keysScale.Parent = keysHolder
 	local touchButtons: { { GuiObject } } = {} -- botão de toque, tamanho e distância do canto (px na tela de referência)
@@ -280,18 +260,32 @@ local function buildHud(): () -> ()
 			end
 		end
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHud)
+	Style.onResize(gui, fitHud)
 	-- a tela do aparelho (lado menor) pode mudar depois da ScreenGui (rotação, simulador, janela)
 	local camera = Workspace.CurrentCamera :: Camera
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHud)
 	fitHud()
 	leader.Parent = gui
-	local crown = Style.label("Leader", "", 14)
-	crown.Position = UDim2.fromOffset(8, 0)
-	crown.Size = UDim2.new(1, -16, 1, 0)
-	crown.TextColor3 = Color3.fromRGB(255, 214, 70)
+	local crown = Style.heavy("Leader", "", 18)
+	crown.Position = UDim2.fromOffset(52, 0)
+	crown.Size = UDim2.new(1, -146, 1, -6)
+	crown.TextXAlignment = Enum.TextXAlignment.Left
 	crown.TextTruncate = Enum.TextTruncate.AtEnd
-	crown.Parent = crownFace
+	crown.ZIndex = 5
+	crown.Parent = leader
+	local crownIcon = Style.art("CrownIcon", UiConfig.Icons.Crown, UDim2.fromOffset(50, 50), 6)
+	crownIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	crownIcon.Position = UDim2.new(0, 24, 0.5, -4)
+	crownIcon.Parent = leader
+	local pill = Style.block("Level", "orange", UDim2.fromOffset(84, 30), 5, 10, false)
+	pill.AnchorPoint = Vector2.new(1, 0.5)
+	pill.Position = UDim2.new(1, -9, 0.5, -3)
+	pill.Parent = leader
+	local pillText = Style.heavy("Text", "", 14)
+	pillText.Size = UDim2.new(1, 0, 1, -5)
+	pillText.ZIndex = 6
+	pillText.Parent = pill
+	crownLevel = pillText
 	crownHolder = leader
 	crownLabel = crown
 
@@ -320,14 +314,19 @@ local function buildHud(): () -> ()
 	end
 	-- PC: plaquinhas SKILL e ATTACK com a tecla roxa; toque: só o botão da skill, perto do pulo
 	local keySize = if touch then UDim2.fromOffset(hud.TouchKey.W, hud.TouchKey.H) else UDim2.fromOffset(68, 58)
-	local function plate(name: string, y: number): ImageLabel
-		local image = Style.art(name .. "Plate", hudArt.Plate, UDim2.fromOffset(226, 68), 4)
-		image.Position = UDim2.fromOffset(0, y)
-		image.Parent = keysHolder
-		local text = Style.hudText(image, name .. "Name", 151, 33, 134, 31, 4)
-		text.TextXAlignment = Enum.TextXAlignment.Left
+	local function plate(name: string, y: number): Frame
+		local skill = name == "SKILL"
+		local block = Style.block(name .. "Plate", if skill then "purple" else "cyan", UDim2.fromOffset(260, 68), 4, 16)
+		block.Position = UDim2.fromOffset(0, y)
+		block.Parent = keysHolder
+		local text = Style.hudText(block, name .. "Name", 138, 31, 112, 27, 4)
 		text.Text = name
-		return image
+		local icon =
+			Style.art("Icon", if skill then hudArt.SkillIcon else hudArt.BlastIcon, UDim2.fromOffset(56, 56), 8)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromOffset(224, 31)
+		icon.Parent = block
+		return block
 	end
 	local qHit, qText = Style.artButton("SpecialButton", hudArt.Key, "", keySize, 40)
 	qHit.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(0.5, 0.5)
@@ -336,6 +335,9 @@ local function buildHud(): () -> ()
 	if touch then
 		table.insert(touchButtons, { qHit, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(104, 42) } :: any)
 		fitHud()
+	end
+	if touch then
+		qHit.Image = hudArt.Blast -- círculo ciano, como o BLAST
 	end
 	qHit.Activated:Connect(special)
 	local skillCover = cooldownCover(qHit)
@@ -371,8 +373,13 @@ local function buildHud(): () -> ()
 		RunService.RenderStepped:Connect(function()
 			local left = nextBurst - os.clock()
 			attackCover(left / pcfg.Burst.Cooldown)
-			icon.Visible = left <= 0
-			attackTime.Text = if left > 0 then string.format("%.1f", left) else ""
+			-- tecla trocada no Settings: no lugar do mouse aparece o nome dela
+			local mouse = Options.get().Keys.Blast == "MouseButton1"
+			icon.Visible = left <= 0 and mouse
+			attackTime.Text = if left > 0
+				then string.format("%.1f", left)
+				elseif mouse then ""
+				else Options.keyText("Blast")
 		end)
 	end
 
@@ -382,7 +389,10 @@ local function buildHud(): () -> ()
 		local hp = math.ceil((localPlayer:GetAttribute("Hp") :: number?) or 0)
 		hpText.Text = `HP {hp}/{math.ceil((localPlayer:GetAttribute("MaxHp") :: number?) or 0)}`
 		local remaining = nextSpecial - os.clock()
-		qText.Text = if remaining > 0 then tostring(math.ceil(remaining)) elseif touch then "" else "Q"
+		qText.Text = if remaining > 0
+			then tostring(math.ceil(remaining))
+			elseif touch then ""
+			else Options.keyText("Skill")
 		qText.Position = UDim2.fromOffset(0, if remaining > 0 then 0 else -2) -- o rabo do Q desce: sobe para o centro
 	end
 end
@@ -427,7 +437,10 @@ local function updateTags()
 		local leader = if king then Players:GetPlayerByUserId(king) else nil
 		crownHolder.Visible = leader ~= nil
 		if leader then
-			crownLabel.Text = `👑 BIGGEST TORNADO · {leader.DisplayName}`
+			crownLabel.Text = leader.DisplayName
+			if crownLevel then
+				crownLevel.Text = `LV {(leader:GetAttribute("TornadoLevel") :: number?) or 1}`
+			end
 		end
 	end
 	for _, player in Players:GetPlayers() do
@@ -515,12 +528,14 @@ function PvpClient.init()
 		if processed then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if Options.matches("Blast", input) then
 			local root = myRoot()
 			if root then
-				burst(aimAt(input.Position, root))
+				-- tecla do teclado não tem posição: mira no mouse
+				local at = if input.UserInputType == Enum.UserInputType.Keyboard then mousePoint() else input.Position
+				burst(aimAt(at, root))
 			end
-		elseif input.KeyCode == Enum.KeyCode.Q then
+		elseif Options.matches("Skill", input) then
 			task.spawn(special)
 		end
 	end)

@@ -29,7 +29,9 @@ local hudArt = UiConfig.HudArt
 local menu = UiConfig.RebirthMenu
 
 local Style = require(script.Parent.Parent.Ui.Style)
+local Menu = require(script.Parent.Parent.Ui.Menu)
 local QualityTier = require(script.Parent.QualityTier)
+local Options = require(script.Parent.Parent.Options)
 
 local SpinModelConfig = require(Shared.Config.SpinModelConfig)
 local TornadoVfx = require(script.Parent.TornadoVfx)
@@ -337,7 +339,7 @@ local function resize(v: Visual, level: number, rebirths: number)
 	local aura = Tornado.rebirthColor(rebirthFx.Colors, rebirths)
 	local auraColor = if aura then Color3.fromRGB(aura[1], aura[2], aura[3]) else color
 	v.HasAura = aura ~= nil
-	local quality = QualityTier.current().Particles
+	local quality = QualityTier.current().Particles * (Options.get().Effects / 100)
 	local q = quality * (if v.Own then 1 else OTHERS) * form.Density
 	if v.Vfx and v.Model then
 		TornadoVfx.resize(v.Vfx, v.Model:GetScale(), quality * (if v.Own then 1 else OTHERS))
@@ -633,6 +635,9 @@ local function update(dt: number)
 end
 
 local function onBurstFx(userId: number, dx: number, dz: number)
+	if userId ~= Players.LocalPlayer.UserId and not Options.get().OtherFx then
+		return
+	end
 	local player = Players:GetPlayerByUserId(userId)
 	local v = player and visuals[player]
 	if v then
@@ -691,49 +696,29 @@ local function portrait(parent: Frame, side: number)
 		frame.Parent = ring
 		return frame
 	end
+	ring.ImageTransparency = 1
+	disc("Outline", 1.1, { 0, 0, 0 })
 	disc("Back", 1, ringFx.Back)
 	local rim = disc("Rim", ringFx.RimSize, ringFx.Inner)
 	local inner = disc("Inner", ringFx.InnerSize, ringFx.Inner)
-	local view = Instance.new("ViewportFrame")
+	Style.studs(inner, UDim.new(0.5, 0), 6)
+	local view = Instance.new("ImageLabel") -- ícone da forma (render do modelo do jogo)
 	view.Name = if side == 0 then "CurrentForm" else "NextForm"
 	view.AnchorPoint = Vector2.new(0.5, 0.5)
 	view.Position = UDim2.fromScale(0.5, 0.5)
-	view.Size = inner.Size
+	view.Size = UDim2.new(1, -18, 1, -18)
 	view.BackgroundTransparency = 1
+	view.ScaleType = Enum.ScaleType.Fit
 	view.ZIndex = 7
 	view.Parent = ring
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = view
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 32
-	camera.Parent = view
-	view.CurrentCamera = camera
-	local light = view.LightColor
-	local displayed: Model? = nil
-	local center, angle, since = Vector3.zero, 0, 0
-	RunService.RenderStepped:Connect(function(dt)
-		angle = (angle + dt * ringFx.Spin * math.pi * 2) % (math.pi * 2)
-		-- mexer no modelo redesenha o ViewportFrame (medido: ~1,9 ms cada a 60 fps), então só SpinHz vezes por s
-		since += dt
-		if displayed and since >= 1 / ringFx.SpinHz then
-			since = 0
-			displayed:PivotTo(CFrame.new(center) * CFrame.Angles(0, angle, 0))
-		end
-	end)
+	local displayed: string? = nil
 	return function(name: string?, silhouette: boolean?)
-		view.Ambient = if silhouette
-			then Color3.new(0, 0, 0)
-			else Color3.fromRGB(ringFx.Ambient, ringFx.Ambient, ringFx.Ambient)
-		view.LightColor = if silhouette then Color3.new(0, 0, 0) else light
+		view.ImageColor3 = if silhouette then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
 		local fill = if silhouette then ringFx.Locked else ringFx.Inner
 		inner.BackgroundColor3 = Color3.fromRGB(fill[1], fill[2], fill[3])
 		ring.Visible = name ~= nil
-		if not name or (displayed and displayed.Name == name) then
+		if not name or displayed == name then
 			return
-		end
-		if displayed then
-			displayed:Destroy()
 		end
 		for _, form in cfg.Forms do
 			if form.Name == name then
@@ -743,20 +728,8 @@ local function portrait(parent: Frame, side: number)
 				TweenService:Create(rim, TweenInfo.new(ringFx.BurstSeconds), { BackgroundColor3 = color }):Play()
 			end
 		end
-		displayed = VisualModels.clone((name:gsub(" ", "_")))
-		if displayed then
-			displayed.Name = name
-			displayed:PivotTo(CFrame.identity)
-			displayed.Parent = view
-			local bounds, size = displayed:GetBoundingBox()
-			center = bounds.Position
-			displayed.WorldPivot = CFrame.new(center) -- gira no próprio eixo
-			local across = math.max(size.X, size.Z)
-			local distance = ringFx.Fit
-				* math.sqrt(across * across + size.Y * size.Y)
-				/ (2 * math.sin(math.rad(camera.FieldOfView / 2)))
-			camera.CFrame = CFrame.lookAt(bounds.Position + Vector3.new(0, 0.35, 1).Unit * distance, bounds.Position)
-		end
+		displayed = name
+		view.Image = UiConfig.FormIcons[name] or ""
 	end
 end
 local function buildHud()
@@ -792,7 +765,7 @@ local function buildHud()
 		scale.Scale = s
 		holder.Position = UDim2.fromOffset(x - left, hud.Top * s - UiConfig.TopbarInset)
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBar)
+	Style.onResize(gui, fitBar)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitBar)
 	fitBar()
 	local function place(name: string, id: string, x: number, y: number, w: number, h: number, z: number): ImageLabel
@@ -819,27 +792,36 @@ local function buildHud()
 	levelText.TextXAlignment = Enum.TextXAlignment.Right
 	local label = Style.hudText(holder, "Level", 466, 94, 560, 48, 5)
 	local bonusText = Style.hudText(holder, "Bonus", 331, 146, 140, 34, 4)
+	local boost = Style.art("BoostIcon", UiConfig.Icons.XpBoost, UDim2.fromOffset(42, 42), 9)
+	boost.AnchorPoint = Vector2.new(0.5, 0.5)
+	boost.Position = UDim2.fromOffset(248, 145)
+	boost.Parent = holder
 	Style.hudText(holder, "Divider", 425, 145, 20, 34, 4).Text = "|"
 	local nextText = Style.hudText(holder, "Next", 598, 146, 250, 34, 4) -- começa depois do "|"
 
-	-- EVOLVE! / REBIRTH! embaixo do painel; a tecla R só onde há teclado
+	-- a teclinha mostra a tecla escolhida no Settings
+	local function keyLabel(key: TextLabel)
+		local function show()
+			key.Text = Options.keyText("Rebirth")
+		end
+		Options.onChanged(show)
+		show()
+	end
+
+	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado
 	local keyboard = UserInputService.KeyboardEnabled
 	local actionHit, actionText = Style.artButton("Evolve", hudArt.Evolve, "", UDim2.fromOffset(412, 82), 52)
 	actionHit.AnchorPoint = Vector2.new(0.5, 0.5)
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
-	local actionStroke = actionText:FindFirstChildOfClass("UIStroke")
-	if actionStroke then
-		actionStroke.Thickness = 5
-	end
+	local arrows = Style.rebirthDecor(actionHit, 74)
 	if keyboard then
 		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(54, 50), 7)
-		cap.Position = UDim2.fromOffset(66, 16)
+		cap.Position = UDim2.fromOffset(20, 13)
 		cap.Parent = actionHit
-		Style.hudText(cap, "Text", 27, 24, 54, 32, 3).Text = "R"
-		actionText.Position = UDim2.fromOffset(120, 0)
-		actionText.Size = UDim2.new(1, -140, 1, -6)
+		keyLabel(Style.hudText(cap, "Text", 27, 24, 54, 32, 3))
+		actionText.Size = UDim2.new(1, 0, 1, -6)
 	else
 		actionText.Size = UDim2.new(1, 0, 1, -6)
 	end
@@ -865,6 +847,7 @@ local function buildHud()
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Visible = false
+	Menu.exclusive(window)
 	window.Active = true
 	window.Parent = gui
 	local fit = Instance.new("UIScale") -- celular curto: a janela encolhe para caber
@@ -872,10 +855,14 @@ local function buildHud()
 	local titleArt = Style.art("TitleBar", hudArt.WindowTitle, UDim2.fromOffset(W - 88, 52), 21)
 	titleArt.Position = UDim2.fromOffset(18, 17)
 	titleArt.Parent = window
+	local titleIcon = Style.art("Arrows", UiConfig.Icons.RebirthArrows, UDim2.fromOffset(68, 68), 23)
+	titleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	titleIcon.Position = UDim2.new(0, 36, 0.5, -3)
+	titleIcon.Parent = titleArt
 	local title = Style.heavy("Title", "REBIRTH", 30)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Position = UDim2.fromOffset(16, 0)
-	title.Size = UDim2.new(1, -16, 1, -6)
+	title.Position = UDim2.fromOffset(78, 0)
+	title.Size = UDim2.new(1, -78, 1, -6)
 	title.ZIndex = 22
 	title.Parent = titleArt
 	local closeHit, closeText = Style.artButton("Close", hudArt.WindowClose, "X", UDim2.fromOffset(52, 52), 30)
@@ -883,49 +870,88 @@ local function buildHud()
 	closeHit.ZIndex = 22
 	closeText.ZIndex = 23
 	closeHit.Parent = window
-	local rows: { TextLabel } = {}
-	for i, id in { hudArt.RowPurple, hudArt.RowCyan, hudArt.RowRed, hudArt.RowBlue, hudArt.WindowTitle } do
-		local row = Style.art("Row" .. i, id, UDim2.fromOffset(W - 36, 44), 21)
-		row.Position = UDim2.fromOffset(18, 76 + (i - 1) * 49)
+	-- seis linhas (ícone + texto); nova forma e Gears só aparecem quando o rebirth dá
+	local specs = {
+		{ Theme = "purple", Icon = UiConfig.Icons.RebirthArrows },
+		{ Theme = "cyan", Icon = UiConfig.Icons.XpBoost },
+		{ Theme = "red", Icon = UiConfig.HudArt.SkillIcon },
+		{ Theme = "green", Icon = UiConfig.Icons.Star },
+		{ Theme = "orange", Icon = "" },
+		{ Theme = "gray", Icon = WindConfig.Art.GearIcon },
+	}
+	local rows: { { Frame: Frame, Text: TextLabel, Icon: ImageLabel } } = {}
+	for i, spec in specs do
+		local row = Style.block("Row" .. i, spec.Theme, UDim2.fromOffset(W - 40, 40), 21, 12)
 		row.Parent = window
-		local text = Style.heavy("Text", "", 22)
-		text.Size = UDim2.fromScale(1, 1)
+		local icon = Style.art("Icon", spec.Icon, UDim2.fromOffset(40, 40), 22)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 6, 0.5, -2)
+		icon.Parent = row
+		local text = Style.heavy("Text", "", 20)
+		text.Size = UDim2.new(1, 0, 1, -5)
 		text.ZIndex = 22
 		text.Parent = row
-		rows[i] = text
+		rows[i] = { Frame = row, Text = text, Icon = icon }
 	end
-	local gearsRow = rows[5].Parent :: GuiObject -- linha GEARS (5ª)
-	local reset = Style.heavy("Reset", "BACK TO LEVEL 1 - BONUSES STAY", 17)
-	reset.Position = UDim2.fromOffset(18, 269)
+	local reset = Style.heavy("Reset", "BACK TO LEVEL 1 - BONUSES STAY", 16)
+	reset.TextColor3 = Color3.fromRGB(255, 228, 90)
 	reset.Size = UDim2.fromOffset(W - 36, 24)
 	reset.ZIndex = 21
 	reset.Parent = window
-	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(300, 60), 30)
+	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(320, 62), 30)
 	confirmHit.AnchorPoint = Vector2.new(0.5, 1)
-	confirmHit.Position = UDim2.new(0.5, 0, 1, -13)
+	confirmHit.Position = UDim2.new(0.5, 0, 1, -16)
 	confirmHit.ZIndex = 21
-	confirmText.ZIndex = 22
+	confirmText.ZIndex = 23
+	confirmText.Size = UDim2.new(1, 0, 1, -6)
 	confirmHit.Parent = window
+	Style.rebirthDecor(confirmHit, 58)
+	if keyboard then
+		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(44, 42), 23)
+		cap.Position = UDim2.fromOffset(16, 8)
+		cap.Parent = confirmHit
+		local letter = Style.hudText(cap, "Text", 22, 20, 44, 26, 3)
+		letter.ZIndex = 24
+		keyLabel(letter)
+	end
 
 	-- Gears que este rebirth vai dar (mesma conta do servidor, TornadoService.rebirth); XP segue subindo com a janela aberta
 	local function gearsGain(): number
 		local level, xp, rebirths = progress()
 		return Wind.gearsForRebirth(WindConfig :: any, rebirths + 1, xp / Tornado.xpToNext(cfg, level))
 	end
-	-- Linha GEARS aparece quando o rebirth dá Gears: a janela cresce 49 px para cima (borda de baixo fica)
+	-- Textos e altura da janela conforme as linhas que valem
 	local function layout()
+		local _, _, r = progress()
+		local fromMax, toMax = Tornado.maxLevel(cfg, r), Tornado.maxLevel(cfg, r + 1)
+		local unlocked: string? = nil
+		for _, f in cfg.Forms do
+			if f.From > fromMax and f.From <= toMax then
+				unlocked = f.Name
+			end
+		end
 		local gain = gearsGain()
-		local extra = if gain > 0 then 49 else 0
-		rows[5].Text = `GEARS +{gain}`
-		local altura = H + extra
+		rows[1].Text.Text = `REBIRTHS {r} → {r + 1}`
+		rows[2].Text.Text = `XP {Tornado.xpBonus(cfg, r)}x → {Tornado.xpBonus(cfg, r + 1)}x`
+		rows[3].Text.Text = `DAMAGE {1 + cfg.Rebirth.DamageBonus * r}x → {1 + cfg.Rebirth.DamageBonus * (r + 1)}x`
+		rows[4].Text.Text = `MAX LEVEL {fromMax} → {toMax}`
+		rows[5].Text.Text = if unlocked then `NEW: {string.upper(unlocked)}!` else ""
+		rows[5].Icon.Image = if unlocked then UiConfig.FormIcons[unlocked] or "" else ""
+		rows[6].Text.Text = `GEARS +{gain}`
+		rows[5].Frame.Visible = unlocked ~= nil
+		rows[6].Frame.Visible = gain > 0
+		local y = 86
+		for _, row in rows do
+			if row.Frame.Visible then
+				row.Frame.Position = UDim2.fromOffset(20, y)
+				y += 45
+			end
+		end
+		reset.Position = UDim2.fromOffset(18, y + 2)
+		local altura = y + 108
 		local area = gui.AbsoluteSize
-		local s = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
-		fit.Scale = s
-		local shift = math.max(0, math.min(extra / 2 * s, (area.Y - altura * s) / 2 - 8))
+		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
 		window.Size = UDim2.fromOffset(W, altura)
-		window.Position = UDim2.new(0.5, 0, 0.5, -shift)
-		gearsRow.Visible = extra > 0
-		reset.Position = UDim2.fromOffset(18, 269 + extra)
 	end
 
 	local function openWindow()
@@ -934,21 +960,6 @@ local function buildHud()
 			return
 		end
 		layout()
-		local r = rebirths
-		local fromMax, toMax = Tornado.maxLevel(cfg, r), Tornado.maxLevel(cfg, r + 1)
-		local unlocked = nil
-		for _, f in cfg.Forms do
-			if f.From > fromMax and f.From <= toMax then
-				unlocked = f.Name
-			end
-		end
-		rows[1].Text = `REBIRTHS {r} → {r + 1}`
-		rows[2].Text = `XP {Tornado.xpBonus(cfg, r)}x → {Tornado.xpBonus(cfg, r + 1)}x`
-		rows[3].Text = `DAMAGE {1 + cfg.Rebirth.DamageBonus * r}x → {1 + cfg.Rebirth.DamageBonus * (r + 1)}x`
-		rows[4].Text = `MAX LEVEL {fromMax} → {toMax}`
-		reset.Text = if unlocked
-			then `NEW: {string.upper(unlocked)}! - BACK TO LEVEL 1`
-			else "BACK TO LEVEL 1 - BONUSES STAY"
 		window.Visible = true
 	end
 	closeHit.Activated:Connect(function()
@@ -987,7 +998,7 @@ local function buildHud()
 	end
 	actionHit.Activated:Connect(act)
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.R then
+		if not processed and Options.matches("Rebirth", input) then
 			task.spawn(act)
 		end
 	end)
@@ -1023,6 +1034,7 @@ local function buildHud()
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		actionText.Text = if evolve then "EVOLVE!" else "REBIRTH!"
 		actionText.TextSize = if evolve then 52 else 46
+		arrows.Visible = not evolve
 		if not rebirth then
 			window.Visible = false
 		end
@@ -1051,11 +1063,19 @@ function TornadoClient.init()
 		watch(player)
 	end
 	Players.PlayerAdded:Connect(watch)
-	QualityTier.onChanged(function()
+	local function redraw()
 		for _, v in visuals do
 			if v.Level > 0 then
 				resize(v, v.Level, v.Rebirths)
 			end
+		end
+	end
+	QualityTier.onChanged(redraw)
+	local effects = Options.get().Effects
+	Options.onChanged(function()
+		if Options.get().Effects ~= effects then
+			effects = Options.get().Effects
+			redraw()
 		end
 	end)
 	Remotes.unreliable(Remotes.Names.Unreliable.BurstFx).OnClientEvent:Connect(onBurstFx)

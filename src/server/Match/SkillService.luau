@@ -183,7 +183,7 @@ local function onSkill(player: Player, dx: any, dz: any): string?
 			x, z = 0, 1
 		end
 	end
-	nextSkill[player] = t + def.Cooldown
+	nextSkill[player] = t + def.Cooldown * ((player:GetAttribute("PerkCooldown") :: number?) or 1)
 	local pos = root.Position
 	local radius = Tornado.radius(tcfg, level)
 	table.insert(actives, {

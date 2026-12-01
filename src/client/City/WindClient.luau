@@ -9,8 +9,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,10 +24,24 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
+local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
 local Style = require(script.Parent.Parent.Ui.Style)
+local Menu = require(script.Parent.Parent.Ui.Menu)
+local Options = require(script.Parent.Parent.Options)
+local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
+local WindEffects = require(script.Parent.WindEffects)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local WindClient = {}
+
+local function productOf(id: string): any
+	for _, product in ProductConfig do
+		if product.Grant.Kind == "WindObject" and product.Grant.Id == id then
+			return product
+		end
+	end
+	return nil
+end
 
 local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
@@ -79,6 +94,10 @@ local function buildModel(id: string): PVInstance
 			model:SetAttribute("UnitScale", model:GetScale() / biggest)
 			return model
 		end
+	end
+	local own = WindEffects.model(id)
+	if own then
+		return own
 	end
 	local ball = Instance.new("Part")
 	ball.Shape = Enum.PartType.Ball
@@ -169,42 +188,29 @@ local function watch(player: Player)
 	rebuild(player)
 end
 
--- Anel (área) ou clarão (alvo único) na cor do objeto.
+-- Um buff disparou: desenha o efeito daquele objeto (client/City/WindEffects).
 local function onFx(userId: number, id: string, x: number, z: number, radius: number)
+	if userId ~= localPlayer.UserId and not Options.get().OtherFx then
+		return
+	end
 	local owner = Players:GetPlayerByUserId(userId)
 	-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
 	local root = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local camera = Workspace.CurrentCamera
-	if root == nil or camera == nil or (camera.CFrame.Position - root.Position).Magnitude > FAR then
+	if root == nil or owner == nil or folder == nil or camera == nil then
 		return
 	end
-	local object = objectOf(id)
-	local color = if object then rgb(object.Color) else Color3.new(1, 1, 1)
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.Neon
-	part.Color = color
-	part.Transparency = 0.25
-	local y = root.Position.Y - 2
-	local goal: { [string]: any }
-	if radius > 0 then
-		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(0.6, radius * 0.6, radius * 0.6)
-		part.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2)
-		goal = { Size = Vector3.new(0.6, radius * 2, radius * 2), Transparency = 1 }
-	else
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.one * 4
-		part.CFrame = CFrame.new(x, y + 4, z)
-		goal = { Size = Vector3.one * 14, Transparency = 1 }
+	if (camera.CFrame.Position - root.Position).Magnitude > FAR then
+		return
 	end
-	part.Parent = folder
-	TweenService:Create(part, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
-	task.delay(0.55, part.Destroy, part)
+	WindEffects.play(id, {
+		Folder = folder,
+		From = root.Position,
+		At = Vector3.new(x, root.Position.Y - 2, z),
+		Radius = radius,
+		Tornado = Tornado.radius(tcfg, (owner:GetAttribute("TornadoLevel") :: number?) or 1),
+		Build = buildModel,
+	})
 end
 
 -- Janela da coleção (arte em assets/ui/objects; mockup do usuário 28/11) --------------------------------------
@@ -242,6 +248,7 @@ local function image(name: string, id: string, size: UDim2, z: number): ImageLab
 	img.Image = id
 	img.Size = size
 	img.ZIndex = z
+	Style.skin(img)
 	return img
 end
 
@@ -283,17 +290,18 @@ local function buildUi()
 	openHit.Size = UDim2.fromOffset(96, 96)
 	openHit.ZIndex = 5
 	openHit.Parent = gui
+	Style.skin(openHit)
 	local openChest = image("Chest", art.ButtonChest, UDim2.fromScale(0.72, 0.72), 6)
 	openChest.AnchorPoint = Vector2.new(0.5, 0.5)
 	openChest.Position = UDim2.fromScale(0.5, 0.44)
 	openChest.Parent = openHit
 	local openText = Style.heavy("Text", "OBJECTS", 22)
 	openText.AnchorPoint = Vector2.new(0.5, 1)
-	openText.Position = UDim2.new(0.5, 0, 1, 4)
+	openText.Position = UDim2.new(0.5, 0, 1, -6)
 	openText.Size = UDim2.new(1, 10, 0, 26)
 	openText.ZIndex = 7
 	openText.Parent = openHit
-	local openLock = Style.heavy("Lock", "🔒", 26)
+	local openLock = image("Lock", UiConfig.Icons.LockClosed, UDim2.new(), 8)
 	openLock.AnchorPoint = Vector2.new(1, 0)
 	openLock.Position = UDim2.new(1, 4, 0, -4)
 	openLock.Size = UDim2.fromOffset(30, 30)
@@ -370,47 +378,22 @@ local function buildUi()
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Size = UDim2.fromOffset(W, H)
-	window.BackgroundColor3 = Color3.fromRGB(94, 200, 245)
 	window.Visible = false
+	Menu.exclusive(window)
 	window.Active = true
 	window.ZIndex = 20
-	corner(window, 26)
-	stroke(window, navy, 5)
+	Style.paint(window, "navy", 26)
 	window.Parent = gui
 	local fit = Instance.new("UIScale")
 	fit.Parent = window
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"
-	header.Size = UDim2.new(1, 0, 0, HEADER)
-	header.BackgroundColor3 = Color3.new(1, 1, 1)
+	header.Position = UDim2.fromOffset(14, 12)
+	header.Size = UDim2.new(1, -28, 0, HEADER)
 	header.ZIndex = 21
-	corner(header, 26)
-	local grad = Instance.new("UIGradient")
-	grad.Rotation = 90
-	grad.Color = ColorSequence.new(Color3.fromRGB(52, 178, 245), Color3.fromRGB(20, 120, 220))
-	grad.Parent = header
+	Style.paint(header, "orange", 16)
 	header.Parent = window
-	-- metade de baixo sem arredondar (os cantos de baixo do cabeçalho ficam retos)
-	local headerFill = Instance.new("Frame")
-	headerFill.BorderSizePixel = 0
-	headerFill.BackgroundColor3 = Color3.new(1, 1, 1)
-	headerFill.Position = UDim2.fromScale(0, 0.5)
-	headerFill.Size = UDim2.fromScale(1, 0.5)
-	headerFill.ZIndex = 21
-	local fillGrad = Instance.new("UIGradient")
-	fillGrad.Rotation = 90
-	fillGrad.Color = ColorSequence.new(Color3.fromRGB(36, 149, 232), Color3.fromRGB(20, 120, 220))
-	fillGrad.Parent = headerFill
-	headerFill.Parent = header
-	studs(header, 22, 26, 0.55)
-	local headerLine = Instance.new("Frame")
-	headerLine.BorderSizePixel = 0
-	headerLine.BackgroundColor3 = navy
-	headerLine.Position = UDim2.new(0, 0, 1, -4)
-	headerLine.Size = UDim2.new(1, 0, 0, 4)
-	headerLine.ZIndex = 23
-	headerLine.Parent = header
 
 	local chest = image("Chest", art.Chest, UDim2.fromOffset(78, 78), 23)
 	chest.AnchorPoint = Vector2.new(0, 0.5)
@@ -468,23 +451,20 @@ local function buildUi()
 
 	local inner = Instance.new("Frame")
 	inner.Name = "Inner"
-	inner.Position = UDim2.fromOffset(14, HEADER + 10)
-	inner.Size = UDim2.new(1, -28 - SLOTCOL - 10, 1, -HEADER - 24)
-	inner.BackgroundColor3 = Color3.fromRGB(178, 236, 252)
+	inner.Position = UDim2.fromOffset(14, HEADER + 22)
+	inner.Size = UDim2.new(1, -28 - SLOTCOL - 10, 1, -HEADER - 36)
+	inner.BackgroundTransparency = 1
 	inner.ZIndex = 21
-	corner(inner, 18)
-	stroke(inner, Color3.fromRGB(40, 120, 190), 3)
 	inner.Parent = window
 	studs(inner, 21, 18, 0.6)
-	studs(window, 20, 26, 0.6)
 
 	-- slots: só indicadores (equipar/tirar continua nos botões da lista); quadrados pela altura da coluna
 	local slotCol = Instance.new("Frame")
 	slotCol.Name = "Slots"
 	slotCol.BackgroundTransparency = 1
 	slotCol.AnchorPoint = Vector2.new(1, 0)
-	slotCol.Position = UDim2.new(1, -14, 0, HEADER + 10)
-	slotCol.Size = UDim2.new(0, SLOTCOL, 1, -HEADER - 24)
+	slotCol.Position = UDim2.new(1, -14, 0, HEADER + 22)
+	slotCol.Size = UDim2.new(0, SLOTCOL, 1, -HEADER - 36)
 	slotCol.ZIndex = 21
 	slotCol.Parent = window
 	local slotLayout = Instance.new("UIListLayout")
@@ -641,7 +621,11 @@ local function buildUi()
 		starHit.Position = UDim2.new(1, -234, 0.5, 0)
 		starHit.ZIndex = 25
 		starTop.RichText = true
-		starTop.Text = `+1<font color="#FFD23C" size="38">★</font>`
+		starTop.Text = "+1     "
+		local starIcon = image("StarIcon", UiConfig.Icons.Star, UDim2.fromOffset(34, 34), 27)
+		starIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		starIcon.Position = UDim2.new(0.5, 22, 0.31, 0)
+		starIcon.Parent = starHit
 		starTop.Size = UDim2.fromScale(1, 0.55)
 		starTop.Position = UDim2.fromScale(0, 0.04)
 		starTop.ZIndex = 26
@@ -681,6 +665,13 @@ local function buildUi()
 				ask(Remotes.Names.Functions.WindEquip, object.Id)
 			elseif object.Source == "City" and object.Price then
 				ask(Remotes.Names.Functions.WindBuy, object.Id)
+			elseif object.Source == "Robux" then
+				local product = productOf(object.Id)
+				if product and product.ProductId ~= 0 then
+					MarketplaceService:PromptProductPurchase(localPlayer, product.ProductId)
+				else
+					InterfaceController.toast("COMING SOON")
+				end
 			end
 		end)
 	end
@@ -754,9 +745,20 @@ local function buildUi()
 				row.Label.Text = `{object.Name} {rarity}`
 				if object.Source == "City" and object.Price then
 					setButton(row, if scrap >= object.Price then art.Buy else art.Other, `BUY {object.Price}`)
+				elseif object.Source == "Robux" then
+					local product = productOf(object.Id)
+					local onSale = product ~= nil and product.ProductId ~= 0
+					setButton(
+						row,
+						if onSale then art.Buy else art.Other,
+						if onSale then `R$ {product.PriceLabel}` else "SOON"
+					)
 				else
-					local other = if object.Source == "City" then "DROP ONLY" else string.upper(object.Source)
-					setButton(row, art.Other, other)
+					setButton(
+						row,
+						art.Other,
+						if object.Source == "City" then "DROP ONLY" else string.upper(object.Source)
+					)
 				end
 			end
 		end
@@ -768,10 +770,10 @@ local function buildUi()
 		openScale.Scale = Style.hudScale(gui)
 		walletScale.Scale = Style.hudScale(gui)
 	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	Style.onResize(gui, resize)
 	resize()
 
-	openHit.Activated:Connect(function()
+	local function toggleWindow()
 		-- travado: só o aviso na tela, a janela não abre
 		if not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
 			InterfaceController.toast(`REQUIRES REBIRTH {cfg.UnlockRebirths}`)
@@ -780,6 +782,12 @@ local function buildUi()
 		window.Visible = not window.Visible
 		if window.Visible then
 			refresh()
+		end
+	end
+	openHit.Activated:Connect(toggleWindow)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and Options.matches("Objects", input) then
+			toggleWindow()
 		end
 	end)
 	closeHit.Activated:Connect(function()

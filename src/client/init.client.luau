@@ -2,6 +2,7 @@
 -- Ponto de entrada do cliente do Disaster Evolution (um place só: a cidade).
 
 local Feedback = require(script.Feedback)
+local Options = require(script.Options)
 
 local InterfaceController = require(script.Controllers.InterfaceController)
 local ShopController = require(script.Controllers.ShopController)
@@ -9,6 +10,7 @@ local RewardsController = require(script.Controllers.RewardsController)
 local CameraController = require(script.Controllers.CameraController)
 local MovementController = require(script.Controllers.MovementController)
 
+Options.init() -- opções salvas (menu Settings)
 Feedback.init()
 
 InterfaceController.init()
@@ -27,3 +29,5 @@ require(script.City.WindClient).init() -- Objetos no Vento: órbita, efeitos e j
 require(script.City.TornadoJuice).init() -- som e tremida do seu tornado (quebrar, XP, evoluir, dano)
 require(script.City.DeathScreen).init() -- "você estava a X% do próximo nível" e comemoração de quem matou
 require(script.Controllers.AmbienceController).init()
+require(script.Controllers.MenuController).init() -- botões e janelas SHOP, INDEX e SETTINGS
+require(script.City.NameTags).init()

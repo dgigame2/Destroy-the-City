@@ -1,0 +1,156 @@
+--!strict
+-- Opções deste jogador no CLIENTE (menu Settings): lê o salvo (atributo "Settings"), aplica gráficos e manda
+-- salvar. Quem usa pergunta na hora (Options.get) ou escuta (Options.onChanged). Não depende de nenhuma UI.
+
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Settings = require(Shared.Logic.Settings)
+local Remotes = require(Shared.Remotes)
+
+local localPlayer = Players.LocalPlayer
+local SAVE_DELAY = 1.5 -- junta várias mudanças (arrastar o volume) num save só
+
+local Options = {}
+
+Options.Capturing = false -- esperando uma tecla nova: os atalhos não disparam
+
+local data = Settings.default()
+local listeners: { () -> () } = {}
+local changed = false -- o jogador já mexeu: o save que chegar depois não passa por cima
+local saveToken = 0
+local shadows: boolean? = nil -- valor do mapa, para devolver quando ligar de novo
+
+function Options.get(): Settings.Data
+	return data
+end
+
+function Options.onChanged(callback: () -> ())
+	table.insert(listeners, callback)
+end
+
+local function apply()
+	localPlayer:SetAttribute("QualityChoice", if data.Quality == "Auto" then nil else data.Quality)
+	if shadows == nil then
+		shadows = Lighting.GlobalShadows
+	end
+	Lighting.GlobalShadows = data.Shadows and shadows == true
+	for _, callback in listeners do
+		task.spawn(callback)
+	end
+end
+
+local function save()
+	changed = true
+	saveToken += 1
+	local token = saveToken
+	task.delay(SAVE_DELAY, function()
+		if saveToken == token then
+			Remotes.event(Remotes.Names.Events.SaveSettings):FireServer(data)
+		end
+	end)
+end
+
+function Options.set(key: string, value: any)
+	local anyData = data :: any
+	if anyData[key] ~= value then
+		anyData[key] = value
+		apply()
+		save()
+	end
+end
+
+function Options.bind(action: string, key: string): boolean
+	if not Settings.bind(data, action, key) then
+		return false
+	end
+	apply()
+	save()
+	return true
+end
+
+function Options.resetKeys()
+	data.Keys = table.clone(Settings.DefaultKeys)
+	apply()
+	save()
+end
+
+-- A entrada é a tecla (ou botão do mouse) desta ação?
+function Options.matches(action: string, input: InputObject): boolean
+	if Options.Capturing then
+		return false
+	end
+	local key = data.Keys[action]
+	return input.KeyCode.Name == key or input.UserInputType.Name == key
+end
+
+local SHORT = {
+	MouseButton1 = "M1",
+	MouseButton2 = "M2",
+	MouseButton3 = "M3",
+	LeftShift = "SHIFT",
+	RightShift = "SHIFT",
+	LeftControl = "CTRL",
+	RightControl = "CTRL",
+	LeftAlt = "ALT",
+	Space = "SPC",
+	Zero = "0",
+	One = "1",
+	Two = "2",
+	Three = "3",
+	Four = "4",
+	Five = "5",
+	Six = "6",
+	Seven = "7",
+	Eight = "8",
+	Nine = "9",
+}
+
+-- Nome curto para as teclinhas do HUD.
+function Options.keyText(action: string): string
+	local key = data.Keys[action]
+	return (SHORT :: any)[key] or string.upper(string.sub(key, 1, 5))
+end
+
+-- Multiplicador de volume (1 = o padrão do jogo).
+function Options.volume(kind: "Sfx" | "Wind"): number
+	if data.Muted then
+		return 0
+	end
+	local default = Settings.default() :: any
+	return (data.Master / default.Master) * ((data :: any)[kind] / default[kind])
+end
+
+local function load(): boolean
+	local text = localPlayer:GetAttribute("Settings")
+	if type(text) ~= "string" then
+		return false
+	end
+	if not changed then
+		local ok, saved = pcall(function()
+			return HttpService:JSONDecode(text)
+		end)
+		if ok then
+			data = Settings.sanitize(saved)
+			apply()
+		end
+	end
+	return true
+end
+
+function Options.init()
+	if load() then
+		return
+	end
+	local connection: RBXScriptConnection
+	connection = localPlayer:GetAttributeChangedSignal("Settings"):Connect(function()
+		if load() then
+			connection:Disconnect()
+		end
+	end)
+end
+
+return Options

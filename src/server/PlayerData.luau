@@ -21,6 +21,9 @@ local Lease = require(Shared.Logic.Lease)
 local SaveRetry = require(Shared.Logic.SaveRetry)
 local Tornado = require(Shared.Logic.Tornado)
 local Wind = require(Shared.Logic.Wind)
+local Perks = require(Shared.Logic.Perks)
+local Settings = require(Shared.Logic.Settings)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 
 local IS_STUDIO = RunService:IsStudio()
 -- Studio grava em outro store: teste nunca mexe no save dos jogadores de verdade.
@@ -54,6 +57,8 @@ export type Data = {
 	Xp: number, -- XP na barra do nível atual
 	Rebirths: number,
 	Wind: Wind.Data, -- Objetos no Vento: coleção, equipados, slots, Scrap (fica no rebirth)
+	Perks: Perks.Data,
+	Settings: Settings.Data,
 }
 
 local PlayerData = {}
@@ -99,6 +104,8 @@ local function fresh(): Data
 		Xp = 0,
 		Rebirths = 0,
 		Wind = Wind.new(WindConfig :: any),
+		Perks = Perks.new(),
+		Settings = Settings.default(),
 	}
 end
 
@@ -126,6 +133,8 @@ local function merge(entry: Data, saved: any)
 		end
 	end
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
+	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
+	entry.Settings = Settings.sanitize(saved.Settings)
 	if type(saved.Daily) == "table" then
 		entry.Daily.LastDay = tonumber(saved.Daily.LastDay) or -1
 		entry.Daily.Streak = tonumber(saved.Daily.Streak) or 0
@@ -156,6 +165,14 @@ function PlayerData.publishWind(player: Player)
 	player:SetAttribute("Gears", w.Gears)
 end
 
+-- Compras permanentes: atributo "Perks" (JSON). O PerkService calcula os efeitos quando ele muda.
+function PlayerData.publishPerks(player: Player)
+	local entry = data[player]
+	if entry then
+		player:SetAttribute("Perks", HttpService:JSONEncode(entry.Perks))
+	end
+end
+
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
 function PlayerData.wind(player: Player): Wind.Data?
 	local entry = editable(player)
@@ -181,6 +198,8 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("TornadoXp", entry.Xp)
 	player:SetAttribute("Rebirths", entry.Rebirths)
 	PlayerData.publishWind(player)
+	PlayerData.publishPerks(player)
+	player:SetAttribute("Settings", HttpService:JSONEncode(entry.Settings))
 end
 
 local function keyOf(player: Player): string

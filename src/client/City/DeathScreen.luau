@@ -14,6 +14,7 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
 local Style = require(script.Parent.Parent.Ui.Style)
 
 local DeathScreen = {}
@@ -25,6 +26,7 @@ local localPlayer = Players.LocalPlayer
 local holder: Frame
 local title: TextLabel
 local line: TextLabel
+local progressFill: Frame? = nil
 local token = 0
 
 local function build()
@@ -34,27 +36,39 @@ local function build()
 	gui.DisplayOrder = 40
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	local face
-	holder, face = Style.panel("Death", Style.Themes.Night, 18)
+	holder = Style.block("Death", "navy", UDim2.fromOffset(420, 142), 2, 22)
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Position = UDim2.fromScale(0.5, 0.4)
-	holder.Size = UDim2.fromOffset(340, 96)
 	holder.Visible = false
 	holder.Parent = gui
-	title = Style.label("Title", "", 24)
-	title.Position = UDim2.fromOffset(10, 8)
-	title.Size = UDim2.new(1, -20, 0, 34)
-	title.TextColor3 = Color3.fromRGB(255, 110, 110)
+	local banner = Style.block("Banner", "red", UDim2.new(1, -32, 0, 52), 3, 14)
+	banner.Position = UDim2.fromOffset(16, 14)
+	banner.Parent = holder
+	title = Style.label("Title", "", 21)
+	title.Position = UDim2.fromOffset(34, 2)
+	title.Size = UDim2.new(1, -44, 1, -10)
 	title.TextScaled = true
+	title.ZIndex = 5
 	local titleSize = Instance.new("UITextSizeConstraint")
-	titleSize.MaxTextSize = 24
+	titleSize.MaxTextSize = 21
 	titleSize.Parent = title
-	title.Parent = face
+	title.Parent = banner
+	local track = Style.block("Progress", "dark", UDim2.new(1, -90, 0, 22), 3, -1, false)
+	track.AnchorPoint = Vector2.new(0.5, 0)
+	track.Position = UDim2.new(0.5, 0, 0, 106)
+	track.Parent = holder
+	progressFill = Style.block("Fill", "orange", UDim2.fromScale(0, 1), 4, -1, false)
+	progressFill.Parent = track
+	local skull = Style.art("Skull", UiConfig.Icons.Skull, UDim2.fromOffset(72, 72), 8)
+	skull.AnchorPoint = Vector2.new(0.5, 0.5)
+	skull.Position = UDim2.fromOffset(12, 6)
+	skull.Parent = holder
 	line = Style.label("Line", "", 18)
-	line.Position = UDim2.fromOffset(10, 48)
-	line.Size = UDim2.new(1, -20, 0, 36)
+	line.Position = UDim2.fromOffset(10, 70)
+	line.Size = UDim2.new(1, -20, 0, 32)
+	line.ZIndex = 5
 	line.TextWrapped = true
-	line.Parent = face
+	line.Parent = holder
 end
 
 local function onDied(killer: any, level: any, lost: any, killerLevel: any)
@@ -70,6 +84,9 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any)
 		then `XP bar was empty. LV {level} → LV {nextLevel}`
 		elseif could then "You already had enough XP to EVOLVE! Press R sooner."
 		else `You were {pct}% of the way to LV {level + 1}!`
+	if progressFill then
+		progressFill.Size = UDim2.fromScale(math.clamp(pct / 100, 0.05, 1), 1)
+	end
 	token += 1
 	local mine = token
 	holder.Visible = true

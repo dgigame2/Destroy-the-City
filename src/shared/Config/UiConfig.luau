@@ -35,6 +35,28 @@ return table.freeze({
 		Touch = table.freeze({ Ref = 390, Min = 0.85, Max = 1.6 }), -- Max: no tablet (iPad 810) cresce menos (seria enorme)
 		TouchHp = 0.75, -- a vida encolhe no toque (área do analógico)
 	}),
+	-- ícones novos (folhas do GPT + renders dos tornados, assets/ui/icons_novos e icons_tornado)
+	Icons = table.freeze({
+		StudTile = "rbxassetid://119754732289586",
+		RebirthArrows = "rbxassetid://79061394684804",
+		Rebirth = "rbxassetid://71170200905559",
+		XpBoost = "rbxassetid://119333880129694",
+		AttackMouse = "rbxassetid://72288662794938",
+		Crown = "rbxassetid://122647533744052",
+		Skull = "rbxassetid://95028054454745",
+		Star = "rbxassetid://91745480744623",
+		LockClosed = "rbxassetid://84918587332901",
+	}),
+	FormIcons = table.freeze({
+		["Breeze"] = "rbxassetid://97251223284162",
+		["Dust Devil"] = "rbxassetid://120583397381940",
+		["Tornado"] = "rbxassetid://75887777372960",
+		["Supertornado"] = "rbxassetid://120211454011730",
+		["Hurricane"] = "rbxassetid://92652357150664",
+		["Typhoon"] = "rbxassetid://109739443222651",
+		["Firenado"] = "rbxassetid://101318367742758",
+		["Void Storm"] = "rbxassetid://84958589380433",
+	}),
 	HudArt = table.freeze({
 		Panel = "rbxassetid://115578309678110",
 		RingLeft = "rbxassetid://108263855239503",
@@ -50,8 +72,8 @@ return table.freeze({
 		Heart = "rbxassetid://139146450900812",
 		Crosshair = "rbxassetid://138251780391330",
 		Blast = "rbxassetid://105973224297751", -- tecla turquesa do BLAST de toque (gerar.py)
-		BlastIcon = "rbxassetid://125888416379882", -- espiral de vento com caudas (GPT, escolhido pelo usuário; assets/ui/hud/svg)
-		SkillIcon = "rbxassetid://70665983967270", -- tornado com raio (GPT, escolhido pelo usuário; some durante a recarga)
+		BlastIcon = "rbxassetid://136733091025851",
+		SkillIcon = "rbxassetid://121826756323885",
 		Window = "rbxassetid://127237472141539",
 		WindowTitle = "rbxassetid://126553752480222",
 		WindowClose = "rbxassetid://78354882625589",
@@ -171,7 +193,7 @@ return table.freeze({
 		ReachExtra = 30,
 		MaxHeight = 2, -- altura máxima, em raios do tornado
 		Above = 2,
-		Back = { 30, 32, 40 },
+		Back = { 6, 16, 46 },
 		Fill = { 78, 220, 90 },
 		Strong = { 255, 140, 40 },
 	}),
