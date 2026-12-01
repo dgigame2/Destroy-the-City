@@ -1241,8 +1241,8 @@ local models: { [string]: { MeshPiece } } = {
 		{
 			Role = "Glass",
 			Mesh = "M_Office_Glass",
-			Size = { 16.399, 20.999, 9.282 },
-			Center = { 0.000, 12.477, -1.259 },
+			Size = { 16.399, 20.999, 11.799 },
+			Center = { 0.000, 12.477, 0.000 },
 			Yaw = 180,
 		},
 		{
@@ -1257,6 +1257,112 @@ local models: { [string]: { MeshPiece } } = {
 			Mesh = "M_Office_ToyBlueDark",
 			Size = { 0.092, 2.817, 0.057 },
 			Center = { 0.000, 2.559, -5.894 },
+			Yaw = 180,
+		},
+	},
+	-- Apartment = prédio branco de janelas azuis de assets/blender/build_houses.py (Apartment.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do Apartment de blocos; só a mesh muda.
+	Apartment = {
+		{
+			Role = "Lavender",
+			Mesh = "M_Apartment_Lavender",
+			Size = { 19.000, 30.350, 17.000 },
+			Center = { 0.000, 15.175, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Apartment_WallWhite",
+			Size = { 18.400, 37.100, 17.200 },
+			Center = { 0.000, 18.550, -0.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyRed",
+			Mesh = "M_Apartment_ToyRed",
+			Size = { 7.850, 40.750, 8.050 },
+			Center = { 2.225, 20.375, -4.675 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyMetal",
+			Mesh = "M_Apartment_ToyMetal",
+			Size = { 3.900, 3.900, 3.900 },
+			Center = { -4.600, 39.000, 0.200 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Apartment_TruckCab",
+			Size = { 13.600, 29.100, 15.000 },
+			Center = { 0.000, 19.650, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Glass",
+			Mesh = "M_Apartment_Glass",
+			Size = { 13.396, 28.660, 15.060 },
+			Center = { 0.000, 19.650, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_Apartment_ContainerYellow",
+			Size = { 6.200, 1.350, 2.400 },
+			Center = { 0.000, 3.675, -8.400 },
+			Yaw = 180,
+		},
+	},
+	-- FactoryHall = galpão laranja com chaminé de assets/blender/build_houses.py (FactoryHall.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do FactoryHall de blocos; só a mesh muda.
+	FactoryHall = {
+		{
+			Role = "ToyCoral",
+			Mesh = "M_FactoryHall_ToyCoral",
+			Size = { 28.000, 22.800, 18.000 },
+			Center = { 2.000, 11.400, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyMetal",
+			Mesh = "M_FactoryHall_ToyMetal",
+			Size = { 28.700, 26.000, 18.800 },
+			Center = { 1.950, 13.000, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_FactoryHall_WallWhite",
+			Size = { 25.800, 4.700, 19.900 },
+			Center = { 0.000, 8.050, -0.050 },
+			Yaw = 180,
+		},
+		{
+			Role = "IceBlue",
+			Mesh = "M_FactoryHall_IceBlue",
+			Size = { 19.600, 1.800, 16.400 },
+			Center = { 0.000, 12.050, 0.600 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_FactoryHall_PlaneFlap",
+			Size = { 8.100, 5.900, 1.000 },
+			Center = { 0.000, 2.950, -9.150 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_FactoryHall_TruckCab",
+			Size = { 24.840, 2.700, 18.840 },
+			Center = { 0.000, 4.550, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Glass",
+			Mesh = "M_FactoryHall_Glass",
+			Size = { 24.900, 2.400, 18.900 },
+			Center = { 0.000, 4.550, 0.000 },
 			Yaw = 180,
 		},
 	},

@@ -139,6 +139,11 @@ local BASE: Palette = {
 	PinkLight = { { 250, 196, 218 } },
 	-- faixas entre os andares do prédio Office (o Glass tem reflexo no jogo)
 	PaleBlue = { { 168, 210, 248 } },
+	-- prédio Apartment em mesh: base e peitoris (mais escuro que no Blender: a luz do jogo clareia)
+	Lavender = { { 160, 160, 228 } },
+	-- galpão FactoryHall em mesh: paredes e vigas do telhado (mais escuros que no Blender: a luz do jogo clareia)
+	ToyCoral = { { 234, 98, 66 } },
+	IceBlue = { { 160, 208, 250 } },
 	Body = { { 40, 200, 110 }, { 236, 64, 64 }, { 50, 130, 245 }, { 252, 200, 50 }, { 245, 245, 245 } },
 	Tire = { { 40, 40, 46 } },
 	Light = { { 255, 236, 160 } },

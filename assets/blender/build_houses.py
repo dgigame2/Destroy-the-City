@@ -22,6 +22,7 @@ k.setup({
     "ToyYellow": (250, 180, 30), "ToyBlue": (0, 104, 250), "TruckGreen": (40, 164, 48), "TruckLime": (140, 216, 70),
     "ToyPurple": (160, 56, 210), "TowerNavy": (36, 62, 140), "Plank": (230, 186, 104),
     "Pot": (210, 112, 66), "ContainerYellow": (255, 210, 20), "PaleBlue": (168, 210, 248), "ToyMetal": (124, 132, 170),
+    "Lavender": (196, 198, 244), "ToyCoral": (246, 92, 58), "IceBlue": (200, 232, 252),
 })
 lamp = k.mats["Light"].node_tree.nodes["Principled BSDF"]
 lamp.inputs["Emission Color"].default_value = (1, .8, .45, 1)
@@ -966,13 +967,13 @@ def church():
 
 
 # ---------- 13. Office (prédio branco de 5 andares, faixas azul-claras, marquise na entrada) ----------
-def shine_window(f, s, z0, w, h, shine=True):
-    fpoly("TruckCab", f, rect(s, z0, w, h), -.02, .1, bevel=.05 if shine else 0)
-    if shine:
-        q = h * .25
-        for x0, wd in ((-.1, .3), (.18, .12)):
-            a = s + x0 * w
-            fpoly("Glass", f, [(a - q, z0 + .22), (a - q + wd, z0 + .22), (a + q + wd, z0 + h - .22), (a + q, z0 + h - .22)], .1, .13, bevel=0)
+def shine_window(f, s, z0, w, h):
+    fpoly("TruckCab", f, rect(s, z0, w, h), -.02, .1, bevel=.05)
+    # inclinação limitada pela largura e riscos mais grossos nas janelas maiores que as do Office
+    q, wide = min(h * .25, w * .24), max(1, w / 2.4)
+    for x0, wd in ((-.1, .3), (.18, .12)):
+        a, wd = s + x0 * w, wd * wide
+        fpoly("Glass", f, [(a - q, z0 + .22), (a - q + wd, z0 + .22), (a + q + wd, z0 + h - .22), (a + q, z0 + h - .22)], .1, .13, bevel=0)
 
 
 def office():
@@ -995,7 +996,7 @@ def office():
         for sx in (-4.95, -1.65, 1.65, 4.95):
             if not (i == 0 and abs(sx) < 3):
                 shine_window(face("front", YF), sx, wz, 2.4, 2.1)
-            shine_window(face("back", YB), sx, wz, 2.4, 2.1, shine=False)
+            shine_window(face("back", YB), sx, wz, 2.4, 2.1)
         for kind, plane in (("left", -HW), ("right", HW)):
             for c in (-1.9, 1.9):
                 shine_window(face(kind, plane, c), 0, wz, 2.2, 2.1)
@@ -1012,9 +1013,75 @@ def office():
     return k.finish("Office")
 
 
+# ---------- 14. Apartment (prédio branco com 3 x 5 janelas azuis, marquise amarela e dois cubos no teto) ----------
+def apartment():
+    k.begin()
+    # HB estica o corpo até a altura do Apartment de blocos (41 com os cubos)
+    HW, HD, Z0, HB = 8.4, 7.4, 1.5, 34.0
+    WW, WH = 3.4, 3.9
+    YF, YB = -HD, HD
+    ztop = Z0 + HB
+    box("Lavender", 0, 0, 0, 2 * HW + 2.2, 2 * HD + 2.2, Z0 + .05, bevel=.4, seg=2)
+    box("WallWhite", 0, 0, Z0, 2 * HW, 2 * HD, HB, bevel=.35, seg=2)
+    box("WallWhite", 0, 0, ztop, 2 * HW + 1.6, 2 * HD + 1.6, 1.6, bevel=.55, seg=2)
+    box("ToyRed", -4.3, -2.5, ztop + 1.55, 3.7, 3.7, 3.7, bevel=.45, seg=2)
+    box("ToyMetal", 4.6, .2, ztop + 1.55, 3.9, 3.9, 3.9, bevel=.45, seg=2)
+    # janelas como as do Office, com peitoril, só na frente e atrás; lados lisos
+    for i in range(5):
+        wz = Z0 + 3.6 + i * 6.3
+        for sx in (-5.1, 0, 5.1):
+            for kind, plane in (("front", YF), ("back", YB)):
+                shine_window(face(kind, plane), sx, wz, WW, WH)
+                frect("Lavender", face(kind, plane), sx, wz - .55, WW + .45, .6, -.05, .65, bevel=.16)
+    # entrada: porta vermelha entre dois pilares (avançam sobre a base) e marquise amarela
+    box("ToyRed", 0, YF - .8, 0, 3.4, 1.0, 3.05, bevel=.08)
+    for m in (-1, 1):
+        box("WallWhite", m * 2.15, YF - .85, 0, 1.1, 1.5, 3.1, bevel=.15)
+    box("ContainerYellow", 0, YF - 1.0, 3.0, 6.2, 2.4, 1.35, bevel=.32, seg=2)
+    return k.finish("Apartment")
+
+
+# ---------- 15. FactoryHall (galpão laranja, telhado cinza com 4 vigas claras e chaminé alta de topo cinza) ----------
+def factory_window(f, s, z0, w=3.7, h=3.5):
+    fpoly("ToyMetal", f, rr_pts(s, z0, w, h, .65, n=2), -.04, .35, bevel=.1)
+    fpoly("TruckCab", f, rr_pts(s, z0 + .4, w - .8, h - .8, .35, n=2), .3, .42, bevel=0)
+    a, q, lo, hi = s - .3, 1.0, z0 + .55, z0 + h - .55
+    fpoly("Glass", f, [(a - q, lo), (a - q + .65, lo), (a + q + .65, hi), (a + q, hi)], .42, .45, bevel=0)
+
+
+def factory_hall():
+    k.begin()
+    # medidas dos blocos do FactoryHall: paredes 24 x 18 x 9 e chaminé de 26 no lado
+    HW, HD, H = 12.0, 9.0, 9.0
+    CX, CY = -14.0, 4.0  # encostada na parede esquerda
+    box("ToyCoral", 0, 0, 0, 2 * HW, 2 * HD, H + .05, bevel=.5, seg=2)
+    box("ToyMetal", 0, 0, 0, 2 * HW + .8, 2 * HD + .8, 1.4, bevel=.35, seg=2)
+    # telhado: aba branca, laje cinza e 4 vigas da frente para trás
+    box("WallWhite", 0, 0, H, 2 * HW + 1.8, 2 * HD + 1.8, 1.4, bevel=.5, seg=2)
+    box("ToyMetal", 0, 0, H + 1.35, 2 * HW + .6, 2 * HD + .8, .9, bevel=.35, seg=2)
+    for x in (-8.1, -2.7, 2.7, 8.1):
+        box("IceBlue", x, .6, H + 2.15, 3.4, 16.4, 1.8, bevel=.45, seg=2)
+    # chaminé
+    box("ToyCoral", CX, CY, 0, 4.0, 4.0, 22.8, bevel=.3, seg=2)
+    box("ToyMetal", CX, CY, 22.6, 4.6, 4.6, 3.4, bevel=.6, seg=2)
+    # porta dupla e placa branca em cima
+    for m in (-1, 1):
+        box("PlaneFlap", m * 2.05, -HD - .15, 0, 4.0, 1.0, 5.9, bevel=.2)
+    box("WallWhite", 0, -HD - .4, 5.7, 10.2, 1.2, 2.7, bevel=.45, seg=2)
+    # janelas: 2 na frente, atrás e na direita; 1 na esquerda (a chaminé tapa a outra)
+    for sx in (-7.9, 7.9):
+        factory_window(face("front", -HD), sx, 2.8)
+        factory_window(face("back", HD), sx, 2.8)
+    for c in (-3.8, 3.8):
+        factory_window(face("right", HW, c), 0, 2.8)
+    factory_window(face("left", -HW, -3.8), 0, 2.8)
+    return k.finish("FactoryHall")
+
+
 BUILDERS = {"Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
             "Townhouse": townhouse, "GableHouse": gable_house, "Mansion": mansion,
-            "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office}
+            "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office,
+            "Apartment": apartment, "FactoryHall": factory_hall}
 names = [a for a in ARGS[1:] if a in BUILDERS] or list(BUILDERS)
 for name in names:
     built[name] = BUILDERS[name]()
@@ -1026,7 +1093,8 @@ k.stage((110, 228, 90), (1200, 1200))
 SPOT = {"Cottage": (14, 7.0, 1.0), "Bungalow": (14.5, 6.6, 1.0), "CornerStore": (14, 5.0, 1.0), "House": (15.5, 8.0, 1.0), "BigHouse": (19.5, 7.0, 1.0),
         "Townhouse": (21, 5.0, 1.0), "GableHouse": (16.5, 6.5, 1.0), "Mansion": (19.5, 6.5, 1.0),
         "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0),
-        "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0)}
+        "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0), "Apartment": (52, 20.5, 1.0),
+        "FactoryHall": (42, 11.0, 1.0)}
 for name, meshes in built.items():
     for other, ms in built.items():
         for o in ms:
