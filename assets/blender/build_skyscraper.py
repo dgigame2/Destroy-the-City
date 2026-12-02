@@ -36,7 +36,7 @@ def on_face(role, face, u, wu, z, h, n, th, **kw):
 
 
 k.begin()
-box("Garage", 0, 0, 0, 42, 42, 2, bevel=.15, seg=2)  # calçada
+box("Garage", 0, 0, 0, 42, 42, 2, bevel=.15)  # calçada
 
 FLOOR = 4.4
 TIERS = ((34, 2, 70, 38), (28, 74, 34, 32), (22, 110, 28, 26), (16, 140, 20, 20))  # largura, base, altura, laje
@@ -48,51 +48,49 @@ for t, (w, z0, h, slab) in enumerate(TIERS):
     box("OfficeGlass", 0, 0, z0, w - 1.0, w - 1.0, h, bevel=0)
     # lajes dos andares (saem 0.3 do prédio) e meia-linha fina no meio de cada andar
     for i in range(floors + 1):
-        box("Trim", 0, 0, z0 + i * fh - .3, w + .6, w + .6, .6, bevel=.05)
+        box("Trim", 0, 0, z0 + i * fh - .3, w + .6, w + .6, .6, bevel=0)
     for i in range(floors):
         box("Trim", 0, 0, z0 + (i + .5) * fh - .1, w + .2, w + .2, .2, bevel=0)
     # colunas dos cantos
     for sx in (1, -1):
         for sy in (1, -1):
-            box("Trim", sx * (half - .5), sy * (half - .5), z0, 1.5, 1.5, h, bevel=.08)
+            box("Trim", sx * (half - .5), sy * (half - .5), z0, 1.5, 1.5, h, bevel=0)
     # divisórias grossas (2 por fachada) e finas (uma no meio de cada vão)
     bay = (w - 2 * 1.5) / 3
     for face in range(4):
         for u in (-w / 6, w / 6):
             on_face("Trim", face, u, .9, z0, h, half + .45, .9, bevel=0)
-        for i in range(3):
-            on_face("Trim", face, -w / 3 + i * w / 3, .22, z0, h, half + .25, .5, bevel=0)
         # painel claro no último andar do vão da direita
         on_face("OfficeGlassLight", face, w / 3, bay - .6, z0 + h - fh + .3, fh - .6, half - .35, .3, bevel=0)
     if t < 3:
         # laje do recuo e guarda-corpo de vidro com postes
-        box("Trim", 0, 0, z0 + h, slab, slab, 2, bevel=.12)
+        box("Trim", 0, 0, z0 + h, slab, slab, 2, bevel=0)
         e = slab / 2 - .2
         zt = z0 + h + 2
         for face in range(4):
             on_face("Glass", face, 0, slab - 1.4, zt, 1.4, e + .2, .4, bevel=0)
             for u in (-slab / 2 + .5, 0, slab / 2 - .5):
-                on_face("Trim", face, u, .8, zt, 1.8, e + .4, .8, bevel=.04)
+                on_face("Trim", face, u, .8, zt, 1.8, e + .4, .8, bevel=0)
     else:
         # coroa: dois capitéis e o feixe de luz
-        box("Trim", 0, 0, z0 + h, slab, slab, 1.6, bevel=.12, seg=2)
-        box("Trim", 0, 0, z0 + h + 1.6, 12, 12, 1.2, bevel=.1)
-        box("Light", 0, 0, z0 + h + 2.8, 1.4, 1.4, 20.4, bevel=.1)
+        box("Trim", 0, 0, z0 + h, slab, slab, 1.6, bevel=0)
+        box("Trim", 0, 0, z0 + h + 1.6, 12, 12, 1.2, bevel=0)
+        box("Light", 0, 0, z0 + h + 2.8, 1.4, 1.4, 20.4, bevel=0)
 
 # ---- entrada (frente, -Y)
-box("Garage", 0, -18.4, 2, 12, 2, .8, bevel=.06)  # degrau
+box("Garage", 0, -18.4, 2, 12, 2, .8, bevel=0)  # degrau
 for x in (-2.375, 2.375):
     box("OfficeGlassLight", x, -17.0, 2, 4.25, .4, 6.4, bevel=0)  # porta de vidro
 box("Trim", 0, -17.0, 2, .5, .4, 6.4, bevel=0)
 box("Trim", 0, -17.1, 8.4, 9.6, .5, .4, bevel=0)  # verga
 for x in (-4.9, 4.9):
     box("Trim", x, -17.0, 2, .6, .5, 6.8, bevel=0)
-box("Trim", 0, -19, 8.5, 10, 4, 1, bevel=.1, seg=2)  # marquise
+box("Trim", 0, -19, 8.5, 10, 4, 1, bevel=0)  # marquise
 for x in (-3, 0, 3):
-    box("Light", x, -19, 8.1, 1, 1, .4, bevel=.05)
+    box("Light", x, -19, 8.1, 1, 1, .4, bevel=0)
 for x in (-10, 10):
-    box("Garage", x, -19.5, 2, 3, 3, 1.6, bevel=.1)
-    box("Leaves", x, -19.5, 3.6, 2.2, 2.2, 1.6, bevel=.35, seg=2)
+    box("Garage", x, -19.5, 2, 3, 3, 1.6, bevel=0)
+    box("Leaves", x, -19.5, 3.6, 2.2, 2.2, 1.6, bevel=.3)
 
 meshes = k.finish("Skyscraper")
 if "export" in ARGS:
