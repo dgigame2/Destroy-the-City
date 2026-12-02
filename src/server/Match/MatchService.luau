@@ -20,6 +20,7 @@ local PlayerData = require(script.Parent.Parent.PlayerData)
 local LightingService = require(script.Parent.Parent.LightingService)
 local CosmeticService = require(script.Parent.Parent.CosmeticService)
 local CityService = require(script.Parent.CityService)
+local ReviveState = require(script.Parent.Parent.ReviveState)
 
 local MatchService = {}
 
@@ -49,6 +50,8 @@ local function spawnPoint(): Vector3
 	return Vector3.new(0, 20, 0)
 end
 
+local reviveAt: { [Player]: CFrame } = {} -- reviver por Robux: nasce onde morreu, uma vez
+
 -- Leva o personagem ao ponto de nascimento (usado no rebirth).
 function MatchService.toSpawn(player: Player)
 	local character = player.Character
@@ -67,12 +70,15 @@ local function onCharacter(player: Player, character: Model)
 		return
 	end
 	CosmeticService.refresh(player)
-	character:PivotTo(CFrame.new(spawnPoint()))
+	local back = reviveAt[player]
+	reviveAt[player] = nil
+	character:PivotTo(if back then back + Vector3.new(0, 3, 0) else CFrame.new(spawnPoint()))
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Once(function()
 			task.wait(Players.RespawnTime)
-			if player.Parent and player:GetAttribute("InMatch") then
+			-- se ele reviveu (comprou), o personagem já é outro: não carrega de novo
+			if player.Parent and player:GetAttribute("InMatch") and player.Character == character then
 				player:LoadCharacter()
 			end
 		end)
@@ -97,6 +103,25 @@ end
 function MatchService.init()
 	setState("Loading")
 	Players.CharacterAutoLoads = false
+	ReviveState.setHandler(function(player, death)
+		local entry = PlayerData.get(player)
+		if entry == nil then
+			return ""
+		end
+		PlayerData.setTornado(player, death.Level, death.Xp, death.Rebirths) -- o XP perdido volta
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			return "XP restored" -- já renasceu antes de a compra chegar: só devolve o XP
+		end
+		reviveAt[player] = death.CFrame
+		player:LoadCharacter()
+		return "Revived"
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		reviveAt[player] = nil
+		ReviveState.forget(player)
+	end)
 	CityService.start()
 	PlayerData.init(onPlayerReady)
 end

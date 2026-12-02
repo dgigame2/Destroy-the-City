@@ -24,6 +24,7 @@ local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
 local SkillService = require(script.Parent.SkillService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local AdminEvents = require(script.Parent.Parent.AdminEvents)
 
 local WindService = {}
 
@@ -116,7 +117,8 @@ end
 
 -- Multiplicador comprado (PerkService); 1 = nada.
 local function perk(player: Player, attribute: string): number
-	return (player:GetAttribute(attribute) :: number?) or 1
+	local event = if attribute == "PerkScrap" then AdminEvents.mult("Scrap") else 1 -- evento ADMIN comprado (Shop)
+	return ((player:GetAttribute(attribute) :: number?) or 1) * event
 end
 
 -- Cada construção que caiu com parte deste jogador.

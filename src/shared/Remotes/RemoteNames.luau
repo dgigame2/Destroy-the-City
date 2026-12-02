@@ -27,6 +27,7 @@ return table.freeze({
 	}),
 	Functions = table.freeze({
 		CitySnapshot = "CitySnapshot", -- cliente -> servidor: () -> buffer Protocol.Snapshot (entrada/seq perdido)
+		BundleStock = "BundleStock", -- () -> { [chave do bundle] = quantas cópias ainda restam }
 		BuyItem = "BuyItem", -- (itemId) -> (sucesso, motivo)
 		EquipItem = "EquipItem", -- (itemId) -> sucesso
 		ClaimDaily = "ClaimDaily", -- () -> sucesso

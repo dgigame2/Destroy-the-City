@@ -5,6 +5,15 @@ local WindConfig = require("../src/shared/Config/WindConfig")
 local cfg = WindConfig :: any
 
 return function(t)
+	t.test("caixa: a raridade vem do peso e o objeto é da cidade", function()
+		local odds = { { Rarity = "Common", Weight = 1 }, { Rarity = "Rare", Weight = 1 } }
+		local common = Wind.rollCrate(cfg, odds, 0.1, 0)
+		local rare = Wind.rollCrate(cfg, odds, 0.9, 0.99)
+		t.truthy(common ~= nil and Wind.find(cfg, common).Rarity == "Common")
+		t.truthy(rare ~= nil and Wind.find(cfg, rare).Rarity == "Rare")
+		t.equal(Wind.rollCrate(cfg, { { Rarity = "Nope", Weight = 1 } }, 0.5, 0.5), nil)
+	end)
+
 	t.test("só abre depois do rebirth 1", function()
 		t.falsy(Wind.unlocked(cfg, 0))
 		t.truthy(Wind.unlocked(cfg, 1))

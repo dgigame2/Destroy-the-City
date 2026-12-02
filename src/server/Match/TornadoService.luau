@@ -22,6 +22,7 @@ local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local AdminEvents = require(script.Parent.Parent.AdminEvents)
 local MatchService = require(script.Parent.MatchService)
 
 local TornadoService = {}
@@ -133,7 +134,8 @@ local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
 			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
-			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk
+			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
+			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk * event
 			for _, listener in killListeners do
 				task.spawn(listener, who, id, info, share)
 			end

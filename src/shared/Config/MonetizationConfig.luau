@@ -16,6 +16,7 @@ export type Bundle = {
 	Scrap: number,
 	Object: string?, -- objeto do vento que vem junto
 	Priority: number, -- name tag mostrada: a de maior prioridade
+	Limit: number, -- cópias à venda no total (todos os servidores)
 	Perks: { Perk },
 }
 export type Pass = { Key: string, PassId: number, Price: string, Name: string, Icon: string, Text: string }
@@ -28,6 +29,7 @@ local icons = {
 	Gear = "rbxassetid://136325606268517",
 	Crown = "rbxassetid://122647533744052",
 	Chest = "rbxassetid://126798031951064",
+	Basket = "rbxassetid://106642155108528", -- cesta do Shop
 	Gift = "rbxassetid://105164537150125",
 	Star = "rbxassetid://91745480744623",
 	Lock = "rbxassetid://84918587332901",
@@ -50,6 +52,7 @@ local bundles: { Bundle } = {
 		Damage = 0.1,
 		Scrap = 0.25,
 		Priority = 2,
+		Limit = 1000,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+25% XP FOREVER" },
@@ -70,6 +73,7 @@ local bundles: { Bundle } = {
 		Scrap = 1,
 		Object = "BabyDragon",
 		Priority = 3,
+		Limit = 200,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+100% XP FOREVER" },
@@ -173,6 +177,68 @@ return table.freeze({
 		BoostSeconds = 3600, -- relógio real: corre mesmo fora do jogo
 		Label = "ROOKIE",
 		-- repetido (o botão some depois da compra; isto é só garantia): vira Scrap
+	}),
+	-- eventos para o servidor inteiro (aba ADMIN). Kind/Mult/Seconds = evento pronto (AdminEvents); sem Kind = ainda sem efeito,
+	-- e sem produto no ProductConfig o cartão fica SOON.
+	Admin = table.freeze({
+		table.freeze({
+			Key = "AdminXp",
+			Kind = "Xp",
+			Mult = 5,
+			Seconds = 240,
+			Price = "199",
+			Name = "x5 XP FOR EVERYONE",
+			Icon = icons.Xp,
+			Text = "4 minutes of x5 XP for every tornado here, with YOUR name on the banner!",
+		}),
+		table.freeze({
+			Key = "AdminScrap",
+			Kind = "Scrap",
+			Mult = 5,
+			Seconds = 240,
+			Price = "149",
+			Name = "x5 SCRAP FOR EVERYONE",
+			Icon = icons.Scrap,
+			Text = "4 minutes of x5 Scrap from every building for the whole server.",
+		}),
+		table.freeze({
+			Key = "AdminCow",
+			Price = "99",
+			Name = "COW PARTY",
+			Icon = icons.Star,
+			Text = "Cows rain on the whole city. Smash them for free Scrap!",
+		}),
+		table.freeze({
+			Key = "AdminShark",
+			Price = "399",
+			Name = "SHARK ATTACK",
+			Icon = icons.Skull,
+			Text = "A giant shark tears through the city for everyone.",
+		}),
+		table.freeze({
+			Key = "AdminMeteor",
+			Price = "299",
+			Name = "METEOR STORM",
+			Icon = icons.Blast,
+			Text = "Meteors fall on the city and drop Scrap and Gears.",
+		}),
+		table.freeze({
+			Key = "AdminGravity",
+			Price = "49",
+			Name = "LOW GRAVITY",
+			Icon = icons.Arrows,
+			Text = "2 minutes of floaty debris and super high jumps. Jump!",
+		}),
+	}),
+	-- OBJECT CRATE (Robux): chances mostradas na janela OBJECTS (regra do Roblox para itens sorteados)
+	Crate = table.freeze({
+		Odds = table.freeze({
+			table.freeze({ Rarity = "Common", Weight = 55 }),
+			table.freeze({ Rarity = "Uncommon", Weight = 25 }),
+			table.freeze({ Rarity = "Rare", Weight = 12 }),
+			table.freeze({ Rarity = "Epic", Weight = 6 }),
+			table.freeze({ Rarity = "Legendary", Weight = 2 }),
+		}),
 	}),
 	RepeatScrap = 25000, -- bundle/starter comprado 2x vira Scrap
 	LuckyDrops = 1.5,

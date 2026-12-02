@@ -5,7 +5,7 @@
 
 return table.freeze({
 	-- Mudou as plantas/geração das cidades? Aumente: runs salvas de versões antigas recomeçam a cidade.
-	LayoutVersion = 13,
+	LayoutVersion = 14,
 	-- Praça segura (Logic/SafePlaza + City/CityWorld): cúpula, anel no chão, placas, monumento e caminhos.
 	SafeZoneArt = table.freeze({
 		Height = 34, -- altura mínima da cúpula

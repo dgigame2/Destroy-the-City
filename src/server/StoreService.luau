@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Grants = require(script.Parent.Grants)
 local CosmeticService = require(script.Parent.CosmeticService)
+local BundleStock = require(script.Parent.BundleStock)
 
 local StoreService = {}
 
@@ -118,6 +119,9 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		PlayerData.markReceipt(player, receipt.PurchaseId)
+		if product.Grant.Kind == "Bundle" then
+			task.spawn(BundleStock.sold, product.Key) -- conta a cópia vendida (uma vez por compra)
+		end
 	end
 	-- entregue agora ou numa tentativa anterior: só confirma depois que o save com o recibo gravou de verdade
 	-- (antes, na 2ª tentativa o recibo já marcado confirmava sem salvar e a compra podia sumir se o servidor caísse)

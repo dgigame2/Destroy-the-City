@@ -68,19 +68,19 @@ local function forms(pane: ScrollingFrame)
 	end
 
 	local picks: { TextButton } = {}
-	local detail = Menu.frame(pane, 0, 0, PW + 12, 460)
+	local detail = Menu.frame(pane, 0, 0, PW + 12, 500)
 	local function show(index: number)
 		for i, button in picks do
 			Menu.repaint(button, if i == index then "cyan" else "navy", 14)
 		end
 		detail:ClearAllChildren()
 		local s = stats[index]
-		local card = Menu.block(detail, "navy", 6, 210, PW, 218, 18, true)
-		local art = Menu.block(card, "cyan", 12, 12, 148, 148, 20)
-		Menu.icon(art, UiConfig.FormIcons[s.Name], 74, 72, 130)
-		Menu.label(card, 86, 178, `LVL {s.Level}`, 17)
-		Menu.label(card, 86, 200, if s.Rebirths == 0 then "FREE" else `REBIRTH {s.Rebirths}`, 12, "c", YELLOW)
-		Menu.label(card, 174, 22, string.upper(s.Name), 22, "l")
+		local card = Menu.block(detail, "navy", 6, 232, PW, 250, 18, true)
+		local art = Menu.block(card, "cyan", 12, 12, 160, 160, 20)
+		Menu.icon(art, UiConfig.FormIcons[s.Name], 80, 78, 142)
+		Menu.label(card, 92, 192, `LVL {s.Level}`, 20)
+		Menu.label(card, 92, 220, if s.Rebirths == 0 then "FREE" else `REBIRTH {s.Rebirths}`, 14, "c", YELLOW)
+		Menu.label(card, 188, 24, string.upper(s.Name), 26, "l")
 		local bars = {
 			-- vida e dano crescem muito rápido: a barra usa raiz para as primeiras formas aparecerem
 			{ "HP", s.Hp / best.Hp, 0.35, "red", short(s.Hp) },
@@ -89,35 +89,35 @@ local function forms(pane: ScrollingFrame)
 			{ "SIZE", s.Size / best.Size, 1, "purple", short(s.Size) },
 		}
 		for j, bar in bars do
-			local y = 42 + (j - 1) * 32
-			Menu.label(card, 174, y + 12, bar[1] :: string, 12, "l")
-			local track = Menu.block(card, "dark", 256, y, 200, 24, 9)
+			local y = 50 + (j - 1) * 36
+			Menu.label(card, 188, y + 13, bar[1] :: string, 14, "l")
+			local track = Menu.block(card, "dark", 306, y, 140, 26, 9)
 			local part = math.max(0.1, (bar[2] :: number) ^ (bar[3] :: number))
-			Menu.block(track, bar[4] :: string, 0, 0, math.floor(200 * part), 24, 9)
-			Menu.label(card, 466, y + 12, bar[5] :: string, 13, "l")
+			Menu.block(track, bar[4] :: string, 0, 0, math.floor(140 * part), 26, 9)
+			Menu.label(card, 456, y + 13, bar[5] :: string, 15, "l")
 		end
-		local skill = Menu.block(card, "navy", 174, 174, PW - 188, 34, 10)
-		Menu.icon(skill, icons.Damage, 20, 16, 30)
-		Menu.label(skill, 42, 16, `{string.upper(s.Skill.Name)} · {s.Skill.Cooldown}s`, 12, "l")
+		local skill = Menu.block(card, "navy", 188, 196, PW - 202, 44, 12)
+		Menu.icon(skill, icons.Damage, 24, 22, 34)
+		Menu.label(skill, 50, 22, `{string.upper(s.Skill.Name)} · {s.Skill.Cooldown}s`, 14, "l")
 	end
 	for index, s in stats do
 		local button = Menu.button(
 			pane,
 			"navy",
 			6 + ((index - 1) % 4) * 134,
-			4 + ((index - 1) // 4) * 100,
+			4 + ((index - 1) // 4) * 112,
 			126,
-			92,
+			104,
 			14,
 			function()
 				show(index)
 			end
 		)
-		Menu.icon(button, UiConfig.FormIcons[s.Name], 63, 36, 68)
-		Menu.label(button, 63, 75, string.upper(s.Name), 9.5)
+		Menu.icon(button, UiConfig.FormIcons[s.Name], 63, 40, 72)
+		Menu.label(button, 63, 86, string.upper(s.Name), 10.5)
 		table.insert(picks, button)
 	end
-	Menu.label(pane, PW / 2, 444, "Stats at the level where the form unlocks", 11, "c", LIGHT)
+	Menu.label(pane, PW / 2, 498, "Stats at the level where the form unlocks", 12, "c", LIGHT)
 	show(1)
 end
 
@@ -135,20 +135,20 @@ local function rebirths(pane: ScrollingFrame)
 			end
 		end
 		previousMax = max
-		local card = Menu.block(pane, colors[r + 1], 6, 6 + r * 82, PW, 72, 16, true)
-		Menu.label(card, 30, 35, tostring(r), 30)
+		local card = Menu.block(pane, colors[r + 1], 6, 6 + r * 108, PW, 100, 16, true)
+		Menu.label(card, 30, 50, tostring(r), 34)
 		local function chip(x: number, w: number, text: string)
-			local box = Menu.block(card, "navy", x, 8, w, 26, 8)
-			Menu.label(box, w / 2, 12, text, 11)
+			local box = Menu.block(card, "navy", x, 8, w, 34, 9)
+			Menu.label(box, w / 2, 16, text, 13)
 		end
-		chip(60, 120, `MAX LVL {max}`)
-		chip(186, 78, `XP {short(Tornado.xpFor(tcfg, 1, r))}x`)
-		chip(270, 108, string.format("DMG %.1fx", Tornado.dps(tcfg, 1, r) / Tornado.dps(tcfg, 1, 0)))
+		chip(58, 142, `MAX LVL {max}`)
+		chip(206, 108, `XP {short(Tornado.xpFor(tcfg, 1, r))}x`)
+		chip(320, 110, string.format("DMG %.1fx", Tornado.dps(tcfg, 1, r) / Tornado.dps(tcfg, 1, 0)))
 		local gears = Wind.gearsForRebirth(WindConfig :: any, r, 1)
 		if r > 0 and gears > 0 then
-			local box = Menu.block(card, "navy", 384, 8, 70, 26, 8)
-			Menu.icon(box, icons.Gear, 15, 12, 22)
-			Menu.label(box, 46, 12, `+{gears}`, 11)
+			local box = Menu.block(card, "navy", 436, 8, 88, 34, 9)
+			Menu.icon(box, icons.Gear, 20, 16, 26)
+			Menu.label(box, 56, 16, `+{gears}`, 13)
 		end
 		local unlocks = {}
 		if r == WindConfig.UnlockRebirths then
@@ -158,10 +158,10 @@ local function rebirths(pane: ScrollingFrame)
 			table.insert(unlocks, "GEARS")
 		end
 		local extra = if #unlocks > 0 then "  +  " .. table.concat(unlocks, " & ") else ""
-		Menu.label(card, 62, 52, "NEW: " .. string.upper(table.concat(new, ", ")) .. extra, 9, "l", YELLOW)
+		Menu.label(card, 58, 74, "NEW: " .. string.upper(table.concat(new, ", ")) .. extra, 11, "l", YELLOW)
 		for k = 1, math.min(2, #new) do
 			local name = new[#new - k + 1]
-			Menu.icon(card, UiConfig.FormIcons[name], PW - 30 - (k - 1) * 44, 34, 46)
+			Menu.icon(card, UiConfig.FormIcons[name], PW - 34 - (k - 1) * 52, 70, 52)
 		end
 	end
 end
@@ -169,26 +169,29 @@ end
 local function skills(pane: ScrollingFrame)
 	for index, form in TornadoConfig.Forms do
 		local _, skill = Skills.forForm(SkillConfig, index)
-		local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 80, PW, 70, 16)
-		Menu.icon(card, UiConfig.FormIcons[form.Name], 36, 33, 56)
-		Menu.label(card, 74, 17, string.upper(skill.Name), 16, "l")
-		Menu.label(card, 74, 37, DESCRIPTIONS[index] or "", 11, "l", LIGHT)
-		Menu.label(card, 74, 54, string.upper(form.Name), 10, "l", YELLOW)
-		local time = Menu.block(card, "orange", PW - 90, 18, 76, 32, 10)
-		Menu.label(time, 38, 15, `{skill.Cooldown}s`, 15)
+		local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 104, PW, 96, 16)
+		Menu.icon(card, UiConfig.FormIcons[form.Name], 44, 48, 64)
+		Menu.label(card, 90, 20, string.upper(skill.Name), 18, "l")
+		Menu.label(card, 90, 42, string.upper(form.Name), 11, "l", YELLOW)
+		local text = Menu.paragraph(card, 90, 54, 330, 38, DESCRIPTIONS[index] or "", 12.5)
+		text.TextColor3 = LIGHT
+		local time = Menu.block(card, "orange", PW - 106, 28, 92, 40, 12)
+		Menu.label(time, 46, 19, `{skill.Cooldown}s`, 18)
 	end
-	local y = 6 + #TornadoConfig.Forms * 80
-	local card = Menu.block(pane, "cyan", 6, y, PW, 70, 16)
-	Menu.icon(card, icons.Blast, 36, 33, 56)
-	Menu.label(card, 74, 22, "BLAST (ALL FORMS)", 16, "l")
-	Menu.label(
+	local y = 6 + #TornadoConfig.Forms * 104
+	local card = Menu.block(pane, "cyan", 6, y, PW, 96, 16)
+	Menu.icon(card, icons.Blast, 44, 48, 64)
+	Menu.label(card, 90, 20, "BLAST (ALL FORMS)", 18, "l")
+	local text = Menu.paragraph(
 		card,
-		74,
-		46,
+		90,
+		40,
+		420,
+		52,
 		`Hits rivals for {math.floor(PvpConfig.Burst.HpShare * 100 + 0.5)}% of your max HP and damages buildings`,
-		10,
-		"l"
+		12.5
 	)
+	text.TextColor3 = Color3.new(1, 1, 1)
 end
 
 local function objects(pane: ScrollingFrame)
@@ -198,21 +201,22 @@ local function objects(pane: ScrollingFrame)
 			elseif object.Source == "Robux" then "Robux"
 			elseif object.Source == "Bundle" then "Galaxy Dragon bundle"
 			else object.Source
-		local x, y = 6 + ((index - 1) % 2) * 268, 6 + ((index - 1) // 2) * 80
-		local card = Menu.block(pane, if object.Source == "City" then "navy" else "purple", x, y, 260, 70, 14)
-		Menu.icon(card, object.Icon, 36, 33, 56)
-		Menu.label(card, 70, 17, string.upper(object.Name), 14, "l")
-		Menu.label(card, 70, 37, object.Text, 10, "l")
-		Menu.label(card, 70, 54, string.upper(how), 9, "l", YELLOW)
+		local x, y = 6 + ((index - 1) % 2) * 268, 6 + ((index - 1) // 2) * 108
+		local card = Menu.block(pane, if object.Source == "City" then "navy" else "purple", x, y, 260, 100, 14)
+		Menu.icon(card, object.Icon, 38, 40, 60)
+		Menu.label(card, 76, 18, string.upper(object.Name), 15, "l")
+		local text = Menu.paragraph(card, 76, 34, 176, 38, object.Text, 11.5)
+		text.TextColor3 = Color3.new(1, 1, 1)
+		Menu.label(card, 76, 74, string.upper(how), 11, "l", YELLOW)
 	end
 end
 
 function IndexMenu.build(): Menu.Window
-	local skillsHeight = (#TornadoConfig.Forms + 1) * 80 + 12
-	local objectsHeight = math.ceil(#WindConfig.Objects / 2) * 80 + 12
+	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
+	local objectsHeight = math.ceil(#WindConfig.Objects / 2) * 108 + 12
 	local window = Menu.window("INDEX", icons.Star, {
-		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 460 },
-		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 82 + 10 },
+		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 524 },
+		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = objectsHeight },
 	}, 760, 584)

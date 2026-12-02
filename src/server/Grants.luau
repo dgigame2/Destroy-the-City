@@ -12,6 +12,8 @@ local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
+local ReviveState = require(script.Parent.ReviveState)
+local AdminEvents = require(script.Parent.AdminEvents)
 
 export type Reward = { Kind: string, Amount: number?, Id: string? }
 
@@ -149,6 +151,18 @@ function Grants.give(player: Player, reward: Reward, icon: string?): string
 		end
 	elseif reward.Kind == "Bundle" then
 		text = giveBundle(player, reward.Id or "")
+	elseif reward.Kind == "Admin" then
+		text = AdminEvents.start(player, reward.Id or "")
+	elseif reward.Kind == "Crate" then
+		local w = PlayerData.wind(player)
+		local id = Wind.rollCrate(WindConfig :: any, MonetizationConfig.Crate.Odds :: any, math.random(), math.random())
+		if w and id then
+			Wind.addCopy(WindConfig :: any, w, id)
+			PlayerData.publishWind(player)
+			text = id
+		end
+	elseif reward.Kind == "Revive" then
+		text = ReviveState.revive(player)
 	elseif reward.Kind == "Starter" then
 		text = giveStarter(player)
 	elseif reward.Kind == "Forever" then

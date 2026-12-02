@@ -25,6 +25,8 @@ local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
+local MonetizationConfig =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MonetizationConfig)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Options = require(script.Parent.Parent.Options)
@@ -575,6 +577,62 @@ local function buildUi()
 		if ok and not success and type(reason) == "string" then
 			InterfaceController.toast(string.upper(reason))
 		end
+	end
+
+	-- OBJECT CRATE (Robux, sorteio): primeira linha da lista, com as chances na descrição
+	do
+		local crate = image("Crate", art.Row, UDim2.new(1, -24, 0, ROW), 24)
+		crate.LayoutOrder = 0
+		crate.ScaleType = Enum.ScaleType.Slice
+		crate.SliceCenter = Rect.new(24, 24, 744, 72)
+		crate.Parent = list
+		local crateIcon = image("Icon", MonetizationConfig.Icons.Chest, UDim2.fromOffset(84, 84), 25)
+		crateIcon.AnchorPoint = Vector2.new(0, 0.5)
+		crateIcon.Position = UDim2.new(0, 14, 0.5, 0)
+		crateIcon.Parent = crate
+		local crateName = Style.heavy("Name", "OBJECT CRATE", 32)
+		crateName.TextXAlignment = Enum.TextXAlignment.Left
+		crateName.Position = UDim2.fromOffset(112, 8)
+		crateName.Size = UDim2.new(1, -352, 0, 40)
+		crateName.ZIndex = 25
+		crateName.Parent = crate
+		local chances = {}
+		for _, odd in MonetizationConfig.Crate.Odds do
+			table.insert(chances, `{odd.Rarity} {odd.Weight}%`)
+		end
+		local crateSub = Style.heavy("Sub", "Random object · " .. table.concat(chances, " · "), 24)
+		crateSub.TextXAlignment = Enum.TextXAlignment.Left
+		crateSub.Position = UDim2.fromOffset(112, 50)
+		crateSub.Size = UDim2.new(1, -352, 0, 30)
+		crateSub.ZIndex = 25
+		crateSub.TextScaled = true
+		crateSub.Parent = crate
+		local product = nil
+		for _, candidate in ProductConfig do
+			if candidate.Key == "ObjectCrate" then
+				product = candidate
+			end
+		end
+		local onSale = product ~= nil and product.ProductId ~= 0
+		local crateButton, crateText = Style.artButton(
+			"Action",
+			if onSale then art.Buy else art.Other,
+			if onSale then `R$ {product.PriceLabel}` else "SOON",
+			UDim2.fromOffset(210, 66),
+			30
+		)
+		crateButton.AnchorPoint = Vector2.new(1, 0.5)
+		crateButton.Position = UDim2.new(1, -14, 0.5, 0)
+		crateButton.ZIndex = 25
+		crateText.ZIndex = 26
+		crateButton.Parent = crate
+		crateButton.Activated:Connect(function()
+			if onSale then
+				MarketplaceService:PromptProductPurchase(localPlayer, product.ProductId)
+			else
+				InterfaceController.toast("COMING SOON")
+			end
+		end)
 	end
 
 	local rows: { [string]: Row } = {}

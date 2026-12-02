@@ -160,6 +160,29 @@ function Wind.addCopy(cfg: Config, data: Data, id: string): string
 	return if promote(cfg, owned) then "star" else "piece"
 end
 
+-- Caixa de objetos (Robux): sorteia a raridade pelo peso e depois um objeto "City" dela. a e b em [0, 1).
+-- Devolve o id, ou nil se a raridade sorteada não tem objeto.
+function Wind.rollCrate(cfg: Config, odds: { { Rarity: string, Weight: number } }, a: number, b: number): string?
+	local total = 0
+	for _, entry in odds do
+		total += entry.Weight
+	end
+	local pick = a * total
+	for _, entry in odds do
+		if pick < entry.Weight then
+			local pool = {}
+			for _, object in cfg.Objects do
+				if object.Source == "City" and object.Rarity == entry.Rarity then
+					table.insert(pool, object.Id)
+				end
+			end
+			return pool[math.min(math.floor(b * #pool) + 1, #pool)]
+		end
+		pick -= entry.Weight
+	end
+	return nil
+end
+
 -- Destruiu este objeto da cidade. `roll` em [0, 1). Devolve o resultado de addCopy ou nil (não caiu).
 function Wind.onKill(cfg: Config, data: Data, id: string, roll: number): string?
 	local object = Wind.find(cfg, id)

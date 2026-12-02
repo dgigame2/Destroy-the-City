@@ -21,6 +21,8 @@ local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
+local Leaderboards = require(script.Parent.Parent.Leaderboards)
+local ReviveState = require(script.Parent.Parent.ReviveState)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 
 local PvpService = {}
@@ -112,6 +114,10 @@ local function applyDeath(player: Player): (number?, number?)
 	local entry = PlayerData.get(player)
 	if entry then
 		local level, xp = entry.Level, entry.Xp
+		local root = rootOf(player)
+		if root then
+			ReviveState.record(player, { CFrame = root.CFrame, Level = level, Xp = xp, Rebirths = entry.Rebirths })
+		end
 		PlayerData.setTornado(player, Pvp.levelAfterDeath(level, xp), 0, entry.Rebirths)
 		return level, xp
 	end
@@ -125,7 +131,9 @@ local function kill(victim: Player, killer: Player)
 		local gain = Pvp.killXp(pcfg, tcfg, level)
 		local killerLevel = levelOf(killer)
 		TornadoService.give(killer, gain)
-		Remotes.event(Remotes.Names.Events.Died):FireClient(victim, killer.DisplayName, level, lost, killerLevel)
+		Leaderboards.addKill(killer)
+		Remotes.event(Remotes.Names.Events.Died)
+			:FireClient(victim, killer.DisplayName, level, lost, killerLevel, killer.UserId)
 		Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victim.DisplayName, gain)
 	end
 	local humanoid = victim.Character and victim.Character:FindFirstChildOfClass("Humanoid")

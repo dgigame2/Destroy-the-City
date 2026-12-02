@@ -204,32 +204,31 @@ end
 
 function SettingsMenu.build(): Menu.Window
 	local window = Menu.window("SETTINGS", "rbxassetid://136325606268517", {
-		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
 		{ Name = "GRAPHICS", Icon = icons.Star, Height = 392 },
 		{ Name = "AUDIO", Icon = icons.Blast, Height = 316 },
 		{ Name = "GAMEPLAY", Icon = UiConfig.FormIcons.Tornado, Height = 316 },
+		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
 	}, 760, 524)
-	keybinds(window.Panes[1])
-
-	local graphics = window.Panes[2]
+	local graphics = window.Panes[1]
 	quality(row(graphics, 1, "QUALITY", "Auto fits your device"))
 	slider(row(graphics, 2, "EFFECTS", "Particles and debris"), "Effects")
 	toggle(row(graphics, 3, "OTHER PLAYERS' EFFECTS"), "OtherFx")
 	toggle(row(graphics, 4, "SHADOWS"), "Shadows")
 	toggle(row(graphics, 5, "CAMERA SHAKE"), "Shake")
 
-	local audio = window.Panes[3]
+	local audio = window.Panes[2]
 	slider(row(audio, 1, "MASTER VOLUME"), "Master")
 	slider(row(audio, 2, "SOUND EFFECTS"), "Sfx")
 	slider(row(audio, 3, "WIND SOUND", "Your tornado loop"), "Wind")
 	toggle(row(audio, 4, "MUTE ALL"), "Muted")
 
-	local gameplay = window.Panes[4]
+	local gameplay = window.Panes[3]
 	slider(row(gameplay, 1, "UI SIZE"), "UiSize")
 	toggle(row(gameplay, 2, "DAMAGE NUMBERS"), "Numbers")
 	-- name tags e avisos
 	toggle(row(gameplay, 3, "NAME TAGS", "Bought tags over tornadoes"), "NameTags")
 	toggle(row(gameplay, 4, "NOTIFICATIONS", "Drops, stars and gears"), "Notices")
+	keybinds(window.Panes[4])
 	return window
 end
 
