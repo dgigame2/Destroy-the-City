@@ -291,6 +291,58 @@ local models: { [string]: { MeshPiece } } = {
 			Center = { 0.000, 3.700, 0.000 },
 		},
 	},
+	-- assets/blender/build_skyscraper.py (Skyscraper.glb)
+	Skyscraper = {
+		{
+			Role = "Garage",
+			Mesh = "M_Skyscraper_Garage",
+			Size = { 42.000, 3.600, 42.000 },
+			Center = { -0.000, 1.800, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "OfficeGlass",
+			Mesh = "M_Skyscraper_OfficeGlass",
+			Size = { 33.000, 158.000, 33.000 },
+			Center = { -0.000, 81.000, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Trim",
+			Mesh = "M_Skyscraper_Trim",
+			Size = { 38.400, 161.100, 40.200 },
+			Center = { -0.000, 82.250, -0.900 },
+			Yaw = 180,
+		},
+		{
+			Role = "OfficeGlassLight",
+			Mesh = "M_Skyscraper_OfficeGlassLight",
+			Size = { 33.300, 157.700, 33.850 },
+			Center = { -0.000, 80.850, -0.275 },
+			Yaw = 180,
+		},
+		{
+			Role = "Glass",
+			Mesh = "M_Skyscraper_Glass",
+			Size = { 38.000, 67.400, 38.000 },
+			Center = { -0.000, 107.700, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Light",
+			Mesh = "M_Skyscraper_Light",
+			Size = { 7.000, 175.100, 20.200 },
+			Center = { -0.000, 95.650, -9.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_Skyscraper_Leaves",
+			Size = { 22.200, 1.600, 2.200 },
+			Center = { -0.000, 4.400, -19.500 },
+			Yaw = 180,
+		},
+	},
 	-- assets/blender/build_tower.py (ControlTower.glb)
 	ControlTower = {
 		{
