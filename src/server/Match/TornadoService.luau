@@ -53,7 +53,8 @@ local function applySpeed(player: Player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		local bonus = (player:GetAttribute("WindSpeed") :: number?) or 0
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus)
+		local dev = (player:GetAttribute("DevSpeed") :: number?) or 1 -- só o comando /spd (teste) mexe
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus) * dev
 	end
 end
 TornadoService.applySpeed = applySpeed

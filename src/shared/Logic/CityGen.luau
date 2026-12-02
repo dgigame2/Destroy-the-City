@@ -18,6 +18,8 @@
 
 local Placement = if script then require(script.Parent.Placement) else require("./Placement")
 local SafePlaza = if script then require(script.Parent.SafePlaza) else require("./SafePlaza")
+local StadiumGrounds = if script then require(script.Parent.StadiumGrounds) else require("./StadiumGrounds")
+local RngModule = if script then require(script.Parent.Rng) else require("./Rng")
 
 local CityGen = {}
 
@@ -148,6 +150,7 @@ type Config = {
 	ColliderHeight: number,
 	SpawnsPerZone: number,
 	SafePlaza: SafePlaza.Config,
+	StadiumGrounds: StadiumGrounds.Config?,
 }
 type Rng = {
 	next: (any) -> number,
@@ -782,6 +785,63 @@ local function placeSites(layout: Layout, plan: Plan, templates: { [string]: Tem
 			table.insert(layout.Problems, `{site.Template} é grande demais para a etapa (máx {cap}) de {zone.Name}`)
 		end
 		occupy(layout, rng, cfg, site.Template, r, rotation)
+	end
+end
+
+-- Quadra do estádio (Logic/StadiumGrounds): calçadas pintadas no gramado, cerca, vagas com carros, guarita,
+-- cancela, portão, fonte, bandeiras, postes, bancos e plantas, medidas na quadra real. Peça que não cabe
+-- (cidade pequena) fica de fora, sem erro.
+local function placeStadiumGrounds(layout: Layout, templates: { [string]: Template }, rng: Rng, cfg: Config)
+	local grounds = cfg.StadiumGrounds
+	if grounds == nil then
+		return
+	end
+	local grid = layout.Grid
+	local hooks: StadiumGrounds.Hooks = {
+		Size = function(name: string, rotation: number): (number, number)
+			return cellsFor(templates[name], rotation, cfg)
+		end,
+		Ok = function(name: string, r: StadiumGrounds.Rect): boolean
+			local planner, idx = layout.Planner, layout.Index
+			if planner == nil or idx == nil then
+				return true
+			end
+			local cx, cz = CityGen.cellToWorld(grid, cfg.CellSize, (r[1] + r[3]) / 2, (r[2] + r[4]) / 2)
+			return Placement.spaced(idx, planner.Catalog, name, cx, cz)
+		end,
+		-- peça aceita entra no índice já (o `occupy` registra de novo depois; repetir não muda a regra)
+		Placed = function(name: string, r: StadiumGrounds.Rect)
+			local planner, idx = layout.Planner, layout.Index
+			if planner and idx then
+				local cx, cz = CityGen.cellToWorld(grid, cfg.CellSize, (r[1] + r[3]) / 2, (r[2] + r[4]) / 2)
+				Placement.register(idx, planner.Catalog, name, cx, cz)
+			end
+		end,
+	}
+	for _, p in layout.Placements do
+		local i = index(grid, p.Cells[1], p.Cells[2])
+		if p.Template == "Stadium" and i and StadiumGrounds.Block[grid.District[i]] then
+			-- caminhos viram calçada normal (Walk): altura antes das peças, tipo depois (ver StadiumGrounds)
+			local paved, grass = StadiumGrounds.paint(grid, p.Cells, p.Rotation, grounds)
+			for _, cell in grass do
+				grid.Kind[cell], grid.Height[cell] = "Lot", cfg.Heights.Lot
+			end
+			hooks.Paved = {}
+			for _, cell in paved do
+				grid.Height[cell] = cfg.Heights.Walk
+				hooks.Paved[cell] = true
+			end
+			-- sorteio próprio da quadra (1 número do principal, só na cidade com estádio): mudar a quadra
+			-- não embaralha o resto da cidade
+			local own = RngModule.new(rng:int(1, 2 ^ 30)) :: any
+			for _, piece in StadiumGrounds.layout(grid, p.Cells, p.Rotation, grounds, own, hooks) do
+				occupy(layout, own, cfg, piece.Template, piece.Rect, piece.Rotation)
+			end
+			for _, cell in paved do
+				grid.Kind[cell] = "Walk"
+			end
+			return
+		end
 	end
 end
 
@@ -2183,6 +2243,7 @@ function CityGen.generate(
 		end
 	end
 	placeSites(layout, plan, templates, rng, cfg)
+	placeStadiumGrounds(layout, templates, rng, cfg)
 	if planner then
 		-- ordem do planejamento: construções e acessos -> infraestrutura -> natureza -> decoração das regiões
 		fillFrontage(layout, fill, templates, rng, cfg)

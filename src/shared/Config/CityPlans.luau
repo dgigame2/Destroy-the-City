@@ -82,6 +82,8 @@ plans.GardenVillage = {
 		{ Kind = "Industrial", Rect = rect(198, 130, 226, 172) }, -- sudeste: galpões continuam
 		{ Kind = "Airport", Rect = rect(62, 178, 118, 202) }, -- sul: estacionamento e hangares do aeroporto
 		{ Kind = "Commercial", Rect = rect(118, 178, 170, 202) },
+		-- quadra só do estádio: bairro sem regras em DistrictConfig = nada gerado (só postes da calçada)
+		{ Kind = "Stadium", Rect = rect(46, 40, 79, 70) },
 	},
 	Areas = {
 		{ Kind = "Runway", Rect = rect(64, 138, 70, 196) }, -- pista comprida, separada do pátio
@@ -92,6 +94,10 @@ plans.GardenVillage = {
 		{ Kind = "Asphalt", Rect = rect(168, 132, 220, 170) }, -- pátio dos galpões de carga
 		{ Kind = "Hill", Rect = rect(170, 33, 192, 53), Levels = 3 },
 		{ Kind = "Plaza", Rect = rect(90, 38, 106, 54) },
+		-- quadra do estádio: estacionamento atrás (norte; vagas, carros, guarita e cancela na Logic/StadiumGrounds)
+		-- e praça embaixo e na frente do estádio (cobre o estádio inteiro em toda dificuldade)
+		{ Kind = "Asphalt", Rect = rect(48, 42, 77, 50), District = "StadiumParking" },
+		{ Kind = "Plaza", Rect = rect(52, 50, 72, 68) },
 	},
 	Rivers = {},
 	Roads = {
@@ -126,6 +132,9 @@ plans.GardenVillage = {
 		road(2, { 32, 31 }, { 32, 70 }),
 		road(2, { 198, 31 }, { 198, 79 }),
 		road(2, { 98, 178 }, { 98, 200 }), -- entrada do aeroporto
+		-- ruas da quadra do estádio (com as avenidas x 79 e z 70): esticam junto com a cidade em toda dificuldade
+		road(2, { 46, 31 }, { 46, 70 }),
+		road(2, { 46, 40 }, { 79, 40 }),
 	},
 	Streets = {
 		{
@@ -135,8 +144,7 @@ plans.GardenVillage = {
 			Skip = 0.06,
 			Holes = {
 				-- só o lugar de cada marco: as ruas em volta continuam (sem terreno vazio no polo de torres)
-				rect(53, 42, 72, 58), -- estádio
-				rect(66, 61, 74, 68),
+				rect(41, 35, 80, 71), -- quadra do estádio + 5 unidades em volta (sem rua fininha perto das ruas novas)
 				rect(82, 57, 93, 68),
 				rect(103, 57, 114, 68),
 				rect(88, 36, 108, 56), -- praça da torre
@@ -228,8 +236,7 @@ plans.GardenVillage = {
 		{ Template = "Skyscraper", X = 158, Z = 53 },
 		{ Template = "Skyscraper", X = 88, Z = 62 },
 		{ Template = "Museum", X = 108, Z = 62 },
-		{ Template = "Stadium", X = 62, Z = 50 },
-		{ Template = "Hospital", X = 70, Z = 64 },
+		{ Template = "Stadium", X = 62, Z = 57, Rotation = 180 }, -- no meio da quadra, frente para a avenida z 70
 		-- nordeste: torres na ponta da avenida
 		{ Template = "SpireTower", X = 175, Z = 84 },
 		{ Template = "Skyscraper", X = 188, Z = 85 },

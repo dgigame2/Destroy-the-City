@@ -39,7 +39,14 @@ local function common(nature: Mix, yard: Mix, small: Mix, market: Mix): { [strin
 	parkNature.Playground = 0.6
 	parkNature.PicnicTable = 1
 	parkNature.Bench = 1
+	-- gramado do estádio: só árvores e arbustos (sem pedra e cogumelo)
+	local lawn = table.clone(nature)
+	for _, name in { "Rock", "FlatRock", "TallRock", "Mushroom" } do
+		lawn[name] = nil
+	end
 	return {
+		-- quadra do estádio (CityPlans): sem construções; o resto vem da Logic/StadiumGrounds
+		Stadium = spec("Lot", {}, lawn, 0.3),
 		-- casinhas: começo da cidade
 		-- Casas grandes (Townhouse, BigHouse, Villa) divididas em ~1/3 cada e com quase o mesmo total de antes nas
 		-- 9 cidades reais (3 mapas x 3 escalas; pesos achados por busca). A Villa é a menor e cabe em mais lugares.
@@ -395,6 +402,7 @@ local GARDEN_PLANNER = table.freeze({
 		Garden = group(0.18, 3, 6, 3), -- 1ª etapa: jardim (canteiros, mesas, bancos) em ilhas
 		Market = group(0.06, 2, 4, 3),
 		Park = group(0.09, 3, 6, 4),
+		Stadium = group(0.03, 2, 4, 4), -- árvores e arbustos no gramado em volta do estádio
 		Downtown = group(0.04, 1, 3, 2), -- fontes, coretos e parquinhos nos miolos entre as torres
 		-- pátios (asfalto): contêineres e caminhões nas docas da usina e dos galpões; poucos no aeroporto
 		Industrial = group(0.02, 1, 3, 3),

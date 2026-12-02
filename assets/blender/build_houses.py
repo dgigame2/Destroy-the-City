@@ -1449,7 +1449,140 @@ def red_tower():
     return k.finish("RedTower")
 
 
-BUILDERS = {"Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
+# ---------- 23. Stadium (estádio azul, maior que o de blocos: ~106 x 74 x 40; frente para -Y) ----------
+def rr(a, b, r, n=5):
+    pts = []
+    for cx, cy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for i in range(n + 1):
+            t = math.radians(a0 + 90 * i / n)
+            pts.append(((a - r) * cx + r * math.cos(t), (b - r) * cy + r * math.sin(t)))
+    return pts
+
+
+def band(role, out, inn, z0, z1, **kw):
+    n = len(out)
+    v = [(x, y, z0) for x, y in out] + [(x, y, z1) for x, y in out] + [(x, y, z1) for x, y in inn] + [(x, y, z0) for x, y in inn]
+    f = []
+    for i in range(n):
+        j = (i + 1) % n
+        f += [(i, j, n + j, n + i), (n + i, n + j, 2 * n + j, 2 * n + i), (2 * n + i, 2 * n + j, 3 * n + j, 3 * n + i), (3 * n + i, 3 * n + j, j, i)]
+    return k.obj(role, v, f, **kw)
+
+
+def rbox(role, cx, cy, cz, sx, sy, sz, d, tilt=0.0):
+    # caixa girada: eixo `sy` aponta para d (dx, dy), inclinada para baixo em `tilt`
+    u = (-d[1], d[0])
+    c, s_ = math.cos(tilt), math.sin(tilt)
+
+    def pt(lx, ly, lz):
+        ly, lz = ly * c + lz * s_, -ly * s_ + lz * c
+        return (cx + u[0] * lx + d[0] * ly, cy + u[1] * lx + d[1] * ly, cz + lz)
+    ring = lambda lz: [pt(lx, ly, lz) for lx, ly in ((-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2))]
+    return loft(role, [ring(-sz / 2), ring(sz / 2)], bevel=0)
+
+
+def stadium():
+    k.begin()
+    A, B = 52.0, 36.0
+    TA = [48 - 3.0 * i for i in range(7)]
+    TB = [33 - 2.2 * i for i in range(7)]
+    TR = [max(13 - 2.0 * i, 2.0) for i in range(7)]
+    TZ = [14 - 1.9 * i for i in range(6)]
+    # base e fachada em duas faixas, cornija de cima e arquibancadas em degraus
+    loft("PlaneFlap", [[(x, y, z) for x, y in rr(A + 1.5, B + 1.5, 17.5)] for z in (0, 1.2)], bevel=0)
+    band("WallWhite", rr(A, B, 16), rr(TA[0], TB[0], TR[0]), 1.2, 16, bevel=0)
+    band("PlaneFlap", rr(A + 1, B + 1, 17), rr(46, 30, 10), 16, 19, bevel=.2)
+    for i in range(6):
+        band("ToyBlue" if i % 2 == 0 else "ToyBlueDark", rr(TA[i], TB[i], TR[i]), rr(TA[i + 1], TB[i + 1], TR[i + 1]), 1.2, TZ[i], bevel=0)
+    # escadas (degraus brancos) nas laterais e nas pontas
+    for i in range(6):
+        for s in (1, -1):
+            for x in (-20, -10, 0, 10, 20):
+                box("WallWhite", x, s * (TB[i] + TB[i + 1]) / 2, 1.4, 2.2, TB[i] - TB[i + 1] + .7, TZ[i] + .4 - 1.4, bevel=0)
+            for y in (-10, 0, 10):
+                box("WallWhite", s * (TA[i] + TA[i + 1]) / 2, y, 1.4, TA[i] - TA[i + 1] + .7, 2.2, TZ[i] + .4 - 1.4, bevel=0)
+    # campo, muretas e marcações
+    PA, PB = TA[6], TB[6]
+    box("Leaves", 0, 0, 0, 2 * PA, 2 * PB, 2.0, bevel=0)
+    band("WallWhite", rr(PA + .4, PB + .4, 2), rr(PA - .8, PB - .8, 1.2), 0, 3.0, bevel=0)
+    lx, ly = PA - 2.5, PB - 2.5
+    for sx, sy, w, h in ((0, ly, 2 * lx, .5), (0, -ly, 2 * lx, .5), (lx, 0, .5, 2 * ly), (-lx, 0, .5, 2 * ly), (0, 0, .5, 2 * ly)):
+        box("WallWhite", sx, sy, 2.0, w, h, .1, bevel=0)
+    circ = lambda r: [(r * math.cos(2 * math.pi * i / 16), r * math.sin(2 * math.pi * i / 16)) for i in range(16)]
+    band("WallWhite", circ(6.2), circ(5.7), 2.0, 2.1, bevel=0)
+    for s in (1, -1):
+        box("WallWhite", s * (lx - 5.5), 7, 2.0, 11, .5, .1, bevel=0)
+        box("WallWhite", s * (lx - 5.5), -7, 2.0, 11, .5, .1, bevel=0)
+        box("WallWhite", s * (lx - 11), 0, 2.0, .5, 14.5, .1, bevel=0)
+        box("Steel", s * (lx + .6), 0, 2.0, .5, 5, 2.2, bevel=0)
+    # luzes ao longo da cornija
+    for x in (-36, -24, -12, 0, 12, 24, 36):
+        for s in (1, -1):
+            box("Light", x, s * 29.7, 16.4, 3.4, .5, .7, bevel=0)
+    # fachada: pilastras azuis, janelas azuis, entrada com marquise
+    for s in (1, -1):
+        for x in (-32, -15, 15, 32):
+            box("ToyBlue", x, s * (B + .2), 1.2, 4, 2.4, 15.5, bevel=0)
+        # janelas: moldura cinza, vidro azul, divisórias e peitoril branco
+        for xc, w in ((23.5, 10), (38, 7)):
+            for sx in (-1, 1):
+                for z in (5.4, 10.6):
+                    cx, cy = sx * xc, s * (B + .1)
+                    box("PlaneFlap", cx, cy, z - .5, w + 1.0, .5, 5.0, bevel=0)
+                    box("TruckCab", cx, s * (B + .4), z, w, .3, 4.0, bevel=0)
+                    for m in ((0,) if w < 9 else (-w / 6, w / 6)):
+                        box("PlaneFlap", cx + m, s * (B + .55), z, .45, .35, 4.0, bevel=0)
+                    box("PlaneFlap", cx, s * (B + .55), z + 1.85, w, .35, .4, bevel=0)
+                    box("WallWhite", cx, s * (B + .45), z - .95, w + 1.8, 1.0, .45, bevel=0)
+    # entrada: porta dupla de vidro com moldura, bandeira em cima, marquise azul sobre duas colunas, escada e luminárias
+    box("PlaneFlap", 0, -(B + .15), 1.2, 14.0, .6, 10.6, bevel=0)
+    for sx in (-1, 1):
+        box("TruckCab", sx * 3.0, -(B + .55), 1.5, 5.6, .3, 7.4, bevel=0)
+        box("ToyYellow", sx * 0.9, -(B + .85), 3.6, .35, .35, 2.6, bevel=0)
+    box("PlaneFlap", 0, -(B + .65), 1.5, .5, .35, 7.4, bevel=0)
+    box("PlaneFlap", 0, -(B + .55), 9.1, 13.0, .5, .4, bevel=0)
+    box("TruckCab", 0, -(B + .55), 9.5, 12.4, .3, 1.8, bevel=0)
+    box("ToyBlue", 0, -(B + 1.8), 11.6, 26, 4.6, 2.2, bevel=0)
+    box("WallWhite", 0, -(B + 1.8), 13.8, 26.6, 5.0, .6, bevel=0)
+    for sx in (-1, 1):
+        box("ToyBlue", sx * 11.6, -(B + 3.4), .6, 1.6, 1.6, 11.0, bevel=0)
+        box("Light", sx * 8.3, -(B + .3), 5.6, .7, .5, 1.8, bevel=0)
+    box("WallWhite", 0, -(B + 3.6), 0, 24, 5, .6, bevel=0)
+    box("WallWhite", 0, -(B + 2.8), 0, 20, 3.4, 1.0, bevel=0)
+    box("WallWhite", 0, -(B + 1.8), 0, 16, 3.6, 1.4, bevel=0)
+    for sx in (-1, 1):
+        box("WallWhite", sx * 21, -(B + 2.2), 1.2, 9, 3, 1.4, bevel=0)
+        for j in (-1, 0, 1):
+            box("Leaves", sx * 21 + j * 2.8, -(B + 2.2), 2.6, 2.4, 2.4, 1.6, bevel=0)
+    ball = [(2.6 * math.cos(2 * math.pi * i / 10), 2.6 * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+    prism("WallWhite", [(x, 15.0 + z) for x, z in ball], -(B + 3.7), -(B + 3.4), "y", bevel=0)
+    prism("ToyDark", [(x * .5, 15.0 + z * .5) for x, z in ball], -(B + 3.75), -(B + 3.3), "y", bevel=0)
+    # placar atrás, sobre a cornija
+    for x in (-8.5, 8.5):
+        box("Steel", x, 33.5, 19, 2.2, 2.2, 3.5, bevel=.1)
+    box("PlaneFlap", 0, 33.5, 22, 25, 2.6, 9.4, bevel=.2)
+    box("ToyDark", 0, 32.1, 23.2, 21.6, .4, 7, bevel=0)
+    prism("WallWhite", [(x * 1.3, 26.7 + z * 1.3) for x, z in ball], 31.4, 31.7, "y", bevel=0)
+    prism("ToyDark", [(x * .55, 26.7 + z * .55) for x, z in ball], 31.3, 31.6, "y", bevel=0)
+    box("ToyBlue", -12, 33.5, 22, 3.2, 2.9, 9.4, bevel=.1)
+    box("ToyBlue", 12, 33.5, 22, 3.2, 2.9, 9.4, bevel=.1)
+    # 4 torres de luz nos cantos
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = sx * 45, sy * 30
+            box("Steel", px, py, 15, 2.4, 2.4, 22, top=.8, bevel=0)
+            # cabeça virada para o centro do campo, inclinada para baixo
+            n = math.hypot(px, py)
+            d = (-px / n, -py / n)
+            hz = 39.1
+            rbox("PlaneFlap", px, py, hz, 8.5, 2.6, 6.2, d, .25)
+            rbox("Light", px + d[0] * 1.6, py + d[1] * 1.6, hz - .1, 7.2, .5, 4.8, d, .25)
+            for j in (-1, 1):
+                rbox("ToyDark", px + d[0] * 1.9 - d[1] * j * 1.8, py + d[1] * 1.9 + d[0] * j * 1.8, hz - .1, .35, .3, 4.4, d, .25)
+    return k.finish("Stadium")
+
+
+BUILDERS = {"Stadium": stadium, "Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
             "Townhouse": townhouse, "GableHouse": gable_house, "Mansion": mansion,
             "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office,
             "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower, "OilTank": oil_tank, "Crane": crane, "ApartmentTall": apartment_tall, "RedTower": red_tower}
@@ -1465,11 +1598,14 @@ SPOT = {"Cottage": (14, 7.0, 1.0), "Bungalow": (14.5, 6.6, 1.0), "CornerStore": 
         "Townhouse": (21, 5.0, 1.0), "GableHouse": (16.5, 6.5, 1.0), "Mansion": (19.5, 6.5, 1.0),
         "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0),
         "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0), "Apartment": (52, 20.5, 1.0),
-        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "ApartmentTall": (62, 22.0, 1.0)}
+        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "Stadium": (88, 14.0, 1.0), "ApartmentTall": (62, 22.0, 1.0)}
 for name, meshes in built.items():
     for other, ms in built.items():
         for o in ms:
             o.hide_render = other != name
+    if "cerca" in ARGS and name == "Stadium":
+        k.shot(OUT + "/cerca_Stadium.png", (6, 4, 12), (0, -24, 3))
+        k.shot(OUT + "/cerca_Stadium2.png", (24, -4, 9), (20, -24, 3))
     d, z, _ = SPOT[name]
     k.shot(OUT + f"/casa_{name}.png", (-d * .8, -d * 1.7, d * .62 + z), (0, 0, z - .4))
     # "vistas": também de frente (como as imagens) e de trás

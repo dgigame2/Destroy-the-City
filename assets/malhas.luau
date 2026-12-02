@@ -4,7 +4,7 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower, OilTank, Crane, RedTower. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
+-- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower, OilTank, Crane, RedTower, Stadium. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
 local CITY = {
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
@@ -254,6 +254,16 @@ local CITY = {
 	M_RedTower_ToyRed = 132986447941450,
 	M_RedTower_TruckCab = 122426329307991,
 	M_RedTower_WallWhite = 133138034808116,
+	M_Stadium_Leaves = 111483629596630,
+	M_Stadium_Light = 116157966407965,
+	M_Stadium_PlaneFlap = 117973941949472,
+	M_Stadium_Steel = 128121166858632,
+	M_Stadium_ToyBlue = 78284625502019,
+	M_Stadium_ToyBlueDark = 117967498964772,
+	M_Stadium_ToyDark = 124128191261762,
+	M_Stadium_ToyYellow = 70371162220689,
+	M_Stadium_TruckCab = 119346641184479,
+	M_Stadium_WallWhite = 89620008783813,
 	M_FactoryHall_Glass = 85220549382490,
 	M_FactoryHall_IceBlue = 95671190811767,
 	M_FactoryHall_PlaneFlap = 79782673289273,

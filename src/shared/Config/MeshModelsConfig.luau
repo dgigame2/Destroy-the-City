@@ -1596,6 +1596,80 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 	},
+	-- Stadium = estádio azul de assets/blender/build_houses.py (Stadium.glb, escala 1): 107 x 42 x 79, escada da
+	-- frente até Z -42. Blocos do Stadium refeitos com 108x84 para caber; fachada de longe ainda é a dos blocos antigos.
+	Stadium = {
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Stadium_PlaneFlap",
+			Size = { 107.000, 42.425, 75.000 },
+			Center = { 0.000, 21.213, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Stadium_WallWhite",
+			Size = { 104.000, 29.915, 79.050 },
+			Center = { 0.000, 14.957, -2.575 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlue",
+			Mesh = "M_Stadium_ToyBlue",
+			Size = { 96.000, 30.800, 77.600 },
+			Center = { 0.000, 16.000, -1.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlueDark",
+			Mesh = "M_Stadium_ToyBlueDark",
+			Size = { 90.000, 10.900, 61.600 },
+			Center = { 0.000, 6.650, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_Stadium_Leaves",
+			Size = { 60.000, 4.200, 59.200 },
+			Center = { 0.000, 2.100, -9.800 },
+			Yaw = 180,
+		},
+		{
+			Role = "Steel",
+			Mesh = "M_Stadium_Steel",
+			Size = { 92.400, 35.000, 65.800 },
+			Center = { 0.000, 19.500, 1.700 },
+			Yaw = 180,
+		},
+		{
+			Role = "Light",
+			Mesh = "M_Stadium_Light",
+			Size = { 92.722, 35.787, 69.122 },
+			Center = { 0.000, 23.494, -1.989 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Stadium_TruckCab",
+			Size = { 83.000, 13.100, 73.250 },
+			Center = { 0.000, 8.050, -0.075 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyYellow",
+			Mesh = "M_Stadium_ToyYellow",
+			Size = { 2.150, 2.600, 0.350 },
+			Center = { 0.000, 4.900, -36.850 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_Stadium_ToyDark",
+			Size = { 90.177, 27.405, 72.050 },
+			Center = { 0.000, 27.466, -3.725 },
+			Yaw = 180,
+		},
+	},
 	-- RedTower = torre de escritórios de 10 andares de assets/blender/build_houses.py (RedTower.glb, escala 1).
 	-- Blocos, terreno, valor e fachada de longe continuam os do RedTower de blocos; só a mesh muda.
 	RedTower = {
