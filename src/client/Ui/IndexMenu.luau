@@ -21,7 +21,7 @@ local Menu = require(script.Parent.Menu)
 local icons = MonetizationConfig.Icons
 local tcfg = TornadoConfig :: Tornado.Config
 local PW = 536
-local LIGHT = Color3.fromRGB(191, 230, 255)
+local LIGHT = Color3.fromRGB(228, 244, 255)
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
 -- o que cada skill faz (ordem das formas)

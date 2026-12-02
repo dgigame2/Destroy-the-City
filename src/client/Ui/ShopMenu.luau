@@ -20,7 +20,7 @@ local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceCo
 local localPlayer = Players.LocalPlayer
 local icons = MonetizationConfig.Icons
 local PW = 536 -- largura útil do painel
-local LIGHT = Color3.fromRGB(191, 230, 255)
+local LIGHT = Color3.fromRGB(228, 244, 255)
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
 local ShopMenu = {}
@@ -88,42 +88,32 @@ local function bundles(pane: ScrollingFrame, perks: any)
 	local y = 6
 	for _, bundle in MonetizationConfig.Bundles do
 		local extra = bundle.Object ~= nil
-		local h = if extra then 292 else 232
+		local h = 322 -- lista de vantagens termina em 244; a linha de baixo (objeto e preço) fica livre
 		local card = Menu.block(pane, bundle.Color, 6, y, PW, h, 18, true)
 		Menu.label(card, 16, 24, bundle.Name, 24, "l")
 		local tag = Menu.block(card, "orange", PW - 148, 10, 132, 28, 9)
 		Menu.label(tag, 66, 13, bundle.Tag, 12)
 		-- arte provisória até os modelos das skins existirem
-		Menu.icon(card, UiConfig.FormIcons[if extra then "Void Storm" else "Typhoon"], 88, 108, 118)
+		Menu.icon(card, UiConfig.FormIcons[if extra then "Void Storm" else "Typhoon"], 88, 112, 132)
 		for k, form in TornadoConfig.Forms do
-			Menu.icon(card, UiConfig.FormIcons[form.Name], 26 + (k - 1) * 21, 181, 28)
+			Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) * 22, 196, 30)
 		end
-		Menu.label(card, 100, 204, "ALL 8 FORMS", 11)
+		Menu.label(card, 100, 224, "ALL 8 FORMS", 12)
 		for k, perk in bundle.Perks do
-			local line = Menu.block(card, "navy", 190, 46 + (k - 1) * 32, PW - 202, 28, 9)
-			Menu.icon(line, perk.Icon, 18, 13, 28)
-			Menu.label(line, 38, 13, perk.Text, 12, "l")
+			local line = Menu.block(card, "navy", 190, 48 + (k - 1) * 38, PW - 202, 34, 10)
+			Menu.icon(line, perk.Icon, 20, 17, 30)
+			Menu.label(line, 44, 17, perk.Text, 14, "l")
 		end
 		local owned = perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true
 		if extra then
-			local box = Menu.block(card, "purple", 18, 222, 330, 54, 12)
-			Menu.icon(box, icons.Star, 30, 26, 48)
-			Menu.label(box, 62, 17, "BABY DRAGON OBJECT", 14, "l")
-			Menu.label(box, 62, 36, "Breathes fire on buildings · +25% XP", 10, "l")
+			local box = Menu.block(card, "purple", 14, 252, 322, 58, 12)
+			Menu.icon(box, icons.Star, 30, 29, 48)
+			Menu.label(box, 62, 19, "BABY DRAGON OBJECT", 14, "l")
+			Menu.label(box, 62, 41, "Breathes fire on buildings · +25% XP", 10.5, "l", Color3.new(1, 1, 1))
 		end
-		priceButton(
-			card,
-			PW - 170,
-			if extra then 224 else 180,
-			160,
-			if extra then 52 else 46,
-			priceOf(bundle.Key),
-			owned,
-			productOnSale(bundle.Key),
-			function()
-				buyProduct(bundle.Key)
-			end
-		)
+		priceButton(card, PW - 180, 254, 164, 54, priceOf(bundle.Key), owned, productOnSale(bundle.Key), function()
+			buyProduct(bundle.Key)
+		end)
 		y += h + 14
 	end
 	Menu.label(pane, PW / 2, y + 10, "Skin art is a placeholder until the models are ready", 11, "c", LIGHT)
@@ -180,11 +170,11 @@ end
 
 local function passes(pane: ScrollingFrame, owned: any)
 	for k, pass in MonetizationConfig.Passes do
-		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 2) * 268, 6 + ((k - 1) // 2) * 124, 260, 114, 16)
+		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 2) * 268, 6 + ((k - 1) // 2) * 140, 260, 130, 16)
 		Menu.icon(card, pass.Icon, 40, 40, 62)
 		Menu.label(card, 76, 20, pass.Name, 16, "l")
-		Menu.paragraph(card, 76, 34, 172, 28, pass.Text, 9.5)
-		priceButton(card, 70, 64, 180, 44, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
+		Menu.paragraph(card, 76, 36, 176, 34, pass.Text, 11)
+		priceButton(card, 70, 76, 180, 46, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
 			if pass.PassId == 0 then
 				InterfaceController.toast("COMING SOON")
 			else
@@ -203,10 +193,10 @@ end
 
 function ShopMenu.build(): Menu.Window
 	local window = Menu.window("SHOP", icons.Chest, {
-		{ Name = "BUNDLES", Icon = UiConfig.FormIcons["Void Storm"], Height = 570 },
+		{ Name = "BUNDLES", Icon = UiConfig.FormIcons["Void Storm"], Height = 730 },
 		{ Name = "STARTER", Icon = icons.Gift, Height = 384 },
 		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 384 },
-		{ Name = "PASSES", Icon = icons.Crown, Height = 502 },
+		{ Name = "PASSES", Icon = icons.Crown, Height = 580 },
 		{ Name = "ADMIN", Icon = icons.Skull, Height = 384 },
 	}, 760, 500)
 	local function refresh()

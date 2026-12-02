@@ -14,7 +14,7 @@ local Options = require(script.Parent.Parent.Options)
 
 local icons = MonetizationConfig.Icons
 local PW = 536
-local LIGHT = Color3.fromRGB(191, 230, 255)
+local LIGHT = Color3.fromRGB(228, 244, 255)
 
 local SettingsMenu = {}
 

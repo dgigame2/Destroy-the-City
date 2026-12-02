@@ -103,7 +103,7 @@ function Menu.label(
 	align: ("l" | "c")?,
 	color: Color3?
 ): TextLabel
-	local textSize = math.floor(size * 1.2 + 0.5)
+	local textSize = math.floor(size * 1.3 + 0.5)
 	local label = Style.heavy("Text", text, textSize)
 	label.AnchorPoint = Vector2.new(if align == "l" then 0 else 0.5, 0.5)
 	label.Position = UDim2.fromOffset(x, y)
@@ -121,7 +121,7 @@ end
 
 -- Texto que quebra linha dentro de uma caixa (descrições).
 function Menu.paragraph(parent: Instance, x: number, y: number, w: number, h: number, text: string, size: number)
-	local label = Menu.label(parent, x, y, text, size, "l", Color3.fromRGB(191, 230, 255))
+	local label = Menu.label(parent, x, y, text, size, "l", Color3.fromRGB(235, 247, 255))
 	label.AutomaticSize = Enum.AutomaticSize.None
 	label.AnchorPoint = Vector2.zero
 	label.Size = UDim2.fromOffset(w, h)
@@ -251,7 +251,7 @@ function Menu.window(title: string, icon: string, tabs: { Tab }, w: number, h: n
 		-- nunca maior que a tela
 		-- a janela ocupa quase toda a tela (botões grandes); UI SIZE ajusta
 		local room = math.min((area.X - 16) / w, (area.Y - 16) / h)
-		scale.Scale = math.max(math.min(room, room * 0.92 * ui, 2.6), 0.3)
+		scale.Scale = math.max(math.min(room, room * 0.97 * ui, 3), 0.3)
 	end
 	screen():GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Options.onChanged(fit)
