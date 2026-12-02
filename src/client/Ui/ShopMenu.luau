@@ -36,6 +36,8 @@ local function decoded(attribute: string): any
 	return if ok and type(value) == "table" then value else {}
 end
 
+local PRICE_SIZE = 17 -- todos os preços e botões do Shop com o mesmo tamanho de texto
+
 local function buyProduct(key: string)
 	for _, product in ProductConfig do
 		if product.Key == key and product.ProductId ~= 0 then
@@ -60,8 +62,8 @@ local function priceButton(
 )
 	local theme = if owned then "gray" elseif onSale then "green" else "gray"
 	local button = Menu.button(parent, theme, x, y, w, h, 11, if owned then nil else onClick)
-	local text = if owned then "OWNED" elseif onSale then `{Style.Robux} {price}` else `{Style.Robux} {price} · SOON`
-	Menu.label(button, w / 2, h / 2 - 2, text, math.min(22, h * 0.48))
+	local text = if owned then "OWNED" else `{Style.Robux} {price}` -- sem id no site: o clique avisa COMING SOON
+	Menu.label(button, w / 2, h / 2 - 2, text, PRICE_SIZE)
 end
 
 local function productOnSale(key: string): boolean
@@ -171,7 +173,7 @@ local function forever(pane: ScrollingFrame, perks: any)
 		else
 			local locked = Menu.block(card, "navy", 10, 94, 150, 46, 10)
 			Menu.icon(locked, icons.Lock, 26, 23, 30)
-			Menu.label(locked, 92, 23, `{Style.Robux} {def.Price}`, 14)
+			Menu.label(locked, 92, 23, `{Style.Robux} {def.Price}`, PRICE_SIZE)
 		end
 	end
 end
