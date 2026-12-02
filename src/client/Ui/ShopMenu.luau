@@ -94,15 +94,28 @@ local function bundles(pane: ScrollingFrame, perks: any)
 		local tag = Menu.block(card, "orange", PW - 148, 10, 132, 28, 9)
 		Menu.label(tag, 66, 13, bundle.Tag, 12)
 		-- arte provisória até os modelos das skins existirem
-		Menu.icon(card, UiConfig.FormIcons[if extra then "Void Storm" else "Typhoon"], 88, 112, 132)
-		for k, form in TornadoConfig.Forms do
-			Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) * 22, 196, 30)
+		local skin = UiConfig.FormIcons[if extra then "Void Storm" else "Typhoon"]
+		if extra then
+			-- a linha de baixo é do objeto + preço: as formas ficam embaixo do tornado
+			Menu.icon(card, skin, 88, 112, 132)
+			for k, form in TornadoConfig.Forms do
+				Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) * 22, 196, 30)
+			end
+			Menu.label(card, 100, 224, "ALL 8 FORMS", 12)
+		else
+			-- linha de baixo livre: tornado grande em cima e as 8 formas em fileira na caixa de baixo (322 de largura)
+			Menu.icon(card, skin, 96, 122, 150)
+			Menu.label(card, 96, 214, "ALL 8 FORMS", 12)
+			local formSize, formStep = 38, 40
+			for k, form in TornadoConfig.Forms do
+				Menu.icon(card, UiConfig.FormIcons[form.Name], 14 + formSize / 2 + (k - 1) * formStep, 281, formSize)
+			end
 		end
-		Menu.label(card, 100, 224, "ALL 8 FORMS", 12)
+		-- vantagens em grupos de 2 (skin+XP, dano+scrap, name tag): folga extra entre um grupo e o outro
 		for k, perk in bundle.Perks do
-			local line = Menu.block(card, "navy", 190, 48 + (k - 1) * 38, PW - 202, 34, 10)
-			Menu.icon(line, perk.Icon, 20, 17, 30)
-			Menu.label(line, 44, 17, perk.Text, 14, "l")
+			local line = Menu.block(card, "navy", 190, 48 + (k - 1) * 36 + (k - 1) // 2 * 12, PW - 202, 32, 10)
+			Menu.icon(line, perk.Icon, 20, 16, 28)
+			Menu.label(line, 44, 16, perk.Text, 14, "l")
 		end
 		local owned = perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true
 		if extra then
@@ -161,9 +174,12 @@ local function forever(pane: ScrollingFrame, perks: any)
 				buyProduct(def.Key)
 			end)
 		else
-			local locked = Menu.block(card, "navy", 10, 94, 150, 46, 10)
-			Menu.icon(locked, icons.Lock, 26, 23, 30)
-			Menu.label(locked, 92, 23, `{Style.Robux} {def.Price}`, PRICE_SIZE)
+			-- ainda não dá para comprar: cinza (igual ao botão de preço), preço no centro e cadeado translúcido por cima
+			local locked = Menu.block(card, "gray", 10, 94, 150, 46, 11)
+			local price = Menu.label(locked, 75, 21, `{Style.Robux} {def.Price}`, PRICE_SIZE)
+			local lock = Menu.icon(locked, icons.Lock, 75, 23, 36)
+			lock.ImageTransparency = 0.35
+			lock.ZIndex = price.ZIndex + 1
 		end
 	end
 end

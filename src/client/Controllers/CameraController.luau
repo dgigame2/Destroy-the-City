@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Place = require(Shared.Place)
@@ -62,6 +63,26 @@ local function followTornado()
 	local humanoid: Humanoid? = nil
 	local cameraSignals: { RBXScriptConnection } = {}
 	local transition: RBXScriptConnection? = nil
+	local baseOffset = Vector3.zero -- foco no meio do tornado
+	local lockShift = 0 -- raio externo do tornado: base de quanto o foco sobe com o shift lock
+	local lockAlpha = 0
+
+	-- Shift lock: a mira fica presa no centro da tela. Sobe o foco na direção "cima" da câmera para o tornado
+	-- descer na tela e a mira ficar livre à frente, em qualquer inclinação. (No shift lock o personagem olha
+	-- para onde a câmera olha, e o CameraOffset é no espaço dele.)
+	RunService:BindToRenderStep("TornadoCameraOffset", Enum.RenderPriority.Camera.Value - 1, function(dt)
+		local camera = Workspace.CurrentCamera
+		if not humanoid or not camera then
+			return
+		end
+		local locked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+		lockAlpha += ((if locked then 1 else 0) - lockAlpha) * math.min(dt * view.ShiftLockSharpness, 1)
+		local pitch = math.asin(math.clamp(camera.CFrame.LookVector.Y, -1, 1))
+		local up = Vector3.new(0, math.cos(pitch), math.sin(pitch))
+		-- vendo de cima o topo do funil cobre mais o centro: sobe mais
+		local factor = view.ShiftLockShift + view.ShiftLockPitchShift * math.max(-math.sin(pitch), 0)
+		humanoid.CameraOffset = baseOffset + up * (lockShift * factor * lockAlpha)
+	end)
 
 	local function frameTornado()
 		local camera = Workspace.CurrentCamera
@@ -95,17 +116,15 @@ local function followTornado()
 			transition:Disconnect()
 			transition = nil
 		end
-		local subject = humanoid
+		lockShift = outerRadius
 		if previousTarget == nil then
 			localPlayer.CameraMaxZoomDistance = maxDistance
 			localPlayer.CameraMinZoomDistance = distance
-			if subject then
-				subject.CameraOffset = offset
-			end
+			baseOffset = offset
 			return
 		end
 		local from = localPlayer.CameraMinZoomDistance
-		local fromOffset = if subject then subject.CameraOffset else offset
+		local fromOffset = baseOffset
 		local actualDistance = (camera.CFrame.Position - camera.Focus.Position).Magnitude
 		local zoomIn = distance < from
 		local fromMax = math.max(actualDistance, from)
@@ -119,9 +138,7 @@ local function followTornado()
 			if zoomIn then
 				localPlayer.CameraMaxZoomDistance = fromMax + (distance - fromMax) * eased
 			end
-			if subject then
-				subject.CameraOffset = fromOffset:Lerp(offset, eased)
-			end
+			baseOffset = fromOffset:Lerp(offset, eased)
 			if alpha >= 1 then
 				localPlayer.CameraMaxZoomDistance = maxDistance
 				if transition then

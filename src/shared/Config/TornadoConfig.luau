@@ -74,6 +74,9 @@ return table.freeze({
 		MinMaxDistance = 160,
 		MaxDistanceScale = 1.35,
 		TransitionSeconds = 0.55,
+		ShiftLockShift = 0.35, -- shift lock: sobe o foco isso x raio externo (tornado desce, mira fica à frente)
+		ShiftLockPitchShift = 1, -- soma isso x seno da inclinação (olhando de cima precisa subir mais)
+		ShiftLockSharpness = 12, -- rapidez da entrada/saída desse ajuste
 	}),
 
 	Visual = table.freeze({
@@ -143,6 +146,7 @@ return table.freeze({
 	Rebirth = table.freeze({ XpFactor = 3, DamageBonus = 0.1 }),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
+	-- Height calibrado para o tamanho visto (altura x largura do modelo) subir ~1,4x a cada forma, sem saltos.
 	Forms = table.freeze({
 		table.freeze({
 			From = 1,
@@ -162,7 +166,7 @@ return table.freeze({
 			From = 4,
 			Name = "Dust Devil",
 			Color = { 204, 147, 89 },
-			Height = 2.7,
+			Height = 1.62,
 			Base = 0.23,
 			Top = 0.48,
 			Bend = 0.18,
@@ -176,7 +180,7 @@ return table.freeze({
 			From = 8,
 			Name = "Tornado",
 			Color = { 117, 139, 165 },
-			Height = 2.6,
+			Height = 1.77,
 			Base = 0.18,
 			Top = 0.96,
 			Bend = 0.08,
@@ -190,7 +194,7 @@ return table.freeze({
 			From = 12,
 			Name = "Supertornado",
 			Color = { 105, 111, 155 },
-			Height = 2.85,
+			Height = 1.62,
 			Base = 0.5,
 			Top = 0.84,
 			Bend = 0.08,
@@ -204,7 +208,7 @@ return table.freeze({
 			From = 15,
 			Name = "Hurricane",
 			Color = { 65, 97, 170 },
-			Height = 1.8,
+			Height = 1.58,
 			Base = 0.42,
 			Top = 1,
 			Bend = 0,
@@ -218,7 +222,7 @@ return table.freeze({
 			From = 19,
 			Name = "Typhoon",
 			Color = { 64, 202, 213 },
-			Height = 2.25,
+			Height = 1.97,
 			Base = 0.26,
 			Top = 0.95,
 			Bend = 0.18,
@@ -232,7 +236,7 @@ return table.freeze({
 			From = 23,
 			Name = "Firenado",
 			Color = { 247, 114, 39 },
-			Height = 2.9,
+			Height = 2.14,
 			Base = 0.36,
 			Top = 0.67,
 			Bend = 0.14,
