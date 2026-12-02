@@ -61,7 +61,7 @@ local function priceButton(
 	local theme = if owned then "gray" elseif onSale then "green" else "gray"
 	local button = Menu.button(parent, theme, x, y, w, h, 11, if owned then nil else onClick)
 	local text = if owned then "OWNED" elseif onSale then `{Style.Robux} {price}` else `{Style.Robux} {price} · SOON`
-	Menu.label(button, w / 2, h / 2 - 2, text, math.min(19, h * 0.45))
+	Menu.label(button, w / 2, h / 2 - 2, text, math.min(22, h * 0.48))
 end
 
 local function productOnSale(key: string): boolean
@@ -112,9 +112,9 @@ local function bundles(pane: ScrollingFrame, perks: any)
 		priceButton(
 			card,
 			PW - 170,
-			if extra then 226 else 188,
-			154,
-			if extra then 46 else 36,
+			if extra then 224 else 180,
+			160,
+			if extra then 52 else 46,
 			priceOf(bundle.Key),
 			owned,
 			productOnSale(bundle.Key),
@@ -165,13 +165,13 @@ local function forever(pane: ScrollingFrame, perks: any)
 		Menu.label(card, 112, 48, `{def.Mult}x`, 34)
 		Menu.label(card, 85, 82, "XP FOREVER", 11)
 		if step <= have or nextOne then
-			priceButton(card, 14, 98, 142, 36, def.Price, step <= have, productOnSale(def.Key), function()
+			priceButton(card, 10, 94, 150, 46, def.Price, step <= have, productOnSale(def.Key), function()
 				buyProduct(def.Key)
 			end)
 		else
-			local locked = Menu.block(card, "navy", 14, 98, 142, 36, 10)
-			Menu.icon(locked, icons.Lock, 24, 17, 28)
-			Menu.label(locked, 86, 17, `{Style.Robux} {def.Price}`, 14)
+			local locked = Menu.block(card, "navy", 10, 94, 150, 46, 10)
+			Menu.icon(locked, icons.Lock, 26, 23, 30)
+			Menu.label(locked, 92, 23, `{Style.Robux} {def.Price}`, 14)
 		end
 	end
 end
@@ -181,8 +181,8 @@ local function passes(pane: ScrollingFrame, owned: any)
 		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 2) * 268, 6 + ((k - 1) // 2) * 124, 260, 114, 16)
 		Menu.icon(card, pass.Icon, 40, 40, 62)
 		Menu.label(card, 76, 20, pass.Name, 16, "l")
-		Menu.paragraph(card, 76, 34, 172, 32, pass.Text, 9.5)
-		priceButton(card, 76, 70, 170, 34, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
+		Menu.paragraph(card, 76, 34, 172, 28, pass.Text, 9.5)
+		priceButton(card, 70, 64, 180, 44, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
 			if pass.PassId == 0 then
 				InterfaceController.toast("COMING SOON")
 			else

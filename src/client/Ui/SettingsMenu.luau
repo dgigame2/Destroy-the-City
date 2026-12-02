@@ -29,10 +29,10 @@ local KEY_ROWS = {
 local MOUSE = { MouseButton1 = "MOUSE 1", MouseButton2 = "MOUSE 2", MouseButton3 = "MOUSE 3" }
 
 local function row(pane: ScrollingFrame, index: number, text: string, sub: string?): Frame
-	local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 66, PW, 58, 14)
-	Menu.label(card, 18, if sub then 18 else 27, text, 15, "l")
+	local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 76, PW, 68, 14)
+	Menu.label(card, 18, if sub then 22 else 34, text, 16, "l")
 	if sub then
-		Menu.label(card, 18, 39, sub, 10, "l", LIGHT)
+		Menu.label(card, 18, 46, sub, 10.5, "l", LIGHT)
 	end
 	return card
 end
@@ -45,10 +45,10 @@ local function toggle(card: Frame, key: string)
 		Menu.repaint(button, if on then "green" else "gray", 18)
 		label.Text = if on then "ON" else "OFF"
 	end
-	button = Menu.button(card, "gray", PW - 98, 10, 84, 38, 18, function()
+	button = Menu.button(card, "gray", PW - 118, 9, 104, 50, 20, function()
 		Options.set(key, not (Options.get() :: any)[key])
 	end)
-	label = Menu.label(button, 42, 17, "", 13)
+	label = Menu.label(button, 52, 22, "", 16)
 	Options.onChanged(refresh)
 	refresh()
 end
@@ -59,20 +59,20 @@ local function slider(card: Frame, key: string)
 	track.Text = ""
 	track.AutoButtonColor = false
 	track.BackgroundTransparency = 1
-	track.Position = UDim2.fromOffset(PW - 276, 16)
-	track.Size = UDim2.fromOffset(W, 26)
+	track.Position = UDim2.fromOffset(PW - 286, 19)
+	track.Size = UDim2.fromOffset(W, 30)
 	track.ZIndex = 2
 	track.Parent = card
-	Menu.block(track, "dark", 0, 0, W, 26, 12)
-	local fill = Menu.block(track, "orange", 0, 0, W, 26, 12)
-	local knob = Menu.block(track, "gold", 0, -3, 32, 32, -1)
+	Menu.block(track, "dark", 0, 0, W, 30, 14)
+	local fill = Menu.block(track, "orange", 0, 0, W, 30, 14)
+	local knob = Menu.block(track, "gold", 0, -5, 40, 40, -1)
 	knob.AnchorPoint = Vector2.new(0.5, 0)
 	knob.ZIndex = 3
-	local value = Menu.label(card, PW - 60, 28, "", 13, "l")
+	local value = Menu.label(card, PW - 70, 34, "", 15, "l")
 	local function refresh()
 		local v = (Options.get() :: any)[key] :: number
-		fill.Size = UDim2.fromOffset(math.max(26, W * v / 100), 26)
-		knob.Position = UDim2.fromOffset(16 + (W - 32) * v / 100, -3)
+		fill.Size = UDim2.fromOffset(math.max(30, W * v / 100), 30)
+		knob.Position = UDim2.fromOffset(20 + (W - 40) * v / 100, -5)
 		value.Text = `{v}%`
 	end
 	local dragging = false
@@ -115,13 +115,13 @@ end
 local function quality(card: Frame)
 	local names = { Auto = "AUTO", Low = "LOW", Medium = "MED", High = "HIGH" }
 	local buttons: { [string]: TextButton } = {}
-	local W = 68
+	local W = 80
 	for k, name in Settings.Qualities do
 		local x = PW - 12 - W * #Settings.Qualities + (k - 1) * W
-		local button = Menu.button(card, "gray", x, 10, W - 5, 38, 11, function()
+		local button = Menu.button(card, "gray", x - 10, 9, W - 6, 50, 12, function()
 			Options.set("Quality", name)
 		end)
-		Menu.label(button, (W - 5) / 2, 17, (names :: any)[name], 11)
+		Menu.label(button, (W - 6) / 2, 22, (names :: any)[name], 14)
 		buttons[name] = button
 	end
 	local shown = ""
@@ -181,20 +181,20 @@ local function keybinds(pane: ScrollingFrame)
 	end
 	for index, action in Settings.Actions do
 		local info = (KEY_ROWS :: any)[action]
-		local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 62, PW, 54, 14)
-		Menu.icon(card, info[2], 30, 25, 40)
-		Menu.label(card, 62, 25, info[1], 15, "l")
-		local button = Menu.button(card, "orange", PW - 160, 7, 146, 40, 11, function()
+		local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 72, PW, 64, 14)
+		Menu.icon(card, info[2], 32, 32, 46)
+		Menu.label(card, 66, 32, info[1], 16, "l")
+		local button = Menu.button(card, "orange", PW - 190, 7, 176, 50, 12, function()
 			capture(action)
 		end)
-		labels[action] = Menu.label(button, 73, 18, "", 12)
+		labels[action] = Menu.label(button, 88, 22, "", 15)
 	end
-	local reset = Menu.button(pane, "red", PW / 2 - 105, 386, 222, 44, 14, function()
+	local reset = Menu.button(pane, "red", PW / 2 - 120, 452, 252, 54, 14, function()
 		stop()
 		Options.resetKeys()
 	end)
-	Menu.label(reset, 111, 20, "RESET KEYS", 15)
-	Menu.label(pane, PW / 2, 448, "Click a key, then press the new one (Esc cancels)", 11, "c", LIGHT)
+	Menu.label(reset, 126, 25, "RESET KEYS", 17)
+	Menu.label(pane, PW / 2, 526, "Click a key, then press the new one (Esc cancels)", 11, "c", LIGHT)
 	Options.onChanged(refresh)
 	refresh()
 	pane:GetPropertyChangedSignal("Visible"):Connect(stop)
@@ -204,10 +204,10 @@ end
 
 function SettingsMenu.build(): Menu.Window
 	local window = Menu.window("SETTINGS", "rbxassetid://136325606268517", {
-		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 466 },
-		{ Name = "GRAPHICS", Icon = icons.Star, Height = 340 },
-		{ Name = "AUDIO", Icon = icons.Blast, Height = 280 },
-		{ Name = "GAMEPLAY", Icon = UiConfig.FormIcons.Tornado, Height = 210 },
+		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
+		{ Name = "GRAPHICS", Icon = icons.Star, Height = 392 },
+		{ Name = "AUDIO", Icon = icons.Blast, Height = 316 },
+		{ Name = "GAMEPLAY", Icon = UiConfig.FormIcons.Tornado, Height = 316 },
 	}, 760, 524)
 	keybinds(window.Panes[1])
 
@@ -230,7 +230,6 @@ function SettingsMenu.build(): Menu.Window
 	-- name tags e avisos
 	toggle(row(gameplay, 3, "NAME TAGS", "Bought tags over tornadoes"), "NameTags")
 	toggle(row(gameplay, 4, "NOTIFICATIONS", "Drops, stars and gears"), "Notices")
-	gameplay.CanvasSize = UDim2.fromOffset(0, 276)
 	return window
 end
 

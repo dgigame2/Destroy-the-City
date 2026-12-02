@@ -249,8 +249,9 @@ function Menu.window(title: string, icon: string, tabs: { Tab }, w: number, h: n
 		local area = screen().AbsoluteSize
 		local ui = 0.8 + 0.4 * Options.get().UiSize / 100
 		-- nunca maior que a tela
+		-- a janela ocupa quase toda a tela (botões grandes); UI SIZE ajusta
 		local room = math.min((area.X - 16) / w, (area.Y - 16) / h)
-		scale.Scale = math.max(math.min(room, math.min(1.3, area.Y / 720) * ui), 0.3)
+		scale.Scale = math.max(math.min(room, room * 0.92 * ui, 2.6), 0.3)
 	end
 	screen():GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Options.onChanged(fit)
