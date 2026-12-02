@@ -124,9 +124,8 @@ local function common(nature: Mix, yard: Mix, small: Mix, market: Mix): { [strin
 			FactoryHall = 2,
 			WaterTower = 1,
 			ContainerStack = 2,
-			Truck = 1,
+			Truck = 2, -- era 1 + 1 da chaminé SmokeStack (tirada): o Truck vem logo depois dela na ordem, o resto não muda
 			OilTank = 2,
-			SmokeStack = 1,
 			PowerPylon = 1,
 		}, { ContainerStack = 2, Truck = 1, Cone = 2 }, 0.04, 0.3),
 		Harbor = spec(

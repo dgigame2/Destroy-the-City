@@ -4,7 +4,7 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
+-- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower, OilTank, Crane, RedTower. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
 local CITY = {
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
@@ -232,6 +232,28 @@ local CITY = {
 	M_CoolingTower_PlaneFlap = 94804109940522,
 	M_CoolingTower_Steel = 104607360283974,
 	M_CoolingTower_WallWhite = 124062851639636,
+	M_OilTank_ContainerYellow = 108739766778970,
+	M_OilTank_HouseWall = 138078661303336,
+	M_OilTank_PlaneFlap = 98689235236873,
+	M_OilTank_RoofBlue = 139904578988512,
+	M_OilTank_ToyDark = 135692009223859,
+	M_Crane_ContainerYellow = 126743476413869,
+	M_Crane_PlaneFlap = 99123005919321,
+	M_Crane_RoofBlue = 120288037779681,
+	M_Crane_ToyDark = 128897308580941,
+	M_Crane_TruckCab = 132159200568306,
+	M_Crane_WallWhite = 128787364548605,
+	M_RedTower_ContainerYellow = 107064527969946,
+	M_RedTower_Glass = 86042302468247,
+	M_RedTower_HouseWall = 132921035811546,
+	M_RedTower_Leaves = 100078736744194,
+	M_RedTower_PaleSteel = 75528287791830,
+	M_RedTower_PlaneFlap = 137484354234859,
+	M_RedTower_Steel = 90193273641612,
+	M_RedTower_ToyDark = 105409668464053,
+	M_RedTower_ToyRed = 132986447941450,
+	M_RedTower_TruckCab = 122426329307991,
+	M_RedTower_WallWhite = 133138034808116,
 	M_FactoryHall_Glass = 85220549382490,
 	M_FactoryHall_IceBlue = 95671190811767,
 	M_FactoryHall_PlaneFlap = 79782673289273,

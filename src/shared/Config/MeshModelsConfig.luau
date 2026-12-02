@@ -1511,6 +1511,172 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 	},
+	-- OilTank = tanque de óleo redondo de assets/blender/build_houses.py (OilTank.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os dos blocos empilhados; só a mesh muda.
+	OilTank = {
+		{
+			Role = "RoofBlue",
+			Mesh = "M_OilTank_RoofBlue",
+			Size = { 19.888, 16.499, 18.947 },
+			Center = { 0.444, 8.249, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "HouseWall",
+			Mesh = "M_OilTank_HouseWall",
+			Size = { 17.200, 13.600, 17.152 },
+			Center = { 0.000, 8.300, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_OilTank_PlaneFlap",
+			Size = { 8.672, 12.700, 9.346 },
+			Center = { -2.887, 9.650, -3.223 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_OilTank_ContainerYellow",
+			Size = { 19.271, 11.900, 5.402 },
+			Center = { 0.925, 6.950, -6.100 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_OilTank_ToyDark",
+			Size = { 4.560, 9.350, 0.788 },
+			Center = { 0.370, 7.675, -8.556 },
+			Yaw = 180,
+		},
+	},
+	-- Crane = guindaste amarelo de assets/blender/build_houses.py (Crane.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os dos blocos; só a mesh muda.
+	Crane = {
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_Crane_ContainerYellow",
+			Size = { 13.600, 26.900, 30.050 },
+			Center = { 0.000, 14.450, -10.025 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Crane_PlaneFlap",
+			Size = { 14.400, 28.700, 10.600 },
+			Center = { 0.000, 14.350, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Crane_WallWhite",
+			Size = { 5.200, 3.000, 5.200 },
+			Center = { 3.400, 25.500, 1.600 },
+			Yaw = 180,
+		},
+		{
+			Role = "RoofBlue",
+			Mesh = "M_Crane_RoofBlue",
+			Size = { 9.600, 4.000, 27.400 },
+			Center = { 1.500, 24.300, -9.800 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Crane_TruckCab",
+			Size = { 3.750, 1.300, 5.050 },
+			Center = { 4.525, 25.450, 1.125 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_Crane_ToyDark",
+			Size = { 2.600, 7.200, 2.200 },
+			Center = { -1.100, 18.900, -21.000 },
+			Yaw = 180,
+		},
+	},
+	-- RedTower = torre de escritórios de 10 andares de assets/blender/build_houses.py (RedTower.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do RedTower de blocos; só a mesh muda.
+	RedTower = {
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_RedTower_PlaneFlap",
+			Size = { 17.400, 61.800, 17.900 },
+			Center = { 0.000, 30.900, -0.450 },
+			Yaw = 180,
+		},
+		{
+			Role = "HouseWall",
+			Mesh = "M_RedTower_HouseWall",
+			Size = { 14.600, 56.000, 14.600 },
+			Center = { 0.000, 30.000, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_RedTower_WallWhite",
+			Size = { 15.600, 50.750, 16.600 },
+			Center = { 0.000, 27.375, -0.650 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_RedTower_ContainerYellow",
+			Size = { 15.100, 46.300, 0.500 },
+			Center = { 0.000, 28.350, -7.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyRed",
+			Mesh = "M_RedTower_ToyRed",
+			Size = { 16.100, 4.150, 16.100 },
+			Center = { 0.000, 60.075, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_RedTower_ToyDark",
+			Size = { 11.675, 2.200, 3.655 },
+			Center = { -0.562, 60.700, 3.048 },
+			Yaw = 180,
+		},
+		{
+			Role = "Steel",
+			Mesh = "M_RedTower_Steel",
+			Size = { 14.960, 53.700, 14.960 },
+			Center = { 0.000, 30.100, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_RedTower_TruckCab",
+			Size = { 15.040, 54.600, 15.220 },
+			Center = { 0.000, 29.400, -0.090 },
+			Yaw = 180,
+		},
+		{
+			Role = "Glass",
+			Mesh = "M_RedTower_Glass",
+			Size = { 15.120, 52.600, 8.680 },
+			Center = { 0.000, 30.100, -3.220 },
+			Yaw = 180,
+		},
+		{
+			Role = "PaleSteel",
+			Mesh = "M_RedTower_PaleSteel",
+			Size = { 3.600, 3.700, 0.550 },
+			Center = { 0.000, 3.850, -7.525 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_RedTower_Leaves",
+			Size = { 15.000, 1.000, 1.100 },
+			Center = { 0.000, 3.200, -8.200 },
+			Yaw = 180,
+		},
+	},
 	-- assets/blender/build_yard.py (Doghouse.glb)
 	Doghouse = {
 		{

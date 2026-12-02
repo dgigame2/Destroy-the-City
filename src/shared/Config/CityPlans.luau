@@ -209,7 +209,6 @@ plans.GardenVillage = {
 		{ Template = "FactoryHall", X = 48, Z = 100 },
 		{ Template = "Warehouse", X = 62, Z = 101 },
 		{ Template = "FactoryHall", X = 39, Z = 108, Rotation = 90 },
-		{ Template = "SmokeStack", X = 56, Z = 93 },
 		-- sudeste: galpões de carga na via de carga
 		{ Template = "Warehouse", X = 174, Z = 138 },
 		{ Template = "Warehouse", X = 186, Z = 139, Rotation = 90 },
