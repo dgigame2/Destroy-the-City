@@ -1751,6 +1751,193 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 	},
+	-- ApartmentTall = prédio de 9 andares de assets/blender/build_houses.py (ApartmentTall.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do ApartmentTall de blocos; só a mesh muda.
+	ApartmentTall = {
+		{
+			Role = "TruckCab",
+			Mesh = "M_ApartmentTall_TruckCab",
+			Size = { 18.000, 40.100, 14.000 },
+			Center = { 0.000, 21.050, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_ApartmentTall_ToyDark",
+			Size = { 4.300, 0.120, 1.700 },
+			Center = { -4.700, 44.010, 1.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "Steel",
+			Mesh = "M_ApartmentTall_Steel",
+			Size = { 19.600, 46.000, 16.300 },
+			Center = { 0.000, 23.000, -0.350 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_ApartmentTall_PlaneFlap",
+			Size = { 17.000, 0.600, 13.000 },
+			Center = { 0.000, 42.700, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyRed",
+			Mesh = "M_ApartmentTall_ToyRed",
+			Size = { 18.000, 4.000, 14.000 },
+			Center = { 0.000, 44.400, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_ApartmentTall_Leaves",
+			Size = { 14.650, 0.900, 0.950 },
+			Center = { 0.000, 2.050, -7.500 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_ApartmentTall_WallWhite",
+			Size = { 17.700, 37.050, 15.000 },
+			Center = { 0.000, 19.525, -0.650 },
+			Yaw = 180,
+		},
+		{
+			Role = "HouseWall",
+			Mesh = "M_ApartmentTall_HouseWall",
+			Size = { 17.200, 41.400, 13.200 },
+			Center = { 0.000, 21.700, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_ApartmentTall_ContainerYellow",
+			Size = { 16.700, 28.700, 0.250 },
+			Center = { 0.000, 21.350, -7.050 },
+			Yaw = 180,
+		},
+	},
+	-- GlassTower = torre de vidro azul de 14 andares de assets/blender/build_houses.py (GlassTower.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do GlassTower de blocos; só a mesh muda.
+	GlassTower = {
+		{
+			Role = "WallWhite",
+			Mesh = "M_GlassTower_WallWhite",
+			Size = { 20.200, 71.000, 19.350 },
+			Center = { 0.000, 36.500, -0.575 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyRed",
+			Mesh = "M_GlassTower_ToyRed",
+			Size = { 11.000, 71.600, 14.900 },
+			Center = { 0.000, 40.700, -3.250 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_GlassTower_TruckCab",
+			Size = { 14.900, 3.550, 0.150 },
+			Center = { 0.000, 2.775, -8.825 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyCyan",
+			Mesh = "M_GlassTower_ToyCyan",
+			Size = { 18.000, 64.400, 16.000 },
+			Center = { 0.000, 38.200, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_GlassTower_ToyDark",
+			Size = { 16.800, 0.640, 0.080 },
+			Center = { 0.000, 72.670, 4.200 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_GlassTower_PlaneFlap",
+			Size = { 21.600, 73.100, 21.000 },
+			Center = { 0.000, 36.550, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_GlassTower_Leaves",
+			Size = { 16.750, 0.950, 0.950 },
+			Center = { 0.000, 2.175, -9.600 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_GlassTower_ContainerYellow",
+			Size = { 5.400, 1.100, 0.300 },
+			Center = { 0.000, 3.150, -9.000 },
+			Yaw = 180,
+		},
+	},
+	-- Skyscraper = torre fina de vidro azul de 30 andares de assets/blender/build_houses.py (Skyscraper.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do Skyscraper de blocos; só a mesh muda.
+	Skyscraper = {
+		{
+			Role = "WallWhite",
+			Mesh = "M_Skyscraper_WallWhite",
+			Size = { 34.400, 169.500, 34.400 },
+			Center = { 0.000, 84.750, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyCyan",
+			Mesh = "M_Skyscraper_ToyCyan",
+			Size = { 30.000, 159.000, 30.000 },
+			Center = { 0.000, 88.000, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyMetal",
+			Mesh = "M_Skyscraper_ToyMetal",
+			Size = { 15.000, 6.000, 13.000 },
+			Center = { 0.000, 172.500, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_Skyscraper_ToyDark",
+			Size = { 7.200, 18.600, 10.325 },
+			Center = { -0.100, 180.200, -1.462 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyRed",
+			Mesh = "M_Skyscraper_ToyRed",
+			Size = { 2.400, 2.400, 2.400 },
+			Center = { -3.000, 190.700, 3.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Skyscraper_TruckCab",
+			Size = { 22.900, 5.800, 0.150 },
+			Center = { 0.000, 4.400, -15.825 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlue",
+			Mesh = "M_Skyscraper_ToyBlue",
+			Size = { 9.600, 1.000, 3.600 },
+			Center = { 0.000, 8.400, -17.200 },
+			Yaw = 180,
+		},
+		{
+			Role = "Light",
+			Mesh = "M_Skyscraper_Light",
+			Size = { 6.400, 0.300, 0.800 },
+			Center = { 0.000, 7.950, -17.600 },
+			Yaw = 180,
+		},
+	},
 	-- assets/blender/build_yard.py (Doghouse.glb)
 	Doghouse = {
 		{
