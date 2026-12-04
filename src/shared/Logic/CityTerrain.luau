@@ -10,6 +10,8 @@
 -- O jogador fica na terra (paredes invisíveis da costa, CityGen.Walls). Todos os blocos são alinhados aos
 -- eixos e só se encostam.
 
+local StadiumGrounds = if script then require(script.Parent.StadiumGrounds) else require("./StadiumGrounds")
+
 export type RGB = { number }
 
 export type Slab = {
@@ -40,6 +42,7 @@ type Grid = {
 	Kind: { string },
 	Height: { number },
 	Zone: { number },
+	District: { string },
 	Occupied: { boolean },
 }
 type Template = { Footprint: { number } }
@@ -345,6 +348,20 @@ local function lines(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 					local cx, cz = (x + 0.5 - w / 2) * size, (z + 1 - d / 2) * size
 					addLine(cx - 0.6, runwayTop, cz - 3, cx + 0.6, top, cz + 3)
 				end
+			end
+		end
+	end
+	-- vagas do estacionamento do estádio (Logic/StadiumGrounds): uma faixa em cada divisa entre vagas
+	local grounds = cfg.StadiumGrounds
+	local lot = grounds and StadiumGrounds.lot(grid)
+	local parking = lot and StadiumGrounds.parking(lot, grounds)
+	if parking then
+		local half, asphaltTop = grounds.LineWidth / 2, cfg.Heights.Asphalt
+		for _, row in parking.Rows do
+			for x = row[1], row[3], grounds.StallWidth do
+				local cx = (x - w / 2) * size
+				local z0, z1 = (row[2] - d / 2) * size + 0.5, (row[4] - d / 2) * size - 0.5
+				addLine(cx - half, asphaltTop, z0, cx + half, top, z1)
 			end
 		end
 	end

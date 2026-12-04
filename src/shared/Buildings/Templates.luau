@@ -1068,24 +1068,127 @@ function builders.Skyscraper()
 	return { Name = "Skyscraper", Tier = 7, Boxes = boxes }
 end
 
+-- Quadra do estádio (Logic/StadiumGrounds): grade azul com pilar branco, pilar solto, cancela, guarita,
+-- bandeira e fonte com bola. Só blocos, leves; valor 0 (ModelCatalog), quebram como os outros enfeites.
+
+-- Grade de 9 studs: pilar na ponta -X e grade até a ponta +X (o próximo pedaço fecha com o pilar dele).
+function builders.StadiumFence()
+	local boxes = {
+		box(1.8, 6, 1.8, -3.6, 0, 0, "WallWhite"),
+		box(7.2, 0.5, 0.4, 0.9, 1, 0, "ToyBlueDark"),
+		box(7.2, 0.5, 0.4, 0.9, 4.6, 0, "ToyBlueDark"),
+	}
+	for _, x in { -1.6, -0.2, 1.2, 2.6, 4 } do
+		table.insert(boxes, box(0.3, 3.1, 0.3, x, 1.5, 0, "ToyBlueDark"))
+	end
+	return { Name = "StadiumFence", Tier = 1, Boxes = boxes }
+end
+
+function builders.StadiumFencePost()
+	return { Name = "StadiumFencePost", Tier = 1, Boxes = { box(1.8, 6, 1.8, 0, 0, 0, "WallWhite") } }
+end
+
+-- Moita baixa do parque do estádio: as mesmas cores e o mesmo jeito em camadas do Bush, com 3 blocos
+-- (enche o gramado sem pesar).
+function builders.Shrub()
+	return {
+		Name = "Shrub",
+		Tier = 1,
+		Boxes = {
+			box(3, 0.3, 2.8, 0, 0, 0, "CanopyDark"),
+			box(3.4, 1.1, 3, 0, 0.3, 0, "Canopy"),
+			box(2, 0.9, 1.8, -0.3, 1.4, 0.2, "CanopyTop"),
+		},
+	}
+end
+
+-- Pilar grande do portão da frente (as duas pontas do vão da cerca): coluna branca com tampa azul.
+function builders.GatePillar()
+	return {
+		Name = "GatePillar",
+		Tier = 1,
+		Boxes = {
+			box(4, 9, 4, 0, 0, 0, "WallWhite"),
+			box(5, 1, 5, 0, 9, 0, "ToyBlue"),
+			box(2, 1.4, 2, 0, 10, 0, "WallWhite"),
+		},
+	}
+end
+
+-- Cancela de 12 studs (o corredor do estacionamento): poste na ponta -X e braço listrado.
+function builders.GateArm()
+	local boxes = { box(1.2, 3.6, 1.2, -5.4, 0, 0, "Steel") }
+	for i, x in { -3.45, -0.75, 1.95, 4.65 } do
+		table.insert(boxes, box(2.7, 0.5, 0.5, x, 2.8, 0, if i % 2 == 1 then "ToyYellow" else "ToyDark"))
+	end
+	return { Name = "GateArm", Tier = 1, Boxes = boxes }
+end
+
+-- Guarita do estacionamento: janelas na frente (-Z) e num lado, telhado azul.
+function builders.GuardBooth()
+	return {
+		Name = "GuardBooth",
+		Tier = 2,
+		Boxes = {
+			box(5.6, 5, 5.6, 0, 0, 0, "WallWhite"),
+			box(3.4, 2.4, 0.2, 0, 2.2, -2.9, "TruckCab"),
+			box(0.2, 2.4, 3.4, -2.9, 2.2, 0, "TruckCab"),
+			box(6, 0.8, 6, 0, 5, 0, "ToyBlue"),
+		},
+	}
+end
+
+-- Bandeira azul com a bola branca na frente (-Z).
+function builders.Flag()
+	return {
+		Name = "Flag",
+		Tier = 1,
+		Boxes = {
+			box(0.6, 12, 0.6, -2.4, 0, 0, "Steel"),
+			box(4.4, 7, 0.4, 0.1, 4.6, 0, "ToyBlue"),
+			box(2.2, 2.2, 0.2, 0.1, 7, -0.3, "WallWhite"),
+		},
+	}
+end
+
+-- Fonte com bola de futebol: canteiro em degraus, água, pedestal e a bola em camadas.
+function builders.BallFountain()
+	return {
+		Name = "BallFountain",
+		Tier = 3,
+		Boxes = {
+			box(14, 0.8, 14, 0, 0, 0, "Leaves"),
+			box(10, 0.6, 10, 0, 0.8, 0, "Water"),
+			box(6, 1.2, 6, 0, 1.4, 0, "Stone"),
+			box(2.6, 0.8, 2.6, 0, 2.6, 0, "WallWhite"),
+			box(4, 2.4, 4, 0, 3.4, 0, "WallWhite"),
+			box(2.6, 0.8, 2.6, 0, 5.8, 0, "WallWhite"),
+			box(1.2, 1.2, 0.2, 0, 4, -2.1, "ToyDark"),
+			box(1.2, 1.2, 0.2, 0, 4, 2.1, "ToyDark"),
+		},
+	}
+end
+
+-- 108 x 42 x 84: mesmo tamanho do modelo do Blender (build_houses.py), que tem a escada da frente até Z -42.
 function builders.Stadium()
 	local boxes = {
-		box(70, 1, 54, 0, 0, 0, "Trim"),
-		box(50, 0.4, 34, 0, 1, 0, "Leaves"),
+		box(100, 1, 76, 0, 0, 0, "Trim"),
+		box(70, 0.4, 46, 0, 1, 0, "Leaves"),
+		box(24, 0.6, 4, 0, 0, -40, "Trim"), -- escada da entrada
 	}
 	for i = 0, 4 do
 		local y = 1 + i * 3
 		local inset = i * 2
-		table.insert(boxes, box(70, 3, 4, 0, y, -25 + inset, "Wall"))
-		table.insert(boxes, box(70, 3, 4, 0, y, 25 - inset, "Wall"))
-		table.insert(boxes, box(4, 3, 46 - inset * 2, -33 + inset, y, 0, "Wall"))
-		table.insert(boxes, box(4, 3, 46 - inset * 2, 33 - inset, y, 0, "Wall"))
+		table.insert(boxes, box(100, 3, 4, 0, y, -36 + inset, "Wall"))
+		table.insert(boxes, box(100, 3, 4, 0, y, 36 - inset, "Wall"))
+		table.insert(boxes, box(4, 3, 68 - inset * 2, -48 + inset, y, 0, "Wall"))
+		table.insert(boxes, box(4, 3, 68 - inset * 2, 48 - inset, y, 0, "Wall"))
 	end
 	-- torres de luz do lado de fora das arquibancadas
-	for _, x in { -36, 36 } do
-		for _, z in { -25, 25 } do
-			table.insert(boxes, box(2, 31, 2, x, 0, z, "Metal"))
-			table.insert(boxes, box(6, 3, 2, x, 31, z, "Light"))
+	for _, x in { -51, 51 } do
+		for _, z in { -36, 36 } do
+			table.insert(boxes, box(2, 39, 2, x, 0, z, "Metal"))
+			table.insert(boxes, box(6, 3, 2, x, 39, z, "Light"))
 		end
 	end
 	return { Name = "Stadium", Tier = 7, Boxes = boxes }

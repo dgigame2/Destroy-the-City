@@ -9,6 +9,7 @@
 --   /regen        a cidade inteira volta agora
 --   /all          libera tudo: objetos 5★, 3 slots, Scrap, Gears, gemas, cosméticos, compras do Shop e rebirth 2
 --   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
+--   /spd N        velocidade do tornado x N (1 = normal, vale até sair)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -140,6 +141,17 @@ end)
 add("spawn", function(player)
 	MatchService.toSpawn(player)
 	return "Back to spawn"
+end)
+
+add("spd", function(player, arg)
+	local factor = number(arg)
+	if factor == nil then
+		return "Use: /spd 3 (3x a velocidade; /spd 1 volta ao normal)"
+	end
+	factor = math.clamp(factor, 0.1, 20)
+	player:SetAttribute("DevSpeed", if factor == 1 then nil else factor)
+	TornadoService.applySpeed(player)
+	return `Speed x{factor}`
 end)
 
 add("regen", function()

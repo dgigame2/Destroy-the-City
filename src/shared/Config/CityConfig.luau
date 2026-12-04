@@ -145,4 +145,43 @@ return table.freeze({
 		Tolerance = 0.35,
 	}),
 	BuildYieldEvery = 300, -- peças criadas por frame ao montar o terreno
+
+	-- Quadra do estádio (Logic/StadiumGrounds; bairros "Stadium" e "StadiumParking" do CityPlans). Em células
+	-- (3 studs), medido na quadra real: não estica com a dificuldade.
+	StadiumGrounds = table.freeze({
+		StallWidth = 3, -- vaga: 9 x 12 studs
+		StallDepth = 4,
+		LaneWidth = 4, -- corredor entre as duas fileiras de vagas = largura da cancela (GateArm)
+		Margin = 1, -- asfalto livre antes da 1ª vaga (oeste e norte)
+		EntranceRoom = 4, -- asfalto sem vaga na ponta leste (guarita e entrada)
+		Cars = 10, -- carros parados nas vagas (sorteadas)
+		LineWidth = 0.4, -- faixa branca entre vagas (studs)
+		FenceRun = 3, -- pedaço de grade (StadiumFence) = 3 células; sobra vira pilar (StadiumFencePost)
+		FrontGap = 14, -- vão aberto da cerca na frente do estádio (42 studs), com um GatePillar em cada ponta
+		Fountain = 5, -- fonte com bola (BallFountain), entre o estádio e a cerca da frente
+		FlagOffset = 9, -- bandeiras dos dois lados, a tantas células do meio do estádio
+		-- chão da quadra = calçada creme (Walk) + grama + asfalto, como na maquete (gramados emoldurados):
+		-- faixa dentro da cerca (fileira da cerca + 2), anel largo em volta do estádio, caminho do vão até o
+		-- estádio (largura do vão), ligação até o estacionamento, moldura do estacionamento, caminhos laterais
+		-- e travessas de SidePath células (6 studs)
+		Walkway = 3,
+		StadiumRing = 4,
+		LinkWidth = 6,
+		SidePath = 2,
+		PathStep = 3, -- nas beiras do caminho da frente, a cada 3 células: poste, banco, bandeira (repete)
+		-- parque nos gramados, espalhado por igual: cada planta vai no ponto mais longe do que já tem
+		LawnStep = 3, -- grade de pontos candidatos no gramado (9 studs)
+		Benches = 12, -- bancos na beira da grama, virados para a calçada (cada um com lixeira na ponta, se der)
+		Bins = 10, -- lixeiras ao todo (pontas dos bancos e esquinas dos caminhos)
+		-- primeiro as grandes; Mix = sorteio do modelo em cada lugar (árvores do jardim da cidade)
+		Lawn = table.freeze({
+			-- partes: Pine 12, Tree 21, Oak 25, BentTree 30
+			table.freeze({ Mix = table.freeze({ Pine = 4, Tree = 3, Oak = 2, BentTree = 2 }), Count = 11 }),
+			table.freeze({ Template = "Flowers", Count = 8 }), -- 17 partes (o canteiro dos jardins)
+			table.freeze({ Mix = table.freeze({ Bush = 2, WideBush = 1 }), Count = 6 }), -- 13 / 16
+		}),
+		Filler = table.freeze({ -- depois as baratas, tapando os buracos
+			table.freeze({ Template = "Shrub", Count = 21 }), -- 3 partes
+		}),
+	}),
 })

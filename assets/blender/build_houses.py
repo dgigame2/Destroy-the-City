@@ -1207,10 +1207,477 @@ def cooling_tower():
     return k.finish("CoolingTower")
 
 
-BUILDERS = {"Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
+# ---------- 19. OilTank (tanque de óleo creme com aros azuis, escada, cano amarelo, gota e OIL) ----------
+def at_angle(objs, deg):
+    turn = Matrix.Rotation(math.radians(deg), 4, "Z")
+    for o in objs:
+        o.data.transform(turn)
+
+
+# curva uma placa de contorno (criada com shape) para colar na parede redonda de raio r0
+def wrap(o, r0):
+    for v in o.data.vertices:
+        r, a = -v.co.y, v.co.x / r0
+        v.co.x, v.co.y = r * math.sin(a), -r * math.cos(a)
+
+
+def oil_tank():
+    k.begin()
+    R = 8.6  # medidas dos blocos do OilTank: 20 x 20, altura 16,5
+    loft("RoofBlue", [circle(9.5, 0, 42), circle(9.5, 1.6, 42)], bevel=.2)
+    loft("HouseWall", [circle(R, 1.5, 42), circle(R, 13.4, 42)], bevel=.2)
+    loft("RoofBlue", [circle(R + .35, 5.5, 42), circle(R + .35, 7.1, 42)], bevel=.2)
+    loft("RoofBlue", [circle(R + .4, 12.3, 42), circle(R + .4, 14.0, 42)], bevel=.2)
+    loft("HouseWall", [circle(R - .5, 13.9, 42), circle(R - .9, 14.6, 42)], bevel=.15)
+    loft("HouseWall", [circle(2.6, 14.5, 24), circle(2.6, 15.1, 24)], bevel=.12)
+    loft("RoofBlue", [circle(2.2, 15.0, 24), circle(2.2, 15.7, 24)], bevel=.12)
+    for a in (45, 135, 225, 315):
+        o = box("PlaneFlap", 0, -1.4, 15.5, .75, .75, .5, bevel=.1)
+        at_angle([o], a)
+    # patas da base, na frente
+    for a in (-32, 32):
+        at_angle([box("RoofBlue", 0, -9.9, 0, 2.6, 1.2, 2.9, bevel=.25)], a)
+    # guarda-corpo: arco aberto na escada, com 5 montantes
+    pts = [(8.95 * math.sin(math.radians(a)), -8.95 * math.cos(math.radians(a)), 16.2) for a in range(72, 336, 12)]
+    k.tube("RoofBlue", pts, [.3] * len(pts), n=6, bevel=0, smooth=True)
+    for a in (-26, 90, 160, 225, 292):
+        at_angle([box("RoofBlue", 0, -8.95, 13.9, .55, .55, 2.5, bevel=.1)], a)
+    for a in (-52, 62):
+        at_angle([box("ContainerYellow", 0, -9.0, 11.4, 1.5, 1.2, 1.5, bevel=.25)], a)
+    # escada: duas barras azuis com gancho no topo, degraus cinzas e calços amarelos
+    lad = []
+    for sx in (-.85, .85):
+        pts = [(sx, -9.7, 1.8), (sx, -9.7, 14.8), (sx, -9.45, 15.5), (sx, -8.9, 15.8), (sx, -8.4, 15.5)]
+        lad.append(k.tube("RoofBlue", pts, [.3] * 5, n=6, bevel=0, smooth=True))
+        lad.append(box("ContainerYellow", sx, -9.7, 1.0, 1.1, 1.1, 1.3, bevel=.2))
+    for i in range(5):
+        lad.append(box("PlaneFlap", 0, -9.7, 3.3 + i * 2.3, 1.7, .5, .5, bevel=.1))
+    at_angle(lad, 42)
+    # cano à esquerda: flange amarela, curva e pé
+    pipe = [box("ContainerYellow", 0, -8.95, 8.0, 2.4, .7, 2.4, bevel=.2)]
+    pts = [(0, -9.0, 9.2), (0, -10.4, 9.2), (0, -11.4, 8.9), (0, -11.9, 8.1), (0, -11.9, 6.0), (0, -11.9, 2.0)]
+    pipe.append(k.tube("RoofBlue", pts, [.8] * 6, n=8, bevel=0, smooth=True))
+    pipe.append(box("RoofBlue", 0, -11.9, 0, 1.8, 1.8, 1.4, bevel=.2))
+    pipe.append(box("ContainerYellow", 0, -11.9, 1.4, 2.0, 2.0, .6, bevel=.15))
+    at_angle(pipe, -51)
+    # frente: gota, OIL e placa de aviso (contornos curvados na parede)
+    ang = [math.radians(a) for a in range(25, -206, -15)]
+    drop = [(0, 2.35)] + [(.8 * math.cos(a), .8 + .8 * math.sin(a)) for a in ang]
+    y0 = -(R + .3)
+    parts = [k.shape("ToyDark", [[(x, z + 10.0) for x, z in drop]], y0, .35, bevel=0)]
+    zt, hh = 7.5, 1.9
+    letters = [
+        [rr_pts(-1.9, zt, 1.4, hh, .4, 2), rr_pts(-1.9, zt + .4, .5, hh - .8, .1, 1)],
+        [[(-.65 + dx, zt + dz) for dx, dz in ((0, 0), (.5, 0), (.5, hh), (0, hh))]],
+        [[(.55 + dx, zt + dz) for dx, dz in ((0, 0), (1.2, 0), (1.2, .5), (.5, .5), (.5, hh), (0, hh))]],
+    ]
+    for outlines in letters:
+        parts.append(k.shape("ToyDark", outlines, y0, .35, bevel=0))
+    parts.append(k.shape("ContainerYellow", [[(-2.3, 3.0), (2.3, 3.0), (2.3, 4.6), (-2.3, 4.6)]], y0, .3, bevel=0))
+    for i in range(3):
+        x = -1.9 + i * 1.3
+        parts.append(k.shape("ToyDark", [[(x, 3.0), (x + .55, 3.0), (x + 1.15, 4.6), (x + .6, 4.6)]], y0 - .05, .3, bevel=0))
+    for o in parts:
+        wrap(o, R)
+    return k.finish("OilTank")
+
+
+# ---------- 20. Crane (guindaste amarelo de pórtico, cabine, lança com faixa azul e gancho) ----------
+def crane():
+    k.begin()
+    # medidas dos blocos do Crane: pernas em x +-6 e y +-4, convés a 22 de altura, lança de 30 para a frente
+    LX, LY, DZ = 5.8, 3.9, 22.0
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("ContainerYellow", sx * LX, sy * LY, 1.0, 2.0, 2.0, DZ - 1.0, bevel=.25)
+            box("PlaneFlap", sx * LX, sy * LY, 0, 2.8, 2.8, 1.2, bevel=.3, seg=2)
+    box("ContainerYellow", 0, 0, DZ, 13.2, 9.8, 2.0, bevel=.3, seg=2)
+    # cabine no canto de trás à esquerda: paredes creme, teto amarelo com caixa cinza
+    CX, CY = -3.4, 1.6
+    box("WallWhite", CX, CY, DZ + 2, 5.2, 5.2, 3.0, bevel=.2)
+    box("ContainerYellow", CX, CY, DZ + 5.0, 6.4, 6.4, .9, bevel=.25)
+    box("PlaneFlap", CX - .6, CY - .4, DZ + 5.9, 2.4, 2.0, .8, bevel=.15)
+    fl, ff = face("left", CX - 2.6, CY), face("front", CY - 2.6, CX)
+    for s in (-1.3, 1.3):
+        frect("RoofBlue", fl, s, DZ + 2.6, 2.0, 1.7, -.05, .3, bevel=.05)
+        frect("TruckCab", fl, s, DZ + 2.8, 1.5, 1.3, .25, .4, bevel=.03)
+    frect("RoofBlue", ff, 0, DZ + 2.6, 2.0, 1.7, -.05, .3, bevel=.05)
+    frect("TruckCab", ff, 0, DZ + 2.8, 1.5, 1.3, .25, .4, bevel=.03)
+    # lança: viga amarela com faixa azul nos dois lados, tampa na ponta e carrinho azul com o gancho
+    BX, BZ, BW = 1.1, DZ + 2.3, 4.0
+    box("ContainerYellow", BX, -10.0, BZ, BW, 30.0, 2.8, bevel=.3, seg=2)
+    box("ContainerYellow", BX, -24.9, BZ + .4, 3.0, .3, 2.0, bevel=.1)
+    for s in (-1, 1):
+        box("RoofBlue", BX + s * (BW / 2 + .02), -10.5, BZ + .8, .2, 26.0, 1.0, bevel=.05)
+    TY = -21.0
+    box("RoofBlue", BX, TY, BZ - 2.0, 4.4, 3.4, 2.4, bevel=.3, seg=2)
+    for s in (-.8, .8):
+        box("ToyDark", BX + s, TY, BZ - 6.2, .5, .5, 4.4, bevel=.08)
+    box("ToyDark", BX, TY, BZ - 9.0, 2.6, 2.2, 2.8, bevel=.2)
+    for yy in (TY - 1.12, TY + 1.12):
+        f = face("front", yy) if yy < TY else face("back", yy, 2 * BX)
+        for s0 in (-1.1, .1):
+            fpoly("ContainerYellow", f, [(BX + s0, BZ - 8.7), (BX + s0 + .6, BZ - 8.7), (BX + s0 + 1.2, BZ - 6.5), (BX + s0 + .6, BZ - 6.5)], -.02, .06, bevel=0)
+    hook = [(BX + x, TY, BZ - 9.0 + z) for x, z in ((0, 0), (0, -1.0), (.1, -2.2), (.8, -3.1), (1.6, -2.7), (1.7, -1.9))]
+    k.tube("ContainerYellow", hook, [.4] * len(hook), n=8, bevel=0, smooth=True)
+    return k.finish("Crane")
+
+
+# ---------- 21. ApartmentTall (prédio alto de 9 andares: paredes creme, pilares cinza, janelas duplas, teto vermelho) ----------
+def apartment_tall():
+    k.begin()
+    # medidas dos blocos do ApartmentTall: 20 x 16, 9 andares de 4,6, topo em ~46
+    HW, HD, FH, N, Z0 = 8.6, 6.6, 4.6, 9, 1.0
+    ztop = Z0 + N * FH
+    box("Steel", 0, 0, 0, 19.6, 15.6, 1.1, bevel=.2)
+    box("HouseWall", 0, 0, Z0, 2 * HW, 2 * HD, N * FH, bevel=.2)
+    for i in range(1, N):
+        box("WallWhite", 0, 0, Z0 + i * FH - .25, 2 * HW + .5, 2 * HD + .5, .5, bevel=.15)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Steel", sx * (HW - .6), sy * (HD - .6), Z0, 1.9, 1.9, N * FH, bevel=.2)
+        for i in (1, 3, 5, 7):
+            box("ContainerYellow", sx * (HW - .6), -(HD + .45), Z0 + i * FH + 1.4, .7, .25, 1.1, bevel=.08)
+    # teto: aba vermelha em volta, piso cinza, máquinas, ventiladores e antena
+    OW, OD = HW + .4, HD + .4
+    box("PlaneFlap", 0, 0, ztop, 2 * OW - 1.0, 2 * OD - 1.0, .6, bevel=.05)
+    for y in (-1, 1):
+        box("ToyRed", 0, y * (OD - .55), ztop, 2 * OW, 1.1, 1.1, bevel=.2)
+    for x in (-1, 1):
+        box("ToyRed", x * (OW - .55), 0, ztop, 1.1, 2 * OD - 2.2, 1.1, bevel=.2)
+    box("Steel", -3.4, 1.6, ztop + .6, 5.2, 3.2, 2.0, bevel=.2)
+    for x in (3.4, 6.0):
+        box("Steel", x, 1.4, ztop + .6, 2.4, 2.4, 1.0, bevel=.15)
+        box("ToyDark", x, 1.4, ztop + 1.55, 1.7, 1.7, .12, bevel=0)
+    box("Steel", -6.2, -3.2, ztop + .6, .25, .25, 3.0, bevel=0)
+    box("ToyRed", -6.2, -3.2, ztop + 3.5, .5, .5, .5, bevel=.05)
+
+    def win(f, s, z0, w, h, dbl):
+        frect("Steel", f, s, z0, w, h, -.05, .3, bevel=0)
+        if dbl:
+            for sg in (-1, 1):
+                frect("TruckCab", f, s + sg * w / 4, z0 + .2, w / 2 - .3, h - .4, .25, .4, bevel=0)
+        else:
+            frect("TruckCab", f, s, z0 + .2, w - .4, h - .4, .25, .4, bevel=0)
+
+    fd, bd = face("front", -HD), face("back", HD)
+    for i in range(N):
+        wz = Z0 + i * FH + 1.2
+        for s, w in ((-4.7, 3.6), (0, 5.4), (4.7, 3.6)):
+            if not (i == 0 and s == 0):
+                win(fd, s, wz, w, 2.3, True)
+            win(bd, s, wz, w, 2.3, False)
+        for kind, plane in (("left", -HW), ("right", HW)):
+            for c in (-2.8, 2.8):
+                win(face(kind, plane, c), 0, wz, 4.2, 2.3, False)
+    # entrada: marquise cinza, porta dupla de vidro e canteiros com arbustos
+    box("Steel", 0, -(HD + .9), Z0 + 3.1, 6.0, 2.0, .6, bevel=.15)
+    frect("Steel", fd, 0, Z0, 4.4, 3.0, -.05, .3, bevel=0)
+    for sg in (-1, 1):
+        frect("TruckCab", fd, sg * 1.0, Z0, 1.8, 2.8, .25, .4, bevel=0)
+    for sx in (-1, 1):
+        box("WallWhite", sx * 5.8, -(HD + .9), Z0, 3.4, 1.3, .6, bevel=.1)
+        for j in (-1, 0, 1):
+            box("Leaves", sx * 5.8 + j * 1.05, -(HD + .9), Z0 + .6, .95, .95, .9, bevel=.15)
+    return k.finish("ApartmentTall")
+
+
+# ---------- 22. RedTower (torre de escritórios de 10 andares: faixas e pilares neutros, cornija vermelha, ar-condicionado) ----------
+def tower_window(f, s, z0, w, h, stripe=True):
+    frect("Steel", f, s, z0 - .25, w + .5, h + .5, -.05, .18, bevel=0)
+    frect("TruckCab", f, s, z0, w, h, .1, .22, bevel=0)
+    if stripe:
+        a, q = s - .15 * w, min(h * .25, w * .2)
+        fpoly("Glass", f, [(a - q, z0 + .3), (a - q + .5, z0 + .3), (a + q + .5, z0 + h - .3), (a + q, z0 + h - .3)], .22, .26, bevel=0)
+
+
+def red_tower():
+    k.begin()
+    # medidas dos blocos do RedTower: base 18 x 18, corpo 14,6 x 14,6 com 10 andares de 5,6, topo em ~63
+    HW = HD = 7.3
+    Z0, FH, N = 2.0, 5.6, 10
+    ztop = Z0 + N * FH
+    box("PlaneFlap", 0, 0, 0, 17.4, 17.0, Z0, bevel=.3, seg=2)
+    box("HouseWall", 0, 0, Z0, 2 * HW, 2 * HD, N * FH, bevel=.25)
+    for i in range(1, N):
+        box("WallWhite", 0, 0, Z0 + i * FH - .35, 2 * HW + .7, 2 * HD + .7, .7, bevel=.12)
+    # pilares dos cantos, neutros, com luzes amarelas na frente
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("PlaneFlap", sx * (HW - .1), sy * (HD - .1), Z0, 2.0, 2.0, N * FH, bevel=.15)
+    for sx in (-1, 1):
+        for i in range(N // 2):
+            box("ContainerYellow", sx * (HW - .1), -HD - .1, Z0 + 3.2 + i * 2 * FH, .7, .5, 1.5, bevel=0)
+    # cornija vermelha com muretas em volta do terraço
+    box("ToyRed", 0, 0, ztop, 2 * HW + 1.5, 2 * HD + 1.5, 1.5, bevel=.25, seg=2)
+    box("PlaneFlap", 0, 0, ztop + 1.4, 2 * HW - .6, 2 * HD - .6, .25, bevel=0)
+    rw = HW + .75
+    for y in (-rw + .3, rw - .3):
+        box("ToyRed", 0, y, ztop + 1.4, 2 * rw, .6, 1.1, bevel=.1)
+    for x in (-rw + .3, rw - .3):
+        box("ToyRed", x, 0, ztop + 1.4, .6, 2 * rw - 1.2, 1.1, bevel=.1)
+    # terraço: caixa de ar-condicionado com grade e cano, 2 ventiladores e antena
+    box("PlaneFlap", -2.6, 3.0, ztop + 1.6, 5.0, 3.4, 2.2, bevel=.2)
+    for j in range(4):
+        box("ToyDark", -3.6, 3.0 - 1.72, ztop + 2.0 + j * .4, 2.2, .12, .16, bevel=0)
+    for fx in (3.2, 5.6):
+        box("PlaneFlap", fx, 3.2, ztop + 1.6, 2.2, 2.2, .9, bevel=.15)
+        box("ToyDark", fx, 3.2, ztop + 2.45, 1.6, 1.6, .15, bevel=0)
+    k.tube("PlaneFlap", [(-1.0, 3.0, ztop + 2.4), (-1.0, 3.0, ztop + 3.4), (.4, 3.0, ztop + 3.4), (.4, 3.0, ztop + 1.8)], [.35] * 4, n=6, bevel=0, smooth=True)
+    box("ToyDark", -5.2, 4.8, ztop + 1.6, .15, .15, 2.2, bevel=0)
+    box("ToyRed", -5.2, 4.8, ztop + 3.7, .45, .45, .45, bevel=.08)
+    # janelas: 3 na frente e atrás (térreo: só as duas dos lados da porta), 1 estreita em cada lado
+    for i in range(N):
+        wz = Z0 + i * FH + 1.5
+        cols = (-5.1, 5.1) if i == 0 else (-4.4, 0, 4.4)
+        for sx in cols:
+            tower_window(face("front", -HD), sx, wz, 3.0 if sx else 3.6, 2.8)
+            tower_window(face("back", HD), sx, wz, 3.0 if sx else 3.6, 2.8, stripe=False)
+        for kind, plane in (("left", -HW), ("right", HW)):
+            tower_window(face(kind, plane), 0, wz, 3.2, 2.8, stripe=i % 2 == 0)
+    # entrada: porta dupla azul, marquise neutra, degrau e canteiros com arbustos
+    fd = face("front", -HD)
+    frect("PaleSteel", fd, 0, Z0, 3.6, 3.7, -.05, .3, bevel=0)
+    frect("TruckCab", fd, 0, Z0 + .1, 3.2, 3.4, .25, .4, bevel=0)
+    frect("PaleSteel", fd, 0, Z0 + .1, .12, 3.4, .4, .5, bevel=0)
+    box("PlaneFlap", 0, -HD - 1.0, Z0 + 4.0, 6.2, 2.2, .7, bevel=.15)
+    box("PlaneFlap", 0, -HD - 1.0, 0, 6.0, 2.2, Z0 + .2, bevel=.1)
+    for sx in (-1, 1):
+        box("WallWhite", sx * 5.6, -HD - .9, Z0, 4.4, 1.5, .7, bevel=.08)
+        for j in range(3):
+            box("Leaves", sx * 5.6 + (j - 1) * 1.35, -HD - .9, Z0 + .7, 1.1, 1.1, 1.0, bevel=.18)
+    return k.finish("RedTower")
+
+
+# ---------- 22b. GlassTower (torre de vidro azul de 14 andares: lajes creme arredondadas, caixa vermelha no teto) ----------
+def glass_tower():
+    k.begin()
+    # medidas dos blocos do GlassTower: base 22 x 22, topo em ~77
+    HW, HD = 9.0, 8.0
+    Z0, FH0, FH, N = 1.0, 5.0, 4.6, 14
+    zg = Z0 + FH0  # topo do térreo
+    ztop = zg + N * FH
+    # calçada cinza e térreo creme
+    box("PlaneFlap", 0, 0, 0, 2 * HW + 3.6, 2 * HD + 5.0, Z0, bevel=.25)
+    box("WallWhite", 0, 0, Z0, 2 * HW + 1.0, 2 * HD + 1.0, FH0, bevel=.3, seg=2)
+    # corpo de vidro azul + lajes creme arredondadas em cada andar
+    box("ToyCyan", 0, 0, zg, 2 * HW, 2 * HD, N * FH, bevel=.08)
+    for i in range(N):
+        box("WallWhite", 0, 0, zg + i * FH - .1, 2 * HW + 1.6, 2 * HD + 1.6, 1.0, bevel=.3, seg=2)
+    # divisórias verticais finas: 4 na frente e atrás, 2 em cada lado
+    for i in range(N):
+        wz = zg + i * FH + 1.0
+        h = FH - 1.4
+        for x in (-5.4, -1.8, 1.8, 5.4):
+            box("WallWhite", x, -HD - .05, wz, .28, .3, h, bevel=0)
+            box("WallWhite", x, HD + .05, wz, .28, .3, h, bevel=0)
+        for sx in (-1, 1):
+            for c in (-2.67, 2.67):
+                box("WallWhite", sx * (HW + .05), c, wz, .3, .28, h, bevel=0)
+    # teto: laje maior, piso cinza, caixa vermelha e 2 ar-condicionados
+    box("WallWhite", 0, 0, ztop, 2 * HW + 2.2, 2 * HD + 2.2, 1.6, bevel=.35, seg=2)
+    box("PlaneFlap", 0, 0, ztop + 1.5, 2 * HW + 0.2, 2 * HD + 0.2, .2, bevel=0)
+    box("ToyRed", 0, .3, ztop + 1.6, 11.0, 7.8, 4.5, bevel=.7, seg=3)
+    for sx in (-1, 1):
+        box("PlaneFlap", sx * 7.6, 5.2, ztop + 1.6, 2.2, 1.9, 1.1, bevel=.1)
+        for j in range(3):
+            box("ToyDark", sx * 7.6, 4.2, ztop + 1.95 + j * .27, 1.6, .08, .1, bevel=0)
+    # térreo: janelas laterais, porta dupla azul, marquise vermelha, luminárias e canteiros
+    fg = face("front", -HD - .5)
+    for sx in (-6.3, 6.3):
+        frect("PlaneFlap", fg, sx, Z0 + .9, 2.6, 2.8, -.05, .3, bevel=0)
+        frect("TruckCab", fg, sx, Z0 + 1.05, 2.3, 2.5, .25, .4, bevel=0)
+    frect("PlaneFlap", fg, 0, Z0, 3.6, 3.7, -.05, .3, bevel=0)
+    for sg in (-1, 1):
+        frect("TruckCab", fg, sg * .85, Z0, 1.6, 3.5, .25, .4, bevel=0)
+    box("ToyRed", 0, -HD - 1.6, Z0 + 3.9, 5.6, 2.2, .7, bevel=.15)
+    for sx in (-1, 1):
+        box("ContainerYellow", sx * 2.5, -HD - 1.0, Z0 + 1.6, .4, .3, 1.1, bevel=.05)
+        box("WallWhite", sx * 6.9, -HD - 1.6, Z0, 3.2, 1.3, .7, bevel=.1)
+        for j in (-1, 0, 1):
+            box("Leaves", sx * 6.9 + j * 1.0, -HD - 1.6, Z0 + .7, .95, .95, .95, bevel=.18)
+    return k.finish("GlassTower")
+
+
+# ---------- 23. Stadium (estádio azul, maior que o de blocos: ~106 x 74 x 40; frente para -Y) ----------
+def rr(a, b, r, n=5):
+    pts = []
+    for cx, cy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for i in range(n + 1):
+            t = math.radians(a0 + 90 * i / n)
+            pts.append(((a - r) * cx + r * math.cos(t), (b - r) * cy + r * math.sin(t)))
+    return pts
+
+
+def band(role, out, inn, z0, z1, **kw):
+    n = len(out)
+    v = [(x, y, z0) for x, y in out] + [(x, y, z1) for x, y in out] + [(x, y, z1) for x, y in inn] + [(x, y, z0) for x, y in inn]
+    f = []
+    for i in range(n):
+        j = (i + 1) % n
+        f += [(i, j, n + j, n + i), (n + i, n + j, 2 * n + j, 2 * n + i), (2 * n + i, 2 * n + j, 3 * n + j, 3 * n + i), (3 * n + i, 3 * n + j, j, i)]
+    return k.obj(role, v, f, **kw)
+
+
+def rbox(role, cx, cy, cz, sx, sy, sz, d, tilt=0.0):
+    # caixa girada: eixo `sy` aponta para d (dx, dy), inclinada para baixo em `tilt`
+    u = (-d[1], d[0])
+    c, s_ = math.cos(tilt), math.sin(tilt)
+
+    def pt(lx, ly, lz):
+        ly, lz = ly * c + lz * s_, -ly * s_ + lz * c
+        return (cx + u[0] * lx + d[0] * ly, cy + u[1] * lx + d[1] * ly, cz + lz)
+    ring = lambda lz: [pt(lx, ly, lz) for lx, ly in ((-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2))]
+    return loft(role, [ring(-sz / 2), ring(sz / 2)], bevel=0)
+
+
+def stadium():
+    k.begin()
+    A, B = 52.0, 36.0
+    TA = [48 - 3.0 * i for i in range(7)]
+    TB = [33 - 2.2 * i for i in range(7)]
+    TR = [max(13 - 2.0 * i, 2.0) for i in range(7)]
+    TZ = [14 - 1.9 * i for i in range(6)]
+    # base e fachada em duas faixas, cornija de cima e arquibancadas em degraus
+    loft("PlaneFlap", [[(x, y, z) for x, y in rr(A + 1.5, B + 1.5, 17.5)] for z in (0, 1.2)], bevel=0)
+    band("WallWhite", rr(A, B, 16), rr(TA[0], TB[0], TR[0]), 1.2, 16, bevel=0)
+    band("PlaneFlap", rr(A + 1, B + 1, 17), rr(46, 30, 10), 16, 19, bevel=.2)
+    for i in range(6):
+        band("ToyBlue" if i % 2 == 0 else "ToyBlueDark", rr(TA[i], TB[i], TR[i]), rr(TA[i + 1], TB[i + 1], TR[i + 1]), 1.2, TZ[i], bevel=0)
+    # escadas (degraus brancos) nas laterais e nas pontas
+    for i in range(6):
+        for s in (1, -1):
+            for x in (-20, -10, 0, 10, 20):
+                box("WallWhite", x, s * (TB[i] + TB[i + 1]) / 2, 1.4, 2.2, TB[i] - TB[i + 1] + .7, TZ[i] + .4 - 1.4, bevel=0)
+            for y in (-10, 0, 10):
+                box("WallWhite", s * (TA[i] + TA[i + 1]) / 2, y, 1.4, TA[i] - TA[i + 1] + .7, 2.2, TZ[i] + .4 - 1.4, bevel=0)
+    # campo, muretas e marcações
+    PA, PB = TA[6], TB[6]
+    box("Leaves", 0, 0, 0, 2 * PA, 2 * PB, 2.0, bevel=0)
+    band("WallWhite", rr(PA + .4, PB + .4, 2), rr(PA - .8, PB - .8, 1.2), 0, 3.0, bevel=0)
+    lx, ly = PA - 2.5, PB - 2.5
+    for sx, sy, w, h in ((0, ly, 2 * lx, .5), (0, -ly, 2 * lx, .5), (lx, 0, .5, 2 * ly), (-lx, 0, .5, 2 * ly), (0, 0, .5, 2 * ly)):
+        box("WallWhite", sx, sy, 2.0, w, h, .1, bevel=0)
+    circ = lambda r: [(r * math.cos(2 * math.pi * i / 16), r * math.sin(2 * math.pi * i / 16)) for i in range(16)]
+    band("WallWhite", circ(6.2), circ(5.7), 2.0, 2.1, bevel=0)
+    for s in (1, -1):
+        box("WallWhite", s * (lx - 5.5), 7, 2.0, 11, .5, .1, bevel=0)
+        box("WallWhite", s * (lx - 5.5), -7, 2.0, 11, .5, .1, bevel=0)
+        box("WallWhite", s * (lx - 11), 0, 2.0, .5, 14.5, .1, bevel=0)
+        box("Steel", s * (lx + .6), 0, 2.0, .5, 5, 2.2, bevel=0)
+    # luzes ao longo da cornija
+    for x in (-36, -24, -12, 0, 12, 24, 36):
+        for s in (1, -1):
+            box("Light", x, s * 29.7, 16.4, 3.4, .5, .7, bevel=0)
+    # fachada: pilastras azuis, janelas azuis, entrada com marquise
+    for s in (1, -1):
+        for x in (-32, -15, 15, 32):
+            box("ToyBlue", x, s * (B + .2), 1.2, 4, 2.4, 15.5, bevel=0)
+        # janelas: moldura cinza, vidro azul, divisórias e peitoril branco
+        for xc, w in ((23.5, 10), (38, 7)):
+            for sx in (-1, 1):
+                for z in (5.4, 10.6):
+                    cx, cy = sx * xc, s * (B + .1)
+                    box("PlaneFlap", cx, cy, z - .5, w + 1.0, .5, 5.0, bevel=0)
+                    box("TruckCab", cx, s * (B + .4), z, w, .3, 4.0, bevel=0)
+                    for m in ((0,) if w < 9 else (-w / 6, w / 6)):
+                        box("PlaneFlap", cx + m, s * (B + .55), z, .45, .35, 4.0, bevel=0)
+                    box("PlaneFlap", cx, s * (B + .55), z + 1.85, w, .35, .4, bevel=0)
+                    box("WallWhite", cx, s * (B + .45), z - .95, w + 1.8, 1.0, .45, bevel=0)
+    # entrada: porta dupla de vidro com moldura, bandeira em cima, marquise azul sobre duas colunas, escada e luminárias
+    box("PlaneFlap", 0, -(B + .15), 1.2, 14.0, .6, 10.6, bevel=0)
+    for sx in (-1, 1):
+        box("TruckCab", sx * 3.0, -(B + .55), 1.5, 5.6, .3, 7.4, bevel=0)
+        box("ToyYellow", sx * 0.9, -(B + .85), 3.6, .35, .35, 2.6, bevel=0)
+    box("PlaneFlap", 0, -(B + .65), 1.5, .5, .35, 7.4, bevel=0)
+    box("PlaneFlap", 0, -(B + .55), 9.1, 13.0, .5, .4, bevel=0)
+    box("TruckCab", 0, -(B + .55), 9.5, 12.4, .3, 1.8, bevel=0)
+    box("ToyBlue", 0, -(B + 1.8), 11.6, 26, 4.6, 2.2, bevel=0)
+    box("WallWhite", 0, -(B + 1.8), 13.8, 26.6, 5.0, .6, bevel=0)
+    for sx in (-1, 1):
+        box("ToyBlue", sx * 11.6, -(B + 3.4), .6, 1.6, 1.6, 11.0, bevel=0)
+        box("Light", sx * 8.3, -(B + .3), 5.6, .7, .5, 1.8, bevel=0)
+    box("WallWhite", 0, -(B + 3.6), 0, 24, 5, .6, bevel=0)
+    box("WallWhite", 0, -(B + 2.8), 0, 20, 3.4, 1.0, bevel=0)
+    box("WallWhite", 0, -(B + 1.8), 0, 16, 3.6, 1.4, bevel=0)
+    for sx in (-1, 1):
+        box("WallWhite", sx * 21, -(B + 2.2), 1.2, 9, 3, 1.4, bevel=0)
+        for j in (-1, 0, 1):
+            box("Leaves", sx * 21 + j * 2.8, -(B + 2.2), 2.6, 2.4, 2.4, 1.6, bevel=0)
+    ball = [(2.6 * math.cos(2 * math.pi * i / 10), 2.6 * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+    prism("WallWhite", [(x, 15.0 + z) for x, z in ball], -(B + 3.7), -(B + 3.4), "y", bevel=0)
+    prism("ToyDark", [(x * .5, 15.0 + z * .5) for x, z in ball], -(B + 3.75), -(B + 3.3), "y", bevel=0)
+    # placar atrás, sobre a cornija
+    for x in (-8.5, 8.5):
+        box("Steel", x, 33.5, 19, 2.2, 2.2, 3.5, bevel=.1)
+    box("PlaneFlap", 0, 33.5, 22, 25, 2.6, 9.4, bevel=.2)
+    box("ToyDark", 0, 32.1, 23.2, 21.6, .4, 7, bevel=0)
+    prism("WallWhite", [(x * 1.3, 26.7 + z * 1.3) for x, z in ball], 31.4, 31.7, "y", bevel=0)
+    prism("ToyDark", [(x * .55, 26.7 + z * .55) for x, z in ball], 31.3, 31.6, "y", bevel=0)
+    box("ToyBlue", -12, 33.5, 22, 3.2, 2.9, 9.4, bevel=.1)
+    box("ToyBlue", 12, 33.5, 22, 3.2, 2.9, 9.4, bevel=.1)
+    # 4 torres de luz nos cantos
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = sx * 45, sy * 30
+            box("Steel", px, py, 15, 2.4, 2.4, 22, top=.8, bevel=0)
+            # cabeça virada para o centro do campo, inclinada para baixo
+            n = math.hypot(px, py)
+            d = (-px / n, -py / n)
+            hz = 39.1
+            rbox("PlaneFlap", px, py, hz, 8.5, 2.6, 6.2, d, .25)
+            rbox("Light", px + d[0] * 1.6, py + d[1] * 1.6, hz - .1, 7.2, .5, 4.8, d, .25)
+            for j in (-1, 1):
+                rbox("ToyDark", px + d[0] * 1.9 - d[1] * j * 1.8, py + d[1] * 1.9 + d[0] * j * 1.8, hz - .1, .35, .3, 4.4, d, .25)
+    return k.finish("Stadium")
+
+
+# ---------- 22c. Skyscraper (torre fina de vidro azul: 30 andares, lajes creme, caixa cinza-azulada e antena no teto) ----------
+def skyscraper():
+    k.begin()
+    # medidas próximas do Skyscraper de blocos: base ~34, topo em ~175 + antena
+    HW = HD = 15.0
+    Z0, FH0, FH, N = 1.5, 7.0, 5.3, 30
+    zg = Z0 + FH0
+    ztop = zg + N * FH
+    box("WallWhite", 0, 0, 0, 2 * HW + 4.4, 2 * HD + 4.4, Z0, bevel=.5, seg=2)  # base
+    box("WallWhite", 0, 0, Z0, 2 * HW + 1.0, 2 * HD + 1.0, FH0, bevel=.4, seg=2)  # térreo
+    box("ToyCyan", 0, 0, zg, 2 * HW, 2 * HD, N * FH, bevel=.1)  # vidro
+    for i in range(N):
+        box("WallWhite", 0, 0, zg + i * FH - .1, 2 * HW + 1.8, 2 * HD + 1.8, 1.2, bevel=.4, seg=1)
+    # divisórias: 4 na frente e atrás, 2 em cada lado; uma peça só por coluna (as lajes cobrem o resto)
+    wz, h = zg + 1.0, N * FH - 1.0
+    for x in (-9.0, -3.0, 3.0, 9.0):
+        box("WallWhite", x, -HD - .05, wz, .36, .4, h, bevel=0)
+        box("WallWhite", x, HD + .05, wz, .36, .4, h, bevel=0)
+    for sx in (-1, 1):
+        for c in (-5.0, 5.0):
+            box("WallWhite", sx * (HW + .05), c, wz, .4, .36, h, bevel=0)
+    # teto: laje, caixa cinza-azulada com grade, antena com bolinha vermelha
+    box("WallWhite", 0, 0, ztop, 2 * HW + 2.6, 2 * HD + 2.6, 2.0, bevel=.5, seg=2)
+    box("ToyMetal", 0, 0, ztop + 2.0, 15.0, 13.0, 6.0, bevel=1.0, seg=3)
+    for j in range(4):
+        box("ToyDark", 0, -6.55, ztop + 3.4 + j * .7, 7.0, .15, .3, bevel=0)
+    box("ToyDark", 3.0, 3.0, ztop + 8.0, 1.4, 1.4, 14.0, bevel=.3)
+    box("ToyRed", 3.0, 3.0, ztop + 22.0, 2.4, 2.4, 2.4, bevel=1.0, seg=3)
+    # térreo: janelas laterais, porta dupla com moldura creme, marquise azul, luminárias
+    fg = face("front", -HD - .5)
+    for sx in (-9.5, 9.5):
+        frect("WallWhite", fg, sx, Z0 + 1.0, 4.4, 4.6, -.05, .3, bevel=0)
+        frect("TruckCab", fg, sx, Z0 + 1.2, 3.9, 4.1, .25, .4, bevel=0)
+    frect("WallWhite", fg, 0, Z0, 6.4, 6.2, -.05, .3, bevel=0)
+    for sg in (-1, 1):
+        frect("TruckCab", fg, sg * 1.5, Z0, 2.9, 5.8, .25, .4, bevel=0)
+    box("ToyBlue", 0, -HD - 2.2, Z0 + 6.4, 9.6, 3.6, 1.0, bevel=.25)
+    for j in (-1, 0, 1):
+        box("Light", j * 2.8, -HD - 2.6, Z0 + 6.3, .8, .8, .3, bevel=.15)
+    return k.finish("Skyscraper")
+
+
+BUILDERS = {"Stadium": stadium, "Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
             "Townhouse": townhouse, "GableHouse": gable_house, "Mansion": mansion,
             "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office,
-            "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower}
+            "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower, "OilTank": oil_tank, "Crane": crane, "ApartmentTall": apartment_tall, "RedTower": red_tower, "GlassTower": glass_tower, "Skyscraper": skyscraper}
 names = [a for a in ARGS[1:] if a in BUILDERS] or list(BUILDERS)
 for name in names:
     built[name] = BUILDERS[name]()
@@ -1223,11 +1690,14 @@ SPOT = {"Cottage": (14, 7.0, 1.0), "Bungalow": (14.5, 6.6, 1.0), "CornerStore": 
         "Townhouse": (21, 5.0, 1.0), "GableHouse": (16.5, 6.5, 1.0), "Mansion": (19.5, 6.5, 1.0),
         "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0),
         "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0), "Apartment": (52, 20.5, 1.0),
-        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0)}
+        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "Stadium": (88, 14.0, 1.0), "ApartmentTall": (62, 22.0, 1.0), "GlassTower": (96, 36.0, 1.0), "Skyscraper": (190, 85.0, 1.0)}
 for name, meshes in built.items():
     for other, ms in built.items():
         for o in ms:
             o.hide_render = other != name
+    if "cerca" in ARGS and name == "Stadium":
+        k.shot(OUT + "/cerca_Stadium.png", (6, 4, 12), (0, -24, 3))
+        k.shot(OUT + "/cerca_Stadium2.png", (24, -4, 9), (20, -24, 3))
     d, z, _ = SPOT[name]
     k.shot(OUT + f"/casa_{name}.png", (-d * .8, -d * 1.7, d * .62 + z), (0, 0, z - .4))
     # "vistas": também de frente (como as imagens) e de trás

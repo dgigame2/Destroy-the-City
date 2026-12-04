@@ -55,7 +55,8 @@ local function applySpeed(player: Player)
 	if humanoid and os.clock() >= (evolvingUntil[player] or 0) then -- no EVOLVE a velocidade volta sozinha
 		local bonus = (player:GetAttribute("WindSpeed") :: number?) or 0
 		local turbo = (player:GetAttribute("PerkSpeed") :: number?) or 0
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus) * (1 + turbo)
+		local dev = (player:GetAttribute("DevSpeed") :: number?) or 1 -- só o comando /spd (teste) mexe
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus) * (1 + turbo) * dev
 	end
 end
 TornadoService.applySpeed = applySpeed

@@ -104,6 +104,15 @@ local entries: { [string]: Entry } = {
 	Pallet = { Category = "Yard" },
 	Dumpster = { Category = "Yard", Spacing = 20 },
 	Barrier = { Category = "Street" },
+	-- quadra do estádio (Logic/StadiumGrounds coloca): valor 0, quebram e dão XP como os outros enfeites
+	StadiumFence = { Category = "Street" },
+	StadiumFencePost = { Category = "Street" },
+	GatePillar = { Category = "Street" },
+	GateArm = { Category = "Street" },
+	GuardBooth = { Category = "Street" },
+	Flag = { Category = "Street" },
+	BallFountain = { Category = "Leisure" },
+	Shrub = { Category = "Plant" }, -- moita barata do parque do estádio
 	-- placas de trânsito: espaço entre elas contado junto, frente virada para a rua
 	WarningSign = { Category = "Street", Spacing = 50, SpacingGroup = "RoadSign", FaceRoad = true },
 	StopSign = { Category = "Street", Spacing = 50, SpacingGroup = "RoadSign", FaceRoad = true },

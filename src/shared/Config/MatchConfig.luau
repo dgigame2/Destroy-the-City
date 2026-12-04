@@ -60,7 +60,8 @@ return table.freeze({
 			table.freeze({ Min = 100, Hp = 20000, Xp = 3200 }),
 			table.freeze({ Min = 400, Hp = 50000, Xp = 6000 }),
 		}),
-		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3 }),
+		-- Stadium: 108x84 passaria para a classe 8 pelo valor; fica na 7 (mesma vida/XP de antes)
+		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3, Stadium = 7 }),
 		MaxScale = 1.6,
 		PerClass = 0.2,
 		Prop = table.freeze({
