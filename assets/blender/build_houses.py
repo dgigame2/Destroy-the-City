@@ -1633,51 +1633,230 @@ def stadium():
 
 
 # ---------- 22c. Skyscraper (torre fina de vidro azul: 30 andares, lajes creme, caixa cinza-azulada e antena no teto) ----------
-def skyscraper():
+def slim_tower(name, HW, N, FH, S):
+    # HW = meia largura do vidro, N = andares, FH = altura do andar, S = escala dos detalhes (1 = Skyscraper)
     k.begin()
-    # medidas próximas do Skyscraper de blocos: base ~34, topo em ~175 + antena
-    HW = HD = 15.0
-    Z0, FH0, FH, N = 1.5, 7.0, 5.3, 30
+    HD = HW
+    Z0, FH0 = 1.5 * S, 7.0 * S
     zg = Z0 + FH0
     ztop = zg + N * FH
-    box("WallWhite", 0, 0, 0, 2 * HW + 4.4, 2 * HD + 4.4, Z0, bevel=.5, seg=2)  # base
-    box("WallWhite", 0, 0, Z0, 2 * HW + 1.0, 2 * HD + 1.0, FH0, bevel=.4, seg=2)  # térreo
+    box("WallWhite", 0, 0, 0, 2 * HW + 4.4 * S, 2 * HD + 4.4 * S, Z0, bevel=.5 * S, seg=2)  # base
+    box("WallWhite", 0, 0, Z0, 2 * HW + 1.0 * S, 2 * HD + 1.0 * S, FH0, bevel=.4 * S, seg=2)  # térreo
     box("ToyCyan", 0, 0, zg, 2 * HW, 2 * HD, N * FH, bevel=.1)  # vidro
     for i in range(N):
-        box("WallWhite", 0, 0, zg + i * FH - .1, 2 * HW + 1.8, 2 * HD + 1.8, 1.2, bevel=.4, seg=1)
+        box("WallWhite", 0, 0, zg + i * FH - .1, 2 * HW + 1.8 * S, 2 * HD + 1.8 * S, 1.2 * S, bevel=.4 * S, seg=1)
     # divisórias: 4 na frente e atrás, 2 em cada lado; uma peça só por coluna (as lajes cobrem o resto)
-    wz, h = zg + 1.0, N * FH - 1.0
-    for x in (-9.0, -3.0, 3.0, 9.0):
-        box("WallWhite", x, -HD - .05, wz, .36, .4, h, bevel=0)
-        box("WallWhite", x, HD + .05, wz, .36, .4, h, bevel=0)
+    wz, h = zg + 1.0 * S, N * FH - 1.0 * S
+    for x in (-.6 * HW, -.2 * HW, .2 * HW, .6 * HW):
+        box("WallWhite", x, -HD - .05, wz, .36 * S, .4 * S, h, bevel=0)
+        box("WallWhite", x, HD + .05, wz, .36 * S, .4 * S, h, bevel=0)
     for sx in (-1, 1):
-        for c in (-5.0, 5.0):
-            box("WallWhite", sx * (HW + .05), c, wz, .4, .36, h, bevel=0)
+        for c in (-HW / 3, HW / 3):
+            box("WallWhite", sx * (HW + .05), c, wz, .4 * S, .36 * S, h, bevel=0)
     # teto: laje, caixa cinza-azulada com grade, antena com bolinha vermelha
-    box("WallWhite", 0, 0, ztop, 2 * HW + 2.6, 2 * HD + 2.6, 2.0, bevel=.5, seg=2)
-    box("ToyMetal", 0, 0, ztop + 2.0, 15.0, 13.0, 6.0, bevel=1.0, seg=3)
+    box("WallWhite", 0, 0, ztop, 2 * HW + 2.6 * S, 2 * HD + 2.6 * S, 2.0 * S, bevel=.5 * S, seg=2)
+    box("ToyMetal", 0, 0, ztop + 2.0 * S, 15.0 * S, 13.0 * S, 6.0 * S, bevel=1.0 * S, seg=3)
     for j in range(4):
-        box("ToyDark", 0, -6.55, ztop + 3.4 + j * .7, 7.0, .15, .3, bevel=0)
-    box("ToyDark", 3.0, 3.0, ztop + 8.0, 1.4, 1.4, 14.0, bevel=.3)
-    box("ToyRed", 3.0, 3.0, ztop + 22.0, 2.4, 2.4, 2.4, bevel=1.0, seg=3)
+        box("ToyDark", 0, -6.55 * S, ztop + (3.4 + j * .7) * S, 7.0 * S, .15, .3 * S, bevel=0)
+    box("ToyDark", 3.0 * S, 3.0 * S, ztop + 8.0 * S, 1.4 * S, 1.4 * S, 14.0 * S, bevel=.3 * S)
+    box("ToyRed", 3.0 * S, 3.0 * S, ztop + 22.0 * S, 2.4 * S, 2.4 * S, 2.4 * S, bevel=1.0 * S, seg=3)
     # térreo: janelas laterais, porta dupla com moldura creme, marquise azul, luminárias
     fg = face("front", -HD - .5)
-    for sx in (-9.5, 9.5):
-        frect("WallWhite", fg, sx, Z0 + 1.0, 4.4, 4.6, -.05, .3, bevel=0)
-        frect("TruckCab", fg, sx, Z0 + 1.2, 3.9, 4.1, .25, .4, bevel=0)
-    frect("WallWhite", fg, 0, Z0, 6.4, 6.2, -.05, .3, bevel=0)
+    for sx in (-.63 * HW, .63 * HW):
+        frect("WallWhite", fg, sx, Z0 + 1.0 * S, 4.4 * S, 4.6 * S, -.05, .3, bevel=0)
+        frect("TruckCab", fg, sx, Z0 + 1.2 * S, 3.9 * S, 4.1 * S, .25, .4, bevel=0)
+    frect("WallWhite", fg, 0, Z0, 6.4 * S, 6.2 * S, -.05, .3, bevel=0)
     for sg in (-1, 1):
-        frect("TruckCab", fg, sg * 1.5, Z0, 2.9, 5.8, .25, .4, bevel=0)
-    box("ToyBlue", 0, -HD - 2.2, Z0 + 6.4, 9.6, 3.6, 1.0, bevel=.25)
+        frect("TruckCab", fg, sg * 1.5 * S, Z0, 2.9 * S, 5.8 * S, .25, .4, bevel=0)
+    box("ToyBlue", 0, -HD - 2.2 * S, Z0 + 6.4 * S, 9.6 * S, 3.6 * S, 1.0 * S, bevel=.25 * S)
     for j in (-1, 0, 1):
-        box("Light", j * 2.8, -HD - 2.6, Z0 + 6.3, .8, .8, .3, bevel=.15)
-    return k.finish("Skyscraper")
+        box("Light", j * 2.8 * S, -HD - 2.6 * S, Z0 + 6.3 * S, .8 * S, .8 * S, .3, bevel=.15)
+    return k.finish(name)
+
+
+def skyscraper():
+    return slim_tower("Skyscraper", 15.0, 30, 5.3, 1.0)  # base ~34, topo ~175 + antena
+
+
+def office_tower():
+    # medidas do OfficeTower de blocos: base 22, topo ~71 + antena
+    return slim_tower("OfficeTower", 8.5, 14, 4.6, .6)
+
+
+# ---------- 22d. ClockTower (torre vermelha com relógio nos 4 lados, telhado marrom em degraus e bola amarela) ----------
+def clock_tower():
+    k.begin()
+    # medidas dos blocos do ClockTower: base 20 x 20, topo em ~68
+    H = 7.0  # meia largura do corpo vermelho
+    box("PlaneFlap", 0, 0, 0, 20.0, 20.0, 1.6, bevel=.45, seg=1)
+    box("WallWhite", 0, 0, 1.6, 16.6, 16.6, 3.6, bevel=.4, seg=1)
+    box("ToyRed", 0, 0, 1.6, 2 * H, 2 * H, 36.4, bevel=.2)
+    box("WallWhite", 0, 0, 38.0, 17.0, 17.0, 1.9, bevel=.5, seg=1)
+    box("WallWhite", 0, 0, 39.9, 14.4, 14.4, 12.0, bevel=.35, seg=1)
+    box("WallWhite", 0, 0, 51.8, 17.0, 17.0, 1.7, bevel=.5, seg=1)
+    box("WallWhite", 0, 0, 53.5, 14.4, 14.4, 4.0, bevel=.3, seg=1)
+    box("WallWhite", 0, 0, 57.5, 17.0, 17.0, 1.7, bevel=.5, seg=1)
+    for i, w in enumerate((16.0, 12.0, 8.0)):
+        box("RoofBrown", 0, 0, 59.2 + i * 2.2, w, w, 2.2, bevel=.4, seg=1)
+    box("ContainerYellow", 0, 0, 65.8, 2.8, 2.8, 2.8, bevel=1.2, seg=2)
+
+    def circ(s, z, r, n=20):
+        return [(s + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+    def hand(zc, ang, ln, wd):
+        a = math.radians(ang)
+        d = (math.sin(a), math.cos(a))
+        p = (d[1], -d[0])
+        t0, t1 = -.5, ln
+        return [(t0 * d[0] + wd / 2 * p[0], zc + t0 * d[1] + wd / 2 * p[1]), (t1 * d[0] + wd / 2 * p[0], zc + t1 * d[1] + wd / 2 * p[1]),
+                (t1 * d[0] - wd / 2 * p[0], zc + t1 * d[1] - wd / 2 * p[1]), (t0 * d[0] - wd / 2 * p[0], zc + t0 * d[1] - wd / 2 * p[1])]
+
+    faces = (face("front", -H - .5), face("back", H + .5), face("left", -H - .5), face("right", H + .5))
+    bodies = (7.2 + .5, 7.2 + .5)
+    # janelas do corpo vermelho: 4 por lado
+    for f in faces:
+        for zw in (12.5, 19.0, 25.5, 32.0):
+            frect("TruckCab", f, 0 if f is not faces[0] else 0, zw, 3.4, 4.6, -.05, .3, bevel=0)
+    # relógios nos 4 lados do bloco branco
+    zc = 45.9
+    cf = (face("front", -7.2 - .5), face("back", 7.2 + .5), face("left", -7.2 - .5), face("right", 7.2 + .5))
+    for f in cf:
+        fpoly("ContainerYellow", f, circ(0, zc, 4.7), -.05, .5, bevel=0)
+        fpoly("WallWhite", f, circ(0, zc, 3.85), -.05, .7, bevel=0)
+        for ang in (0, 90, 180, 270):
+            s0, z0 = 3.0 * math.sin(math.radians(ang)), zc + 3.0 * math.cos(math.radians(ang))
+            frect("TowerNavy", f, s0, z0 - .35, .5 if ang in (0, 180) else .9, .9 if ang in (0, 180) else .5, .6, .95, bevel=0)
+        fpoly("TowerNavy", f, hand(zc, -50, 2.7, .55), .6, 1.0, bevel=0)
+        fpoly("TowerNavy", f, hand(zc, 52, 3.4, .45), .6, 1.15, bevel=0)
+        fpoly("ContainerYellow", f, circ(0, zc, .65, 8), .6, 1.3, bevel=0)
+    # janelas do andar de cima: 3 na frente/trás, 2 nos lados
+    for f, xs in zip(cf, ((-3.6, 0, 3.6), (-3.6, 0, 3.6), (-2.6, 2.6), (-2.6, 2.6))):
+        for sx in xs:
+            frect("TruckCab", f, sx, 54.3, 2.2, 2.2, -.05, .3, bevel=0)
+    # porta em arco com moldura branca e maçanetas
+    fg = face("front", -H - .5)
+    fpoly("WallWhite", fg, arch_pts(0, 1.6, 6.0, 8.0), -.1, .65, bevel=.05)
+    fpoly("ToyBlue", fg, arch_pts(0, 1.6, 4.0, 6.2), -.1, .85, bevel=0)
+    for sg in (-1, 1):
+        frect("ContainerYellow", fg, sg * .6, 3.8, .5, 1.5, .85, 1.1, bevel=.05)
+    return k.finish("ClockTower")
+
+
+# ---------- 22e. Tower (torre de 12 andares: lajes e colunas brancas grossas, vidro azul, telhado terracota em 2 degraus e antena) ----------
+def tower():
+    k.begin()
+    # medidas dos blocos do Tower: base 26 x 26, topo em ~96
+    W, GW = 22.4, 21.0
+    N, FH, Z0 = 12, 6.2, 1.8
+    ztop = Z0 + N * FH
+
+    def ring(w, z):
+        return [(-w / 2, -w / 2, z), (w / 2, -w / 2, z), (w / 2, w / 2, z), (-w / 2, w / 2, z)]
+
+    box("PlaneFlap", 0, 0, 0, 25.6, 25.6, 1.2, bevel=.5, seg=1)  # calçada
+    box("Leaves", 0, 0, 1.2, 23.8, 23.8, .5, bevel=.3, seg=1)  # gramado
+    box("WallWhite", 0, 0, Z0, 20.2, 20.2, N * FH, bevel=0)  # miolo (tapa as frestas das quinas)
+    box("ToyCyan", 0, 0, Z0, GW, GW, N * FH, bevel=.1)  # vidro
+    for i in range(N + 1):
+        box("WallWhite", 0, 0, Z0 + i * FH - (.2 if i else 0), W, W, 1.7, bevel=.45, seg=1)  # lajes
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("WallWhite", sx * (W / 2 - 1.25), sy * (W / 2 - 1.25), Z0, 2.7, 2.7, N * FH, bevel=0)  # colunas
+    # topo: laje grossa e telhado em 2 degraus (afinando) com antena
+    box("WallWhite", 0, 0, ztop, W + .6, W + .6, 2.2, bevel=.6, seg=1)
+    loft("RoofClay", [ring(16.0, ztop + 2.2), ring(13.4, ztop + 6.6)], bevel=.5)
+    loft("RoofClay", [ring(9.6, ztop + 6.6), ring(7.4, ztop + 10.4)], bevel=.4)
+    box("Steel", 0, 0, ztop + 10.4, 1.1, 1.1, 14.0, bevel=.25)
+    # divisórias finas do vidro: 2 por lado
+    for c in (-3.5, 3.5):
+        for sg in (-1, 1):
+            box("WallWhite", c, sg * (GW / 2 + .1), Z0, .3, .3, N * FH, bevel=0)
+            box("WallWhite", sg * (GW / 2 + .1), c, Z0, .3, .3, N * FH, bevel=0)
+    # teto: 2 ar-condicionados com grade
+    for sx in (-1, 1):
+        box("PlaneFlap", sx * 7.0, 6.0, ztop + 2.2, 3.4, 2.6, 1.4, bevel=0)
+        for j in range(2):
+            box("ToyDark", sx * 7.0, 4.65, ztop + 2.65 + j * .5, 2.4, .1, .14, bevel=0)
+    # entrada: moldura, porta dupla vermelha com vidro em cima, marquise, degraus, caminho, canteiros e luminárias
+    fg = face("front", -W / 2 - .3)
+    frect("WallWhite", fg, 0, Z0 + .5, 6.4, 5.4, -.1, .5, bevel=0)
+    frect("TruckCab", fg, 0, Z0 + .5 + 4.4, 5.2, .7, .4, .6, bevel=0)
+    for sg in (-1, 1):
+        frect("ToyRed", fg, sg * 1.3, Z0 + .5, 2.4, 4.3, .4, .75, bevel=0)
+        frect("ContainerYellow", fg, sg * .35, Z0 + 2.2, .3, 1.2, .75, .95, bevel=0)
+    box("ToyRed", 0, -W / 2 - 1.1, Z0 + 5.6, 8.4, 2.2, .5, bevel=0)  # marquise
+    box("WallWhite", 0, -W / 2 - .7, 1.2, 8.0, 1.4, .8, bevel=0)  # degrau 1
+    box("WallWhite", 0, -W / 2 - 1.5, 1.2, 6.4, 1.2, .5, bevel=0)  # degrau 2
+    box("PlaneFlap", 0, -W / 2 - 1.7, 1.2, 3.6, 1.2, .55, bevel=0)  # caminho
+    for sx in (-1, 1):
+        box("WallWhite", sx * 6.2, -W / 2 - .9, 1.2, 3.4, 1.4, .9, bevel=0)  # canteiro
+        for j in (-1, 0, 1):
+            box("Leaves", sx * 6.2 + j * 1.0, -W / 2 - .9, 2.1, .95, .95, .95, bevel=0)
+        box("ContainerYellow", sx * 4.0, -W / 2 - .45, Z0 + 3.3, .45, .45, .9, bevel=0)  # luminária
+    return k.finish("Tower")
+
+
+# ---------- 22f. SpireTower (torre alta em 2 blocos de vidro, cintos cinza com luzes amarelas, coroa e antena com ponta vermelha) ----------
+def spire_tower():
+    k.begin()
+    # medidas dos blocos do SpireTower: base 28 x 28, topo em ~210
+    FH = 5.8
+    GW1, N1, GW2, N2 = 20.0, 15, 15.0, 12
+    z = 8.0
+
+    def sides(hw):
+        return (face("front", -hw), face("back", hw), face("left", -hw), face("right", hw))
+
+    def tier(z0, gw, n):
+        box("ToyCyan", 0, 0, z0, gw, gw, n * FH, bevel=.08)
+        for i in range(n):
+            box("WallWhite", 0, 0, z0 + i * FH - .1, gw + 1.4, gw + 1.4, 1.0, bevel=0)
+        for sg in (-1, 1):  # uma divisória no meio de cada lado
+            box("WallWhite", 0, sg * (gw / 2 + .05), z0, .3, .3, n * FH, bevel=0)
+            box("WallWhite", sg * (gw / 2 + .05), 0, z0, .3, .3, n * FH, bevel=0)
+
+    def belt(z0, gw, h):
+        bw = gw + 3.0
+        box("ToyMetal", 0, 0, z0, bw, bw, h, bevel=.4, seg=1)
+        box("Light", 0, 0, z0 + h - .5, bw + .3, bw + .3, .35, bevel=0)  # fio de luz no topo
+        for f in sides(bw / 2 + .0):
+            for sx in (-1.8, 1.8):
+                frect("TruckCab", f, sx, z0 + h * .3, 2.8, h * .42, -.05, .3, bevel=0)
+            for sx in (-1, 1):
+                frect("Light", f, sx * (bw / 2 - 2.0), z0 + h * .25, .6, h * .5, -.05, .35, bevel=0)
+
+    # calçada, térreo cinza com marquise vermelha, porta e luzes de canto
+    box("PlaneFlap", 0, 0, 0, 28.8, 28.8, 1.6, bevel=.6, seg=1)
+    box("PlaneFlap", 0, 0, 1.6, 24.0, 24.0, z - 1.6, bevel=.4, seg=1)
+    fg = face("front", -12.2)
+    frect("WallWhite", fg, 0, 1.6, 6.4, 5.8, -.1, .3, bevel=0)
+    frect("TruckCab", fg, 0, 1.6, 5.0, 5.2, .25, .4, bevel=0)
+    for sx in (-7.5, 7.5):
+        frect("TruckCab", fg, sx, 2.6, 3.4, 3.2, -.05, .3, bevel=0)
+    box("ToyRed", 0, -13.2, 7.0, 8.6, 2.2, .8, bevel=0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Light", sx * 13.4, sy * 13.4, 1.6, .8, .8, .9, bevel=0)
+    tier(z, GW1, N1)
+    z += N1 * FH
+    belt(z, GW1, 6.0)
+    z += 6.0
+    tier(z, GW2, N2)
+    z += N2 * FH
+    belt(z, GW2, 5.0)
+    z += 5.0
+    # coroa escura com anel de luz, antena e ponta vermelha
+    box("ToyDark", 0, 0, z, 9.6, 9.6, 4.0, bevel=.4, seg=1)
+    box("Light", 0, 0, z + 4.0, 3.2, 3.2, .4, bevel=0)
+    box("Steel", 0, 0, z + 4.4, 1.3, 1.3, 26.0, bevel=0)
+    box("ToyRed", 0, 0, z + 30.4, 2.0, 2.0, 2.0, bevel=.9, seg=1)
+    return k.finish("SpireTower")
 
 
 BUILDERS = {"Stadium": stadium, "Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
             "Townhouse": townhouse, "GableHouse": gable_house, "Mansion": mansion,
             "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office,
-            "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower, "OilTank": oil_tank, "Crane": crane, "ApartmentTall": apartment_tall, "RedTower": red_tower, "GlassTower": glass_tower, "Skyscraper": skyscraper}
+            "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower, "OilTank": oil_tank, "Crane": crane, "ApartmentTall": apartment_tall, "RedTower": red_tower, "GlassTower": glass_tower, "Skyscraper": skyscraper, "OfficeTower": office_tower, "ClockTower": clock_tower, "Tower": tower, "SpireTower": spire_tower}
 names = [a for a in ARGS[1:] if a in BUILDERS] or list(BUILDERS)
 for name in names:
     built[name] = BUILDERS[name]()
@@ -1690,7 +1869,7 @@ SPOT = {"Cottage": (14, 7.0, 1.0), "Bungalow": (14.5, 6.6, 1.0), "CornerStore": 
         "Townhouse": (21, 5.0, 1.0), "GableHouse": (16.5, 6.5, 1.0), "Mansion": (19.5, 6.5, 1.0),
         "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0),
         "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0), "Apartment": (52, 20.5, 1.0),
-        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "Stadium": (88, 14.0, 1.0), "ApartmentTall": (62, 22.0, 1.0), "GlassTower": (96, 36.0, 1.0), "Skyscraper": (190, 85.0, 1.0)}
+        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "Stadium": (88, 14.0, 1.0), "ApartmentTall": (62, 22.0, 1.0), "GlassTower": (96, 36.0, 1.0), "Skyscraper": (190, 85.0, 1.0), "OfficeTower": (105, 40.0, 1.0), "ClockTower": (80, 32.0, 1.0), "Tower": (125, 46.0, 1.0), "SpireTower": (270, 105.0, 1.0)}
 for name, meshes in built.items():
     for other, ms in built.items():
         for o in ms:
