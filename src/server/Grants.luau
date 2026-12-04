@@ -1,11 +1,9 @@
 --!strict
--- Entrega prêmios (recompensas diárias/semanais, Robux) e itens. Um lugar só para todas as fontes de prêmio.
+-- Entrega prêmios (compras com Robux e comandos de teste). Um lugar só para todas as fontes de prêmio.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local ShopConfig = require(Shared.Config.ShopConfig)
-local EconomyConfig = require(Shared.Config.EconomyConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Wind = require(Shared.Logic.Wind)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
@@ -19,37 +17,8 @@ export type Reward = { Kind: string, Amount: number?, Id: string? }
 
 local Grants = {}
 
-function Grants.findItem(id: string): ShopConfig.Item?
-	for _, item in ShopConfig do
-		if item.Id == id then
-			return item
-		end
-	end
-	return nil
-end
-
 local function notify(player: Player, text: string, icon: string)
 	Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, text, icon)
-end
-
--- Dá um item. Repetido (cosmético) vira gemas conforme a raridade.
-function Grants.giveItem(player: Player, item: ShopConfig.Item): string
-	local entry = PlayerData.get(player)
-	if entry == nil then
-		return ""
-	end
-	if entry.Owned[item.Id] then
-		local gems = EconomyConfig.DuplicateGems[item.Rarity] or 25
-		PlayerData.addGems(player, gems)
-		return item.Name .. " (owned) → " .. gems .. " Gems"
-	end
-	entry.Owned[item.Id] = true
-	-- equipa automaticamente se o espaço estiver vazio
-	if entry.Equipped[item.Kind] == nil then
-		entry.Equipped[item.Kind] = item.Id
-	end
-	PlayerData.publish(player)
-	return item.Name
 end
 
 -- Compra repetida (o botão some; isto é só garantia) vira Scrap.
@@ -126,10 +95,7 @@ end
 -- Entrega um prêmio genérico e avisa o jogador. Retorna o texto mostrado.
 function Grants.give(player: Player, reward: Reward, icon: string?): string
 	local text = ""
-	if reward.Kind == "Gems" then
-		PlayerData.addGems(player, reward.Amount or 0)
-		text = (reward.Amount or 0) .. " Gems"
-	elseif reward.Kind == "WindSlot" then
+	if reward.Kind == "WindSlot" then
 		-- slot extra dos Objetos no Vento; já no máximo vira Scrap (o botão some no máximo, isto é só garantia)
 		local w = PlayerData.wind(player)
 		if w then
@@ -167,11 +133,6 @@ function Grants.give(player: Player, reward: Reward, icon: string?): string
 		text = giveStarter(player)
 	elseif reward.Kind == "Forever" then
 		text = giveForever(player, reward.Amount or 0)
-	elseif reward.Kind == "Item" then
-		local item = Grants.findItem(reward.Id or "")
-		if item then
-			text = Grants.giveItem(player, item)
-		end
 	end
 	if text ~= "" then
 		-- à parte: o aviso nunca dá erro nem espera no meio de uma entrega (compra com Robux marca o recibo logo depois)

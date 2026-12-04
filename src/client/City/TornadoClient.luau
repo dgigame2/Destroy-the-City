@@ -937,9 +937,12 @@ local function buildHud()
 		rows[4].Text.Text = `MAX LEVEL {fromMax} → {toMax}`
 		rows[5].Text.Text = if unlocked then `NEW: {string.upper(unlocked)}!` else ""
 		rows[5].Icon.Image = if unlocked then UiConfig.FormIcons[unlocked] or "" else ""
-		rows[6].Text.Text = `GEARS +{gain}`
+		-- a última linha avisa os OBJECTS no 1º rebirth que os abre; depois mostra os Gears
+		local opensObjects = r + 1 == WindConfig.UnlockRebirths
+		rows[6].Text.Text = if opensObjects then "NEW: OBJECTS!" else `GEARS +{gain}`
+		rows[6].Icon.Image = if opensObjects then WindConfig.Art.Chest else WindConfig.Art.GearIcon
 		rows[5].Frame.Visible = unlocked ~= nil
-		rows[6].Frame.Visible = gain > 0
+		rows[6].Frame.Visible = opensObjects or gain > 0
 		local y = 86
 		for _, row in rows do
 			if row.Frame.Visible then

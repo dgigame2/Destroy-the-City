@@ -7,7 +7,7 @@
 --   /kill         morre (testa a morte)           /shield N  escudo por N segundos (padrão 5)
 --   /cd           zera as recargas (rajada e Q)   /spawn     volta ao ponto de nascimento
 --   /regen        a cidade inteira volta agora
---   /all          libera tudo: objetos 5★, 3 slots, Scrap, Gears, gemas, cosméticos, compras do Shop e rebirth 2
+--   /all          libera tudo: objetos 5★, 3 slots, Scrap, Gears, compras do Shop e rebirth 2
 --   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
 --   /spd N        velocidade do tornado x N (1 = normal, vale até sair)
 
@@ -23,7 +23,6 @@ local Perks = require(Shared.Logic.Perks)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
-local ShopConfig = require(Shared.Config.ShopConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -221,12 +220,8 @@ add("all", function(player)
 	w.Slots = WindConfig.MaxSlots
 	w.Scrap = math.max(w.Scrap, 999999)
 	w.Gears = math.max(w.Gears, 9999)
-	for _, item in ShopConfig do
-		entry.Owned[item.Id] = true
-	end
 	-- Objetos e Gears só abrem depois destes rebirths
 	setProgress(player, nil, nil, math.max(entry.Rebirths, WindConfig.GearsUnlock))
-	PlayerData.addGems(player, 100000)
 	PlayerData.publishWind(player)
 	for _, bundle in MonetizationConfig.Bundles do
 		entry.Perks.Bundles[bundle.Key] = true

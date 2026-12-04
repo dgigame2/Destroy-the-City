@@ -151,30 +151,6 @@ local products: { Product } = {
 		Icon = "✨",
 		Grant = { Kind = "Forever", Amount = 6 },
 	},
-	{
-		Key = "Gems100",
-		ProductId = 0,
-		PriceLabel = "49",
-		Name = "100 Gems",
-		Icon = "💎",
-		Grant = { Kind = "Gems", Amount = 100 },
-	},
-	{
-		Key = "Gems550",
-		ProductId = 0,
-		PriceLabel = "199",
-		Name = "550 Gems",
-		Icon = "💎",
-		Grant = { Kind = "Gems", Amount = 550 },
-	},
-	{
-		Key = "Gems1500",
-		ProductId = 0,
-		PriceLabel = "449",
-		Name = "1500 Gems",
-		Icon = "💎",
-		Grant = { Kind = "Gems", Amount = 1500 },
-	},
 }
 
 for _, product in products do

@@ -31,7 +31,8 @@ return function(t)
 		t.equal(Tornado.maxRebirths(cfg), 4)
 		t.equal(#cfg.Xp, TOP)
 		for level = 2, TOP do
-			t.truthy(Tornado.xpToNext(cfg, level) > Tornado.xpToNext(cfg, level - 1))
+			-- regra da calibragem: cada barra >= 8% acima da anterior
+			t.truthy(Tornado.xpToNext(cfg, level) >= Tornado.xpToNext(cfg, level - 1) * 1.08, `barra {level}`)
 		end
 		local full = Tornado.xpToNext(cfg, BASE) * 2
 		t.equal(Tornado.canEvolve(cfg, BASE, full, 0), false) -- no máximo não evolui

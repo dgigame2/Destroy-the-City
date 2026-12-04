@@ -1,92 +1,20 @@
 --!strict
--- Monta todas as telas (só aparência, sem lógica). Os controladores ligam tudo ao jogo.
+-- Monta as telas de aviso (só aparência, sem lógica). O InterfaceController liga tudo ao jogo.
+-- A UI antiga do Destroy the City (dinheiro, gemas, atalhos SHOP/GIFT, UPGRADES/LOBBY, loja de gemas,
+-- recompensas, CREATE PARTY, vitória) saiu em 04/12.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiConfig = require(Shared.Config.UiConfig)
-local UiLayout = require(Shared.Logic.UiLayout)
 
 local Style = require(script.Parent.Style)
 
 local C = UiConfig
 
-export type Card = {
-	Holder: Frame,
-	Face: Frame,
-	Title: TextLabel,
-	Icon: GuiObject,
-	Subtitle: TextLabel,
-	Button: TextButton,
-	ButtonFace: Frame,
-	ButtonText: TextLabel,
-}
-
-export type DifficultyButton = { Holder: Frame, Hit: TextButton, Face: Frame, Title: TextLabel, Sub: TextLabel }
-export type DayTile = { Holder: Frame, Face: Frame, Day: TextLabel, Icon: TextLabel, Label: TextLabel }
 export type Refs = {
 	Gui: ScreenGui,
 	Scaled: { GuiObject },
-	-- HUD
-	Cash: TextLabel,
-	CashHolder: Frame,
-	Gems: TextLabel,
-	GemsHolder: Frame,
-	Wins: TextLabel,
-	WinsHolder: Frame,
-	Icons: Frame,
-	ShopIcon: TextButton,
-	RewardsIcon: TextButton,
-	IconHolders: { Frame },
-	RewardsBadge: TextLabel,
-	-- Run (embaixo)
-	MatchBar: Frame,
-	UpgradesButton: TextButton,
-	LobbyButton: TextButton,
-	LobbyButtonText: TextLabel,
-	LobbyButtonFace: Frame,
-	-- Upgrades (janela da partida)
-	Upgrades: Frame,
-	UpgradesClose: TextButton,
-	UpgradesContent: ScrollingFrame,
-	UpgradesCash: TextLabel,
-	-- Loja
-	Shop: Frame,
-	ShopClose: TextButton,
-	ShopTabs: { [string]: { Hit: TextButton, Face: Frame } },
-	ShopContent: ScrollingFrame,
-	ShopGems: TextLabel,
-	-- Recompensas
-	Rewards: Frame,
-	RewardsClose: TextButton,
-	DayTiles: { DayTile },
-	ClaimDaily: TextButton,
-	ClaimDailyText: TextLabel,
-	ClaimDailyFace: Frame,
-	Weekly: TextLabel,
-	ClaimWeekly: TextButton,
-	ClaimWeeklyText: TextLabel,
-	ClaimWeeklyFace: Frame,
-	-- CREATE PARTY (lobby)
-	Party: Frame,
-	PartyClose: TextButton,
-	PartyPrev: TextButton,
-	PartyNext: TextButton,
-	PartyMapFace: Frame,
-	PartyChapter: TextLabel,
-	PartyMapName: TextLabel,
-	PartyDifficulties: { DifficultyButton },
-	PartyMinus: TextButton,
-	PartyPlus: TextButton,
-	PartySize: TextLabel,
-	PartyBack: TextButton,
-	PartyCreate: TextButton,
-	PartyCreateFace: Frame,
-	PartyCreateText: TextLabel,
-	-- Run
-	Winner: Frame,
-	WinnerName: TextLabel,
-	WinnerSub: TextLabel,
 	-- Áreas da cidade
 	Frenzy: Frame,
 	FrenzyText: TextLabel,
@@ -97,7 +25,6 @@ export type Refs = {
 	Rays: Frame,
 	Continue: TextButton,
 	ContinueHolder: Frame,
-	Confetti: Frame,
 	Toast: TextLabel,
 	Combo: TextLabel,
 	Status: TextLabel,
@@ -112,169 +39,11 @@ local function sized(obj: GuiObject, w: number, h: number, anchor: Vector2, posi
 	obj.Position = position
 end
 
-local function badge(parent: Instance): TextLabel
-	local b = Style.label("Badge", "!")
-	b.BackgroundColor3 = Style.Colors.Badge
-	b.BackgroundTransparency = 0
-	b.Size = UDim2.fromOffset(34, 34)
-	b.AnchorPoint = Vector2.new(0.5, 0.5)
-	b.Position = UDim2.new(1, -4, 0, 4)
-	b.ZIndex = 9
-	b.Visible = false
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
-	c.Parent = b
-	b.Parent = parent
-	return b
-end
-
 local Screens = {}
-
--- Card de item/classe/produto: título, ícone grande, legenda e botão de preço.
-function Screens.card(
-	parent: Instance,
-	themeName: string,
-	title: string,
-	icon: string,
-	subtitle: string,
-	buttonText: string
-): Card
-	local holder, face = Style.panel("Card", (Style.Themes :: any)[themeName] or Style.Themes.Blue, 20)
-	holder.Size = UDim2.fromOffset(C.Card.W, C.Card.H)
-	Style.stripes(face)
-	local titleLabel = Style.label("Title", title)
-	sized(titleLabel, C.Card.W - 20, 34, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 12))
-	titleLabel.Parent = face
-	local iconLabel = Style.glyph("Icon", icon)
-	sized(iconLabel, 100, 86, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 48))
-	iconLabel.Parent = face
-	local subtitleLabel = Style.label("Subtitle", subtitle)
-	subtitleLabel.TextColor3 = Style.Colors.Cream
-	sized(subtitleLabel, C.Card.W - 20, 40, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 138))
-	subtitleLabel.Parent = face
-	local buttonHolder, button, buttonFace = Style.button("Buy", Style.Themes.Green, buttonText)
-	sized(buttonHolder, C.Card.W - 24, C.CardButton.H, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10))
-	buttonHolder.Parent = face
-	holder.Parent = parent
-	return {
-		Holder = holder,
-		Face = face,
-		Title = titleLabel,
-		Icon = iconLabel,
-		Subtitle = subtitleLabel,
-		Button = button,
-		ButtonFace = buttonFace,
-		ButtonText = buttonFace:FindFirstChild("Text") :: TextLabel,
-	}
-end
-
-local function currency(name: string, t: Style.Theme, icon: string): (Frame, TextLabel)
-	local holder, face = Style.panel(name, t, 16)
-	local iconLabel = Style.glyph("Icon", icon)
-	sized(iconLabel, 44, 44, Vector2.new(0, 0.5), UDim2.new(0, 8, 0.5, 0))
-	iconLabel.Parent = face
-	local amount = Style.label("Amount", "0")
-	amount.TextXAlignment = Enum.TextXAlignment.Left
-	sized(amount, C.Currency.W - 70, C.Currency.H - 16, Vector2.new(0, 0.5), UDim2.new(0, 58, 0.5, 0))
-	amount.Parent = face
-	return holder, amount
-end
-
-local function placeRect(obj: GuiObject, r: UiLayout.Rect)
-	obj.AnchorPoint = Vector2.zero
-	obj.Position = UDim2.fromOffset(r.X0, r.Y0)
-	obj.Size = UDim2.fromOffset(r.X1 - r.X0, r.Y1 - r.Y0)
-end
-
--- Janela CREATE PARTY: mapa (capítulos), dificuldade e tamanho da party.
-function Screens.partyWindow()
-	local L = UiLayout.partyWindow(C)
-	local W, H = C.PartyWindow.W, C.PartyWindow.H
-	local window, body, close =
-		Style.window("Party", Style.Themes.Green, "CREATE PARTY", W, H, C.HeaderH, C.CloseButton.W)
-	sized(window, W, H, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5))
-	window.Visible = false
-
-	local function button(name: string, t: Style.Theme, text: string, r: UiLayout.Rect): (TextButton, Frame)
-		local holder, hit, face = Style.button(name, t, text)
-		placeRect(holder, r)
-		holder.Parent = body
-		return hit, face
-	end
-
-	local prev = button("Prev", Style.Themes.LightBlue, "<", L.Prev)
-	local nextButton = button("Next", Style.Themes.LightBlue, ">", L.Next)
-	local mapHolder, mapFace = Style.panel("MapCard", Style.Themes.Yellow, 18)
-	placeRect(mapHolder, L.MapCard)
-	local cardW = L.MapCard.X1 - L.MapCard.X0 - 24
-	local chapter = Style.label("Chapter", "")
-	sized(chapter, cardW, 32, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10))
-	chapter.Parent = mapFace
-	local mapName = Style.label("Name", "")
-	sized(mapName, cardW, 40, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 48))
-	mapName.Parent = mapFace
-	mapHolder.Parent = body
-
-	local difficulties: { DifficultyButton } = {}
-	for index, r in L.Difficulty do
-		local holder, hit, face = Style.button("Difficulty" .. index, Style.Themes.Gray, "")
-		placeRect(holder, r)
-		local w = C.DifficultyButton.W - 12
-		local title = Style.label("Title", "")
-		sized(title, w, 40, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8))
-		title.Parent = face
-		local sub = Style.label("Sub", "")
-		sub.TextColor3 = Style.Colors.Cream
-		sized(sub, w, C.TextRow, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8))
-		sub.Parent = face
-		holder.Parent = body
-		difficulties[index] = { Holder = holder, Hit = hit, Face = face, Title = title, Sub = sub }
-	end
-
-	local sizeLabel = Style.label("PartyLabel", "PARTY")
-	placeRect(sizeLabel, {
-		X0 = L.SizeLabel.X0,
-		Y0 = L.SizeLabel.Y0 + (L.SizeLabel.Y1 - L.SizeLabel.Y0) / 4,
-		X1 = L.SizeLabel.X1,
-		Y1 = L.SizeLabel.Y1 - (L.SizeLabel.Y1 - L.SizeLabel.Y0) / 4,
-	})
-	sizeLabel.Parent = body
-	local minus = button("Minus", Style.Themes.Yellow, "-", L.Minus)
-	local sizeHolder, sizeFace = Style.panel("Size", Style.Themes.Blue, 14)
-	placeRect(sizeHolder, L.Size)
-	local size = Style.label("Value", "4")
-	size.AnchorPoint = Vector2.new(0.5, 0.5)
-	size.Position = UDim2.fromScale(0.5, 0.5)
-	size.Size = UDim2.fromScale(0.86, 0.6)
-	size.Parent = sizeFace
-	sizeHolder.Parent = body
-	local plus = button("Plus", Style.Themes.Yellow, "+", L.Plus)
-
-	local back = button("Back", Style.Themes.Red, "BACK", L.Back)
-	local create, createFace = button("Create", Style.Themes.Green, "CREATE", L.Create)
-
-	return {
-		Window = window,
-		Close = close,
-		Prev = prev,
-		Next = nextButton,
-		MapFace = mapFace,
-		Chapter = chapter,
-		MapName = mapName,
-		Difficulties = difficulties,
-		Minus = minus,
-		Plus = plus,
-		Size = size,
-		Back = back,
-		Create = create,
-		CreateFace = createFace,
-		CreateText = createFace:FindFirstChild("Text") :: TextLabel,
-	}
-end
 
 function Screens.build(parent: Instance): Refs
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "EatCityUI"
+	gui.Name = "NoticesUI"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false -- começa abaixo da barra do Roblox (menu/chat)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets -- e longe de entalhes/cantos arredondados do celular
@@ -285,229 +54,6 @@ function Screens.build(parent: Instance): Refs
 		table.insert(scaled, obj)
 		obj.Parent = gui
 	end
-	local gap = C.Gap
-
-	-- Moedas e gemas (topo esquerdo) ------------------------------------------------
-	local cashHolder, cash = currency("Cash", Style.Themes.Green, "💵")
-	sized(cashHolder, C.Currency.W, C.Currency.H, Vector2.zero, UDim2.fromOffset(C.Margin, C.Margin))
-	add(cashHolder)
-	local gemsHolder, gems = currency("Gems", Style.Themes.LightBlue, "💎")
-	-- a posição real (ao lado do dinheiro) é ajustada pelo controlador conforme a escala
-	sized(gemsHolder, C.Currency.W, C.Currency.H, Vector2.zero, UDim2.fromOffset(C.Margin, C.Margin))
-	add(gemsHolder)
-	-- no lobby não existe dinheiro (é da run): no lugar dele aparecem as vitórias
-	local winsHolder, wins = currency("Wins", Style.Themes.Yellow, "🏆")
-	sized(winsHolder, C.Currency.W, C.Currency.H, Vector2.zero, UDim2.fromOffset(C.Margin, C.Margin))
-	winsHolder.Visible = false
-	add(winsHolder)
-
-	-- Coluna de atalhos -------------------------------------------------------------
-	local icons = Instance.new("Frame")
-	icons.Name = "Icons"
-	icons.BackgroundTransparency = 1
-	sized(
-		icons,
-		C.IconButton.W,
-		C.IconCount * C.IconButton.H + (C.IconCount - 1) * gap,
-		Vector2.zero,
-		UDim2.fromOffset(C.Margin, C.Margin)
-	)
-	local function iconAt(index: number, t: Style.Theme, icon: string, text: string): (Frame, TextButton)
-		local holder, hit = Style.iconButton(text, t, icon, text)
-		sized(
-			holder,
-			C.IconButton.W,
-			C.IconButton.H,
-			Vector2.zero,
-			UDim2.fromOffset(0, (index - 1) * (C.IconButton.H + gap))
-		)
-		holder.Parent = icons
-		return holder, hit
-	end
-	local shopHolder, shopIcon = iconAt(1, Style.Themes.Yellow, "🛒", "SHOP")
-	local rewardsHolder, rewardsIcon = iconAt(2, Style.Themes.Green, "🎁", "GIFT")
-	local rewardsBadge = badge(rewardsHolder)
-	add(icons)
-
-	-- Barra da run (embaixo): upgrades e voltar ao lobby -------------------------------
-	local matchW = C.UpgradesButton.W + C.LobbyButton.W + gap
-	local matchBar = Instance.new("Frame")
-	matchBar.Name = "MatchBar"
-	matchBar.BackgroundTransparency = 1
-	sized(matchBar, matchW, C.UpgradesButton.H, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -C.Margin))
-	local upgradesHolder, upgradesButton = Style.button("Upgrades", Style.Themes.Yellow, "⬆️ UPGRADES")
-	sized(upgradesHolder, C.UpgradesButton.W, C.UpgradesButton.H, Vector2.zero, UDim2.fromOffset(0, 0))
-	upgradesHolder.Parent = matchBar
-	local lobbyHolder, lobbyButton, lobbyFace = Style.button("Lobby", Style.Themes.Red, "🏠 LOBBY")
-	sized(
-		lobbyHolder,
-		C.LobbyButton.W,
-		C.LobbyButton.H,
-		Vector2.zero,
-		UDim2.fromOffset(C.UpgradesButton.W + gap, C.UpgradesButton.H - C.LobbyButton.H)
-	)
-	lobbyHolder.Parent = matchBar
-	matchBar.Visible = false
-	add(matchBar)
-
-	-- Janela da loja -----------------------------------------------------------------
-	local shop, shopBody, shopClose, shopTitle =
-		Style.window("Shop", Style.Themes.Red, "SHOP", C.Window.W, C.Window.H, C.HeaderH, C.CloseButton.W)
-	sized(shop, C.Window.W, C.Window.H, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5))
-	shop.Visible = false
-	local shopGems = Style.label("GemsLabel", "💎 0")
-	shopGems.TextColor3 = Style.Colors.Gem
-	shopGems.TextXAlignment = Enum.TextXAlignment.Right
-	sized(shopGems, 220, 46, Vector2.new(1, 0.5), UDim2.new(1, -(C.CloseButton.W + 20), 0.5, 0))
-	shopGems.Parent = shopTitle.Parent :: Frame
-	local tabs: { [string]: { Hit: TextButton, Face: Frame } } = {}
-	local tabThemes = {
-		{ "ITEMS", Style.Themes.LightBlue },
-		{ "ROBUX", Style.Themes.Green },
-	}
-	for index, spec in tabThemes do
-		local holder, hit, face = Style.button(spec[1], spec[2] :: Style.Theme, spec[1] :: string)
-		sized(
-			holder,
-			C.Tab.W,
-			C.Tab.H,
-			Vector2.zero,
-			UDim2.fromOffset(gap * 2 + (index - 1) * (C.Tab.W + gap), C.HeaderH + gap)
-		)
-		holder.Parent = shopBody
-		tabs[spec[1] :: string] = { Hit = hit, Face = face }
-	end
-	local content = Instance.new("ScrollingFrame")
-	content.Name = "Content"
-	content.BackgroundTransparency = 1
-	content.BorderSizePixel = 0
-	content.ScrollBarThickness = 8
-	content.ScrollingDirection = Enum.ScrollingDirection.Y
-	content.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	content.CanvasSize = UDim2.new()
-	local contentTop = C.HeaderH + C.Tab.H + gap * 2
-	content.Position = UDim2.fromOffset(gap, contentTop)
-	content.Size = UDim2.new(1, -gap * 2, 1, -contentTop - gap)
-	content.ZIndex = 4
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(C.Card.W, C.Card.H)
-	grid.CellPadding = UDim2.fromOffset(gap, gap + 6)
-	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = content
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 6)
-	padding.PaddingBottom = UDim.new(0, 12)
-	padding.Parent = content
-	content.Parent = shopBody
-	add(shop)
-
-	-- Janela de upgrades (compra com dinheiro no meio da partida) ----------------------
-	local upgrades, upgradesBody, upgradesClose, upgradesTitle = Style.window(
-		"Upgrades",
-		Style.Themes.Yellow,
-		"UPGRADES",
-		C.UpgradeWindow.W,
-		C.UpgradeWindow.H,
-		C.HeaderH,
-		C.CloseButton.W
-	)
-	sized(upgrades, C.UpgradeWindow.W, C.UpgradeWindow.H, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5))
-	upgrades.Visible = false
-	local upgradesCash = Style.label("CashLabel", "💵 0")
-	upgradesCash.TextColor3 = Style.Colors.Cash
-	upgradesCash.TextXAlignment = Enum.TextXAlignment.Right
-	sized(upgradesCash, 260, 46, Vector2.new(1, 0.5), UDim2.new(1, -(C.CloseButton.W + 20), 0.5, 0))
-	upgradesCash.Parent = upgradesTitle.Parent :: Frame
-	local upgradesContent = Instance.new("ScrollingFrame")
-	upgradesContent.Name = "Content"
-	upgradesContent.BackgroundTransparency = 1
-	upgradesContent.BorderSizePixel = 0
-	upgradesContent.ScrollBarThickness = 8
-	upgradesContent.ScrollingDirection = Enum.ScrollingDirection.Y
-	upgradesContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	upgradesContent.CanvasSize = UDim2.new()
-	upgradesContent.Position = UDim2.fromOffset(gap, C.HeaderH + gap)
-	upgradesContent.Size = UDim2.new(1, -gap * 2, 1, -C.HeaderH - gap * 2)
-	upgradesContent.ZIndex = 4
-	local upgradesGrid = Instance.new("UIGridLayout")
-	upgradesGrid.CellSize = UDim2.fromOffset(C.Card.W, C.Card.H)
-	upgradesGrid.CellPadding = UDim2.fromOffset(gap, gap)
-	upgradesGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	upgradesGrid.SortOrder = Enum.SortOrder.LayoutOrder
-	upgradesGrid.Parent = upgradesContent
-	upgradesContent.Parent = upgradesBody
-	add(upgrades)
-
-	-- Janela de recompensas ---------------------------------------------------------------
-	local rewards, rewardsBody, rewardsClose =
-		Style.window("Rewards", Style.Themes.Green, "DAILY REWARDS", C.Window.W, C.Window.H, C.HeaderH, C.CloseButton.W)
-	sized(rewards, C.Window.W, C.Window.H, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5))
-	rewards.Visible = false
-	local dayTiles: { DayTile } = {}
-	local tilesW = 7 * C.DayTile.W + 6 * gap
-	for day = 1, 7 do
-		local holder, face = Style.panel("Day" .. day, Style.Themes.LightBlue, 18)
-		sized(
-			holder,
-			C.DayTile.W,
-			C.DayTile.H,
-			Vector2.zero,
-			UDim2.fromOffset((C.Window.W - tilesW) / 2 + (day - 1) * (C.DayTile.W + gap), C.HeaderH + gap * 2)
-		)
-		local dayLabel = Style.label("Day", "DAY " .. day)
-		sized(dayLabel, C.DayTile.W - 10, 28, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8))
-		dayLabel.Parent = face
-		local icon = Style.label("Icon", "🎁")
-		sized(icon, 62, 62, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 40))
-		icon.Parent = face
-		local text = Style.label("Label", "")
-		sized(text, C.DayTile.W - 10, 30, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8))
-		text.Parent = face
-		holder.Parent = rewardsBody
-		dayTiles[day] = { Holder = holder, Face = face, Day = dayLabel, Icon = icon, Label = text }
-	end
-	local lowerTop = C.HeaderH + gap * 4 + C.DayTile.H
-	local claimHolder, claimDaily, claimFace = Style.button("ClaimDaily", Style.Themes.Green, "CLAIM")
-	sized(
-		claimHolder,
-		C.ClaimButton.W,
-		C.ClaimButton.H,
-		Vector2.zero,
-		UDim2.fromOffset(gap * 3, lowerTop + (C.WeeklyPanel.H - C.ClaimButton.H) / 2)
-	)
-	claimHolder.Parent = rewardsBody
-	local weeklyHolder, weeklyFace = Style.panel("Weekly", Style.Themes.Purple, 20)
-	Style.stripes(weeklyFace)
-	sized(weeklyHolder, C.WeeklyPanel.W, C.WeeklyPanel.H, Vector2.new(1, 0), UDim2.new(1, -gap * 3, 0, lowerTop))
-	local weeklyTitle = Style.label("Title", "WEEKLY CHEST")
-	sized(weeklyTitle, C.WeeklyPanel.W - 30, 34, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8))
-	weeklyTitle.Parent = weeklyFace
-	local weekly = Style.label("Rewards", "")
-	sized(weekly, C.WeeklyPanel.W - 30, 40, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 48))
-	weekly.Parent = weeklyFace
-	local weeklyClaimHolder, claimWeekly, weeklyClaimFace = Style.button("ClaimWeekly", Style.Themes.Green, "CLAIM")
-	sized(weeklyClaimHolder, C.WeeklyPanel.W - 40, C.ClaimButton.H, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -10))
-	weeklyClaimHolder.Parent = weeklyFace
-	weeklyHolder.Parent = rewardsBody
-	add(rewards)
-
-	-- Janela CREATE PARTY (lobby) ----------------------------------------------------------
-	local party = Screens.partyWindow()
-	add(party.Window)
-
-	-- Vitória da run ---------------------------------------------------------------------
-	local winner, winnerFace = Style.panel("Winner", Style.Themes.Yellow, 24)
-	Style.stripes(winnerFace)
-	sized(winner, C.WinnerBanner.W, C.WinnerBanner.H, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.35))
-	winner.Visible = false
-	local winnerName = Style.label("Name", "")
-	sized(winnerName, C.WinnerBanner.W - 60, 90, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 12))
-	winnerName.Parent = winnerFace
-	local winnerSub = Style.label("Sub", "")
-	sized(winnerSub, C.WinnerBanner.W - 100, 40, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -14))
-	winnerSub.Parent = winnerFace
-	add(winner)
 
 	-- FRENZY: embaixo do progresso da área (posição real vem do UiLayout) ------------------------
 	local frenzyHolder, frenzyFace = Style.panel("Frenzy", Style.Themes.Orange, 14)
@@ -584,13 +130,6 @@ function Screens.build(parent: Instance): Refs
 	continueHolder.Size = UDim2.fromOffset(C.ContinueButton.W, C.ContinueButton.H)
 	continueHolder.Visible = false
 	continueHolder.Parent = gui
-	-- confete cobre a tela inteira (não escala com a interface)
-	local confetti = Instance.new("Frame")
-	confetti.Name = "Confetti"
-	confetti.BackgroundTransparency = 1
-	confetti.Size = UDim2.fromScale(1, 1)
-	confetti.ZIndex = 20
-	confetti.Parent = gui
 
 	-- Avisos, combo, status, prêmio -------------------------------------------------------
 	local toast = Style.label("Toast", "")
@@ -624,59 +163,6 @@ function Screens.build(parent: Instance): Refs
 	return {
 		Gui = gui,
 		Scaled = scaled,
-		Cash = cash,
-		CashHolder = cashHolder,
-		Gems = gems,
-		GemsHolder = gemsHolder,
-		Wins = wins,
-		WinsHolder = winsHolder,
-		Icons = icons,
-		ShopIcon = shopIcon,
-		RewardsIcon = rewardsIcon,
-		IconHolders = { shopHolder, rewardsHolder },
-		RewardsBadge = rewardsBadge,
-		Shop = shop,
-		ShopClose = shopClose,
-		ShopTabs = tabs,
-		ShopContent = content,
-		ShopGems = shopGems,
-		MatchBar = matchBar,
-		UpgradesButton = upgradesButton,
-		LobbyButton = lobbyButton,
-		LobbyButtonFace = lobbyFace,
-		LobbyButtonText = lobbyFace:FindFirstChild("Text") :: TextLabel,
-		Upgrades = upgrades,
-		UpgradesClose = upgradesClose,
-		UpgradesContent = upgradesContent,
-		UpgradesCash = upgradesCash,
-		Rewards = rewards,
-		RewardsClose = rewardsClose,
-		DayTiles = dayTiles,
-		ClaimDaily = claimDaily,
-		ClaimDailyText = claimFace:FindFirstChild("Text") :: TextLabel,
-		ClaimDailyFace = claimFace,
-		Weekly = weekly,
-		ClaimWeekly = claimWeekly,
-		ClaimWeeklyText = weeklyClaimFace:FindFirstChild("Text") :: TextLabel,
-		ClaimWeeklyFace = weeklyClaimFace,
-		Party = party.Window,
-		PartyClose = party.Close,
-		PartyPrev = party.Prev,
-		PartyNext = party.Next,
-		PartyMapFace = party.MapFace,
-		PartyChapter = party.Chapter,
-		PartyMapName = party.MapName,
-		PartyDifficulties = party.Difficulties,
-		PartyMinus = party.Minus,
-		PartyPlus = party.Plus,
-		PartySize = party.Size,
-		PartyBack = party.Back,
-		PartyCreate = party.Create,
-		PartyCreateFace = party.CreateFace,
-		PartyCreateText = party.CreateText,
-		Winner = winner,
-		WinnerName = winnerName,
-		WinnerSub = winnerSub,
 		Toast = toast,
 		Combo = combo,
 		Status = status,
@@ -689,7 +175,6 @@ function Screens.build(parent: Instance): Refs
 		Rays = rays,
 		Continue = continueButton,
 		ContinueHolder = continueHolder,
-		Confetti = confetti,
 		Popup = popup,
 		PopupIcon = popupIcon,
 		PopupText = popupText,

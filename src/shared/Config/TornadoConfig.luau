@@ -14,6 +14,8 @@ return table.freeze({
 	-- XP da barra de cada nível (28/11, mapa 2x). Calibrada com o bot (`lune run xprate`): cada nível novo de um
 	-- ciclo leva 2/3/4/5 min (1 rebirth), 4/5/6/7 (2), 6/7/8/9 (3) e 8/9/10 (4); ciclo 0 de 0,3 a 1,2 min; cada barra
 	-- >= 8% acima da anterior. Bot solo: ~136 min no total (a tabela de 26/11 dava 90 min no mapa 2x).
+	-- 04/12: barras 15-29 recalibradas para as mesmas metas no mapa com os prédios em mesh (o bot dava 257 min,
+	-- com paredes de 24 min no L22 e no L23). Barras 1-14 iguais.
 	-- Conta: minutos da barra x XP/min do nível x bônus do ciclo em que o nível estreia.
 	Xp = table.freeze({
 		-- sem rebirth (1 a 14)
@@ -32,24 +34,24 @@ return table.freeze({
 		2300,
 		3400,
 		-- 1 rebirth (15 a 18): Hurricane no 15
-		38000,
-		69000,
-		110000,
-		150000,
+		27000,
+		51000,
+		85000,
+		120000,
 		-- 2 rebirths (19 a 22): Typhoon no 19
-		750000,
-		990000,
-		1500000,
-		2400000,
+		440000,
+		490000,
+		660000,
+		720000,
 		-- 3 rebirths (23 a 26): Firenado no 23
-		7400000,
-		11000000,
-		15000000,
-		18000000,
+		1850000,
+		6600000,
+		7200000,
+		7800000,
 		-- 4 rebirths (27 a 29): Void Storm no 27
-		60000000,
-		77000000,
-		88000000,
+		43000000,
+		63000000,
+		69000000,
 	}),
 
 	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).

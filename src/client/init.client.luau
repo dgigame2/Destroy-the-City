@@ -5,8 +5,6 @@ local Feedback = require(script.Feedback)
 local Options = require(script.Options)
 
 local InterfaceController = require(script.Controllers.InterfaceController)
-local ShopController = require(script.Controllers.ShopController)
-local RewardsController = require(script.Controllers.RewardsController)
 local CameraController = require(script.Controllers.CameraController)
 local MovementController = require(script.Controllers.MovementController)
 
@@ -14,8 +12,6 @@ Options.init() -- opções salvas (menu Settings)
 Feedback.init()
 
 InterfaceController.init()
-ShopController.init()
-RewardsController.init()
 CameraController.init()
 MovementController.init()
 
