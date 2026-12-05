@@ -123,6 +123,8 @@ local BASE: Palette = {
 	TowerNavy = { { 36, 62, 140 } },
 	TowerRoof = { { 94, 146, 222 } },
 	TowerGlass = { { 64, 180, 250 } },
+	OfficeGlass = { { 14, 138, 150 } }, -- torre corporativa (Skyscraper)
+	OfficeGlassLight = { { 40, 206, 212 } },
 	FenceWood = { { 166, 102, 66 } },
 	FenceBase = { { 122, 80, 70 } },
 	-- casas do Blender (build_houses.py): cores fixas, iguais às imagens

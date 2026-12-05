@@ -4,7 +4,6 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local ServerStorage = game:GetService("ServerStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,8 +12,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared.Remotes)
 local MovementConfig = require(Shared.Config.MovementConfig)
 
-local PlayerData = require(script.PlayerData)
 local StoreService = require(script.StoreService)
+local BundleStock = require(script.BundleStock)
 local LightingService = require(script.LightingService)
 local MatchService = require(script.Match.MatchService)
 local TornadoService = require(script.Match.TornadoService)
@@ -41,11 +40,14 @@ if oldAnimate then
 end
 
 StoreService.init()
+BundleStock.init()
+require(script.PerkService).start() -- compras permanentes, game passes, name tag e opções salvas
 
 MatchService.init()
 task.spawn(MatchService.run)
 TornadoService.start()
 PvpService.start()
+require(script.Leaderboards).start() -- placas Most Kills / Most Rebirths na SAFE ZONE
 require(script.Match.SkillService).start() -- Q: uma skill por forma
 require(script.Match.WindService).start() -- Objetos no Vento: drops, Scrap, loja e buffs
 require(script.Match.DevCommands).start() -- comandos de chat de teste (só Studio ou dono do jogo)
@@ -53,11 +55,4 @@ require(script.Match.DevCommands).start() -- comandos de chat de teste (só Stud
 -- Só no Studio: atalhos de teste (não existem no jogo publicado).
 if RunService:IsStudio() then
 	require(script.Match.DevBench).start() -- benchmark de casters simulados
-	local gems = Instance.new("BindableFunction")
-	gems.Name = "DevAddGems"
-	gems.OnInvoke = function(player: Player, amount: number)
-		PlayerData.addGems(player, amount)
-		return player:GetAttribute("Gems")
-	end
-	gems.Parent = ServerStorage
 end

@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FeedbackConfig = require(Shared.Config.FeedbackConfig)
 local Shake = require(Shared.Logic.Shake)
 local Style = require(script.Parent.Ui.Style)
+local Options = require(script.Parent.Options)
 
 local localPlayer = Players.LocalPlayer
 
@@ -61,7 +62,7 @@ local function playSound(kind: string, spec: FeedbackConfig.Sound, pitch: number
 	lastSound[kind] = now
 	local sound = Instance.new("Sound")
 	sound.SoundId = spec.Id
-	sound.Volume = spec.Volume
+	sound.Volume = spec.Volume * Options.volume("Sfx")
 	sound.PlaybackSpeed = spec.Pitch * pitch + (math.random() * 2 - 1) * spec.Jitter
 	sound.Parent = soundFolder
 	sound:Play()
@@ -100,6 +101,9 @@ local function wobble(gui: GuiObject, degrees: number, seconds: number)
 end
 
 local function shakeCamera(amount: number, seconds: number)
+	if not Options.get().Shake then
+		return
+	end
 	local scale = (localPlayer:GetAttribute("Scale") :: number?) or 1
 	cameraShake = Shake.add(cameraShake, amount * scale, FeedbackConfig.MaxCameraShake * scale)
 	cameraStart = cameraShake
@@ -154,6 +158,9 @@ local function showNumber(kind: string, spec: FeedbackConfig.Number, target: Tar
 			previous.Label.Text = format(spec, total)
 			return
 		end
+	end
+	if target.Text == nil and not Options.get().Numbers then
+		return
 	end
 	local point = screenPoint(target)
 	if point == nil then

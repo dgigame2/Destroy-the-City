@@ -982,29 +982,88 @@ end
 -- Tier 7: marcos do mapa ---------------------------------------------------------
 
 function builders.Skyscraper()
-	local boxes = {
-		box(42, 3, 42, 0, 0, 0, "Trim"),
-		box(38, 60, 38, 0, 3, 0, "Wall"),
-		box(40, 2, 40, 0, 63, 0, "Trim"),
-		box(30, 50, 30, 0, 65, 0, "Wall"),
-		box(32, 2, 32, 0, 115, 0, "Trim"),
-		box(20, 30, 20, 0, 117, 0, "Wall"),
-		box(22, 2, 22, 0, 147, 0, "Roof"),
-		box(10, 8, 10, 0, 149, 0, "RoofTop"),
-		box(1.4, 26, 1.4, 0, 157, 0, "Light"),
-		box(8, 8, 0.4, 0, 3, -19.2, "Door"),
-	}
-	for y = 12, 56, 9 do
-		table.insert(boxes, box(36, 4, 0.4, 0, y, -19.2, "Window"))
-		table.insert(boxes, box(0.4, 4, 36, 19.2, y, 0, "Window"))
+	-- Torre corporativa branca com vidro azul-petróleo: 4 blocos que afinam para cima, terraços de vidro em cada
+	-- recuo, marquise com luzes e jardineiras na entrada, coroa com dois capitéis e o feixe de luz (referência 01/12).
+	local boxes = { box(42, 2, 42, 0, 0, 0, "Garage") }
+	local tiers = { { 34, 2, 70, 38 }, { 28, 74, 34, 32 }, { 22, 110, 28, 26 }, { 16, 140, 20, 20 } } -- w, base y, altura, laje
+	local FLOOR, MARGIN, GAP = 4.4, 1.6, 1.2
+	-- bloco numa fachada: face 0 = frente (-Z), 1 = +X, 2 = +Z, 3 = -X. u = posição ao longo da fachada,
+	-- n = distância do eixo (o lado de fora), wu = largura ao longo dela, th = espessura.
+	local function onFace(
+		face: number,
+		role: string,
+		u: number,
+		wu: number,
+		y: number,
+		h: number,
+		n: number,
+		th: number
+	)
+		if face == 0 then
+			table.insert(boxes, box(wu, h, th, u, y, -n, role))
+		elseif face == 1 then
+			table.insert(boxes, box(th, h, wu, n, y, u, role))
+		elseif face == 2 then
+			table.insert(boxes, box(wu, h, th, -u, y, n, role))
+		else
+			table.insert(boxes, box(th, h, wu, -n, y, -u, role))
+		end
 	end
-	for y = 72, 108, 9 do
-		table.insert(boxes, box(28, 4, 0.4, 0, y, -15.2, "Window"))
-		table.insert(boxes, box(0.4, 4, 28, 15.2, y, 0, "Window"))
+	for t, tier in tiers do
+		local w, y, h, slab = tier[1], tier[2], tier[3], tier[4]
+		local half = w / 2
+		table.insert(boxes, box(w, h, w, 0, y, 0, "WallWhite"))
+		local floors = math.max(math.floor(h / FLOOR), 1)
+		local fh = h / floors
+		local bay = (w - 2 * MARGIN - 2 * GAP) / 3
+		for face = 0, 3 do
+			-- vidro: 3 vãos por fachada; o da direita tem o último andar mais claro
+			for i = 0, 2 do
+				local u = -half + MARGIN + bay / 2 + i * (bay + GAP)
+				-- o vão do meio do térreo, na frente, começa acima da marquise
+				local from = if t == 1 and face == 0 and i == 1 then 10.5 else y + 1.2
+				local to = y + h - 1.2
+				local split = if i == 2 then to - fh else to
+				onFace(face, "OfficeGlass", u, bay, from, split - from, half + 0.15, 0.3)
+				if i == 2 then
+					onFace(face, "OfficeGlassLight", u, bay, split, to - split, half + 0.15, 0.3)
+				end
+			end
+			-- linhas dos andares (brancas, um pouco para fora do vidro)
+			for k = 1, floors - 1 do
+				local yl = y + k * fh
+				if not (t == 1 and face == 0 and yl < 10.8) then
+					onFace(face, "Trim", 0, w - 0.4, yl - 0.25, 0.5, half + 0.475, 0.35)
+				end
+			end
+		end
+		if t < 4 then
+			-- laje do recuo com guarda-corpo de vidro em volta
+			table.insert(boxes, box(slab, 2, slab, 0, y + h, 0, "Trim"))
+			local edge = slab / 2 - 0.2
+			table.insert(boxes, box(slab, 1.2, 0.4, 0, y + h + 2, -edge, "Glass"))
+			table.insert(boxes, box(slab, 1.2, 0.4, 0, y + h + 2, edge, "Glass"))
+			table.insert(boxes, box(0.4, 1.2, slab - 0.8, -edge, y + h + 2, 0, "Glass"))
+			table.insert(boxes, box(0.4, 1.2, slab - 0.8, edge, y + h + 2, 0, "Glass"))
+		else
+			-- coroa: dois capitéis brancos e o feixe de luz
+			table.insert(boxes, box(slab, 1.6, slab, 0, y + h, 0, "Trim"))
+			table.insert(boxes, box(12, 1.2, 12, 0, y + h + 1.6, 0, "Trim"))
+			table.insert(boxes, box(1.4, 20.4, 1.4, 0, y + h + 2.8, 0, "Light"))
+		end
 	end
-	for y = 122, 140, 9 do
-		table.insert(boxes, box(18, 4, 0.4, 0, y, -10.2, "Window"))
-		table.insert(boxes, box(0.4, 4, 18, 10.2, y, 0, "Window"))
+	-- entrada: degrau, porta de vidro com divisória, marquise com 3 luzes e duas jardineiras
+	table.insert(boxes, box(12, 0.8, 2, 0, 2, -18.4, "Garage"))
+	table.insert(boxes, box(4.25, 6.4, 0.4, -2.375, 2, -17.2, "OfficeGlassLight"))
+	table.insert(boxes, box(0.5, 6.4, 0.4, 0, 2, -17.2, "Trim"))
+	table.insert(boxes, box(4.25, 6.4, 0.4, 2.375, 2, -17.2, "OfficeGlassLight"))
+	table.insert(boxes, box(10, 1, 4, 0, 8.5, -19, "Trim"))
+	for _, x in { -3, 0, 3 } do
+		table.insert(boxes, box(1, 0.4, 1, x, 8.1, -19, "Light"))
+	end
+	for _, x in { -10, 10 } do
+		table.insert(boxes, box(3, 1.6, 3, x, 2, -19.5, "Garage"))
+		table.insert(boxes, box(2.2, 1.6, 2.2, x, 3.6, -19.5, "Leaves"))
 	end
 	return { Name = "Skyscraper", Tier = 7, Boxes = boxes }
 end

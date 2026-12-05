@@ -24,6 +24,7 @@ local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
 local SkillService = require(script.Parent.SkillService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local AdminEvents = require(script.Parent.Parent.AdminEvents)
 
 local WindService = {}
 
@@ -31,7 +32,7 @@ local cfg = (WindConfig :: any) :: Wind.Config
 local tcfg = TornadoConfig :: Tornado.Config
 local AUTO_TICK = 0.5 -- segundos entre as checagens dos buffs Auto
 
-type Runtime = { Kills: number, Bursts: { [string]: number }, NextAuto: { [string]: number } }
+type Runtime = { Kills: number, Bursts: { [string]: number }, NextAuto: { [string]: number }, NextHealFx: number }
 local runtime: { [Player]: Runtime } = {}
 local busy: { [Player]: boolean } = {} -- dano de um objeto em andamento: as quedas dele não disparam outro efeito
 local rng = Random.new()
@@ -39,7 +40,7 @@ local rng = Random.new()
 local function rt(player: Player): Runtime
 	local r = runtime[player]
 	if r == nil then
-		r = { Kills = 0, Bursts = {}, NextAuto = {} }
+		r = { Kills = 0, Bursts = {}, NextAuto = {}, NextHealFx = 0 }
 		runtime[player] = r
 	end
 	return r
@@ -114,6 +115,12 @@ local function aliveInMatch(player: Player): boolean
 	return player:GetAttribute("InMatch") == true and ((player:GetAttribute("Hp") :: number?) or 0) > 0
 end
 
+-- Multiplicador comprado (PerkService); 1 = nada.
+local function perk(player: Player, attribute: string): number
+	local event = if attribute == "PerkScrap" then AdminEvents.mult("Scrap") else 1 -- evento ADMIN comprado (Shop)
+	return ((player:GetAttribute(attribute) :: number?) or 1) * event
+end
+
 -- Cada construção que caiu com parte deste jogador.
 local function onKill(player: Player, id: number, info: MatchCity.Info, share: number)
 	local w = PlayerData.wind(player)
@@ -122,17 +129,18 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 	end
 	local changed = false
 	if info.Class >= 1 then
-		w.Scrap += info.Class * WindConfig.ScrapPerClass * share
+		w.Scrap += info.Class * WindConfig.ScrapPerClass * share * perk(player, "PerkScrap")
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		if Wind.gearsUnlocked(cfg, rebirths) and rng:NextNumber() < cfg.GearsDrop then
-			w.Gears += 1
-			say(player, "+1 GEAR")
+			local gears = perk(player, "PerkGears")
+			w.Gears += gears
+			say(player, `+{gears} GEAR`)
 			changed = true
 		end
 	end
 	local template = CityService.templateOf(id)
 	if template then
-		local result = Wind.onKill(cfg, w, template, rng:NextNumber())
+		local result = Wind.onKill(cfg, w, template, rng:NextNumber() / perk(player, "PerkDrop"))
 		if result then
 			announce(player, template, result)
 			changed = true
@@ -147,6 +155,12 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 		local hp = player:GetAttribute("Hp") :: number
 		local max = (player:GetAttribute("MaxHp") :: number?) or hp
 		player:SetAttribute("Hp", math.min(max, hp + max * heal))
+		-- o efeito da cura aparece no máximo 1x por segundo, e só quando curou de verdade
+		local r = rt(player)
+		if hp < max and os.clock() >= r.NextHealFx then
+			r.NextHealFx = os.clock() + 1
+			fx(player, "FoodCart", 0, 0, 0)
+		end
 	end
 	if not busy[player] then
 		local r = rt(player)
@@ -155,7 +169,8 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 		for _, t in Wind.triggers(w, cfg) do
 			local buff = t.Buff
 			if buff.Kind == "Scrap" and r.Kills % (buff.Every or 10) == 0 then
-				w.Scrap += Wind.value(buff.From or 0, buff.To or 0, t.Stars, cfg.MaxStars)
+				local amount = Wind.value(buff.From or 0, buff.To or 0, t.Stars, cfg.MaxStars)
+				w.Scrap += amount * perk(player, "PerkScrap")
 				fx(player, t.Id, cx, cz, 0)
 			elseif buff.Kind == "Burst" and info.Class >= 1 and aliveInMatch(player) then
 				local n = (r.Bursts[t.Id] or 0) + 1

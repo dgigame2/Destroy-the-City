@@ -56,7 +56,8 @@ local kinds: { [string]: Kind } = {
 	-- qualquer botão (número = "+1" pequeno no botão: confirma o toque)
 	Click = {
 		Sound = sound("rbxasset://sounds/switch.wav", 0.25, 1.1, 0.05, 0.05),
-		Shake = { Ui = 4, Seconds = 0.15 },
+		-- sem tremida no clique (pedido do usuário 01/12): girava a janela inteira e girado não é recortado
+		Shake = { Seconds = 0.15 },
 		Number = { Color = { 255, 255, 255 }, Format = "+%d", Merge = 0.3, Hidden = true },
 	},
 	-- compra feita (loja, upgrade, roleta paga): número = quanto gastou

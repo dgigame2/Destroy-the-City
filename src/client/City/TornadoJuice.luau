@@ -15,6 +15,7 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local Options = require(script.Parent.Parent.Options)
 local CityClient = require(script.Parent.CityClient)
 
 local TornadoJuice = {}
@@ -76,12 +77,14 @@ local function startWind()
 	wind.Parent = SoundService
 	local function tune()
 		local l = level()
-		wind.Volume = math.min(J.WindVolume.Base + J.WindVolume.Step * (l - 1), J.WindVolume.Max)
+		local base = math.min(J.WindVolume.Base + J.WindVolume.Step * (l - 1), J.WindVolume.Max)
+		wind.Volume = base * Options.volume("Wind")
 		wind.PlaybackSpeed = math.max(J.WindPitch.Base + J.WindPitch.Step * (l - 1), J.WindPitch.Min)
 	end
 	tune()
 	wind:Play()
 	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(tune)
+	Options.onChanged(tune)
 end
 
 function TornadoJuice.init()

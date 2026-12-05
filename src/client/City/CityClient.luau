@@ -7,6 +7,7 @@
 -- Destruída: WreckPresenter anima e troca pelo destroço (o mesmo em todo cliente, semente = id).
 -- Visibilidade por distância: LodManager (chunks, Tier do client/City/QualityTier).
 
+local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -373,6 +374,23 @@ local function build()
 	folder.Name = "City"
 	folder.Parent = Workspace
 	CityWorld.terrain(map, layout, folder, true)
+	-- aviso ao entrar/sair da SAFE ZONE (no lugar da placa)
+	local wasSafe = false
+	RunService.Heartbeat:Connect(function()
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root == nil then
+			return
+		end
+		local safe = CityGen.inSafeZone(layout.SafeZone, root.Position.X, root.Position.Z)
+		if safe ~= wasSafe then
+			wasSafe = safe
+			InterfaceController.toast(
+				if safe then "✔ SAFE ZONE: no fighting, no destroying" else "LEAVING SAFE ZONE: you can be attacked",
+				if safe then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 150, 120)
+			)
+		end
+	end)
 	-- cúpula da SAFE ZONE discreta por dentro: com a câmera dentro dela, quase some (de fora continua azul)
 	local dome = folder:FindFirstChild("SafeZoneDome", true) :: BasePart?
 	if dome then

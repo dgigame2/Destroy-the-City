@@ -215,6 +215,32 @@ local models: { [string]: Model } = {
 			Sparks = { Origin = { 0, 0, 0 }, Center = { -0.4937, 2.7271, -0.5064 }, Speed = 1.5, Foot = true },
 		},
 	},
+	Void_Storm = {
+		Light = { 220, 120, 255 },
+		Tint = { 90, 23, 184 },
+		DustColor = { 70, 48, 88 },
+		Height = 5.5,
+		Profile = {
+			{ 0, 0.03 },
+			{ 0.05, 0.2 },
+			{ 0.12, 0.36 },
+			{ 0.22, 0.6 },
+			{ 0.35, 0.98 },
+			{ 0.5, 1.52 },
+			{ 0.65, 2.18 },
+			{ 0.8, 2.86 },
+			{ 0.92, 3.32 },
+			{ 1, 3.5 },
+		},
+		Pieces = {
+			Outer = { Origin = { 0, 0, 0 }, Center = { -0.5631, 2.8985, -0.119 }, Speed = 1, Foot = true },
+			Inner = { Origin = { 0, 0, 0 }, Center = { -0.6498, 2.7891, 0.0496 }, Speed = 1.5, Foot = true },
+			Base = { Origin = { 0, 0, 0 }, Center = { -0.0765, 0.2501, -0.1263 }, Speed = 1, Flat = true },
+			Wisps = { Origin = { 0, 0, 0 }, Center = { -0.5887, 4.0135, -0.2498 }, Speed = 1.5, Foot = true },
+			Debris = { Origin = { 0, 0, 0 }, Center = { -0.6789, 3.0865, 0.0956 }, Speed = 1, Foot = true },
+			Sparks = { Origin = { 0, 0, 0 }, Center = { -0.4606, 2.9901, -0.1415 }, Speed = 1.5, Foot = true },
+		},
+	},
 }
 
 return table.freeze({

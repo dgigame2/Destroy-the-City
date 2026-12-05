@@ -5,6 +5,15 @@ local WindConfig = require("../src/shared/Config/WindConfig")
 local cfg = WindConfig :: any
 
 return function(t)
+	t.test("caixa: a raridade vem do peso e o objeto é da cidade", function()
+		local odds = { { Rarity = "Common", Weight = 1 }, { Rarity = "Rare", Weight = 1 } }
+		local common = Wind.rollCrate(cfg, odds, 0.1, 0)
+		local rare = Wind.rollCrate(cfg, odds, 0.9, 0.99)
+		t.truthy(common ~= nil and Wind.find(cfg, common).Rarity == "Common")
+		t.truthy(rare ~= nil and Wind.find(cfg, rare).Rarity == "Rare")
+		t.equal(Wind.rollCrate(cfg, { { Rarity = "Nope", Weight = 1 } }, 0.5, 0.5), nil)
+	end)
+
 	t.test("só abre depois do rebirth 1", function()
 		t.falsy(Wind.unlocked(cfg, 0))
 		t.truthy(Wind.unlocked(cfg, 1))
@@ -45,6 +54,44 @@ return function(t)
 		local data = Wind.new(cfg)
 		for _ = 1, 50 do
 			t.equal(Wind.onKill(cfg, data, "Shark", 0), nil)
+		end
+	end)
+
+	t.test("Vaca e OVNI são pagos; todo objeto de Robux tem produto", function()
+		local products = require("../src/shared/Config/ProductConfig")
+		local sold = {}
+		for _, product in products do
+			if product.Grant.Kind == "WindObject" then
+				sold[product.Grant.Id] = true
+			end
+		end
+		for _, id in { "Cow", "UFO" } do
+			t.equal((Wind.find(cfg, id) :: any).Source, "Robux")
+		end
+		for _, object in cfg.Objects do
+			if object.Source == "Robux" then
+				t.truthy(sold[object.Id], object.Id)
+			end
+		end
+	end)
+
+	t.test("todo objeto tem um buff que o jogo aplica", function()
+		local known = {
+			Speed = true,
+			Xp = true,
+			Hp = true,
+			Blast = true,
+			Heal = true,
+			Scrap = true,
+			Burst = true,
+			Auto = true,
+			Skill = true,
+		}
+		for _, object in cfg.Objects do
+			t.truthy(#object.Buffs > 0, object.Id)
+			for _, buff in object.Buffs do
+				t.truthy(known[buff.Kind], `{object.Id} {buff.Kind}`)
+			end
 		end
 	end)
 

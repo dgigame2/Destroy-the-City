@@ -775,54 +775,12 @@ local SKILLS: { [string]: { [string]: number } } = {
 		["Sparks"] = 71508788947818,
 	},
 	Void_Storm = {
-		["Ground_Shear_1.003"] = 129073001433681,
-		["Ground_Shear_2.003"] = 117144267802487,
-		["Ground_Shear_3.003"] = 117842434368507,
-		["Ground_Shear_4.003"] = 112610729975772,
-		["Wind_Debris_01.007"] = 96793522816877,
-		["Wind_Debris_02.007"] = 91748396639891,
-		["Wind_Debris_03.007"] = 80825145174607,
-		["Wind_Debris_04.007"] = 100154048172223,
-		["Wind_Debris_05.006"] = 87972557017608,
-		["Wind_Debris_06.006"] = 139842525451453,
-		["Wind_Debris_07.006"] = 91274045775642,
-		["Wind_Debris_08.006"] = 116980215887606,
-		["Wind_Debris_09.006"] = 81887511353575,
-		["Wind_Debris_10.006"] = 89977840897051,
-		["Wind_Debris_11.006"] = 91851832193583,
-		["Wind_Debris_12.006"] = 125058633243181,
-		["Wind_Debris_13.004"] = 131370982396973,
-		["Wind_Debris_14.002"] = 98787716011449,
-		["Wind_Debris_15.002"] = 114742753947858,
-		["Wind_Debris_16.001"] = 123792126922536,
-		["Wind_Ribbon_01.007"] = 98177882092243,
-		["Wind_Ribbon_02.007"] = 93456008303048,
-		["Wind_Ribbon_03.007"] = 76470668868011,
-		["Wind_Ribbon_04.007"] = 110206704277546,
-		["Wind_Ribbon_05.007"] = 94682180426222,
-		["Wind_Ribbon_06.007"] = 99543499216765,
-		["Wind_Ribbon_07.007"] = 95677556262739,
-		["Wind_Ribbon_08.007"] = 85430648152168,
-		["Wind_Ribbon_09.007"] = 112067321327917,
-		["Wind_Ribbon_10.007"] = 84390559159668,
-		["Wind_Ribbon_11.006"] = 93127367096172,
-		["Wind_Ribbon_12.006"] = 90109137794387,
-		["Wind_Ribbon_13.006"] = 138647641759532,
-		["Wind_Ribbon_14.006"] = 102387716736061,
-		["Wind_Ribbon_15.006"] = 109794939632850,
-		["Wind_Ribbon_16.006"] = 75280300674064,
-		["Wind_Ribbon_17.005"] = 135430509523175,
-		["Wind_Ribbon_18.005"] = 104035939567718,
-		["Wind_Ribbon_19.005"] = 77163272896462,
-		["Wind_Ribbon_20.005"] = 108536796228565,
-		["Wind_Ribbon_21.005"] = 139317216002128,
-		["Wind_Ribbon_22.005"] = 139261159369268,
-		["Wind_Ribbon_23.004"] = 101639422367124,
-		["Wind_Ribbon_24.003"] = 118107442560895,
-		["Wind_Ribbon_25.003"] = 72946184011826,
-		["Wind_Ribbon_26.002"] = 85794276055568,
-		["Wind_Ribbon_27.001"] = 105255181503170,
-		["Wind_Ribbon_28.001"] = 112508332178833,
+		["Outer"] = 89272032491935,
+		["Inner"] = 102285518311294,
+		["Base"] = 113608154534548,
+		["Wisps"] = 86979114383695,
+		["Debris"] = 89927744102072,
+		["Sparks"] = 107133656980824,
 	},
 	Vortex_Slam = {
 		["Inward_Stream_01"] = 99634457738330,
@@ -885,6 +843,7 @@ local DUST_PALETTE = "rbxassetid://74119816018056"
 local STORM_PALETTE = "rbxassetid://95527742579271"
 local SUPER_PALETTE = "rbxassetid://73818906566072"
 local HURRICANE_PALETTE = "rbxassetid://97885902452509"
+local VOID_PALETTE = "rbxassetid://125922853117313"
 local FIRENADO_PALETTE = "rbxassetid://84702970420621"
 local TYPHOON_PALETTE = "rbxassetid://126267819685303"
 
@@ -960,6 +919,9 @@ for _, model in ReplicatedStorage.SkillAssets:GetChildren() do
 				end
 				if model.Name == "Firenado" and part.Name ~= "Sparks" then
 					part.TextureID = FIRENADO_PALETTE
+				end
+				if model.Name == "Void_Storm" and part.Name ~= "Sparks" then
+					part.TextureID = VOID_PALETTE
 				end
 				if model.Name == "Hurricane" and part.Name ~= "Sparks" then
 					part.TextureID = HURRICANE_PALETTE

@@ -23,6 +23,7 @@ local Builder = require(Shared.City.Builder)
 
 local LodManager = require(script.Parent.LodManager)
 local QualityTier = require(script.Parent.QualityTier)
+local Options = require(script.Parent.Parent.Options)
 
 local WreckPresenter = {}
 
@@ -182,7 +183,8 @@ end
 local function launchPieces(id: number, placement: Placement, sizeName: string, color: Color3, height: number)
 	local template = Templates[placement.Template]
 	local tier = QualityTier.current()
-	local count = Wreck.budget(sizeName, P.PerSize, #flying, tier.FlyingPieces)
+	local limit = math.floor(tier.FlyingPieces * Options.get().Effects / 100)
+	local count = Wreck.budget(sizeName, P.PerSize, #flying, limit)
 	if count <= 0 or template == nil then
 		return
 	end

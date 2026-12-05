@@ -36,7 +36,10 @@ return function(t)
 			t.truthy(kind ~= nil)
 			t.truthy(type(kind.Sound.Id) == "string" and #kind.Sound.Id > 0)
 			t.truthy(kind.Sound.Volume > 0 and kind.Sound.Volume <= 1)
-			t.truthy((kind.Shake.Camera or 0) > 0 or (kind.Shake.Ui or 0) > 0)
+			-- o clique não treme nada (girar a janela quebrava o recorte da rolagem)
+			if kind ~= FeedbackConfig.Kinds.Click then
+				t.truthy((kind.Shake.Camera or 0) > 0 or (kind.Shake.Ui or 0) > 0)
+			end
 			t.truthy(kind.Shake.Seconds > 0 and kind.Shake.Seconds <= 1)
 			t.truthy(type(kind.Number.Format) == "string" and #kind.Number.Format > 0)
 			-- número escondido só onde o usuário pediu (clique e prêmio)

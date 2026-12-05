@@ -17,6 +17,7 @@ local Remotes = require(Shared.Remotes)
 
 local VisualModels = require(script.Parent.VisualModels)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Options = require(script.Parent.Parent.Options)
 local SkillFx = {}
 
 local DEBRIS_PER_ZONE = 6
@@ -224,6 +225,9 @@ local function step()
 end
 
 local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz: any, dx: any, dz: any, radius: any)
+	if userId ~= Players.LocalPlayer.UserId and not Options.get().OtherFx then
+		return
+	end
 	local def = if type(index) == "number" then SkillConfig[index] else nil
 	for _, v in { userId, start, ox, oy, oz, dx, dz, radius } do
 		if type(v) ~= "number" then
@@ -250,6 +254,9 @@ local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz
 end
 
 local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index: any, originY: any)
+	if userId ~= Players.LocalPlayer.UserId and not Options.get().OtherFx then
+		return
+	end
 	if type(userId) ~= "number" or type(x) ~= "number" or type(z) ~= "number" or type(radius) ~= "number" then
 		return
 	end

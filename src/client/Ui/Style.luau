@@ -10,6 +10,10 @@ local PaletteConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.Pa
 local IconConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.IconConfig)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
 
+local WindConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WindConfig)
+
+local Options = require(script.Parent.Parent.Options)
+
 local Style = {}
 
 local function rgb(c: { number }): Color3
@@ -94,6 +98,19 @@ function Style.panel(name: string, t: Theme, radius: number?): (Frame, Frame)
 	gradient.Color = ColorSequence.new(t.Top, t.Bottom)
 	gradient.Parent = face
 
+	-- studs, como no resto da UI
+	local studs = Instance.new("ImageLabel")
+	studs.Name = "Studs"
+	studs.BackgroundTransparency = 1
+	studs.Image = WindConfig.Art.Stud
+	studs.ImageTransparency = 0.8
+	studs.ScaleType = Enum.ScaleType.Tile
+	studs.TileSize = UDim2.fromOffset(32, 32)
+	studs.Size = UDim2.fromScale(1, 1)
+	studs.ZIndex = 2
+	corner(studs, r)
+	studs.Parent = face
+
 	-- 4. Outline
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness = 4
@@ -142,12 +159,239 @@ function Style.stripes(face: Frame)
 	clip.Parent = face
 end
 
+-- ===== visual "studs" (desenho aprovado): contorno preto, lábio 3D, borda em degradê e studs discretos.
+-- Só com Frames, para o UIScale acompanhar.
+type Skin = {
+	Top: Color3,
+	Bottom: Color3,
+	EdgeTop: Color3,
+	EdgeBottom: Color3,
+	Lip: Color3,
+	Radius: number,
+	Glint: boolean,
+}
+
+local function hex(code: string): Color3
+	return Color3.fromHex(code)
+end
+
+-- topo, base, borda em cima, borda embaixo, lábio
+local THEMES: { [string]: { string } } = {
+	orange = { "FFD826", "FF7E00", "FFF6B8", "FF3D00", "8A3200" },
+	gold = { "FFB300", "E85D00", "FFF6B8", "FFD24A", "8A3200" },
+	navy = { "2B50A4", "101C4A", "8FC4FF", "1B2F70", "070E2A" },
+	cyan = { "7BF8FF", "0A8FD8", "E0FFFF", "0A6BB0", "06487A" },
+	red = { "FF6A6A", "D8101C", "FFD0D0", "A00010", "580006" },
+	green = { "9CFF3A", "16B53A", "EAFFC9", "0E8A28", "0A5A1E" },
+	purple = { "E45CFF", "8A18D8", "F8D0FF", "6410A8", "3E0868" },
+	gray = { "AAB3C8", "5A637C", "E4E8F2", "454C62", "2A2F40" },
+	dark = { "06102E", "14244F", "1D2F66", "1D2F66", "06102E" },
+}
+
+-- radius < 0 = pílula/círculo
+local function skinOf(themeName: string, radius: number, glint: boolean?): Skin
+	local t = THEMES[themeName]
+	assert(t, "tema inexistente: " .. themeName)
+	return {
+		Top = hex(t[1]),
+		Bottom = hex(t[2]),
+		EdgeTop = hex(t[3]),
+		EdgeBottom = hex(t[4]),
+		Lip = hex(t[5]),
+		Radius = radius,
+		Glint = glint ~= false,
+	}
+end
+
+-- chave = id da arte antiga
+local skins: { [string]: Skin } = {}
+do
+	local hudArt, art = UiConfig.HudArt, WindConfig.Art
+	skins[hudArt.Panel] = skinOf("navy", 56, false)
+	skins[hudArt.XpTrack] = skinOf("dark", -1, false)
+	skins[hudArt.XpFill] = skinOf("cyan", -1)
+	skins[hudArt.Evolve] = skinOf("orange", 22, false)
+	skins[hudArt.KeyR] = skinOf("gold", 12, false)
+	skins[hudArt.Key] = skinOf("navy", 12, false)
+	skins[hudArt.Blast] = skinOf("cyan", -1)
+	skins[hudArt.Window] = skinOf("navy", 26)
+	skins[hudArt.WindowTitle] = skinOf("orange", 16)
+	skins[hudArt.WindowClose] = skinOf("red", 14)
+	skins[art.Row] = skinOf("navy", 16)
+	skins[art.Buy] = skinOf("orange", 14)
+	skins[art.Equip] = skinOf("green", 14)
+	skins[art.Unequip] = skinOf("red", 14)
+	skins[art.Locked] = skinOf("gray", 14)
+	skins[art.Other] = skinOf("gray", 14)
+	skins[art.ButtonBase] = skinOf("cyan", 22)
+	skins[art.SlotEmpty] = skinOf("gray", 16)
+	skins[art.SlotOn] = skinOf("orange", 16)
+end
+
+local function layer(parent: GuiObject, name: string, radius: UDim, color: Color3, z: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.ZIndex = z
+	local round = Instance.new("UICorner")
+	round.CornerRadius = radius
+	round.Parent = frame
+	frame.Parent = parent
+	return frame
+end
+
+local function vertical(parent: GuiObject, top: Color3, bottom: Color3)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(top, bottom)
+	gradient.Parent = parent
+end
+
+-- Studs discretos repetidos, recortados pelos cantos.
+function Style.studs(parent: GuiObject, radius: UDim, z: number): ImageLabel
+	local studs = Instance.new("ImageLabel")
+	studs.Name = "Studs"
+	studs.BackgroundTransparency = 1
+	studs.Image = UiConfig.Icons.StudTile
+	studs.ScaleType = Enum.ScaleType.Tile
+	studs.TileSize = UDim2.fromOffset(28, 28)
+	studs.Size = UDim2.fromScale(1, 1)
+	studs.ZIndex = z
+	local round = Instance.new("UICorner")
+	round.CornerRadius = radius
+	round.Parent = studs
+	studs.Parent = parent
+	return studs
+end
+
+-- camadas aninhadas: nas telas com ZIndexBehavior Global, filho do mesmo ZIndex desenha por cima do pai
+local function draw(target: GuiObject, s: Skin): Frame
+	local z = target.ZIndex
+	local pill = s.Radius < 0
+	local function round(inset: number): UDim
+		return if pill then UDim.new(0.5, 0) else UDim.new(0, math.max(s.Radius - inset, 2))
+	end
+	local root = layer(target, "Skin", round(0), Color3.new(0, 0, 0), z)
+	local lip = layer(root, "Lip", round(4), s.Lip, z)
+	lip.Position = UDim2.fromOffset(4, 4)
+	lip.Size = UDim2.new(1, -8, 1, -8)
+	local edge = layer(lip, "Edge", round(4), Color3.new(1, 1, 1), z)
+	edge.Size = UDim2.new(1, 0, 1, -5)
+	vertical(edge, s.EdgeTop, s.EdgeBottom)
+	local face = layer(edge, "Face", round(7), Color3.new(1, 1, 1), z)
+	face.Position = UDim2.fromOffset(3, 3)
+	face.Size = UDim2.new(1, -6, 1, -6)
+	vertical(face, s.Top, s.Bottom)
+	local studs = Style.studs(face, round(7), z)
+	if s.Glint then
+		-- dois brilhos diagonais retos
+		local glint = layer(studs, "Glint", round(7), Color3.new(1, 1, 1), z)
+		local bands = Instance.new("UIGradient")
+		bands.Rotation = 20
+		local keys = {}
+		for _, k in
+			{
+				{ 0, 1 },
+				{ 0.11, 1 },
+				{ 0.115, 0.72 },
+				{ 0.17, 0.72 },
+				{ 0.175, 1 },
+				{ 0.78, 1 },
+				{ 0.785, 0.72 },
+				{ 0.87, 0.72 },
+				{ 0.875, 1 },
+				{ 1, 1 },
+			}
+		do
+			table.insert(keys, NumberSequenceKeypoint.new(k[1], k[2]))
+		end
+		bands.Transparency = NumberSequence.new(keys)
+		bands.Parent = glint
+	end
+	return root
+end
+
+-- Pinta um Frame qualquer com o bloco (o conteúdo vai com ZIndex maior).
+function Style.paint(target: GuiObject, themeName: string, radius: number?, glint: boolean?)
+	target.BackgroundTransparency = 1
+	draw(target, skinOf(themeName, radius or 16, glint))
+end
+
+function Style.block(
+	name: string,
+	themeName: string,
+	size: UDim2,
+	zIndex: number,
+	radius: number?,
+	glint: boolean?
+): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.Size = size
+	frame.ZIndex = zIndex
+	Style.paint(frame, themeName, radius, glint)
+	return frame
+end
+
+-- Troca a imagem antiga pelo bloco com studs; acompanha mudança de Image (estado do botão) e de ZIndex.
+function Style.skin(target: ImageLabel | ImageButton)
+	local current: Frame? = nil
+	local applied: Skin? = nil
+	local function refresh()
+		local s = skins[target.Image]
+		if s == applied then
+			return
+		end
+		if current then
+			current:Destroy()
+			current = nil
+		end
+		applied = s
+		target.ImageTransparency = if s then 1 else 0
+		if s then
+			current = draw(target, s)
+		end
+	end
+	target:GetPropertyChangedSignal("Image"):Connect(refresh)
+	target:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		applied = nil
+		refresh()
+	end)
+	refresh()
+end
+
+-- Enfeites do botão REBIRTH: tornado apagado no meio e as setas à direita. Retorna as setas.
+function Style.rebirthDecor(button: GuiObject, height: number): ImageLabel
+	local clip = Instance.new("Frame")
+	clip.Name = "Watermark"
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.Position = UDim2.fromOffset(7, 7)
+	clip.Size = UDim2.new(1, -14, 1, -19)
+	clip.ZIndex = button.ZIndex
+	local tornado =
+		Style.art("Tornado", UiConfig.FormIcons.Tornado, UDim2.fromOffset(height * 1.3, height * 1.3), button.ZIndex)
+	tornado.AnchorPoint = Vector2.new(0.5, 0.5)
+	tornado.Position = UDim2.fromScale(0.5, 0.5)
+	tornado.ImageTransparency = 0.55
+	tornado.Parent = clip
+	clip.Parent = button
+	local arrows =
+		Style.art("Arrows", UiConfig.Icons.RebirthArrows, UDim2.fromOffset(height, height), button.ZIndex + 2)
+	arrows.AnchorPoint = Vector2.new(0.5, 0.5)
+	arrows.Position = UDim2.new(1, -height * 0.62, 0.46, 0)
+	arrows.Parent = button
+	return arrows
+end
+
 -- Texto branco com contorno escuro.
 function Style.label(name: string, text: string, textSize: number?): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.BackgroundTransparency = 1
-	label.Font = Style.Font
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- fonte única
 	label.Text = text
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextScaled = textSize == nil
@@ -174,6 +418,7 @@ function Style.art(name: string, id: string, size: UDim2, zIndex: number): Image
 	image.Image = id
 	image.Size = size
 	image.ZIndex = zIndex
+	Style.skin(image)
 	return image
 end
 
@@ -182,7 +427,14 @@ function Style.hudScale(gui: ScreenGui): number
 	local hud = UiConfig.Hud
 	local size = gui.AbsoluteSize
 	local wanted = math.clamp((size.Y + UiConfig.TopbarInset) / hud.Ref, hud.MinScale, hud.MaxScale)
-	return math.max(math.min(wanted, (size.X - 24) / hud.W), 0.1)
+	local chosen = 0.8 + 0.4 * Options.get().UiSize / 100 -- UI SIZE do Settings (50 = normal)
+	return math.max(math.min(wanted * chosen, (size.X - 24) / hud.W), 0.1)
+end
+
+-- Chama `resize` quando a tela ou o UI SIZE mudam.
+function Style.onResize(gui: ScreenGui, resize: () -> ())
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	Options.onChanged(resize)
 end
 
 -- Texto do HUD do mockup: posição do CENTRO em px do mockup (ou da ponta, com alinhamento).
@@ -233,8 +485,12 @@ function Style.artButton(
 	label.Parent = button
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
+	Style.skin(button)
+	button.MouseEnter:Connect(function()
+		scale.Scale = 1.05
+	end)
 	button.MouseButton1Down:Connect(function()
-		scale.Scale = 0.95
+		scale.Scale = 0.92
 	end)
 	local function release()
 		scale.Scale = 1

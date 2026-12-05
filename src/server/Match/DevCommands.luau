@@ -7,6 +7,8 @@
 --   /kill         morre (testa a morte)           /shield N  escudo por N segundos (padrão 5)
 --   /cd           zera as recargas (rajada e Q)   /spawn     volta ao ponto de nascimento
 --   /regen        a cidade inteira volta agora
+--   /all          libera tudo: objetos 5★, 3 slots, Scrap, Gears, compras do Shop e rebirth 2
+--   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
 --   /spd N        velocidade do tornado x N (1 = normal, vale até sair)
 
 local Players = game:GetService("Players")
@@ -17,7 +19,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
+local Perks = require(Shared.Logic.Perks)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
@@ -27,6 +33,8 @@ local SkillService = require(script.Parent.SkillService)
 local TornadoService = require(script.Parent.TornadoService)
 local WindService = require(script.Parent.WindService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local PerkService = require(script.Parent.Parent.PerkService)
+local Grants = require(script.Parent.Parent.Grants)
 
 local DevCommands = {}
 
@@ -198,6 +206,67 @@ add("slots", function(player, arg)
 	end
 	PlayerData.publishWind(player)
 	return `Slots {w.Slots}`
+end)
+
+add("all", function(player)
+	local entry = PlayerData.get(player)
+	local w = PlayerData.wind(player)
+	if entry == nil or w == nil then
+		return "Save not loaded yet"
+	end
+	for _, object in WindConfig.Objects do
+		w.Owned[object.Id] = { Stars = WindConfig.MaxStars, Pieces = 0 }
+	end
+	w.Slots = WindConfig.MaxSlots
+	w.Scrap = math.max(w.Scrap, 999999)
+	w.Gears = math.max(w.Gears, 9999)
+	-- Objetos e Gears só abrem depois destes rebirths
+	setProgress(player, nil, nil, math.max(entry.Rebirths, WindConfig.GearsUnlock))
+	PlayerData.publishWind(player)
+	for _, bundle in MonetizationConfig.Bundles do
+		entry.Perks.Bundles[bundle.Key] = true
+	end
+	entry.Perks.Starter = true
+	entry.Perks.Forever = #MonetizationConfig.Forever
+	for _, pass in MonetizationConfig.Passes do
+		-- Auto Rebirth fica de fora: reiniciaria o tornado na hora (ligue com /perk AutoRebirth)
+		if pass.Key ~= "AutoRebirth" then
+			PerkService.grantPass(player, pass.Key, true)
+		end
+	end
+	PlayerData.publish(player)
+	return "Everything unlocked"
+end)
+
+-- Compras do Shop sem Robux: /perk BundleDragon, /perk Starter, /perk Forever5, /perk VIP (pass liga/desliga)
+add("perk", function(player, arg)
+	for _, pass in MonetizationConfig.Passes do
+		if pass.Key == arg then
+			local on = not PerkService.hasPass(player, pass.Key)
+			PerkService.grantPass(player, pass.Key, on)
+			return `{pass.Key} {if on then "ON" else "OFF"}`
+		end
+	end
+	for _, product in ProductConfig do
+		if product.Key == arg then
+			local text = Grants.give(player, product.Grant, product.Icon)
+			return if text == "" then "Failed" else text
+		end
+	end
+	return "Use: /perk BundleDragon (BundleCandy, Starter, Forever2..Forever20, VIP, DoubleScrap, ...)"
+end)
+
+add("noperks", function(player)
+	local entry = PlayerData.get(player)
+	if entry == nil then
+		return "Save not loaded yet"
+	end
+	entry.Perks = Perks.new()
+	for _, pass in MonetizationConfig.Passes do
+		PerkService.grantPass(player, pass.Key, false)
+	end
+	PlayerData.publishPerks(player)
+	return "Purchases cleared (test)"
 end)
 
 add("help", function()

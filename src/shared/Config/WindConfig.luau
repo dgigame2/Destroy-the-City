@@ -37,7 +37,7 @@ export type Object = {
 	Id: string, -- também é o nome do modelo da cidade (Templates) quando Source = "City"
 	Name: string,
 	Rarity: string,
-	Source: string, -- "City" (cai e vende), "Event" (Cow Party / OVNI, ainda não existe), "Robux"
+	Source: string, -- "City" (cai e vende), "Event" (ainda não existe), "Robux", "Bundle" (Shop)
 	Drop: number?, -- chance por destruição DESTE objeto
 	Price: number?, -- em Scrap; nil = não vende na loja
 	Icon: string, -- ícone da janela OBJECTS (assets/ui/objects/Icons)
@@ -49,7 +49,7 @@ export type Object = {
 local objects: { Object } = {
 	{
 		Id = "Car",
-		Icon = "rbxassetid://80760353819804",
+		Icon = "rbxassetid://122666924543024",
 		Name = "Car",
 		Rarity = "Common",
 		Source = "City",
@@ -61,7 +61,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Cone",
-		Icon = "rbxassetid://79147238199162",
+		Icon = "rbxassetid://79902108176053",
 		Name = "Cone",
 		Rarity = "Common",
 		Source = "City",
@@ -73,7 +73,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Mailbox",
-		Icon = "rbxassetid://120558639862433",
+		Icon = "rbxassetid://94347614320105",
 		Name = "Mailbox",
 		Rarity = "Common",
 		Source = "City",
@@ -85,7 +85,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Barrel",
-		Icon = "rbxassetid://116953603507163",
+		Icon = "rbxassetid://92510293613577",
 		Name = "Barrel",
 		Rarity = "Uncommon",
 		Source = "City",
@@ -97,7 +97,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Hydrant",
-		Icon = "rbxassetid://102445945897931",
+		Icon = "rbxassetid://88253432777498",
 		Name = "Hydrant",
 		Rarity = "Uncommon",
 		Source = "City",
@@ -109,7 +109,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Truck",
-		Icon = "rbxassetid://80173770256632",
+		Icon = "rbxassetid://121783177769122",
 		Name = "Truck",
 		Rarity = "Rare",
 		Source = "City",
@@ -121,7 +121,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "IceCreamStand",
-		Icon = "rbxassetid://125491181941056",
+		Icon = "rbxassetid://111276710457799",
 		Name = "Ice Cream",
 		Rarity = "Rare",
 		Source = "City",
@@ -133,7 +133,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "FoodCart",
-		Icon = "rbxassetid://109301494460269",
+		Icon = "rbxassetid://120639680352975",
 		Name = "Food Cart",
 		Rarity = "Epic",
 		Source = "City",
@@ -145,7 +145,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Plane",
-		Icon = "rbxassetid://82762990762291",
+		Icon = "rbxassetid://123018861771053",
 		Name = "Plane",
 		Rarity = "Legendary",
 		Source = "City",
@@ -157,10 +157,10 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Cow",
-		Icon = "rbxassetid://83031733471375",
+		Icon = "rbxassetid://127890676211385",
 		Name = "Cow",
 		Rarity = "Event",
-		Source = "Event",
+		Source = "Robux", -- pago por enquanto (01/12); depois volta a ser de evento
 		Color = { 245, 245, 245 },
 		Text = "+XP, jumps on buildings",
 		Buffs = {
@@ -170,17 +170,17 @@ local objects: { Object } = {
 	},
 	{
 		Id = "UFO",
-		Icon = "rbxassetid://129884927257042",
+		Icon = "rbxassetid://129627280826465",
 		Name = "UFO",
 		Rarity = "Event",
-		Source = "Event",
+		Source = "Robux", -- pago por enquanto (01/12); depois volta a ser de evento
 		Color = { 120, 230, 120 },
 		Text = "Laser zaps buildings",
 		Buffs = { { Kind = "Auto", PeriodFrom = 14, PeriodTo = 8, Seconds = 4, Range = 2.5 } },
 	},
 	{
 		Id = "Shark",
-		Icon = "rbxassetid://101998879190930",
+		Icon = "rbxassetid://102492331305763",
 		Name = "Shark",
 		Rarity = "Exclusive",
 		Source = "Robux",
@@ -189,6 +189,19 @@ local objects: { Object } = {
 		Buffs = {
 			{ Kind = "Xp", From = 0.25, To = 0.5 },
 			{ Kind = "Auto", PeriodFrom = 9, PeriodTo = 6, Seconds = 3, Range = 2 },
+		},
+	},
+	{
+		Id = "BabyDragon",
+		Icon = "rbxassetid://91745480744623", -- arte provisória (falta o ícone do dragão)
+		Name = "Baby Dragon",
+		Rarity = "Exclusive",
+		Source = "Bundle", -- só vem no bundle Galaxy Dragon
+		Color = { 190, 90, 255 },
+		Text = "+XP, breathes fire",
+		Buffs = {
+			{ Kind = "Xp", From = 0.25, To = 0.25 },
+			{ Kind = "Auto", PeriodFrom = 9, PeriodTo = 6, Seconds = 3, Range = 2.5 },
 		},
 	},
 }
@@ -228,7 +241,7 @@ return table.freeze({
 	DailyKills = 250,
 	-- arte da janela OBJECTS (assets/ui/objects/UI, enviada ao Roblox em 28/11)
 	Art = table.freeze({
-		Chest = "rbxassetid://113348207860526",
+		Chest = "rbxassetid://126798031951064",
 		Row = "rbxassetid://107914993815834",
 		Buy = "rbxassetid://79811476843352",
 		Equip = "rbxassetid://81914966759449",
@@ -238,15 +251,15 @@ return table.freeze({
 		ScrollThumb = "rbxassetid://71289023154681",
 		ScrollTrack = "rbxassetid://89019966617211",
 		ButtonBase = "rbxassetid://122462625922333", -- botão OBJECTS da esquerda (quadrado azul com studs)
-		ButtonChest = "rbxassetid://77459885041184",
+		ButtonChest = "rbxassetid://126798031951064",
 		Stud = "rbxassetid://115520133305679", -- tile 32x32 de stud, repetido (ScaleType.Tile)
 		-- coluna de slots à direita (Slots_Objects_Claude, enviada em 28/11)
 		SlotEmpty = "rbxassetid://78367349255932", -- Slot_Neutro.png
 		SlotOn = "rbxassetid://84611538275333", -- Slot_Equipado.png
-		SlotLock = "rbxassetid://111655259458265", -- Cadeado.png
+		SlotLock = "rbxassetid://84918587332901", -- Cadeado.png
 		-- moedas no canto superior direito (assets/ui/currency, enviada em 28/11)
-		GearIcon = "rbxassetid://120480607250571",
-		ScrapIcon = "rbxassetid://83902502085636",
+		GearIcon = "rbxassetid://136325606268517",
+		ScrapIcon = "rbxassetid://74441349260596",
 	}),
 	RarityColor = table.freeze({
 		Common = table.freeze({ 235, 235, 240 }),

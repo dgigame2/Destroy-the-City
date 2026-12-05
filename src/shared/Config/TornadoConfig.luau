@@ -14,6 +14,8 @@ return table.freeze({
 	-- XP da barra de cada nível (28/11, mapa 2x). Calibrada com o bot (`lune run xprate`): cada nível novo de um
 	-- ciclo leva 2/3/4/5 min (1 rebirth), 4/5/6/7 (2), 6/7/8/9 (3) e 8/9/10 (4); ciclo 0 de 0,3 a 1,2 min; cada barra
 	-- >= 8% acima da anterior. Bot solo: ~136 min no total (a tabela de 26/11 dava 90 min no mapa 2x).
+	-- 04/12: barras 15-29 recalibradas para as mesmas metas no mapa com os prédios em mesh (o bot dava 257 min,
+	-- com paredes de 24 min no L22 e no L23). Barras 1-14 iguais.
 	-- Conta: minutos da barra x XP/min do nível x bônus do ciclo em que o nível estreia.
 	Xp = table.freeze({
 		-- sem rebirth (1 a 14)
@@ -32,24 +34,24 @@ return table.freeze({
 		2300,
 		3400,
 		-- 1 rebirth (15 a 18): Hurricane no 15
-		38000,
-		69000,
-		110000,
-		150000,
+		27000,
+		51000,
+		85000,
+		120000,
 		-- 2 rebirths (19 a 22): Typhoon no 19
-		750000,
-		990000,
-		1500000,
-		2400000,
+		440000,
+		490000,
+		660000,
+		720000,
 		-- 3 rebirths (23 a 26): Firenado no 23
-		7400000,
-		11000000,
-		15000000,
-		18000000,
+		1850000,
+		6600000,
+		7200000,
+		7800000,
 		-- 4 rebirths (27 a 29): Void Storm no 27
-		60000000,
-		77000000,
-		88000000,
+		43000000,
+		63000000,
+		69000000,
 	}),
 
 	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
@@ -74,6 +76,9 @@ return table.freeze({
 		MinMaxDistance = 160,
 		MaxDistanceScale = 1.35,
 		TransitionSeconds = 0.55,
+		ShiftLockShift = 0.35, -- shift lock: sobe o foco isso x raio externo (tornado desce, mira fica à frente)
+		ShiftLockPitchShift = 1, -- soma isso x seno da inclinação (olhando de cima precisa subir mais)
+		ShiftLockSharpness = 12, -- rapidez da entrada/saída desse ajuste
 	}),
 
 	Visual = table.freeze({
@@ -143,6 +148,7 @@ return table.freeze({
 	Rebirth = table.freeze({ XpFactor = 3, DamageBonus = 0.1 }),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
+	-- Height calibrado para o tamanho visto (altura x largura do modelo) subir ~1,4x a cada forma, sem saltos.
 	Forms = table.freeze({
 		table.freeze({
 			From = 1,
@@ -162,7 +168,7 @@ return table.freeze({
 			From = 4,
 			Name = "Dust Devil",
 			Color = { 204, 147, 89 },
-			Height = 2.7,
+			Height = 1.62,
 			Base = 0.23,
 			Top = 0.48,
 			Bend = 0.18,
@@ -176,7 +182,7 @@ return table.freeze({
 			From = 8,
 			Name = "Tornado",
 			Color = { 117, 139, 165 },
-			Height = 2.6,
+			Height = 1.77,
 			Base = 0.18,
 			Top = 0.96,
 			Bend = 0.08,
@@ -190,7 +196,7 @@ return table.freeze({
 			From = 12,
 			Name = "Supertornado",
 			Color = { 105, 111, 155 },
-			Height = 2.85,
+			Height = 1.62,
 			Base = 0.5,
 			Top = 0.84,
 			Bend = 0.08,
@@ -204,7 +210,7 @@ return table.freeze({
 			From = 15,
 			Name = "Hurricane",
 			Color = { 65, 97, 170 },
-			Height = 1.8,
+			Height = 1.58,
 			Base = 0.42,
 			Top = 1,
 			Bend = 0,
@@ -218,7 +224,7 @@ return table.freeze({
 			From = 19,
 			Name = "Typhoon",
 			Color = { 64, 202, 213 },
-			Height = 2.25,
+			Height = 1.97,
 			Base = 0.26,
 			Top = 0.95,
 			Bend = 0.18,
@@ -232,7 +238,7 @@ return table.freeze({
 			From = 23,
 			Name = "Firenado",
 			Color = { 247, 114, 39 },
-			Height = 2.9,
+			Height = 2.14,
 			Base = 0.36,
 			Top = 0.67,
 			Bend = 0.14,

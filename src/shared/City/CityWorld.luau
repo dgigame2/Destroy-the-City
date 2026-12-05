@@ -48,7 +48,7 @@ local function rgb(c: { number }): Color3
 end
 
 -- Praça segura (Logic/SafePlaza): cúpula, anel neon no chão (a borda exata da proteção do servidor),
--- caminhos em cruz, monumento de vento no centro, bancos/canteiros/postes nas laterais e placas nas entradas.
+-- caminhos em cruz, monumento de vento no centro e bancos/canteiros/postes nas laterais (o aviso da SAFE ZONE é do cliente).
 -- Tudo cenário: sem colisão nem consulta (não é alvo e não bloqueia o tornado).
 local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instance)
 	local bounds, y = layout.SafeZone, layout.SafeZoneY
@@ -134,38 +134,6 @@ local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instan
 				end
 			end
 			model.Parent = folder
-		end
-	end
-	-- placa SAFE ZONE com escudo por cima de cada entrada, lida de fora e de dentro
-	for _, gate in plaza.Gates do
-		local facing = CFrame.new(gate.X, y, gate.Z) * CFrame.Angles(0, math.rad(90 - gate.Rotation), 0)
-		local sign = part(
-			"SafeZoneSign",
-			Vector3.new(art.SignWidth, art.SignHeight, 0.8),
-			facing * CFrame.new(0, art.SignLift + art.SignHeight / 2, 0),
-			Color3.fromRGB(15, 49, 93)
-		)
-		for _, side in { -1, 1 } do
-			part(
-				"SafeZonePost",
-				Vector3.new(0.8, art.SignLift + art.SignHeight, 0.8),
-				facing * CFrame.new(side * (art.SignWidth / 2 - 0.4), (art.SignLift + art.SignHeight) / 2, 0),
-				Color3.fromRGB(15, 49, 93)
-			)
-		end
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local surface = Instance.new("SurfaceGui")
-			surface.Face = face
-			surface.PixelsPerStud = 20
-			surface.Parent = sign
-			local label = Instance.new("TextLabel")
-			label.Size = UDim2.fromScale(1, 1)
-			label.BackgroundTransparency = 1
-			label.Font = Enum.Font.GothamBlack
-			label.Text = "🛡️ SAFE ZONE"
-			label.TextColor3 = Color3.new(1, 1, 1)
-			label.TextScaled = true
-			label.Parent = surface
 		end
 	end
 end

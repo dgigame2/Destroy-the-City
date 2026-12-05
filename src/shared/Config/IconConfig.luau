@@ -7,16 +7,16 @@
 return table.freeze({
 	["☄️"] = "rbxassetid://95905545389303", -- Meteor
 	["🌪️"] = "rbxassetid://103980136458498", -- Tornado
-	["⚡"] = "rbxassetid://132079362393780", -- Lightning
+	["⚡"] = "rbxassetid://119333880129694", -- Lightning
 	["🔥"] = "rbxassetid://136286821909240", -- Fire
 	["🏚️"] = "rbxassetid://85180361615683", -- Quake
 	["🛒"] = "rbxassetid://94638679259084", -- Shop
 	["🎡"] = "rbxassetid://77495916372424", -- Spin
-	["🎁"] = "rbxassetid://78667097152483", -- Gift
+	["🎁"] = "rbxassetid://105164537150125", -- Gift
 	["⚔️"] = "rbxassetid://101623169583186", -- Class
 	["⏱️"] = "rbxassetid://132431213829295", -- Recharge
 	["🎯"] = "rbxassetid://117744580622720", -- Reach
-	["⭐"] = "rbxassetid://85957081439184", -- Xp
+	["⭐"] = "rbxassetid://91745480744623", -- Xp
 	["💵"] = "rbxassetid://85137471308254", -- Cash
 	["💎"] = "rbxassetid://138226624489861", -- Gem
 	["🏆"] = "rbxassetid://130853023326881", -- Trophy

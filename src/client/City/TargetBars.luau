@@ -58,6 +58,10 @@ local function build(folder: Folder): Bar
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = back
+	local outline = Instance.new("UIStroke")
+	outline.Color = Color3.new(0, 0, 0)
+	outline.Thickness = 3
+	outline.Parent = back
 
 	local fill = Instance.new("Frame")
 	fill.Position = UDim2.fromOffset(2, 2)
