@@ -1843,7 +1843,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_GlassTower_ToyCyan",
 			Size = { 18.000, 64.400, 16.000 },
 			Center = { 0.000, 38.200, 0.000 },
@@ -1889,7 +1889,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_Skyscraper_ToyCyan",
 			Size = { 30.000, 159.000, 30.000 },
 			Center = { 0.000, 88.000, 0.000 },
@@ -1949,7 +1949,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_OfficeTower_ToyCyan",
 			Size = { 17.000, 64.400, 17.000 },
 			Center = { 0.000, 37.300, 0.000 },
@@ -2083,7 +2083,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_Tower_ToyCyan",
 			Size = { 21.000, 74.400, 21.000 },
 			Center = { 0.000, 39.000, 0.000 },
@@ -2150,7 +2150,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_SpireTower_ToyCyan",
 			Size = { 20.000, 162.600, 20.000 },
 			Center = { 0.000, 89.300, 0.000 },
