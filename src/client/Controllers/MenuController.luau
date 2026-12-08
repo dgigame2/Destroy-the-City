@@ -65,7 +65,7 @@ function MenuController.init()
 		Menu.icon(hit, icon, 48, 40, size or 66)
 		Menu.label(hit, 48, 78, text, if #text > 5 then 12 else 15)
 	end
-	button(106, 0, "orange", icons.Basket, "SHOP", windows.Shop, 75)
+	button(106, 0, "orange", icons.Basket, "SHOP", windows.Shop, 80)
 	button(0, 106, "purple", icons.Star, "INDEX", windows.Index)
 	button(106, 106, "cyan", icons.Gear, "SETTINGS", windows.Settings)
 
