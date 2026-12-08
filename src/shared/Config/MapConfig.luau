@@ -148,6 +148,8 @@ local BASE: Palette = {
 	IceBlue = { { 160, 208, 250 } },
 	-- caixa d'água WaterTower em mesh: tanque e pernas
 	ToyCyan = { { 80, 214, 244 } },
+	-- vidro das torres em mesh (GlassTower, Skyscraper, OfficeTower, Tower, SpireTower): azul mais fechado que o ToyCyan
+	GlassBlue = { { 20, 150, 232 } },
 	PaleSteel = { { 162, 172, 202 } },
 	-- galpão Warehouse em mesh: telhado/molduras e claraboias (escuros: a luz do jogo clareia)
 	RoofBlue = { { 28, 96, 200 } },

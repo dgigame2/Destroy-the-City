@@ -172,13 +172,15 @@ function TornadoService.hitCity(
 	damage: number,
 	limit: number?
 ): number
-	local form = Tornado.form(cfg, levelOf(player))
+	local level = levelOf(player)
+	local form = Tornado.form(cfg, level)
 	local gains: { [Player]: number } = {}
 	local count = 0
 	damage *= damageBonus(player)
 	for _, id in CityService.query(x, z, radius, limit or cfg.MaxTargets) do
 		local info = CityService.info(id) :: MatchCity.Info
-		local _, killed, shares = CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form), player)
+		local _, killed, shares =
+			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel), player)
 		if killed then
 			count += 1
 			pay(gains, id, info, shares or { [player] = 1 })
@@ -213,7 +215,7 @@ local function step()
 			local info = CityService.info(id) :: MatchCity.Info
 			local p = parts[id] or {}
 			parts[id] = p
-			p[player] = (p[player] or 0) + damage * Resistance.factor(rcfg, info.Class, form)
+			p[player] = (p[player] or 0) + damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel)
 		end
 	end
 	local gains: { [Player]: number } = {}

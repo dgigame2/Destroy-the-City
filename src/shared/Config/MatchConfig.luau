@@ -76,6 +76,20 @@ return table.freeze({
 		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3, Stadium = 7 }),
 		MaxScale = 1.6,
 		PerClass = 0.2,
+		-- nível mínimo do jogador para ferir o objeto (abaixo disso o dano é 0). Modelo vence categoria.
+		MinLevel = table.freeze({
+			ByCategory = table.freeze({ Vehicle = 2, Tree = 3 }),
+			ByTemplate = table.freeze({
+				House = 4,
+				Cottage = 4,
+				BigHouse = 4,
+				CornerStore = 4,
+				BeachHouse = 4,
+				Bungalow = 4,
+				SnowCabin = 4,
+				Villa = 4,
+			}),
+		}),
 		Prop = table.freeze({
 			HpPerXp = 8,
 			Default = 2,

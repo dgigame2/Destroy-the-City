@@ -17,6 +17,7 @@ export type Info = {
 	Box: { number }, -- {minX, minZ, maxX, maxZ} no mundo
 	Height: number,
 	Category: string,
+	MinLevel: number, -- nível mínimo do tornado para ferir (0 = sem trava)
 }
 
 type Template = { Boxes: { { Min: { number }?, Max: { number }? } } }
@@ -88,7 +89,17 @@ function MatchCity.infos(
 			local weight = cfg.Value.Weight[category] or 0
 			local value = MatchCity.value(max[1] - min[1], max[3] - min[3], max[2] - min[2], weight, cfg)
 			local class, hp, xp = Resistance.stats(cfg.Resistance, p.Template, category, value)
-			cached = { min, max, value, category, max[2] - min[2], class, hp, xp }
+			cached = {
+				min,
+				max,
+				value,
+				category,
+				max[2] - min[2],
+				class,
+				hp,
+				xp,
+				Resistance.minLevel(cfg.Resistance, p.Template, category),
+			}
 			cache[p.Template] = cached
 		end
 		local value = cached[3]
@@ -100,6 +111,7 @@ function MatchCity.infos(
 			Box = MatchCity.worldBox(cached[1], cached[2], p.Rotation, p.X, p.Z),
 			Height = cached[5],
 			Category = cached[4],
+			MinLevel = cached[9],
 		}
 	end
 	return list

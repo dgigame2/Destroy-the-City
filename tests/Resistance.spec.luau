@@ -35,6 +35,19 @@ return function(t)
 		t.near(Resistance.factor(cfg, 7, 1), cfg.PerClass ^ 6)
 	end)
 
+	t.test("nível mínimo: carro 2, árvore 3, casa 4; abaixo disso entra só PerClass do dano", function()
+		t.equal(Resistance.minLevel(cfg, "Car", "Vehicle"), 2)
+		t.equal(Resistance.minLevel(cfg, "Oak", "Tree"), 3)
+		for _, house in { "House", "Cottage", "BigHouse", "CornerStore" } do
+			t.equal(Resistance.minLevel(cfg, house, "Building"), 4)
+		end
+		t.equal(Resistance.minLevel(cfg, "Skyscraper", "Building"), 0)
+		t.near(Resistance.factor(cfg, 0, 1, 1, 2), cfg.PerClass)
+		t.equal(Resistance.factor(cfg, 0, 1, 2, 2), 1)
+		t.near(Resistance.factor(cfg, 1, 1, 3, 4), cfg.PerClass)
+		t.equal(Resistance.factor(cfg, 1, 1, 4, 4), 1)
+	end)
+
 	t.test(
 		"nunca compensa: classe acima paga menos da metade por segundo que a sua, até com rajada e skill",
 		function()

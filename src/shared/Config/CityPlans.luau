@@ -230,6 +230,15 @@ plans.GardenVillage = {
 		-- norte: polo de torres ligado à avenida z 46 e à estação
 		{ Template = "Terminal", X = 132, Z = 75 }, -- estação
 		{ Template = "TVTower", X = 181, Z = 43 },
+		-- morro da antena: prédios nos cantos do miolo plano (174..188 x 37..49), a antena fica no centro
+		{ Template = "ApartmentTall", X = 177, Z = 40 },
+		{ Template = "GlassTower", X = 185, Z = 40 },
+		{ Template = "Office", X = 177, Z = 46 },
+		{ Template = "Hotel", X = 184, Z = 46 },
+		{ Template = "CornerStore", X = 176, Z = 43 },
+		{ Template = "CornerStore", X = 186, Z = 43 },
+		{ Template = "Villa", X = 181, Z = 39 },
+		{ Template = "CornerStore", X = 180, Z = 47 },
 		{ Template = "SpireTower", X = 98, Z = 46 },
 		{ Template = "TwinTowers", X = 127, Z = 45 },
 		{ Template = "Skyscraper", X = 146, Z = 42 },

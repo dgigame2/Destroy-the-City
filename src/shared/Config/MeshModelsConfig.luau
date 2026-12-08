@@ -1200,6 +1200,53 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 	},
+	-- Museum = museu de colunas feito no Blender (assets/blender/Museum.glb, 45 x 24 x 40 studs, com frente e fundos).
+	-- Meshes M_Museum_* em ReplicatedStorage.Assets (assets/malhas.luau); sem elas o Builder usa os blocos.
+	-- Sem Yaw: esta mesh já chega com a frente em -Z (testado no Studio).
+	Museum = {
+		{
+			Role = "Accent",
+			Mesh = "M_Museum_Accent",
+			Size = { 7.500, 1.350, 5.400 },
+			Center = { 0.000, 20.700, 0.000 },
+		},
+		{
+			Role = "Dome",
+			Mesh = "M_Museum_Dome",
+			Size = { 36.600, 18.225, 32.490 },
+			Center = { 0.000, 10.913, -0.945 },
+		},
+		{
+			Role = "Light",
+			Mesh = "M_Museum_Light",
+			Size = { 2.700, 2.700, 2.700 },
+			Center = { 0.000, 22.725, 0.000 },
+		},
+		{
+			Role = "Stone",
+			Mesh = "M_Museum_Stone",
+			Size = { 45.000, 16.725, 39.900 },
+			Center = { 0.000, 8.362, -1.650 },
+		},
+		{
+			Role = "Trim",
+			Mesh = "M_Museum_Trim",
+			Size = { 15.300, 3.600, 0.450 },
+			Center = { 0.000, 14.625, -16.800 },
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Museum_WallWhite",
+			Size = { 37.500, 15.225, 31.950 },
+			Center = { 0.000, 9.412, 0.225 },
+		},
+		{
+			Role = "Window",
+			Mesh = "M_Museum_Window",
+			Size = { 30.675, 5.400, 21.525 },
+			Center = { 0.000, 7.200, 0.750 },
+		},
+	},
 	-- Office = prédio branco de 5 andares de assets/blender/build_houses.py (Office.glb x1,15). Blocos, terreno 18x18,
 	-- valor e fachada de longe continuam os do Office de blocos; só a mesh muda.
 	Office = {
@@ -1843,7 +1890,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_GlassTower_ToyCyan",
 			Size = { 18.000, 64.400, 16.000 },
 			Center = { 0.000, 38.200, 0.000 },
@@ -1889,7 +1936,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_Skyscraper_ToyCyan",
 			Size = { 30.000, 159.000, 30.000 },
 			Center = { 0.000, 88.000, 0.000 },
@@ -1949,7 +1996,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_OfficeTower_ToyCyan",
 			Size = { 17.000, 64.400, 17.000 },
 			Center = { 0.000, 37.300, 0.000 },
@@ -2083,7 +2130,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_Tower_ToyCyan",
 			Size = { 21.000, 74.400, 21.000 },
 			Center = { 0.000, 39.000, 0.000 },
@@ -2150,7 +2197,7 @@ local models: { [string]: { MeshPiece } } = {
 			Yaw = 180,
 		},
 		{
-			Role = "ToyCyan",
+			Role = "GlassBlue",
 			Mesh = "M_SpireTower_ToyCyan",
 			Size = { 20.000, 162.600, 20.000 },
 			Center = { 0.000, 89.300, 0.000 },
@@ -2196,6 +2243,154 @@ local models: { [string]: { MeshPiece } } = {
 			Mesh = "M_SpireTower_Light",
 			Size = { 27.600, 178.400, 27.600 },
 			Center = { 0.000, 90.800, 0.000 },
+			Yaw = 180,
+		},
+	},
+	-- Supermarket = mercadinho de assets/blender/build_houses.py (Supermarket.glb, escala 1).
+	-- Blocos, terreno, valor e fachada de longe continuam os do Supermarket de blocos; só a mesh muda.
+	Supermarket = {
+		{
+			Role = "ToyRed",
+			Mesh = "M_Supermarket_ToyRed",
+			Size = { 33.000, 4.950, 22.400 },
+			Center = { 0.000, 7.725, 0.200 },
+			Yaw = 180,
+		},
+		{
+			Role = "WallWhite",
+			Mesh = "M_Supermarket_WallWhite",
+			Size = { 30.800, 10.500, 22.100 },
+			Center = { 0.000, 5.850, -0.250 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlue",
+			Mesh = "M_Supermarket_ToyBlue",
+			Size = { 31.600, 6.500, 20.600 },
+			Center = { 0.000, 3.250, 0.900 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Supermarket_PlaneFlap",
+			Size = { 28.800, 12.300, 16.700 },
+			Center = { 0.000, 6.150, -3.450 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_Supermarket_ToyDark",
+			Size = { 20.600, 1.180, 0.100 },
+			Center = { 0.000, 11.140, 1.080 },
+			Yaw = 180,
+		},
+		{
+			Role = "ContainerYellow",
+			Mesh = "M_Supermarket_ContainerYellow",
+			Size = { 27.000, 10.380, 2.950 },
+			Center = { 0.000, 6.710, -10.375 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyCyan",
+			Mesh = "M_Supermarket_ToyCyan",
+			Size = { 28.600, 5.200, 0.200 },
+			Center = { 0.000, 3.500, -9.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyPurple",
+			Mesh = "M_Supermarket_ToyPurple",
+			Size = { 20.600, 1.800, 0.450 },
+			Center = { 0.000, 3.650, -9.625 },
+			Yaw = 180,
+		},
+		{
+			Role = "PaleBlue",
+			Mesh = "M_Supermarket_PaleBlue",
+			Size = { 20.300, 1.500, 0.450 },
+			Center = { -2.100, 3.500, -9.625 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_Supermarket_Leaves",
+			Size = { 28.300, 1.450, 2.000 },
+			Center = { 0.000, 1.675, -10.600 },
+			Yaw = 180,
+		},
+		{
+			Role = "FlowerPink",
+			Mesh = "M_Supermarket_FlowerPink",
+			Size = { 25.400, 0.951, 0.250 },
+			Center = { 0.000, 1.700, -11.625 },
+			Yaw = 180,
+		},
+	},
+	-- assets/blender/build_houses.py (Hotel.glb)
+	-- Blocos, terreno, valor e fachada de longe continuam os do Hotel de blocos; só a mesh muda.
+	Hotel = {
+		{
+			Role = "WallWhite",
+			Mesh = "M_Hotel_WallWhite",
+			Size = { 27.800, 46.500, 14.200 },
+			Center = { 0.000, 24.250, 0.100 },
+			Yaw = 180,
+		},
+		{
+			Role = "TruckCab",
+			Mesh = "M_Hotel_TruckCab",
+			Size = { 6.300, 4.600, 0.200 },
+			Center = { 0.000, 3.500, -5.400 },
+			Yaw = 180,
+		},
+		{
+			Role = "PlaneFlap",
+			Mesh = "M_Hotel_PlaneFlap",
+			Size = { 29.000, 51.500, 15.200 },
+			Center = { 0.000, 25.750, 0.000 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyDark",
+			Mesh = "M_Hotel_ToyDark",
+			Size = { 17.850, 2.350, 3.739 },
+			Center = { 0.725, 50.175, 1.844 },
+			Yaw = 180,
+		},
+		{
+			Role = "PaleBlue",
+			Mesh = "M_Hotel_PaleBlue",
+			Size = { 26.350, 39.600, 11.350 },
+			Center = { 0.000, 26.300, 0.800 },
+			Yaw = 180,
+		},
+		{
+			Role = "Leaves",
+			Mesh = "M_Hotel_Leaves",
+			Size = { 23.600, 1.800, 1.400 },
+			Center = { 0.000, 2.900, -6.100 },
+			Yaw = 180,
+		},
+		{
+			Role = "ToyBlue",
+			Mesh = "M_Hotel_ToyBlue",
+			Size = { 28.400, 48.200, 14.800 },
+			Center = { 0.000, 25.100, 0.100 },
+			Yaw = 180,
+		},
+		{
+			Role = "Light",
+			Mesh = "M_Hotel_Light",
+			Size = { 12.200, 2.000, 0.450 },
+			Center = { 0.000, 4.200, -5.125 },
+			Yaw = 180,
+		},
+		{
+			Role = "GlassBlue",
+			Mesh = "M_Hotel_GlassBlue",
+			Size = { 26.000, 39.600, 11.000 },
+			Center = { 0.000, 26.300, 0.800 },
 			Yaw = 180,
 		},
 	},

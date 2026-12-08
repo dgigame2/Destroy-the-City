@@ -154,10 +154,13 @@ function builders.Cone()
 		Name = "Cone",
 		Tier = 1,
 		Boxes = {
-			box(1.6, 0.3, 1.6, 0, 0, 0, "Cone"),
-			box(1.1, 0.6, 1.1, 0, 0.3, 0, "Cone"),
-			box(0.8, 0.4, 0.8, 0, 0.9, 0, "Stripe"),
-			box(0.5, 0.6, 0.5, 0, 1.3, 0, "Cone"),
+			-- cone alto e fino em degraus (base cinza, 3 faixas laranja e 2 brancas), 2,9 de altura
+			box(1.6, 0.2, 1.6, 0, 0, 0, "Metal"),
+			box(1.2, 0.65, 1.2, 0, 0.2, 0, "Cone"),
+			box(1, 0.55, 1, 0, 0.85, 0, "Stripe"),
+			box(0.8, 0.55, 0.8, 0, 1.4, 0, "Cone"),
+			box(0.6, 0.5, 0.6, 0, 1.95, 0, "Stripe"),
+			box(0.4, 0.45, 0.4, 0, 2.45, 0, "Cone"),
 		},
 	}
 end
