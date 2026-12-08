@@ -207,12 +207,10 @@ local function forever(pane: ScrollingFrame, perks: any)
 				buyProduct(def.Key)
 			end)
 		else
-			-- ainda não dá para comprar: cinza (igual ao botão de preço), preço no centro e cadeado translúcido por cima
+			-- ainda não dá para comprar: cinza (igual ao botão de preço), preço no centro e cadeado normal no canto de cima do card
 			local locked = Menu.block(card, "gray", 10, 94, 150, 46, 11)
-			local price = Menu.label(locked, 75, 21, `{Style.Robux} {def.Price}`, PRICE_SIZE)
-			local lock = Menu.icon(locked, icons.Lock, 75, 23, 36)
-			lock.ImageTransparency = 0.35
-			lock.ZIndex = price.ZIndex + 1
+			Menu.label(locked, 75, 21, `{Style.Robux} {def.Price}`, PRICE_SIZE)
+			Menu.icon(card, icons.Lock, 146, 24, 34)
 		end
 	end
 end

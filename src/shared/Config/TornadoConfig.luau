@@ -2,21 +2,20 @@
 -- O jogador é um tornado. Números do crescimento (fórmulas em Logic/Tornado, testadas no Lune).
 -- Calibragem do ritmo: `lune run xprate` (Garden Village).
 --   Nível 1: raio 6, 30 de dano/s. Vida das construções: MatchConfig.Resistance (~5 s na forma em que abrem).
--- Nível máximo: MaxLevels[rebirths + 1]; cada rebirth libera exatamente uma forma nova, no 1º nível novo
--- (15, 19, 23, 27). Decidido em 26/11 (antes 15/17/20/24/29: o 1º rebirth não trazia forma nova).
+-- Nível máximo: MaxLevels[rebirths + 1] = 14 + rebirths (04/12: cada rebirth libera só +1 nível, antes +4 e x3 de XP).
+-- Cada nível novo tem uma forma nova (15 Hurricane, 16 Typhoon, 17 Firenado, 18 Void Storm, 19 Ash Twister, 20 Maelstrom, 21 Reefbreaker, 22 Twin Vortex, 23 Obsidian Fang, 24 Magma Titan); depois disso o Magma Titan
+-- se repete até a gente fazer mais formas (é só somar entradas em Forms com From = 25, 26...).
 -- Subir de nível é na mão: a barra enche, o XP continua juntando e o jogador aperta EVOLVE (R), que sobe todos os níveis pagos.
 
 return table.freeze({
-	MaxLevels = table.freeze({ 14, 18, 22, 26, 29 }), -- por quantidade de rebirths (0 a 4)
+	MaxLevels = table.freeze({ 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 }), -- por quantidade de rebirths (0 a 10)
 	Tick = 0.2, -- segundos entre cada checagem de contato (servidor)
 	MaxTargets = 24, -- construções atingidas por tick, no máximo
 
-	-- XP da barra de cada nível (28/11, mapa 2x). Calibrada com o bot (`lune run xprate`): cada nível novo de um
-	-- ciclo leva 2/3/4/5 min (1 rebirth), 4/5/6/7 (2), 6/7/8/9 (3) e 8/9/10 (4); ciclo 0 de 0,3 a 1,2 min; cada barra
-	-- >= 8% acima da anterior. Bot solo: ~136 min no total (a tabela de 26/11 dava 90 min no mapa 2x).
-	-- 04/12: barras 15-29 recalibradas para as mesmas metas no mapa com os prédios em mesh (o bot dava 257 min,
-	-- com paredes de 24 min no L22 e no L23). Barras 1-14 iguais.
-	-- Conta: minutos da barra x XP/min do nível x bônus do ciclo em que o nível estreia.
+	-- XP da barra de cada nível (28/11, mapa 2x). Calibrada com o bot (`lune run xprate`): ciclo 0 de 0,3 a 1,2 min por nível.
+	-- 04/12: um nível novo por rebirth. A barra do nível 14+N leva 5 min no ciclo N em que estreia,
+	-- depois encolhe em 1,6x a cada rebirth (ciclo de ~13 min, igual do 1º ao 10º rebirth); cada barra >= 8% acima da anterior.
+	-- Conta: minutos da barra x XP/min do nível (bot, no ciclo em que estreia) x bônus do ciclo (1,6^N). Barras 1-14 iguais.
 	Xp = table.freeze({
 		-- sem rebirth (1 a 14)
 		40,
@@ -33,25 +32,17 @@ return table.freeze({
 		2100,
 		2300,
 		3400,
-		-- 1 rebirth (15 a 18): Hurricane no 15
-		27000,
-		51000,
-		85000,
-		120000,
-		-- 2 rebirths (19 a 22): Typhoon no 19
-		440000,
-		490000,
-		660000,
-		720000,
-		-- 3 rebirths (23 a 26): Firenado no 23
-		1850000,
-		6600000,
-		7200000,
-		7800000,
-		-- 4 rebirths (27 a 29): Void Storm no 27
-		43000000,
-		63000000,
-		69000000,
+		-- 1 rebirth a mais por nível (15 a 24); a barra do nível 14+N é a do ciclo N
+		36000,
+		76000,
+		160000,
+		270000,
+		560000,
+		990000,
+		1200000,
+		2400000,
+		15000000,
+		22000000,
 	}),
 
 	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
@@ -143,9 +134,11 @@ return table.freeze({
 		CenterColor = table.freeze({ 223, 247, 255 }),
 	}),
 
-	-- Rebirth: volta ao nível 1; cada um multiplica o XP por XpFactor (3x, 9x, 27x, 81x), dá +10% de dano
-	-- e aumenta o nível máximo. x3 (26/11, antes x2): refazer os níveis antigos leva ~1/3 do tempo deles.
-	Rebirth = table.freeze({ XpFactor = 3, DamageBonus = 0.1 }),
+	-- Rebirth: volta ao nível 1; cada um multiplica o XP por XpFactor (1,6x, 2,6x, 4,1x... 110x no 10º), dá +10% de dano
+	-- e sobe o nível máximo em 1. 04/12: x1,6 (antes x3, que passava de 59000x em 10 rebirths): refazer os níveis
+	-- antigos leva 1/1,6 do tempo a cada rebirth. Velocidade permanente: +WalkSpeedStep por rebirth, até +WalkSpeedMax
+	-- (nos 4 primeiros). Cada rebirth também dá 1 Object Crate (TornadoService.rebirth).
+	Rebirth = table.freeze({ XpFactor = 1.6, DamageBonus = 0.1, WalkSpeedStep = 0.5, WalkSpeedMax = 2 }),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
 	-- Height calibrado para o tamanho visto (altura x largura do modelo) subir ~1,4x a cada forma, sem saltos.
@@ -221,7 +214,7 @@ return table.freeze({
 			Bands = 3,
 		}),
 		table.freeze({
-			From = 19,
+			From = 16,
 			Name = "Typhoon",
 			Color = { 64, 202, 213 },
 			Height = 1.97,
@@ -235,7 +228,7 @@ return table.freeze({
 			Bands = 3,
 		}),
 		table.freeze({
-			From = 23,
+			From = 17,
 			Name = "Firenado",
 			Color = { 247, 114, 39 },
 			Height = 2.14,
@@ -249,7 +242,7 @@ return table.freeze({
 			Bands = 3,
 		}),
 		table.freeze({
-			From = 27,
+			From = 18,
 			Name = "Void Storm",
 			Color = { 144, 74, 207 },
 			Height = 2.6,
@@ -260,6 +253,90 @@ return table.freeze({
 			Density = 1,
 			Spin = 1.25,
 			Twist = 3.2,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 19,
+			Name = "Ash Twister",
+			Color = { 142, 145, 148 },
+			Height = 2.75,
+			Base = 0.55,
+			Top = 1,
+			Bend = 0.12,
+			Crown = 2.2,
+			Density = 1,
+			Spin = 1.1,
+			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 20,
+			Name = "Maelstrom",
+			Color = { 47, 123, 184 },
+			Height = 2.9,
+			Base = 0.6,
+			Top = 1.1,
+			Bend = 0.1,
+			Crown = 2.4,
+			Density = 1,
+			Spin = 1,
+			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 21,
+			Name = "Reefbreaker",
+			Color = { 42, 163, 138 },
+			Height = 2.8,
+			Base = 0.55,
+			Top = 1.1,
+			Bend = 0.1,
+			Crown = 2.4,
+			Density = 1,
+			Spin = 1,
+			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 22,
+			Name = "Twin Vortex",
+			Color = { 118, 138, 164 },
+			Height = 2.8,
+			Base = 0.55,
+			Top = 1.1,
+			Bend = 0.1,
+			Crown = 2.4,
+			Density = 1,
+			Spin = 1.1,
+			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 23,
+			Name = "Obsidian Fang",
+			Color = { 110, 50, 170 },
+			Height = 2.8,
+			Base = 0.55,
+			Top = 1.1,
+			Bend = 0.1,
+			Crown = 2.4,
+			Density = 1,
+			Spin = 1.2,
+			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 24,
+			Name = "Magma Titan",
+			Color = { 200, 40, 20 },
+			Height = 2.8,
+			Base = 0.55,
+			Top = 1.5,
+			Bend = 0.1,
+			Crown = 2.4,
+			Density = 1,
+			Spin = 1.1,
+			Twist = 3,
 			Bands = 3,
 		}),
 	}),

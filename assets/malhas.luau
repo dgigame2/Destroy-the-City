@@ -511,6 +511,52 @@ local SKILLS: { [string]: { [string]: number } } = {
 		["Debris"] = 137393723763587,
 		["Sparks"] = 79147632792316,
 	},
+	Ash_Twister = {
+		["Outer"] = 128268415820827,
+		["Inner"] = 124643920663448,
+		["Base"] = 116665442841713,
+		["Smoke"] = 113206293272658,
+		["Debris"] = 111839946155077,
+		["Sparks"] = 133761224742989,
+	},
+	Maelstrom = {
+		["Outer"] = 103894452469315,
+		["Inner"] = 118705290487103,
+		["Base"] = 116271737335290,
+		["Smoke"] = 119277660988101,
+		["Debris"] = 109293594066637,
+		["Sparks"] = 107615153750910,
+	},
+	Magma_Titan = {
+		["Outer"] = 130022981365645,
+		["Inner"] = 73523898769240,
+		["Base"] = 85900241450208,
+		["Smoke"] = 130505539240387,
+		["Debris"] = 130618503142173,
+		["Sparks"] = 76786435081902,
+	},
+	Obsidian_Fang = {
+		["Outer"] = 72223956650232,
+		["Inner"] = 73151145418389,
+		["Base"] = 109825975137779,
+		["Smoke"] = 131288559863264,
+		["Debris"] = 102711905676533,
+		["Sparks"] = 104394550201238,
+	},
+	Twin_Vortex = {
+		["Outer"] = 135891106583305,
+		["Inner"] = 111819112429483,
+		["Smoke"] = 97729945149003,
+		["Debris"] = 74225867191234,
+	},
+	Reefbreaker = {
+		["Outer"] = 100910893087377,
+		["Inner"] = 87537976073229,
+		["Base"] = 114546594445123,
+		["Smoke"] = 124406454779935,
+		["Debris"] = 138929993762194,
+		["Sparks"] = 99000714245405,
+	},
 	Hurricane = {
 		["Outer"] = 116081062668389,
 		["Inner"] = 112736891223421,
@@ -844,6 +890,12 @@ local STORM_PALETTE = "rbxassetid://95527742579271"
 local SUPER_PALETTE = "rbxassetid://73818906566072"
 local HURRICANE_PALETTE = "rbxassetid://97885902452509"
 local VOID_PALETTE = "rbxassetid://125922853117313"
+local ASH_PALETTE = "rbxassetid://106415842886731"
+local MAELSTROM_PALETTE = "rbxassetid://97898253750503"
+local REEF_PALETTE = "rbxassetid://76405723249456"
+local TWIN_PALETTE = "rbxassetid://136659584881950"
+local OBSIDIAN_PALETTE = "rbxassetid://112798306528751"
+local MAGMA_PALETTE = "rbxassetid://125844364777239"
 local FIRENADO_PALETTE = "rbxassetid://84702970420621"
 local TYPHOON_PALETTE = "rbxassetid://126267819685303"
 
@@ -919,6 +971,24 @@ for _, model in ReplicatedStorage.SkillAssets:GetChildren() do
 				end
 				if model.Name == "Firenado" and part.Name ~= "Sparks" then
 					part.TextureID = FIRENADO_PALETTE
+				end
+				if model.Name == "Reefbreaker" and part.Name ~= "Sparks" then
+					part.TextureID = REEF_PALETTE
+				end
+				if model.Name == "Twin_Vortex" then
+					part.TextureID = TWIN_PALETTE
+				end
+				if model.Name == "Obsidian_Fang" and part.Name ~= "Sparks" then
+					part.TextureID = OBSIDIAN_PALETTE
+				end
+				if model.Name == "Magma_Titan" then
+					part.TextureID = MAGMA_PALETTE
+				end
+				if model.Name == "Maelstrom" and part.Name ~= "Sparks" then
+					part.TextureID = MAELSTROM_PALETTE
+				end
+				if model.Name == "Ash_Twister" and part.Name ~= "Sparks" then
+					part.TextureID = ASH_PALETTE
 				end
 				if model.Name == "Void_Storm" and part.Name ~= "Sparks" then
 					part.TextureID = VOID_PALETTE

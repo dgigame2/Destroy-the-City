@@ -16,9 +16,13 @@ return function(t)
 		end
 	end)
 
-	t.test("na forma em que abre, a construção básica cai em 4 a 6 s", function()
+	-- Nível em que cada classe cai em ~5 s. As formas 6-8 abrem mais cedo desde 04/12 (níveis 16-18, rebirths +1 nível),
+	-- mas a vida das classes 6-8 segue calibrada para estes níveis: ficam mais lentas até o jogador crescer (bot: xprate).
+	local CLASS_LEVELS = { 1, 4, 8, 12, 15, 19, 23, 27, 31, 36, 41, 46, 51, 56 } -- as 9 a 14 (reservadas) só fecham nos níveis 31, 36, 41, 46, 51 e 56, que não existem ainda
+
+	t.test("no nível em que a classe abre, a construção básica cai em 4 a 6 s", function()
 		for i, class in cfg.Classes do
-			local seconds = class.Hp / Tornado.dps(tcfg, tcfg.Forms[i].From, 0)
+			local seconds = class.Hp / Tornado.dps(tcfg, CLASS_LEVELS[i], 0)
 			t.truthy(seconds >= 4 and seconds <= 6, `classe {i}: {seconds} s`)
 		end
 	end)

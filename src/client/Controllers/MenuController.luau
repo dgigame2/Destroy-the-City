@@ -56,21 +56,16 @@ function MenuController.init()
 		icon: string,
 		text: string,
 		window: Menu.Window,
-		big: boolean?
+		size: number?
 	)
 		local hit = Menu.button(grid, theme, x, y - 48, 96, 96, 20, function()
 			toggle(window)
 		end)
 		hit.Name = text
-		-- big: a arte é maior e sobe um pouco por cima da borda do botão, para se destacar
-		if big then
-			Menu.icon(hit, icon, 48, 32, 94)
-		else
-			Menu.icon(hit, icon, 48, 40, 66)
-		end
+		Menu.icon(hit, icon, 48, 40, size or 66)
 		Menu.label(hit, 48, 78, text, if #text > 5 then 12 else 15)
 	end
-	button(106, 0, "orange", icons.Basket, "SHOP", windows.Shop, true)
+	button(106, 0, "orange", icons.Basket, "SHOP", windows.Shop, 75)
 	button(0, 106, "purple", icons.Star, "INDEX", windows.Index)
 	button(106, 106, "cyan", icons.Gear, "SETTINGS", windows.Settings)
 

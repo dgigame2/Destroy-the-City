@@ -53,7 +53,7 @@ local function rate(level: number, rebirths: number): number
 	end
 	local spawn = layout.Spawns[1][1]
 	local x, z = spawn[1], spawn[3]
-	local radius, speed = Tornado.radius(cfg, level), Tornado.walkSpeed(cfg, level)
+	local radius, speed = Tornado.radius(cfg, level), Tornado.walkSpeed(cfg, level, rebirths)
 	local dps = Tornado.dps(cfg, level, rebirths)
 	local form = Tornado.form(cfg, level)
 	local function factor(id: number): number

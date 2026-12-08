@@ -53,6 +53,12 @@ local P = WreckConfig.Pieces
 local CONCRETE = Color3.fromRGB(table.unpack(WreckConfig.Ruins.Concrete))
 local DARK = Color3.fromRGB(table.unpack(WreckConfig.Ruins.DarkConcrete))
 
+-- cores dos destroços do avião (casco branco, faixa/cauda azul)
+local ROLE_COLOR: { [string]: Color3 } = {
+	RubbleWhite = Color3.fromRGB(226, 228, 238),
+	RubbleBlue = Color3.fromRGB(70, 140, 215),
+}
+
 local collapses: { Collapse } = {}
 local flying: { Flying } = {}
 local piecePool: { BasePart } = {}
@@ -141,7 +147,9 @@ local function buildWreck(id: number, placement: Placement, color: Color3): (Mod
 	end
 	local w, d = template.Footprint[1], template.Footprint[2]
 	local pick = Wreck.pick(id, placement.Template, w, d, WreckConfig)
-	local boxes = Ruins.pile(w, d, template.Tier, id, WreckConfig.Ruins)
+	local boxes = if placement.Template == "Plane"
+		then Ruins.plane(w, d, id)
+		else Ruins.pile(w, d, template.Tier, id, WreckConfig.Ruins)
 	if #boxes == 0 then
 		return nil, nil, pick
 	end
@@ -154,13 +162,20 @@ local function buildWreck(id: number, placement: Placement, color: Color3): (Mod
 	for _, b in boxes do
 		local part = Instance.new("Part")
 		part.Size = Vector3.new(b.Size[1], b.Size[2], b.Size[3])
-		part.CFrame = cframe * CFrame.new(b.Pos[1] * mirror, b.Pos[2], b.Pos[3])
+		part.CFrame = cframe
+			* CFrame.new(b.Pos[1] * mirror, b.Pos[2], b.Pos[3])
+			* (
+				if b.Rot
+					then CFrame.Angles(math.rad(b.Rot[1]), math.rad(b.Rot[2]), math.rad(b.Rot[3]))
+					else CFrame.identity
+			)
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = false
-		part.Color = if b.Role == "RubbleWall" then color elseif b.Role == "RubbleDark" then DARK else CONCRETE
+		part.Color = ROLE_COLOR[b.Role]
+			or (if b.Role == "RubbleWall" then color elseif b.Role == "RubbleDark" then DARK else CONCRETE)
 		Builder.studify(part)
 		part.Parent = pile
 		top = math.max(top, b.Pos[2] + b.Size[2] / 2)

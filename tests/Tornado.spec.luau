@@ -19,16 +19,17 @@ return function(t)
 		t.equal(Tornado.evolve(cfg, 1, need - 1, 0), nil) -- barra não cheia
 	end)
 
-	t.test("nível máximo: 14, 18, 22, 26 e 29; toda barra tem XP e só cresce", function()
+	t.test("nível máximo: 14 + rebirths (até 24); toda barra tem XP e só cresce", function()
 		t.equal(Tornado.maxLevel(cfg, 0), BASE)
-		t.equal(Tornado.maxLevel(cfg, 1), 18)
+		t.equal(Tornado.maxLevel(cfg, 1), 15)
 		t.equal(Tornado.maxLevel(cfg, 999), TOP)
 		t.equal(Tornado.rebirthsFor(cfg, 1), 0)
 		t.equal(Tornado.rebirthsFor(cfg, BASE), 0)
 		t.equal(Tornado.rebirthsFor(cfg, BASE + 1), 1)
-		t.equal(Tornado.rebirthsFor(cfg, 19), 2)
-		t.equal(Tornado.rebirthsFor(cfg, 27), 4)
-		t.equal(Tornado.maxRebirths(cfg), 4)
+		t.equal(Tornado.rebirthsFor(cfg, 17), 3)
+		t.equal(Tornado.rebirthsFor(cfg, 24), 10)
+		t.equal(Tornado.maxRebirths(cfg), 10)
+		t.equal(TOP, 24)
 		t.equal(#cfg.Xp, TOP)
 		for level = 2, TOP do
 			-- regra da calibragem: cada barra >= 8% acima da anterior
@@ -39,13 +40,28 @@ return function(t)
 		t.truthy(Tornado.canEvolve(cfg, BASE, full, 1)) -- com 1 rebirth vai ao 15
 	end)
 
-	t.test("cada rebirth libera exatamente uma forma nova, logo no 1º nível novo", function()
+	t.test("cada rebirth sobe 1 nível; os 10 primeiros trazem forma nova e depois repete o Magma Titan", function()
+		local last = #cfg.Forms
 		for r = 1, Tornado.maxRebirths(cfg) do
-			local first, top = Tornado.maxLevel(cfg, r - 1) + 1, Tornado.maxLevel(cfg, r)
-			local before = Tornado.form(cfg, first - 1)
-			t.equal(Tornado.form(cfg, first), before + 1, `rebirth {r}: forma nova no nível {first}`)
-			t.equal(Tornado.form(cfg, top), before + 1, `rebirth {r}: só uma forma nova até o {top}`)
+			local level = Tornado.maxLevel(cfg, r)
+			t.equal(level, BASE + r, `rebirth {r}: +1 nível`)
+			local before = Tornado.form(cfg, level - 1)
+			local now = Tornado.form(cfg, level)
+			if cfg.Forms[now].From == level then
+				t.equal(now, before + 1, `rebirth {r}: forma nova no nível {level}`)
+			else
+				t.equal(now, before, `rebirth {r}: mesma forma`)
+				t.equal(now, last, `rebirth {r}: repete o Magma Titan`)
+			end
 		end
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 1)].Name, "Hurricane")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 4)].Name, "Void Storm")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 5)].Name, "Ash Twister")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 6)].Name, "Maelstrom")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 7)].Name, "Reefbreaker")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 8)].Name, "Twin Vortex")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 9)].Name, "Obsidian Fang")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 10)].Name, "Magma Titan")
 	end)
 
 	t.test("rebirth: só no máximo, com a barra cheia e com rebirth sobrando", function()
@@ -58,17 +74,31 @@ return function(t)
 		t.equal(Tornado.canRebirth(cfg, TOP, 1e12, last), false) -- acabaram os rebirths
 	end)
 
-	t.test("fim de tudo (nível 29 sem rebirth sobrando): a barra para cheia", function()
+	t.test("fim de tudo (nível 24 sem rebirth sobrando): a barra para cheia", function()
 		local last = Tornado.maxRebirths(cfg)
 		local xp = Tornado.addXp(cfg, TOP, 0, 1e15, last)
 		t.near(xp, Tornado.xpToNext(cfg, TOP))
 		t.truthy(Tornado.addXp(cfg, BASE, 0, 1e15, 0) > Tornado.xpToNext(cfg, BASE))
 	end)
 
-	t.test("o rebirth acelera o XP (triplica cada)", function()
-		t.near(Tornado.xpFor(cfg, 10, 1), 30)
-		t.near(Tornado.xpBonus(cfg, 4), 81)
+	t.test("o rebirth acelera o XP (1,6x cada) e o texto mostra números limpos", function()
+		t.near(Tornado.xpFor(cfg, 10, 1), 16)
+		t.near(Tornado.xpBonus(cfg, 4), 6.5536)
 		t.near(Tornado.xpFor(cfg, 2, 0), 2)
+		t.equal(Tornado.xpBonusText(cfg, 0), "1")
+		t.equal(Tornado.xpBonusText(cfg, 1), "1.6")
+		t.equal(Tornado.xpBonusText(cfg, 3), "4.1")
+		t.equal(Tornado.xpBonusText(cfg, 5), "10")
+		t.equal(Tornado.xpBonusText(cfg, 10), "110")
+	end)
+
+	t.test("perk de velocidade: +0,5 por rebirth, teto +2, só soma no nível (nunca tira)", function()
+		local base = Tornado.walkSpeed(cfg, 1)
+		t.equal(Tornado.walkSpeed(cfg, 1, 0), base)
+		t.near(Tornado.walkSpeed(cfg, 1, 1), base + 0.5)
+		t.near(Tornado.walkSpeed(cfg, 1, 4), base + 2)
+		t.near(Tornado.walkSpeed(cfg, 1, 10), base + 2) -- teto
+		t.near(Tornado.walkSpeed(cfg, 5, 3), Tornado.walkSpeed(cfg, 5) + 1.5)
 	end)
 
 	t.test("tamanho, dano e velocidade só crescem com o nível", function()
@@ -145,7 +175,7 @@ return function(t)
 		t.equal(Tornado.rebirthColor(palette, 2), palette[2].Color)
 		t.equal(Tornado.rebirthColor(palette, 3), palette[3].Color)
 		t.equal(Tornado.rebirthColor(palette, Tornado.maxRebirths(cfg)), palette[#palette].Color)
-		t.equal(Tornado.maxLevel(cfg, 3), 26)
+		t.equal(Tornado.maxLevel(cfg, 3), 17)
 		t.equal(cfg.Forms[Tornado.form(cfg, 13)].Name, "Supertornado")
 	end)
 

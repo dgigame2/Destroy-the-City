@@ -7,7 +7,8 @@
 
 local Ruins = {}
 
-export type Box = { Size: { number }, Pos: { number }, Role: string }
+-- Rot (graus, opcional) só nos destroços do avião: giro Y e inclinação X/Z das peças caídas.
+export type Box = { Size: { number }, Pos: { number }, Role: string, Rot: { number }? }
 
 type Config = {
 	Cell: number,
@@ -80,6 +81,60 @@ function Ruins.pile(w: number, d: number, tier: number, seed: number, cfg: Confi
 		end
 	end
 	return boxes
+end
+
+-- Destroços do avião: pedaço da fuselagem tombado, asa solta, cauda, motor e mancha queimada (não é pilha de prédio).
+-- Papéis extra: "RubbleWhite" (casco), "RubbleBlue" (faixa/cauda). Posições variam pela semente; sempre dentro de w x d.
+function Ruins.plane(w: number, d: number, seed: number): { Box }
+	local function jitter(i: number, amount: number): number
+		return (noise(seed, i) - 0.5) * 2 * amount
+	end
+	local rx, rz = w * 0.3, d * 0.3
+	local side = if noise(seed, 90) < 0.5 then -1 else 1
+	return {
+		{ Size = { w * 0.7, 0.15, d * 0.7 }, Pos = { 0, 0.08, 0 }, Role = "RubbleDark" },
+		-- fuselagem partida, deitada de lado
+		{
+			Size = { 3.4, 3.4, math.min(d * 0.4, 11) },
+			Pos = { jitter(1, rx) * 0.5, 1.7, jitter(2, rz) * 0.5 },
+			Role = "RubbleWhite",
+			Rot = { 0, jitter(3, 30), 24 * side },
+		},
+		-- asa solta
+		{
+			Size = { math.min(w * 0.4, 11), 0.7, 4 },
+			Pos = { side * rx, 0.5, -jitter(4, rz * 0.6) - rz * 0.4 },
+			Role = "RubbleWhite",
+			Rot = { 6, jitter(5, 40), 4 },
+		},
+		-- cauda caída
+		{
+			Size = { 0.6, 4.4, 3.4 },
+			Pos = { -side * rx, 0.6, rz },
+			Role = "RubbleBlue",
+			Rot = { 0, jitter(6, 60), 78 },
+		},
+		-- motor queimado
+		{
+			Size = { 2.2, 2.2, 2.6 },
+			Pos = { -side * rx * 0.6, 1.1, -rz },
+			Role = "RubbleDark",
+			Rot = { 0, jitter(7, 90), 0 },
+		},
+		-- pedaços pequenos espalhados
+		{
+			Size = { 1.6, 0.7, 2.2 },
+			Pos = { side * rx * 1.2, 0.35, rz * 0.8 },
+			Role = "RubbleWhite",
+			Rot = { 0, jitter(8, 90), 0 },
+		},
+		{
+			Size = { 1.2, 0.5, 1.8 },
+			Pos = { -side * rx * 1.1, 0.25, -rz * 0.2 },
+			Role = "RubbleBlue",
+			Rot = { 0, jitter(9, 90), 0 },
+		},
+	}
 end
 
 return Ruins

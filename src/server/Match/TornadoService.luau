@@ -23,6 +23,7 @@ local Remotes = require(Shared.Remotes)
 local CityService = require(script.Parent.CityService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
+local Grants = require(script.Parent.Parent.Grants)
 local MatchService = require(script.Parent.MatchService)
 
 local TornadoService = {}
@@ -56,7 +57,8 @@ local function applySpeed(player: Player)
 		local bonus = (player:GetAttribute("WindSpeed") :: number?) or 0
 		local turbo = (player:GetAttribute("PerkSpeed") :: number?) or 0
 		local dev = (player:GetAttribute("DevSpeed") :: number?) or 1 -- só o comando /spd (teste) mexe
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player)) * (1 + bonus) * (1 + turbo) * dev
+		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player), rebirths) * (1 + bonus) * (1 + turbo) * dev
 	end
 end
 TornadoService.applySpeed = applySpeed
@@ -120,6 +122,9 @@ local function rebirth(player: Player): boolean
 		local double = (player:GetAttribute("PerkGears") :: number?) or 1
 		w.Gears += Wind.gearsForRebirth(WindConfig :: any, rebirths, bars) * double
 		PlayerData.publishWind(player)
+	end
+	for _ = 1, WindConfig.RebirthCrates do
+		Grants.give(player, { Kind = "Crate" }, nil) -- 1 Object Crate por rebirth (o mesmo do Robux, chances iguais)
 	end
 	applySpeed(player)
 	MatchService.toSpawn(player) -- recomeça do ponto de nascimento

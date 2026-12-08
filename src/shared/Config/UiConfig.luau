@@ -56,6 +56,12 @@ return table.freeze({
 		["Typhoon"] = "rbxassetid://109739443222651",
 		["Firenado"] = "rbxassetid://101318367742758",
 		["Void Storm"] = "rbxassetid://84958589380433",
+		["Ash Twister"] = "rbxassetid://96167213735836",
+		["Maelstrom"] = "rbxassetid://111046985083837",
+		["Reefbreaker"] = "rbxassetid://71233407895015",
+		["Twin Vortex"] = "rbxassetid://135095456193619",
+		["Obsidian Fang"] = "rbxassetid://128027135569765",
+		["Magma Titan"] = "rbxassetid://71143776256419",
 	}),
 	HudArt = table.freeze({
 		Panel = "rbxassetid://115578309678110",

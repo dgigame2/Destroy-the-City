@@ -59,6 +59,18 @@ return table.freeze({
 			table.freeze({ Min = 40, Hp = 8300, Xp = 1600 }),
 			table.freeze({ Min = 100, Hp = 20000, Xp = 3200 }),
 			table.freeze({ Min = 400, Hp = 50000, Xp = 6000 }),
+			-- classe 9 (Ash Twister): reservada, nenhum prédio chega a Min 1000 ainda (provisória)
+			table.freeze({ Min = 1000, Hp = 120000, Xp = 12000 }),
+			-- classe 10 (Maelstrom): reservada, provisória
+			table.freeze({ Min = 2500, Hp = 360000, Xp = 36000 }),
+			-- classe 11 (Reefbreaker): reservada, provisória
+			table.freeze({ Min = 6000, Hp = 1080000, Xp = 100000 }),
+			-- classe 12 (Twin Vortex): reservada, provisória
+			table.freeze({ Min = 15000, Hp = 3240000, Xp = 300000 }),
+			-- classe 13 (Obsidian Fang): reservada, provisória
+			table.freeze({ Min = 40000, Hp = 9720000, Xp = 900000 }),
+			-- classe 14 (Magma Titan): reservada, provisória
+			table.freeze({ Min = 100000, Hp = 29160000, Xp = 2700000 }),
 		}),
 		-- Stadium: 108x84 passaria para a classe 8 pelo valor; fica na 7 (mesma vida/XP de antes)
 		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3, Stadium = 7 }),

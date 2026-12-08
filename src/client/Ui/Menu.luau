@@ -226,8 +226,9 @@ function Menu.window(title: string, icon: string, tabs: { Tab }, w: number, h: n
 		local button = Menu.button(root, "navy", 32, 100 + (i - 1) * 62, 140, 52, 13, function()
 			choose(i)
 		end)
-		Menu.icon(button, tab.Icon, 26, 24, 38)
-		Menu.label(button, 50, 25, tab.Name, 12, "l")
+		Menu.icon(button, tab.Icon, 24, 25, 34)
+		-- nome comprido (FOREVER XP) encolhe para caber entre o ícone e a borda do botão (140 px)
+		Menu.label(button, 44, 26, tab.Name, if #tab.Name > 8 then 9 else 12, "l")
 		table.insert(buttons, button)
 		local pane = Instance.new("ScrollingFrame")
 		pane.Name = tab.Name

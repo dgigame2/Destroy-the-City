@@ -36,6 +36,9 @@ local DESCRIPTIONS = {
 	"Black hole that grows, pulls and implodes",
 }
 
+local FORM_ROWS = math.ceil(#TornadoConfig.Forms / 4) -- botões das formas, 4 por linha
+local CARD_Y = 8 + FORM_ROWS * 112 -- o cartão de detalhes começa depois da última linha
+
 local IndexMenu = {}
 
 local function short(n: number): string
@@ -68,14 +71,14 @@ local function forms(pane: ScrollingFrame)
 	end
 
 	local picks: { TextButton } = {}
-	local detail = Menu.frame(pane, 0, 0, PW + 12, 500)
+	local detail = Menu.frame(pane, 0, 0, PW + 12, CARD_Y + 268)
 	local function show(index: number)
 		for i, button in picks do
 			Menu.repaint(button, if i == index then "cyan" else "navy", 14)
 		end
 		detail:ClearAllChildren()
 		local s = stats[index]
-		local card = Menu.block(detail, "navy", 6, 232, PW, 250, 18, true)
+		local card = Menu.block(detail, "navy", 6, CARD_Y, PW, 250, 18, true)
 		local art = Menu.block(card, "cyan", 12, 12, 160, 160, 20)
 		Menu.icon(art, UiConfig.FormIcons[s.Name], 80, 78, 142)
 		Menu.label(card, 92, 192, `LVL {s.Level}`, 20)
@@ -117,11 +120,11 @@ local function forms(pane: ScrollingFrame)
 		Menu.label(button, 63, 86, string.upper(s.Name), 10.5)
 		table.insert(picks, button)
 	end
-	Menu.label(pane, PW / 2, 498, "Stats at the level where the form unlocks", 12, "c", LIGHT)
+	Menu.label(pane, PW / 2, CARD_Y + 266, "Stats at the level where the form unlocks", 12, "c", LIGHT)
 	show(1)
 end
 
-local MAX_REBIRTH_ROWS = 4
+local MAX_REBIRTH_ROWS = Tornado.maxRebirths(tcfg)
 
 local function rebirths(pane: ScrollingFrame)
 	local colors = { "gray", "cyan", "green", "orange", "purple" }
@@ -135,14 +138,14 @@ local function rebirths(pane: ScrollingFrame)
 			end
 		end
 		previousMax = max
-		local card = Menu.block(pane, colors[r + 1], 6, 6 + r * 108, PW, 100, 16, true)
+		local card = Menu.block(pane, colors[r % #colors + 1], 6, 6 + r * 108, PW, 100, 16, true)
 		Menu.label(card, 30, 50, tostring(r), 34)
 		local function chip(x: number, w: number, text: string)
 			local box = Menu.block(card, "navy", x, 8, w, 34, 9)
 			Menu.label(box, w / 2, 16, text, 13)
 		end
 		chip(58, 142, `MAX LVL {max}`)
-		chip(206, 108, `XP {short(Tornado.xpFor(tcfg, 1, r))}x`)
+		chip(206, 108, `XP {Tornado.xpBonusText(tcfg, r)}x`)
 		chip(320, 110, string.format("DMG %.1fx", Tornado.dps(tcfg, 1, r) / Tornado.dps(tcfg, 1, 0)))
 		local gears = Wind.gearsForRebirth(WindConfig :: any, r, 1)
 		if r > 0 and gears > 0 then
@@ -158,7 +161,8 @@ local function rebirths(pane: ScrollingFrame)
 			table.insert(unlocks, "GEARS")
 		end
 		local extra = if #unlocks > 0 then "  +  " .. table.concat(unlocks, " & ") else ""
-		Menu.label(card, 58, 74, "NEW: " .. string.upper(table.concat(new, ", ")) .. extra, 11, "l", YELLOW)
+		local news = if #new > 0 then "NEW: " .. string.upper(table.concat(new, ", ")) else "BIGGER & STRONGER"
+		Menu.label(card, 58, 74, news .. extra, 11, "l", YELLOW)
 		for k = 1, math.min(2, #new) do
 			local name = new[#new - k + 1]
 			Menu.icon(card, UiConfig.FormIcons[name], PW - 34 - (k - 1) * 52, 70, 52)
@@ -215,7 +219,7 @@ function IndexMenu.build(): Menu.Window
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local objectsHeight = math.ceil(#WindConfig.Objects / 2) * 108 + 12
 	local window = Menu.window("INDEX", icons.Star, {
-		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 524 },
+		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = CARD_Y + 292 },
 		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = objectsHeight },

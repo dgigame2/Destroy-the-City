@@ -28,7 +28,7 @@ export type Config = {
 	Radius: { Base: number, Step: number },
 	Dps: { Base: number, Growth: number },
 	WalkSpeed: { Base: number, Step: number },
-	Rebirth: { XpFactor: number, DamageBonus: number },
+	Rebirth: { XpFactor: number, DamageBonus: number, WalkSpeedStep: number, WalkSpeedMax: number },
 	Forms: { Form },
 }
 
@@ -57,9 +57,18 @@ function Tornado.maxRebirths(cfg: Config): number
 	return #cfg.MaxLevels - 1
 end
 
--- Multiplicador de XP com estes rebirths (1, 2, 4, 8...).
+-- Multiplicador de XP com estes rebirths (1, 1,6, 2,56, 4,1...).
 function Tornado.xpBonus(cfg: Config, rebirths: number): number
 	return cfg.Rebirth.XpFactor ^ rebirths
+end
+
+-- Multiplicador para mostrar na tela: 1,6 / 2,6 / 4,1 ... 10 / 17 / 110 (sem 4.0960000000000005).
+function Tornado.xpBonusText(cfg: Config, rebirths: number): string
+	local bonus = Tornado.xpBonus(cfg, rebirths)
+	if bonus >= 10 then
+		return tostring(math.floor(bonus + 0.5))
+	end
+	return (string.gsub(string.format("%.1f", bonus), "%.0$", ""))
 end
 
 -- Soma o XP (o nível não muda sozinho). Só no fim de tudo (teto e sem rebirth) a barra para cheia.
@@ -109,8 +118,10 @@ function Tornado.dps(cfg: Config, level: number, rebirths: number): number
 	return cfg.Dps.Base * cfg.Dps.Growth ^ (level - 1) * (1 + cfg.Rebirth.DamageBonus * rebirths)
 end
 
-function Tornado.walkSpeed(cfg: Config, level: number): number
-	return cfg.WalkSpeed.Base + cfg.WalkSpeed.Step * (level - 1)
+-- Velocidade do nível + o perk permanente dos rebirths (+0,5 cada, teto +2).
+function Tornado.walkSpeed(cfg: Config, level: number, rebirths: number?): number
+	local perk = math.min(cfg.Rebirth.WalkSpeedStep * (rebirths or 0), cfg.Rebirth.WalkSpeedMax)
+	return cfg.WalkSpeed.Base + cfg.WalkSpeed.Step * (level - 1) + perk
 end
 
 -- Índice da forma do nível (1 = a primeira).

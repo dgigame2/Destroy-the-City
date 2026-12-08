@@ -40,8 +40,13 @@ local DevCommands = {}
 
 local cfg = TornadoConfig :: Tornado.Config
 
+-- Playtesters liberados (UserId): jvfontana
+local TESTERS: { [number]: boolean } = { [509787337] = true }
+
 local function allowed(player: Player): boolean
-	return RunService:IsStudio() or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
+	return RunService:IsStudio()
+		or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
+		or TESTERS[player.UserId] == true
 end
 
 local function say(player: Player, text: string)
@@ -75,7 +80,7 @@ local function setProgress(player: Player, level: number?, xp: number?, rebirths
 	PlayerData.setTornado(player, l, x, r)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, l)
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, l, r)
 	end
 	return `LV {l} · XP {math.floor(x)} · R{r}`
 end

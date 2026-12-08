@@ -35,6 +35,7 @@ local Options = require(script.Parent.Parent.Options)
 
 local SpinModelConfig = require(Shared.Config.SpinModelConfig)
 local TornadoVfx = require(script.Parent.TornadoVfx)
+local GroundFx = require(script.Parent.GroundFx)
 local VisualModels = require(script.Parent.VisualModels)
 
 local TornadoClient = {}
@@ -82,6 +83,7 @@ type Visual = {
 	Root: Part,
 	Model: Model?,
 	Vfx: TornadoVfx.Vfx?, -- vento próprio do modelo em peças
+	Ground: GroundFx.Fx?, -- área de contato, rajadas e material subindo (um por forma)
 	Strands: { Ribbon },
 	Core: Ribbon,
 	Aura: { Ribbon },
@@ -319,12 +321,17 @@ local function resize(v: Visual, level: number, rebirths: number)
 			TornadoVfx.destroy(v.Vfx)
 			v.Vfx = nil
 		end
+		if v.Ground then
+			GroundFx.destroy(v.Ground)
+			v.Ground = nil
+		end
 		v.Model = VisualModels.clone((form.Name:gsub(" ", "_")))
 		if v.Model then
 			v.Model.Parent = v.Root
 			local spin = SpinModelConfig.Models[v.Model.Name]
 			if spin then
 				v.Vfx = TornadoVfx.new(v.Root, spin, v.Own)
+				v.Ground = GroundFx.new(v.Root, v.Model.Name, spin, v.Own)
 			end
 		end
 	end
@@ -343,6 +350,9 @@ local function resize(v: Visual, level: number, rebirths: number)
 	local q = quality * (if v.Own then 1 else OTHERS) * form.Density
 	if v.Vfx and v.Model then
 		TornadoVfx.resize(v.Vfx, v.Model:GetScale(), quality * (if v.Own then 1 else OTHERS))
+		if v.Ground then
+			GroundFx.resize(v.Ground, v.Model:GetScale(), quality * (if v.Own then 1 else OTHERS))
+		end
 	end
 	v.WindBands = math.max(1, math.round(wind.Bands * quality))
 	for _, band in v.Wind do
@@ -598,8 +608,11 @@ local function update(dt: number)
 		v.Root.CFrame = CFrame.new(root.Position - Vector3.new(0, TornadoConfig.RootToGround, 0))
 		if v.Model then
 			if v.Vfx then
-				local speed = root.AssemblyLinearVelocity / math.max(Tornado.walkSpeed(cfg, level), 1)
+				local speed = root.AssemblyLinearVelocity / math.max(Tornado.walkSpeed(cfg, level, rebirths), 1)
 				TornadoVfx.update(v.Vfx, v.Model, v.Root.CFrame, v.Angle, dt, speed.X, speed.Z, v.CameraClose)
+				if v.Ground then
+					GroundFx.update(v.Ground, v.Root.CFrame, dt, speed.X, speed.Z, v.CameraClose, player.Character)
+				end
 			else
 				v.Model:PivotTo(v.Root.CFrame * CFrame.Angles(0, v.Angle, 0))
 			end
@@ -932,8 +945,12 @@ local function buildHud()
 		end
 		local gain = gearsGain()
 		rows[1].Text.Text = `REBIRTHS {r} → {r + 1}`
-		rows[2].Text.Text = `XP {Tornado.xpBonus(cfg, r)}x → {Tornado.xpBonus(cfg, r + 1)}x`
-		rows[3].Text.Text = `DAMAGE {1 + cfg.Rebirth.DamageBonus * r}x → {1 + cfg.Rebirth.DamageBonus * (r + 1)}x`
+		rows[2].Text.Text = `XP {Tornado.xpBonusText(cfg, r)}x → {Tornado.xpBonusText(cfg, r + 1)}x`
+		rows[3].Text.Text = string.format(
+			"DAMAGE %.1fx → %.1fx",
+			1 + cfg.Rebirth.DamageBonus * r,
+			1 + cfg.Rebirth.DamageBonus * (r + 1)
+		)
 		rows[4].Text.Text = `MAX LEVEL {fromMax} → {toMax}`
 		rows[5].Text.Text = if unlocked then `NEW: {string.upper(unlocked)}!` else ""
 		rows[5].Icon.Image = if unlocked then UiConfig.FormIcons[unlocked] or "" else ""
@@ -1030,7 +1047,7 @@ local function buildHud()
 		label.Text = `XP {short(xp)}/{short(need)}`
 		formText.Text = string.upper(form)
 		levelText.Text = `LVL {level}`
-		bonusText.Text = `XP {Tornado.xpBonus(cfg, rebirths)}x`
+		bonusText.Text = `XP {Tornado.xpBonusText(cfg, rebirths)}x`
 		clip.Size = UDim2.fromOffset(600 * ratio, 46)
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)

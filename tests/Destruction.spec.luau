@@ -164,4 +164,21 @@ return function(t)
 		t.equal(Wreck.budget("GG", p.PerSize, 17, 20), 3)
 		t.equal(Wreck.budget("GG", p.PerSize, 25, 20), 0)
 	end)
+
+	t.test(
+		"destroço do avião: peças do casco e da cauda, dentro do terreno e sempre iguais para a mesma semente",
+		function()
+			local Ruins = require("../src/shared/Logic/Ruins")
+			local a, b = Ruins.plane(30, 28, 7), Ruins.plane(30, 28, 7)
+			t.equal(#a, #b)
+			local roles = {}
+			for i, box in a do
+				roles[box.Role] = true
+				t.equal(box.Pos[1], b[i].Pos[1])
+				t.truthy(math.abs(box.Pos[1]) <= 15 and math.abs(box.Pos[3]) <= 14, "dentro do terreno")
+				t.truthy(box.Pos[2] > 0, "acima do chão")
+			end
+			t.truthy(roles.RubbleWhite and roles.RubbleBlue and roles.RubbleDark, "casco, cauda e queimado")
+		end
+	)
 end

@@ -229,6 +229,7 @@ return table.freeze({
 	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
 	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, sem teto) + chance GearsDrop por construção
 	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
+	RebirthCrates = 1, -- Object Crates grátis a cada rebirth (04/12)
 	GearsUnlock = 2,
 	GearsPerRebirth = 5,
 	GearsStep = 10,
