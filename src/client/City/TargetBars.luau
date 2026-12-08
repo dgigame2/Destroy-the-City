@@ -115,11 +115,14 @@ local function onDamaged(id: number, info: MatchCity.Info, groundY: number, hp: 
 	bar.Part.Position = Vector3.new((b[1] + b[3]) / 2, y, (b[2] + b[4]) / 2)
 	local ratio = math.clamp(hp / info.MaxHp, 0, 1)
 	bar.Fill.Size = UDim2.new(ratio, -4 * ratio, 1, -4)
-	local strong = info.Class > Tornado.form(tcfg, level)
+	local classStrong = info.Class > Tornado.form(tcfg, level)
+	local lowLevel = level < info.MinLevel
+	local strong = classStrong or lowLevel
 	bar.Fill.BackgroundColor3 = rgb(if strong then C.Strong else C.Fill)
 	local text = `{short(hp)}/{short(info.MaxHp)}`
 	if strong then
-		text ..= `  LVL {tcfg.Forms[info.Class].From}`
+		local need = if classStrong then tcfg.Forms[info.Class].From else 0
+		text ..= `  LVL {math.max(need, info.MinLevel)}`
 	end
 	bar.Label.Text = text
 	bar.Gui.Enabled = true

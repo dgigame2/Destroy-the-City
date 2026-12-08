@@ -11,6 +11,7 @@ export type Config = {
 	Override: { [string]: number },
 	MaxScale: number,
 	PerClass: number,
+	MinLevel: { ByTemplate: { [string]: number }, ByCategory: { [string]: number } },
 	Prop: {
 		HpPerXp: number,
 		Default: number,
@@ -43,9 +44,20 @@ function Resistance.stats(cfg: Config, template: string, category: string, value
 	return class, c.Hp * scale, math.floor(c.Xp * scale + 0.5)
 end
 
--- Fração do dano que entra numa construção desta classe.
-function Resistance.factor(cfg: Config, class: number, form: number): number
-	return cfg.PerClass ^ math.max(class - form, 0)
+-- Nível mínimo do tornado para ferir o objeto (0 = sem trava). Por modelo, senão por categoria.
+function Resistance.minLevel(cfg: Config, template: string, category: string): number
+	local m = cfg.MinLevel
+	return m.ByTemplate[template] or m.ByCategory[category] or 0
+end
+
+-- Fração do dano que entra numa construção desta classe. Abaixo do nível mínimo do objeto: só PerClass entra
+-- (como uma classe acima), e a barra mostra o LVL que ele pede.
+function Resistance.factor(cfg: Config, class: number, form: number, level: number?, minLevel: number?): number
+	local steps = math.max(class - form, 0)
+	if level and minLevel and level < minLevel then
+		steps = math.max(steps, 1)
+	end
+	return cfg.PerClass ^ steps
 end
 
 return Resistance

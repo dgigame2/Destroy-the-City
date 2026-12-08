@@ -22,7 +22,7 @@ k.setup({
     "ToyYellow": (250, 180, 30), "ToyBlue": (0, 104, 250), "TruckGreen": (40, 164, 48), "TruckLime": (140, 216, 70),
     "ToyPurple": (160, 56, 210), "TowerNavy": (36, 62, 140), "Plank": (230, 186, 104),
     "Pot": (210, 112, 66), "ContainerYellow": (255, 210, 20), "PaleBlue": (168, 210, 248), "ToyMetal": (124, 132, 170),
-    "Lavender": (196, 198, 244), "ToyCoral": (246, 92, 58), "IceBlue": (200, 232, 252), "ToyCyan": (84, 222, 250), "PaleSteel": (160, 176, 214), "RoofBlue": (30, 108, 214), "SkyPane": (150, 214, 250),
+    "Lavender": (196, 198, 244), "ToyCoral": (246, 92, 58), "IceBlue": (200, 232, 252), "ToyCyan": (84, 222, 250), "GlassBlue": (40, 160, 240), "PaleSteel": (160, 176, 214), "RoofBlue": (30, 108, 214), "SkyPane": (150, 214, 250),
 })
 lamp = k.mats["Light"].node_tree.nodes["Principled BSDF"]
 lamp.inputs["Emission Color"].default_value = (1, .8, .45, 1)
@@ -1853,10 +1853,122 @@ def spire_tower():
     return k.finish("SpireTower")
 
 
+# ---------- 22g. Supermarket (mercadinho: telhado vermelho, placa amarela com carrinho, toldos listrados, vitrines e canteiros) ----------
+def supermarket():
+    k.begin()
+    # medidas dos blocos do Supermarket: 33 x 23, telhado em ~9
+    YF, YB = -9.0, 10.8  # parede da frente e de trás
+    YM, D = (YF + YB) / 2, YB - YF
+    box("ToyBlue", 0, YM, 0, 31.6, D + .8, 1.2, bevel=.4, seg=1)  # rodapé azul
+    box("WallWhite", 0, YM, .6, 30.8, D, 7.6, bevel=.5, seg=1)
+    box("ToyRed", 0, (-10.6 + 11.4) / 2, 8.0, 33.0, 22.0, 2.2, bevel=.7, seg=2)  # telhado
+    for x in (-8.5, 0.0, 8.5):  # ar-condicionados com grade
+        box("PlaneFlap", x, 3.0, 10.1, 5.0, 3.8, 2.2, bevel=.4, seg=1)
+        for j in range(3):
+            box("ToyDark", x, 1.08, 10.55 + j * .48, 3.6, .1, .22, bevel=0)
+
+    def circ(s, z, r, n=12):
+        return [(s + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+    fw = face("front", YF)
+    # faixa amarela e placa em arco com o carrinho
+    fs = face("front", -10.6)
+    frect("ContainerYellow", face("front", YF), 0, 7.0, 27.0, 1.1, -.1, 1.4, bevel=.15)
+    fpoly("ContainerYellow", fs, rr_pts(0, 6.9, 9.4, 5.0, 1.8, 4), -.4, .45, bevel=.15)
+    handle = [(-2.7, 10.72), (-1.84, 10.62), (-1.14, 8.31), (1.8, 8.31), (1.8, 8.69), (-.86, 8.69), (-1.56, 10.99), (-2.7, 11.1)]  # cabo numa peça só (peças sobrepostas ficavam pretas)
+    for poly in (handle,
+                 [(-1.1, 10.35), (2.5, 10.35), (1.8, 9.05), (-.7, 9.05)]):
+        fpoly("WallWhite", fs, poly, .4, .7, bevel=0)
+    for s in (-.8, 1.45):
+        fpoly("WallWhite", fs, circ(s, 7.8, .45), .4, .7, bevel=0)
+    # toldos listrados com barra arredondada
+    for cx in (-9.2, 9.2):
+        for i in range(5):
+            s = cx + (i - 2) * 1.9
+            pts = [(s + .95, 7.5), (s - .95, 7.5)] + [(s + .95 * math.cos(a), 6.0 + .75 * math.sin(a)) for a in (math.pi + math.pi * j / 6 for j in range(7))]
+            fpoly("ToyRed" if i % 2 == 0 else "WallWhite", fw, pts, -.1, 2.0, bevel=0)
+    # vitrines com cubos
+    for cx in (-9.4, 9.4):
+        fpoly("ToyBlue", fw, rr_pts(cx, 1.6, 10.6, 4.8, .5), -.1, .35, bevel=.08)
+        frect("ToyCyan", fw, cx, 2.0, 9.8, 4.0, .3, .45, bevel=0)
+        for role, dx, sz in (("ContainerYellow", -2.2, 2.0), ("ToyPurple", 0.0, 1.8), ("PaleBlue", 2.1, 1.5)):
+            frect(role, fw, cx + dx, 2.75, sz, sz, .4, .85, bevel=.08)
+    # porta dupla de vidro com puxadores e degrau
+    fpoly("ToyBlue", fw, rr_pts(0, .6, 7.6, 5.9, .4), -.1, .4, bevel=.08)
+    for sg in (-1, 1):
+        frect("ToyCyan", fw, sg * 1.75, .9, 3.2, 5.2, .35, .5, bevel=0)
+        fpoly("WallWhite", fw, rr_pts(sg * .65, 2.7, .55, 1.7, .25), .45, .75, bevel=0)
+    box("PlaneFlap", 0, YF - 1.3, 0, 9.4, 2.4, .6, bevel=.25, seg=1)
+    # canteiros com arbustos e flores
+    for cx in (-10.2, 10.2):
+        box("PlaneFlap", cx, YF - 1.6, 0, 8.4, 2.4, 1.2, bevel=.3, seg=1)
+        for dx in (-2.0, 2.0):
+            box("Leaves", cx + dx, YF - 1.6, .95, 3.9, 2.0, 1.45, bevel=.65, seg=2)
+            fl = face("front", YF - 2.6)
+            fpoly("FlowerPink", fl, circ(cx + dx, 1.7, .5, 10), -.1, .15, bevel=0)
+            fpoly("ContainerYellow", fl, circ(cx + dx, 1.7, .18, 8), .1, .25, bevel=0)
+    return k.finish("Supermarket")
+
+
+# ---------- 22h. Hotel (predio largo de vidro azul: 9 andares, lajes brancas, telhado azul com ventiladores) ----------
+def hotel():
+    k.begin()
+    HW, HD = 13.0, 5.5  # medidas dos blocos do Hotel: 28 x 14, ~50 de altura
+    Z0, FH0, FH, N = 1.0, 5.5, 4.4, 9
+    zg = Z0 + FH0
+    ztop = zg + N * FH
+    box("PlaneFlap", 0, -.8, 0, 2 * HW + 3.0, 2 * HD + 4.2, Z0, bevel=.4, seg=1)  # calçada
+    box("WallWhite", 0, 0, Z0, 2 * HW + .6, 2 * HD + .6, FH0, bevel=.3, seg=1)  # térreo
+    box("GlassBlue", 0, 0, zg, 2 * HW, 2 * HD, N * FH, bevel=.1)
+    for i in range(N):
+        box("WallWhite", 0, 0, zg + i * FH - .2, 2 * HW + 1.8, 2 * HD + 1.8, 1.5, bevel=.4, seg=1)
+    # divisórias inteiriças: 5 na frente e atrás, 2 em cada lado
+    for x in (-8.7, -4.35, 0.0, 4.35, 8.7):
+        for sy in (-1, 1):
+            box("PaleBlue", x, sy * (HD + .05), zg, .25, .25, N * FH, bevel=0)
+    for c in (-1.9, 1.9):
+        for sx in (-1, 1):
+            box("PaleBlue", sx * (HW + .05), c, zg, .25, .25, N * FH, bevel=0)
+    # teto: laje branca, piso azul com borda alta
+    box("WallWhite", 0, 0, ztop, 2 * HW + 1.4, 2 * HD + 1.4, 1.4, bevel=.3, seg=1)
+    zr = ztop + 1.4
+    box("ToyBlue", 0, 0, zr, 2 * HW + 2.4, 2 * HD + 2.4, .9, bevel=.35, seg=1)
+    for sg in (-1, 1):
+        box("ToyBlue", 0, sg * (HD + .6), zr + .7, 2 * HW + 2.4, 1.2, 1.0, bevel=.3, seg=1)
+        box("ToyBlue", sg * (HW + .6), 0, zr + .7, 1.2, 2 * HD, 1.0, bevel=.3, seg=1)
+    zf = zr + .9
+    # dois ventiladores numa base e uma caixa com grade
+    box("PlaneFlap", -6.0, 1.5, zf, 9.2, 5.0, .4, bevel=0)
+    for x in (-8.2, -3.8):
+        box("PlaneFlap", x, 1.5, zf + .4, 3.9, 4.0, 2.4, bevel=.25, seg=1)
+        loft("ToyDark", [[(x + 1.45 * math.cos(a), 1.5 + 1.45 * math.sin(a), z) for a in (2 * math.pi * i / 14 for i in range(14))] for z in (zf + 2.75, zf + 2.95)], bevel=0)
+        for a in (0, 45, 90, 135):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            loft("PlaneFlap", [[(x + c * u - s * v, 1.5 + s * u + c * v, z) for u, v in ((-1.45, -.13), (1.45, -.13), (1.45, .13), (-1.45, .13))] for z in (zf + 2.9, zf + 3.1)], bevel=0)
+    box("PlaneFlap", 7.0, 1.0, zf, 3.4, 3.4, 2.8, bevel=.2, seg=1)
+    for j in range(3):
+        box("ToyDark", 7.0, -.75, zf + .6 + j * .6, 2.4, .15, .28, bevel=0)
+    # entrada: porta dupla, marquise azul, luminárias e canteiros
+    fg = face("front", -HD - .3)
+    frect("ToyBlue", fg, 0, Z0, 7.0, 5.0, -.1, .35, bevel=0)
+    for sg in (-1, 1):
+        frect("TruckCab", fg, sg * 1.65, Z0 + .2, 3.0, 4.6, .3, .5, bevel=0)
+        frect("Light", fg, sg * 5.6, Z0 + 2.2, 1.0, 2.0, -.1, .35, bevel=0)
+    box("ToyBlue", 0, -HD - 1.3, Z0 + 5.0, 9.0, 2.6, 1.2, bevel=.2, seg=1)
+    for sx in (-1, 1):
+        box("WallWhite", sx * 9.6, -HD - 1.4, Z0, 5.0, 1.8, 1.1, bevel=.15, seg=1)
+        for dx, h in ((-1.5, 1.3), (0.0, 1.8), (1.5, 1.2)):
+            box("Leaves", sx * 9.6 + dx, -HD - 1.4, Z0 + 1.0, 1.4, 1.4, h, bevel=0)
+    meshes = k.finish("Hotel")
+    for o in meshes:
+        o.location.y += .8  # corpo recuado para a entrada caber no terreno
+    return meshes
+
+
 BUILDERS = {"Stadium": stadium, "Cottage": cottage, "Bungalow": bungalow, "CornerStore": corner_store, "House": house, "BigHouse": big_house,
             "Townhouse": townhouse, "GableHouse": gable_house, "Mansion": mansion,
             "Bakery": bakery, "FlowerShop": flower_shop, "Grocery": grocery, "Church": church, "Office": office,
-            "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower, "OilTank": oil_tank, "Crane": crane, "ApartmentTall": apartment_tall, "RedTower": red_tower, "GlassTower": glass_tower, "Skyscraper": skyscraper, "OfficeTower": office_tower, "ClockTower": clock_tower, "Tower": tower, "SpireTower": spire_tower}
+            "Apartment": apartment, "FactoryHall": factory_hall, "WaterTower": water_tower, "Warehouse": warehouse, "CoolingTower": cooling_tower, "OilTank": oil_tank, "Crane": crane, "ApartmentTall": apartment_tall, "RedTower": red_tower, "GlassTower": glass_tower, "Skyscraper": skyscraper, "OfficeTower": office_tower, "ClockTower": clock_tower, "Tower": tower, "SpireTower": spire_tower, "Supermarket": supermarket, "Hotel": hotel}
 names = [a for a in ARGS[1:] if a in BUILDERS] or list(BUILDERS)
 for name in names:
     built[name] = BUILDERS[name]()
@@ -1869,7 +1981,7 @@ SPOT = {"Cottage": (14, 7.0, 1.0), "Bungalow": (14.5, 6.6, 1.0), "CornerStore": 
         "Townhouse": (21, 5.0, 1.0), "GableHouse": (16.5, 6.5, 1.0), "Mansion": (19.5, 6.5, 1.0),
         "Bakery": (13.5, 6.0, 1.0), "FlowerShop": (13.5, 5.6, 1.0), "Grocery": (15, 5.0, 1.0),
         "Church": (20, 7.5, 1.0), "Office": (26, 11.0, 1.0), "Apartment": (52, 20.5, 1.0),
-        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "Stadium": (88, 14.0, 1.0), "ApartmentTall": (62, 22.0, 1.0), "GlassTower": (96, 36.0, 1.0), "Skyscraper": (190, 85.0, 1.0), "OfficeTower": (105, 40.0, 1.0), "ClockTower": (80, 32.0, 1.0), "Tower": (125, 46.0, 1.0), "SpireTower": (270, 105.0, 1.0)}
+        "FactoryHall": (42, 11.0, 1.0), "WaterTower": (50, 19.0, 1.0), "Warehouse": (56, 9.0, 1.0), "CoolingTower": (40, 13.0, 1.0), "OilTank": (44, 8.0, 1.0), "Crane": (62, 12.0, 1.0), "RedTower": (82, 29.0, 1.0), "Stadium": (88, 14.0, 1.0), "ApartmentTall": (62, 22.0, 1.0), "GlassTower": (96, 36.0, 1.0), "Skyscraper": (190, 85.0, 1.0), "OfficeTower": (105, 40.0, 1.0), "ClockTower": (80, 32.0, 1.0), "Tower": (125, 46.0, 1.0), "SpireTower": (270, 105.0, 1.0), "Supermarket": (32, 5.0, 1.0), "Hotel": (72, 25.0, 1.0)}
 for name, meshes in built.items():
     for other, ms in built.items():
         for o in ms:

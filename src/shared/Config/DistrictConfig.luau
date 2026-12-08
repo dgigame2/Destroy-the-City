@@ -77,7 +77,7 @@ local function common(nature: Mix, yard: Mix, small: Mix, market: Mix): { [strin
 			BigHouse = 0.64,
 			Villa = 0.30,
 			Supermarket = 0.8,
-			Bank = 0.8,
+			Museum = 1,
 			Office = 1.2,
 			FireStation = 0.4,
 			Church = 0.3,
@@ -107,7 +107,7 @@ local function common(nature: Mix, yard: Mix, small: Mix, market: Mix): { [strin
 			RedTower = 2,
 			ApartmentTall = 1.5,
 			Office = 1.5,
-			Bank = 0.6,
+			Museum = 1,
 			Hotel = 0.6,
 			Tower = 1,
 			ClockTower = 0.3,
@@ -306,6 +306,9 @@ local function cityKits(extra: { any }): { any }
 			p("Barrel", 5, 3, 0, 0.7),
 			p("Dumpster", 6, 3),
 			p("Barrel", 4, 4, 0, 0.5),
+			p("Cone", 3, 0),
+			p("Cone", 3, 2),
+			p("Cone", 3, 4),
 		}),
 		-- fileira de vagas nos pátios grandes: postes nas pontas, carros lado a lado
 		kit(

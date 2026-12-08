@@ -68,7 +68,7 @@ return table.freeze({
 	-- Crescimento por nível (L-1 vezes o passo)
 	Radius = table.freeze({ Base = 6, Step = 1.6 }), -- studs
 	Dps = table.freeze({ Base = 30, Growth = 1.25 }), -- dano por segundo
-	WalkSpeed = table.freeze({ Base = 16, Step = 0.8 }),
+	WalkSpeed = table.freeze({ Base = 22.4, Step = 1.12 }), -- +40% em 07/12 (antes 16 e 0.8)
 	RootToGround = 3, -- studs entre a raiz do personagem e o pé do funil
 
 	Camera = table.freeze({
