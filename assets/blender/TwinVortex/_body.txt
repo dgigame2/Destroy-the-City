@@ -1,0 +1,87 @@
+
+tangent = lambda a: Vector((-math.sin(a), math.cos(a), 0))
+radial = lambda a: Vector((math.cos(a), math.sin(a), 0))
+
+# --- funil principal: 3 fitas largas cinza-escuro ---
+W = lambda t: .14 + .24 * radius(t)
+T = lambda t: .07 + .11 * radius(t)
+for b, (t0, t1, turns) in enumerate(((.0, .97, 1.9), (.04, .93, 1.75), (.07, .99, 1.8))):
+    a0, span = b * 2.0944 + .7, turns * math.tau
+    c = ((MAINH, MAINM, MAIND, MAIND, MAIND, MAINM), (MAINM, MAIND, CORE, CORE, CORE, MAIND), (MAINH, MAINH, MAINM, MAIND, MAIND, MAINM))[b]
+    G["Outer"].band(t0, t1, a0, span, 1.0, W, T, int(turns * 10), lambda j, s, c=c: c[s], power=.34)
+G["Outer"].band(.9, 1.0, -.4, 2 * math.tau, 1.04, lambda t: .45, lambda t: .2, 28, lambda j, s: (MAINH, MAINM, MAIND, MAIND, MAINM, MAINH)[s], power=.28)
+
+# miolo do principal
+N = 10
+heart = [[Vector((0, 0, 0))]]
+path = [(.035, .8), (.1, .8), (.2, .78), (.32, .76), (.45, .76), (.58, .77), (.72, .79), (.84, .82), (.93, .88),
+        (.935, .78), (.875, .64), (.80, .50), (.71, .36), (.61, .2)]
+for t, k in path:
+    heart.append([funnel(t, i * math.tau / N + t * 6.5, k * (1.08 if i % 3 == 0 else .95)) for i in range(N)])
+heart.append([spine(.52) + Vector((0, 0, .52 * H))])
+def heartcol(j, s):
+    if j <= 1: return CORE
+    if j <= 8: return (CORE, MAIND, CORE, MAINM)[(s + j // 3) % 4]
+    return (CORE, MAIND, CORE, MAINM, CORE, CORE, CORE)[min(j - 9, 6)]
+G["Inner"].loft(heart, heartcol)
+
+# --- vortice secundario: menor (0,6x), mais fino, cinza-claro, inclinado para fora; mesma geometria transformada ---
+TILT, SC, OFF = .34, .62, Vector((5.4, 1.3, 0))
+def place(v):
+    v = v * SC
+    return Vector((v.x * math.cos(TILT) + v.z * math.sin(TILT), v.y, -v.x * math.sin(TILT) + v.z * math.cos(TILT))) + OFF
+tmp = Geo()
+for b, (t0, t1, turns) in enumerate(((.0, .97, 1.9), (.05, .94, 1.7))):
+    c = ((SECL, SECD, SECD, MAINM, SECD, SECL), (SECD, MAINM, MAINM, MAINM, MAINM, SECD))[b]
+    tmp.band(t0, t1, b * 3.1 + .3, turns * math.tau, 1.0, W, T, int(turns * 10), lambda j, s, c=c: c[s], power=.34)
+tmp.band(.9, 1.0, 1.0, 1.6 * math.tau, 1.04, lambda t: .45, lambda t: .2, 22, lambda j, s: (SECL, SECD, MAINM, MAINM, SECD, SECL)[s], power=.28)
+tmp.loft(heart, lambda j, s: MAINM if j <= 1 else (MAINM, SECD)[(s + j) % 2])
+G["Smoke"].add([place(v) for v in tmp.v], tmp.f, tmp.c)
+
+# --- agua turquesa na base: lamina fina e clara + ondinhas em espiral em volta de cada ponta + espuma ---
+rings = [[Vector((0, 0, .06))]]
+for r in (2.0, 4.0, 6.0, 7.6):
+    rings.append([Vector((3.0 + r * math.cos(i * math.tau / 24) * .95, .6 + r * math.sin(i * math.tau / 24) * .65, .07 + .03 * math.sin(3 * (i * math.tau / 24) - r))) for i in range(24)])
+rings[0] = [Vector((3.0, .6, .06))]
+rings.append([Vector((3.0 + 7.6 * math.cos(i * math.tau / 24) * .95, .6 + 7.6 * math.sin(i * math.tau / 24) * .65, 0)) for i in range(24)])
+rings.append([Vector((3.0, .6, 0))])
+G["Base"].loft(rings, lambda j, s: (TURQD, TURQ, TURQD, TURQ, TURQD, TURQD)[min(j, 5)])
+
+def wave(cx, cy, a0, r0, r1, span, w, up, h, n, cols):
+    ring = []
+    for i in range(n):
+        u = i / (n - 1); a = a0 + span * u
+        tp = math.sin(math.pi * u) ** .6 * (1 + .3 * math.sin(u * math.pi * 4)) if 0 < u < 1 else 0
+        e = radial(a); p = Vector((cx, cy, 0)) + e * (r0 + (r1 - r0) * u) + Vector((0, 0, .09 + up * u * u))
+        if tp == 0: ring.append([p]); continue
+        ring.append([p + e * (w * tp * x) + Vector((0, 0, h * tp * y)) for x, y in ((1, 0), (.15, 1), (-.7, .35), (.1, -.1))])
+    G["Base"].loft(ring, lambda j, s: cols[s])
+for a0, r0, r1, span in ((.2, .6, 3.4, 4.4), (2.3, .7, 3.7, 4.2), (4.4, .6, 3.1, 4.4)):
+    wave(0, 0, a0, r0, r1, span, .3, .4, .7, 16, (TURQ, FOAM, TURQD, TURQD))
+for a0, r0, r1, span in ((.5, .4, 2.2, 4.0), (3.2, .5, 2.4, 3.8)):
+    wave(OFF.x, OFF.y, a0, r0, r1, span, .22, .3, .5, 14, (TURQ, FOAM, TURQD, TURQD))
+for i in range(6):  # espuma: abas em volta das duas pontas
+    a = i * math.tau / 6 + .3
+    G["Base"].lens(radial(a) * (.8 + .2 * (i % 2)) + Vector((0, 0, .25)), radial(a) * .3 + Vector((0, 0, 1)), tangent(a), 1.3 + .4 * (i % 3) / 2, .2, .08, (FOAM, TURQ, FOAM, TURQD), bend=.3, stations=3)
+
+# --- destrocos flutuando: tabuas e folhas de palmeira ---
+for i, (cx, cy, z, a) in enumerate(((2.6, -2.2, .5, .6), (-3.0, 1.8, .6, 2.1), (7.2, -1.4, .55, 1.0), (4.0, 3.8, .5, 2.6))):
+    G["Debris"].rock(Vector((cx, cy, z)), .5, WOOD, MAINM, squash=(2.4, .5, .6), jit=.12)
+for i, (t, a, off) in enumerate(((.25, .5, .8), (.45, 3.6, .9), (.62, 2.0, .85), (.38, 5.4, .95))):
+    G["Debris"].lens(funnel(t, a, 1.0, off), tangent(a) + Vector((0, 0, .5)), radial(a), .6, .13, .05, (LEAF, LEAF, MAIND, LEAF))
+for i, (cx, cy, z) in enumerate(((-1.8, -2.6, 1.3), (5.0, -2.4, 1.6), (1.4, 3.0, 1.9))):
+    G["Debris"].rock(Vector((cx, cy, z)), .17, MAINM, SECL, jit=.25)
+
+# --- relampagos azuis entre os dois vortices ---
+def bolt(p0, p1, segs, amp):
+    pts = [p0]
+    for k in range(1, segs):
+        u = k / segs
+        base = p0 + (p1 - p0) * u
+        pts.append(base + Vector((rnd.uniform(-amp, amp), rnd.uniform(-amp, amp), rnd.uniform(-amp, amp))))
+    pts.append(p1)
+    for a, b in zip(pts, pts[1:]):
+        G["Sparks"].stick(a, b, .06, .06, BOLT if rnd.random() < .7 else BOLTH)
+for tm, ts, am in ((.84, .74, .5), (.62, .5, .4), (.9, .9, .5)):
+    bolt(funnel(tm, .15, 1.02), place(funnel(ts, math.pi + .2, 1.0)), 6, am)
+

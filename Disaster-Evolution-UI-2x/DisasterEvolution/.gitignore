@@ -1,0 +1,18 @@
+# Gerados pelo Rojo / Studio
+build.rbxl
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+# Logs
+check-log.txt
+mensagem-commit.txt
+fwjelaa-vault-0.1.0-new/
+
+# Temporários (perfil de navegador: nunca enviar)
+.ui-export-work/
+.hp-work/
+
+# área de trabalho do Codex (ferramenta), nunca commitar
+.worker-state/

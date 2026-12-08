@@ -1,0 +1,19 @@
+# Twin Vortex (High-Tier, nivel 21): tornado duplo de tempestade oceanica. Funil principal largo cinza-escuro, vortice secundario menor,
+# mais fino e claro, inclinado ao lado; arcos de relampago azul ligando os dois; ondas turquesa, espuma e destrocos na base.
+# Roda dentro do Blender; cria so a cena "TwinVortex". Pivo em (0,0,0) na ponta do funil principal.
+import bpy, bmesh, math, random, os
+from mathutils import Vector
+
+DIR = r"C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\TwinVortex"
+NAME, H = "TwinVortex", 6.4
+rnd = random.Random(21)
+COL = ["2B3640", "4A5663", "7A8793", "7C8892", "A9B4BD", "1E2832", "EAF3F6", "29D3D9", "1C8FA0", "7A5A3C", "2F6B3A", "2F9BFF", "D8F1FF"]
+MAIND, MAINM, MAINH, SECD, SECL, CORE, FOAM, TURQ, TURQD, WOOD, LEAF, BOLT, BOLTH = range(len(COL))
+
+PROFILE = [(0, .05), (.05, .34), (.12, .68), (.25, 1.1), (.4, 1.55), (.55, 2.05), (.7, 2.65), (.82, 3.15), (.92, 3.5), (1, 3.7)]
+def radius(t):
+    t = min(max(t, 0), 1)
+    for (a, ra), (b, rb) in zip(PROFILE, PROFILE[1:]):
+        if t <= b:
+            return ra + (rb - ra) * (t - a) / (b - a)
+
