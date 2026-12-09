@@ -48,6 +48,7 @@ return table.freeze({
 	-- 3. Tornado — Vortex Slam: suga em volta e explode com o que juntou
 	skill({
 		Name = "Vortex Slam",
+		Fx = "VortexSlam", -- visual próprio: client/City/VortexSlamFx
 		VisualModel = table.freeze({ Name = "Vortex_Slam", Impact = "Vortex_Slam_Impact", Spin = 3 }),
 		Color = { 200, 210, 230 },
 		Cooldown = 10,

@@ -16,6 +16,7 @@ local SkillConfig = require(Shared.Config.SkillConfig)
 local Remotes = require(Shared.Remotes)
 
 local VisualModels = require(script.Parent.VisualModels)
+local VortexSlamFx = require(script.Parent.VortexSlamFx)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Options = require(script.Parent.Parent.Options)
 local SkillFx = {}
@@ -35,6 +36,7 @@ type Running = {
 	Radius: number,
 	Zones: { ZoneFx },
 	NextTrail: number,
+	Suction: VortexSlamFx.Suction?, -- efeito próprio (Def.Fx), no lugar das zonas genéricas
 }
 
 local running: { Running } = {}
@@ -162,12 +164,22 @@ local function step()
 			for _, z in r.Zones do
 				destroyZone(z)
 			end
+			if r.Suction then
+				r.Suction.Folder:Destroy()
+			end
 			table.remove(running, i)
 			continue
 		end
 		local cx, cz = casterPosition(r)
 		local zones = Skills.zones(r.Def, math.max(t, 0), cx, cz, r.OX, r.OZ, r.DX, r.DZ, r.Radius)
 		local ground = r.OY - TornadoConfig.RootToGround
+		if r.Def.Fx == "VortexSlam" then
+			local zone = zones[1]
+			local suction = r.Suction or VortexSlamFx.newSuction(container())
+			r.Suction = suction
+			VortexSlamFx.updateSuction(suction, Vector3.new(zone.X, ground, zone.Z), zone.R, math.max(t, 0))
+			continue
+		end
 		for k, zone in zones do
 			local fx = r.Zones[k]
 			if fx == nil then
@@ -263,6 +275,10 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	local strength = if type(mult) == "number" then math.clamp(mult, 1, 4) else 1
 	local ground = (originY or lastY[userId] or 0) - TornadoConfig.RootToGround
 	local def = SkillConfig[index]
+	if def and def.Fx == "VortexSlam" then
+		VortexSlamFx.slam(container(), Vector3.new(x, ground, z), radius)
+		return
+	end
 	if
 		def
 		and def.VisualModel.Impact
