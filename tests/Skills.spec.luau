@@ -13,6 +13,23 @@ local function find(name: string): any
 end
 
 return function(t)
+	t.test("balanceamento: o poder estimado por segundo de recarga sobe com a forma (09/12)", function()
+		-- estimativa: (CityRate x duração x área + burst) / recarga; o burst usa até 10 itens (aproximação)
+		local previous = 0
+		for index, s in skills do
+			local duration = Skills.duration(s)
+			local area = s.Size * s.Size * (if s.Move == "Orbit" then s.Count or 1 else 1)
+			local burst = 0
+			if s.Burst then
+				burst = s.Burst.Size * s.Burst.Size * s.Burst.City * (1 + math.min(10, s.Burst.Cap) * s.Burst.PerItem)
+			end
+			local power = (s.CityRate * duration * area + burst) / s.Cooldown
+			t.truthy(power >= previous * 0.85) -- tolerância: formas vizinhas podem empatar
+			previous = math.max(previous, power)
+			t.truthy(index > 0)
+		end
+	end)
+
 	t.test("uma skill por forma, todas com nome, cor, recarga e movimento válido", function()
 		t.equal(#skills, #tcfg.Forms)
 		for _, s in skills do
@@ -27,7 +44,7 @@ return function(t)
 	end)
 
 	t.test("Line anda na direção e para no fim do caminho", function()
-		local s = find("Dust Dash")
+		local s = find("Wind Burst")
 		local z0 = Skills.zones(s, 0, 0, 0, 10, 0, 1, 0, 2)[1]
 		t.near(z0.X, 10)
 		local z1 = Skills.zones(s, 999, 0, 0, 10, 0, 1, 0, 2)[1]
@@ -68,5 +85,15 @@ return function(t)
 		t.near(Skills.burstMult(s, 10), 1 + 10 * s.Burst.PerItem)
 		t.near(Skills.burstMult(s, 1e6), 1 + s.Burst.Cap * s.Burst.PerItem)
 		t.equal(Skills.burstMult(find("Wind Burst"), 50), 0) -- sem explosão
+
+		t.test("cada forma tem skill própria (nomes diferentes, zonas e duração válidas)", function()
+			local seen = {}
+			for index, def in skills do
+				t.truthy(not seen[def.Name], `nome repetido na forma {index}: {def.Name}`)
+				seen[def.Name] = true
+				t.truthy(Skills.duration(def) > 0, `duração da forma {index}`)
+				t.truthy(#Skills.zones(def, 0.5, 0, 0, 0, 0, 1, 0, 2) >= 1, `zonas da forma {index}`)
+			end
+		end)
 	end)
 end

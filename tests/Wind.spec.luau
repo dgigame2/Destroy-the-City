@@ -95,15 +95,34 @@ return function(t)
 		end
 	end)
 
-	t.test("loja: precisa de Scrap, não vende o que já tem nem o Avião", function()
+	t.test("caixa: cobra Scrap, sorteia pelo peso (20/30/50) e só aceita comprar 1 ou 3", function()
 		local data = Wind.new(cfg)
-		t.equal((Wind.buy(cfg, data, "Car")), false)
+		local ok = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0 })
+		t.equal(ok, false) -- sem Scrap
 		data.Scrap = 600
-		t.equal((Wind.buy(cfg, data, "Car")), true)
+		local bought, results = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0.1 })
+		t.equal(bought, true)
 		t.near(data.Scrap, 100)
-		t.equal((Wind.buy(cfg, data, "Car")), false)
+		t.equal(results[1].Id, "Car") -- 0.1 cai nos 20% do 1º
+		t.equal(results[1].Result, "new")
+		t.equal((Wind.openCrates(cfg, data, "Neighborhood", 2, { 0, 0 })), false) -- só 1 ou 3
+		t.equal((Wind.openCrates(cfg, data, "Nada", 1, { 0 })), false)
+		data.Scrap = 1500
+		local _, three = Wind.openCrates(cfg, data, "Neighborhood", 3, { 0.25, 0.6, 0.99 })
+		t.equal(data.Scrap, 0)
+		t.equal(three[1].Id, "Cone") -- 0.25 = 25% do total: passa dos 20% e cai nos 30% do 2º
+		t.equal(three[2].Id, "Mailbox")
+		t.equal(three[3].Id, "Mailbox")
+	end)
+
+	t.test("caixa: cópia repetida vira peça e a caixa do Avião existe", function()
+		local data = Wind.new(cfg)
 		data.Scrap = 1e6
-		t.equal((Wind.buy(cfg, data, "Plane")), false)
+		Wind.openCrates(cfg, data, "Airport", 1, { 0.9 })
+		t.equal(data.Owned.Plane ~= nil, true)
+		local _, again = Wind.openCrates(cfg, data, "Airport", 1, { 0.9 })
+		t.equal(again[1].Result, "piece")
+		t.equal(data.Owned.Plane.Pieces, 1)
 	end)
 
 	t.test("slots: 1 grátis; equipar de novo tira", function()
@@ -165,6 +184,22 @@ return function(t)
 		t.equal(data.Owned.Shark.Pieces, 1)
 		Wind.daily(cfg, data, 8)
 		t.equal(data.DayKills, 1)
+	end)
+
+	t.test("recompensa de entrada: 1x por dia, sequência sobe e quebra se pular um dia", function()
+		local data = Wind.new(cfg)
+		t.equal(Wind.login(data, 100, 7), 1)
+		t.equal(Wind.login(data, 100, 7), nil)
+		t.equal(Wind.login(data, 101, 7), 2)
+		t.equal(Wind.login(data, 102, 7), 3)
+		t.equal(Wind.login(data, 105, 7), 1)
+		for day = 106, 120 do
+			Wind.login(data, day, 7)
+		end
+		t.equal(data.Streak, 7)
+		local saved = Wind.sanitize(cfg, { LoginDay = "x", Streak = -5 })
+		t.equal(saved.LoginDay, -1)
+		t.equal(saved.Streak, 0)
 	end)
 
 	t.test("Gears: só do rebirth 2, sobe 1★ direto e mantém as peças", function()

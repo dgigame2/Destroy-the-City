@@ -107,6 +107,8 @@ local function finish(a: Active)
 		:FireAllClients(a.Player.UserId, x, z, r, mult, a.Index, a.OY)
 end
 
+local boostToken: { [Player]: number } = {} -- corrida (SpeedBoost) em andamento por jogador
+
 local function step(dt: number)
 	local t = now()
 	for i = #actives, 1, -1 do
@@ -116,6 +118,11 @@ local function step(dt: number)
 		if a.Player.Parent == nil or (hp ~= nil and hp <= 0) then
 			-- dono morreu ou saiu: a skill acaba ali (morto não destrói nada, e quem saiu não ganha crédito).
 			-- Só isso cancela: o corpo sumir por um instante não.
+			if def.SpeedBoost and a.Player.Parent then
+				boostToken[a.Player] = (boostToken[a.Player] or 0) + 1 -- cancela o fim agendado
+				a.Player:SetAttribute("SkillSpeed", nil)
+				TornadoService.applySpeed(a.Player)
+			end
 			table.remove(actives, i)
 			continue
 		end
@@ -206,6 +213,18 @@ local function onSkill(player: Player, dx: any, dz: any): string?
 		NextTrail = 0,
 		Done = false,
 	})
+	if def.SpeedBoost then -- corrida: o tornado do jogador anda mais rápido enquanto a skill dura
+		local token = (boostToken[player] or 0) + 1
+		boostToken[player] = token
+		player:SetAttribute("SkillSpeed", def.SpeedBoost)
+		TornadoService.applySpeed(player)
+		task.delay(Skills.duration(def), function()
+			if boostToken[player] == token then -- só a corrida mais recente encerra o bônus
+				player:SetAttribute("SkillSpeed", nil)
+				TornadoService.applySpeed(player)
+			end
+		end)
+	end
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillFx)
 		:FireAllClients(index, player.UserId, t, pos.X, pos.Y, pos.Z, x, z, radius)
 	for _, listener in useListeners do
@@ -222,6 +241,7 @@ end
 function SkillService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		nextSkill[player] = nil
+		boostToken[player] = nil
 	end)
 	Remotes.func(Remotes.Names.Functions.Special).OnServerInvoke = onSkill
 	task.spawn(function()

@@ -17,13 +17,24 @@ local Remotes = require(Shared.Remotes)
 
 local VisualModels = require(script.Parent.VisualModels)
 local VortexSlamFx = require(script.Parent.VortexSlamFx)
+local SkillLooks = require(script.Parent.SkillLooks)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Tornado = require(Shared.Logic.Tornado)
 local Options = require(script.Parent.Parent.Options)
+local Feedback = require(script.Parent.Parent.Feedback)
 local SkillFx = {}
 
 local DEBRIS_PER_ZONE = 6
 
-type ZoneFx = { Column: Part?, Model: Model?, ScalePerRadius: number, Disc: BasePart, Debris: { BasePart } }
+type ZoneFx = {
+	Column: Part?,
+	Model: Model?,
+	ScalePerRadius: number,
+	Disc: BasePart?,
+	Debris: { BasePart },
+	Look: SkillLooks.Look?,
+	Aura: BasePart?,
+}
 type Running = {
 	Def: any,
 	UserId: number,
@@ -73,6 +84,12 @@ local function colorOf(def: any): Color3
 end
 
 local function newZone(def: any, radius: number, index: number): ZoneFx
+	if def.Look then
+		local look = SkillLooks.new(def.Look, container())
+		if look then
+			return { Column = nil, Model = nil, ScalePerRadius = 0, Disc = nil, Debris = {}, Look = look, Aura = nil }
+		end
+	end
 	local color = colorOf(def)
 	local visual = def.VisualModel
 	local model = VisualModels.clone(if visual.Zones then visual.Zones[index] else visual.Name)
@@ -99,16 +116,27 @@ local function newZone(def: any, radius: number, index: number): ZoneFx
 		ScalePerRadius = if model then model:GetScale() / radius else 0,
 		Disc = disc,
 		Debris = debris,
+		Look = nil,
+		Aura = SkillLooks.aura(container(), color),
 	}
 end
 
 local function destroyZone(z: ZoneFx)
+	if z.Look then
+		z.Look.Destroy()
+		return
+	end
 	if z.Model then
 		z.Model:Destroy()
 	elseif z.Column then
 		z.Column:Destroy()
 	end
-	z.Disc:Destroy()
+	if z.Aura then
+		z.Aura:Destroy()
+	end
+	if z.Disc then
+		z.Disc:Destroy()
+	end
 	for _, d in z.Debris do
 		d:Destroy()
 	end
@@ -141,6 +169,17 @@ local function phase(name: string, center: Vector3, width: number, seconds: numb
 	end
 	game:GetService("Debris"):AddItem(model, seconds)
 	return true
+end
+
+-- quanto a forma atual do tornado do jogador é maior que a primeira: o visual da skill acompanha
+local function formScale(userId: number): number
+	local player = Players:GetPlayerByUserId(userId)
+	local level = player and player:GetAttribute("TornadoLevel")
+	if type(level) ~= "number" then
+		return 1
+	end
+	local forms = TornadoConfig.Forms
+	return forms[Tornado.form(TornadoConfig, level)].Height / forms[1].Height
 end
 
 local function casterPosition(r: Running): (number, number)
@@ -187,6 +226,18 @@ local function step()
 				r.Zones[k] = fx
 			end
 			local center = Vector3.new(zone.X, ground, zone.Z)
+			if fx.Look then
+				local root = Players:GetPlayerByUserId(r.UserId)
+					and Players:GetPlayerByUserId(r.UserId).Character
+					and Players:GetPlayerByUserId(r.UserId).Character:FindFirstChild("HumanoidRootPart")
+				local v = if root and root:IsA("BasePart") then root.AssemblyLinearVelocity else Vector3.zero
+				SkillLooks.Run = math.clamp(Vector3.new(v.X, 0, v.Z).Magnitude / 30, 0, 1) -- só vale no 1º frame da skill
+				SkillLooks.Scale = formScale(r.UserId)
+				local aim = Vector3.new(r.DX, 0, r.DZ)
+				SkillLooks.Aim = if aim.Magnitude > 0.01 then aim.Unit else nil
+				fx.Look.Update(center, zone.R, math.max(t, 0), k, math.clamp(t / duration, 0, 1))
+				continue
+			end
 			local model, column = fx.Model, fx.Column
 			if model then
 				if r.Def.Grow then
@@ -208,8 +259,13 @@ local function step()
 						* CFrame.Angles(0, spin, math.rad(90))
 				end
 			end
-			fx.Disc.Size = Vector3.new(0.3, zone.R * 2, zone.R * 2)
-			fx.Disc.CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, spin, math.rad(90))
+			if fx.Aura then
+				fx.Aura.Size = Vector3.new(zone.R * 1.6, 0.5, zone.R * 1.6)
+				fx.Aura.Position = center + Vector3.new(0, zone.R * 0.4, 0)
+			end
+			local disc = fx.Disc :: BasePart
+			disc.Size = Vector3.new(0.3, zone.R * 2, zone.R * 2)
+			disc.CFrame = CFrame.new(center + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, spin, math.rad(90))
 			-- blocos "arrastados": giram em volta subindo e descendo
 			for j, block in fx.Debris do
 				local a = spin * 1.5 + j * (math.pi * 2 / #fx.Debris)
@@ -236,6 +292,12 @@ local function step()
 	end
 end
 
+-- Som só de skill perto da câmera (160 studs).
+local function nearCamera(at: Vector3): boolean
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and (camera.CFrame.Position - at).Magnitude < 160
+end
+
 local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz: any, dx: any, dz: any, radius: any)
 	if userId ~= Players.LocalPlayer.UserId and not Options.get().OtherFx then
 		return
@@ -250,6 +312,9 @@ local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz
 		return
 	end
 	lastY[userId] = oy
+	if nearCamera(Vector3.new(ox, oy, oz)) then
+		Feedback.play("SkillCast", { NoNumber = true })
+	end
 	table.insert(running, {
 		Def = def,
 		UserId = userId,
@@ -279,6 +344,13 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 		VortexSlamFx.slam(container(), Vector3.new(x, ground, z), radius)
 		return
 	end
+	SkillLooks.Scale = formScale(userId)
+	if nearCamera(Vector3.new(x, ground, z)) then
+		Feedback.play("SkillBurst", { NoNumber = true, Pitch = 1 / strength ^ 0.3 })
+	end
+	if def and def.Look and SkillLooks.burst(def.Look, Vector3.new(x, ground, z), radius, strength) then
+		return
+	end
 	if
 		def
 		and def.VisualModel.Impact
@@ -294,6 +366,7 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 end
 
 function SkillFx.init()
+	task.spawn(SkillLooks.preload)
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillFx).OnClientEvent:Connect(onStart)
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillEndFx).OnClientEvent:Connect(onEnd)
 	RunService.RenderStepped:Connect(step)

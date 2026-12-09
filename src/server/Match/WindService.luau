@@ -5,7 +5,7 @@
 --     WindHp e WindBlast (PvpService), WindHeal (aqui);
 --   * buffs com gatilho rodam aqui: Scrap (Caixa de correio), Burst (Barril, Vaca), Auto (Hidrante, OVNI, Tubarão),
 --     Skill (Avião, ao usar o Q). Efeito automático NÃO dispara outro efeito (sem reação em cadeia).
---   * remotes: WindBuy (comprar com Scrap), WindEquip (equipar/tirar) e WindStar (Gears: +1★ direto).
+--   * remotes: WindCrate (comprar caixa com Scrap), WindEquip (equipar/tirar) e WindStar (Gears: +1★ direto).
 -- O cliente desenha a órbita e os efeitos (client/City/WindClient) pelo evento WindFx.
 
 local Players = game:GetService("Players")
@@ -248,20 +248,24 @@ local function allowed(player: Player): boolean
 	return RateLimit.take(bucket, os.clock())
 end
 
-local function buy(player: Player, id: unknown): (boolean, string)
+local function crate(player: Player, id: unknown, count: unknown): (boolean, any)
 	local w = PlayerData.wind(player)
-	if w == nil or type(id) ~= "string" or not allowed(player) then
+	if w == nil or type(id) ~= "string" or type(count) ~= "number" or not allowed(player) then
 		return false, "Try again"
 	end
 	if not unlocked(player) then
 		return false, "Unlocks at Rebirth 1"
 	end
-	local ok, reason = Wind.buy(cfg, w, id)
+	local rolls = {}
+	for i = 1, cfg.BuyMany do
+		rolls[i] = math.random()
+	end
+	local ok, result = Wind.openCrates(cfg, w, id, count, rolls)
 	if ok then
 		PlayerData.publishWind(player)
 		task.spawn(PlayerData.save, player)
 	end
-	return ok, reason
+	return ok, result
 end
 
 local function equip(player: Player, id: unknown): (boolean, string)
@@ -309,6 +313,30 @@ function WindService.give(player: Player, id: string, stars: number?): boolean
 	return true
 end
 
+-- Recompensa de entrada (1x por dia): espera o save carregar. Devolve o dia da sequência ou nil (já pegou hoje).
+function WindService.claimLogin(player: Player): number?
+	local w = PlayerData.wind(player)
+	while w == nil and player.Parent do
+		task.wait(1)
+		w = PlayerData.wind(player)
+	end
+	if w == nil then
+		return nil
+	end
+	local streak = Wind.login(w, math.floor(os.time() / 86400), cfg.LoginMaxStreak)
+	if streak == nil then
+		return nil
+	end
+	local entry = PlayerData.get(player)
+	if entry then
+		local xp = math.floor(Tornado.xpToNext(tcfg, entry.Level) * cfg.LoginBar * streak)
+		TornadoService.give(player, xp)
+		say(player, `DAILY REWARD · DAY {streak}: +{xp} XP`)
+	end
+	PlayerData.publishWind(player)
+	return streak
+end
+
 local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("Wind"):Connect(function()
 		applyBonus(player)
@@ -320,10 +348,11 @@ local function onPlayer(player: Player)
 		task.defer(applyBonus, player)
 	end)
 	applyBonus(player)
+	task.spawn(WindService.claimLogin, player)
 end
 
 function WindService.start()
-	Remotes.func(Remotes.Names.Functions.WindBuy).OnServerInvoke = buy
+	Remotes.func(Remotes.Names.Functions.WindCrate).OnServerInvoke = crate
 	Remotes.func(Remotes.Names.Functions.WindEquip).OnServerInvoke = equip
 	Remotes.func(Remotes.Names.Functions.WindStar).OnServerInvoke = star
 	TornadoService.onKill(onKill)

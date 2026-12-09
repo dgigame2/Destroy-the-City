@@ -11,6 +11,7 @@ return table.freeze({
 		Died = "Died", -- servidor -> vítima: (nome de quem matou, nível, XP perdido, nível de quem matou) tela de morte
 		Killed = "Killed", -- servidor -> quem matou: (nome da vítima, XP ganho) comemoração
 		SaveSettings = "SaveSettings", -- cliente -> servidor: (tabela) opções do menu Settings (Logic/Settings limpa)
+		AdminFx = "AdminFx", -- servidor -> todos: (tipo "Cow"/"Shark"/"Meteor", x, z, x2, z2, segundos) show de evento ADMIN
 		Knock = "Knock", -- servidor -> vítima: (vx, vz, segundos) empurrão (sucção); o cliente move o próprio tornado
 	}),
 	-- UnreliableRemoteEvent: só cosmético (perder um não muda o estado da cidade)
@@ -27,7 +28,7 @@ return table.freeze({
 		Rebirth = "Rebirth", -- () -> sucesso (o servidor confere nível máximo, barra cheia e rebirths)
 		Evolve = "Evolve", -- () -> sucesso (sobe todos os níveis pagos; o servidor confere)
 		Special = "Special", -- (dirX, dirZ) -> nome da skill ou nil (Q; o servidor confere vida, forma e recarga)
-		WindBuy = "WindBuy", -- (objeto) -> (sucesso, motivo) comprar Objeto no Vento com Scrap
+		WindCrate = "WindCrate", -- (caixa, 1 ou 3) -> (sucesso, { {Id, Result} } ou motivo) comprar caixa de Objetos com Scrap
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),

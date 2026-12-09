@@ -22,12 +22,15 @@ export type Object = {
 	Id: string,
 	Source: string,
 	Drop: number?,
-	Price: number?,
 	Buffs: { Buff },
 }
 
+export type Crate = { Id: string, Price: number, Items: { { Id: string, Weight: number } } }
+
 export type Config = {
 	Objects: { Object },
+	Crates: { Crate },
+	BuyMany: number,
 	UnlockRebirths: number,
 	GuaranteeAt: number,
 	StarCost: { number },
@@ -36,6 +39,8 @@ export type Config = {
 	MaxSlots: number,
 	XpCap: number,
 	DailyKills: number,
+	LoginBar: number,
+	LoginMaxStreak: number,
 	GearsUnlock: number,
 	GearsPerRebirth: number,
 	GearsStep: number,
@@ -54,6 +59,8 @@ export type Data = {
 	Gears: number, -- 2ª moeda: sobe 1★ direto (forceStar)
 	Day: number, -- dia da missão diária das peças
 	DayKills: number,
+	LoginDay: number, -- último dia em que pegou a recompensa de entrada
+	Streak: number, -- dias seguidos entrando (1 = hoje)
 }
 
 -- Bônus somados dos objetos equipados (frações; 0.1 = +10%).
@@ -82,7 +89,18 @@ function Wind.value(from: number, to: number, stars: number, maxStars: number): 
 end
 
 function Wind.new(cfg: Config): Data
-	return { Owned = {}, Equipped = {}, Slots = cfg.FreeSlots, Kills = {}, Scrap = 0, Gears = 0, Day = -1, DayKills = 0 }
+	return {
+		Owned = {},
+		Equipped = {},
+		Slots = cfg.FreeSlots,
+		Kills = {},
+		Scrap = 0,
+		Gears = 0,
+		Day = -1,
+		DayKills = 0,
+		LoginDay = -1,
+		Streak = 0,
+	}
 end
 
 local function count(value: any, low: number, high: number, default: number): number
@@ -131,6 +149,8 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 	data.Gears = count(saved.Gears, 0, 1e9, 0)
 	data.Day = count(saved.Day, -1, 1e9, -1)
 	data.DayKills = count(saved.DayKills, 0, 1e9, 0)
+	data.LoginDay = count(saved.LoginDay, -1, 1e9, -1)
+	data.Streak = count(saved.Streak, 0, 1e6, 0)
 	return data
 end
 
@@ -202,21 +222,45 @@ function Wind.onKill(cfg: Config, data: Data, id: string, roll: number): string?
 	return nil
 end
 
--- Comprar na loja com Scrap: só objeto da cidade com preço e que ainda não tem.
-function Wind.buy(cfg: Config, data: Data, id: string): (boolean, string)
-	local object = Wind.find(cfg, id)
-	if object == nil or object.Price == nil then
-		return false, "Not for sale"
+-- Compra `count` caixas de Scrap (1 ou cfg.BuyMany) e sorteia o objeto de cada uma pelo peso dos Items.
+-- `rolls` = um número em [0, 1) por caixa (quem chama sorteia; aqui continua puro).
+-- Devolve true + { { Id, Result } } (Result = o de addCopy) ou false + motivo.
+function Wind.openCrates(cfg: Config, data: Data, crateId: string, amount: number, rolls: { number }): (boolean, any)
+	local crate: Crate? = nil
+	for _, candidate in cfg.Crates do
+		if candidate.Id == crateId then
+			crate = candidate
+		end
 	end
-	if data.Owned[id] then
-		return false, "Owned"
+	if crate == nil then
+		return false, "No such crate"
 	end
-	if data.Scrap < object.Price then
+	if amount ~= 1 and amount ~= cfg.BuyMany then
+		return false, "Bad amount"
+	end
+	local cost = crate.Price * amount
+	if data.Scrap < cost then
 		return false, "Not enough Scrap"
 	end
-	data.Scrap -= object.Price
-	Wind.addCopy(cfg, data, id)
-	return true, "OK"
+	data.Scrap -= cost
+	local total = 0
+	for _, item in crate.Items do
+		total += item.Weight
+	end
+	local results = {}
+	for i = 1, amount do
+		local pick = math.clamp(rolls[i] or 0, 0, 0.999999) * total
+		local chosen = crate.Items[#crate.Items].Id
+		for _, item in crate.Items do
+			if pick < item.Weight then
+				chosen = item.Id
+				break
+			end
+			pick -= item.Weight
+		end
+		table.insert(results, { Id = chosen, Result = Wind.addCopy(cfg, data, chosen) })
+	end
+	return true, results
 end
 
 -- Gears abertos com estes rebirths?
@@ -326,6 +370,17 @@ function Wind.daily(cfg: Config, data: Data, day: number): { string }
 		end
 	end
 	return got
+end
+
+-- Recompensa de entrada: 1x por dia. Dia seguinte ao último soma na sequência; pulou um dia, recomeça em 1.
+-- Devolve o dia da sequência (1..maxStreak) ou nil se já pegou hoje.
+function Wind.login(data: Data, day: number, maxStreak: number): number?
+	if day <= data.LoginDay then -- já pegou hoje (ou o relógio recuou: nunca paga duas vezes o mesmo dia)
+		return nil
+	end
+	data.Streak = if data.LoginDay == day - 1 then math.min(data.Streak + 1, maxStreak) else 1
+	data.LoginDay = day
+	return data.Streak
 end
 
 return Wind

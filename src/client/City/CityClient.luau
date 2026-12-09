@@ -79,6 +79,26 @@ function CityClient.site(id: number): (Vector3?, number, number, number)
 	return Vector3.new((b[1] + b[3]) / 2, placement.Y, (b[2] + b[4]) / 2), info.Height, b[3] - b[1], b[4] - b[2]
 end
 
+-- Construção de pé mais perto de (x, z) que dá XP e que um tornado deste nível já fere (guia da 1ª destruição).
+function CityClient.nearestTarget(x: number, z: number, level: number): Vector3?
+	local s = state
+	if not ready or s == nil then
+		return nil
+	end
+	local best: Vector3? = nil
+	local bestDistance = math.huge
+	for id, placement in placements do
+		local info = infos[id]
+		if info.Xp > 0 and info.MinLevel <= level and not s.Dead[id] then
+			local d = (placement.X - x) ^ 2 + (placement.Z - z) ^ 2
+			if d < bestDistance then
+				best, bestDistance = Vector3.new(placement.X, placement.Y, placement.Z), d
+			end
+		end
+	end
+	return best
+end
+
 function CityClient.buildings(): Folder?
 	return buildingsFolder
 end

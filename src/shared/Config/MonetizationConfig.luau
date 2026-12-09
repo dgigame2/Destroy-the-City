@@ -203,6 +203,12 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminCow",
+			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca perto de um jogador; quem está no Radius leva Scrap
+			Mult = 1,
+			Seconds = 90,
+			Every = 3,
+			Radius = 20,
+			Scrap = 250,
 			Price = "99",
 			Name = "COW PARTY",
 			Icon = icons.Star,
@@ -210,6 +216,13 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminShark",
+			Kind = "Shark", -- a cada Every s o tubarão cruza Length studs a Speed studs/s e derruba o que passa no Radius
+			Mult = 1,
+			Seconds = 60,
+			Every = 12,
+			Length = 120,
+			Speed = 18,
+			Radius = 22,
 			Price = "399",
 			Name = "SHARK ATTACK",
 			Icon = icons.Skull,
@@ -217,6 +230,13 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminMeteor",
+			Kind = "Meteor", -- a cada Every s cai um meteoro; no Radius derruba prédios e paga Scrap e Gears a quem está perto
+			Mult = 1,
+			Seconds = 90,
+			Every = 3,
+			Radius = 30,
+			Scrap = 150,
+			Gears = 1,
 			Price = "299",
 			Name = "METEOR STORM",
 			Icon = icons.Blast,
@@ -224,10 +244,13 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminGravity",
+			Kind = "Gravity", -- Mult = fração da gravidade dos destroços (menor = voam mais alto e demoram mais)
+			Mult = 0.35,
+			Seconds = 120,
 			Price = "49",
 			Name = "LOW GRAVITY",
 			Icon = icons.Arrows,
-			Text = "2 minutes of floaty debris and super high jumps. Jump!",
+			Text = "2 minutes of floaty debris: every building throws its pieces way higher!",
 		}),
 	}),
 	-- OBJECT CRATE (Robux): chances mostradas na janela OBJECTS (regra do Roblox para itens sorteados)

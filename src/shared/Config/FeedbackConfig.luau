@@ -163,6 +163,24 @@ local kinds: { [string]: Kind } = {
 		Shake = { Camera = 1, Seconds = 0.45 },
 		Number = { Color = { 255, 214, 70 }, Format = "+%d XP", Merge = 0 },
 	},
+	-- skill (Q) lançada: whoosh grave, tremida mínima (o burst final é que treme)
+	SkillCast = {
+		Sound = sound("rbxasset://sounds/swoosh.wav", 0.5, 0.65, 0.06, 0.2),
+		Shake = { Camera = 0.04, Seconds = 0.1 },
+		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
+	},
+	-- skill terminou em burst: estrondo (Strength = força do burst; a tremida vem do SkillLooks)
+	SkillBurst = {
+		Sound = sound(BOOM, 0.7, 0.8, 0.06, 0.25),
+		Shake = { Camera = 0.1, Seconds = 0.2 },
+		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
+	},
+	-- objeto do Vento disparou um buff (só o seu): estalo curto
+	WindFx = {
+		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.25, 0.7, 0.08, 0.35),
+		Shake = { Camera = 0.03, Seconds = 0.1 },
+		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
+	},
 	-- levou dano de outro tornado (número = vida perdida)
 	Hurt = {
 		Sound = sound(OUCH, 0.35, 0.8, 0.08, 0.15),

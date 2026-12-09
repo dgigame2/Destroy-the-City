@@ -138,6 +138,7 @@ return table.freeze({
 	-- e sobe o nível máximo em 1. 04/12: x1,6 (antes x3, que passava de 59000x em 10 rebirths): refazer os níveis
 	-- antigos leva 1/1,6 do tempo a cada rebirth. Velocidade permanente: +WalkSpeedStep por rebirth, até +WalkSpeedMax
 	-- (nos 4 primeiros). Cada rebirth também dá 1 Object Crate (TornadoService.rebirth).
+	Friend = table.freeze({ XpPerFriend = 0.1, MaxFriends = 5 }), -- +10% de XP por amigo no servidor, até +50%
 	Rebirth = table.freeze({ XpFactor = 1.6, DamageBonus = 0.1, WalkSpeedStep = 0.5, WalkSpeedMax = 2 }),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.

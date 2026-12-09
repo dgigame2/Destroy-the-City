@@ -28,6 +28,7 @@ export type Config = {
 	Radius: { Base: number, Step: number },
 	Dps: { Base: number, Growth: number },
 	WalkSpeed: { Base: number, Step: number },
+	Friend: { XpPerFriend: number, MaxFriends: number },
 	Rebirth: { XpFactor: number, DamageBonus: number, WalkSpeedStep: number, WalkSpeedMax: number },
 	Forms: { Form },
 }
@@ -100,6 +101,11 @@ end
 -- XP de um objeto destruído (Logic/Resistance), com o bônus dos rebirths.
 function Tornado.xpFor(cfg: Config, xp: number, rebirths: number): number
 	return xp * Tornado.xpBonus(cfg, rebirths)
+end
+
+-- Bônus de amigo: cada amigo no mesmo servidor soma XpPerFriend de XP, até MaxFriends amigos (multiplicador).
+function Tornado.friendXp(cfg: Config, friends: number): number
+	return 1 + cfg.Friend.XpPerFriend * math.clamp(friends, 0, cfg.Friend.MaxFriends)
 end
 
 function Tornado.radius(cfg: Config, level: number): number

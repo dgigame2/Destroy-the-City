@@ -47,7 +47,9 @@ MatchService.init()
 task.spawn(MatchService.run)
 TornadoService.start()
 PvpService.start()
+require(script.FriendBoost).start() -- +10% de XP por amigo no servidor
 require(script.Leaderboards).start() -- placas Most Kills / Most Rebirths na SAFE ZONE
+require(script.Analytics).start() -- métricas: funil dos primeiros minutos e economia (AnalyticsService)
 require(script.Match.SkillService).start() -- Q: uma skill por forma
 require(script.Match.WindService).start() -- Objetos no Vento: drops, Scrap, loja e buffs
 require(script.Match.DevCommands).start() -- comandos de chat de teste (só Studio ou dono do jogo)

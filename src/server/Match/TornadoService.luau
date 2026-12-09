@@ -57,8 +57,9 @@ local function applySpeed(player: Player)
 		local bonus = (player:GetAttribute("WindSpeed") :: number?) or 0
 		local turbo = (player:GetAttribute("PerkSpeed") :: number?) or 0
 		local dev = (player:GetAttribute("DevSpeed") :: number?) or 1 -- só o comando /spd (teste) mexe
+		local dash = (player:GetAttribute("SkillSpeed") :: number?) or 1 -- skill de corrida (Dust Dash)
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player), rebirths) * (1 + bonus) * (1 + turbo) * dev
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player), rebirths) * (1 + bonus) * (1 + turbo) * dev * dash
 	end
 end
 TornadoService.applySpeed = applySpeed
@@ -140,6 +141,7 @@ local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
 			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
+			perk *= (who:GetAttribute("FriendXp") :: number?) or 1 -- amigos no servidor (FriendBoost)
 			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
 			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk * event
 			for _, listener in killListeners do

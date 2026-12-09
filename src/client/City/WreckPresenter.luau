@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ruins = require(Shared.Logic.Ruins)
 local Wreck = require(Shared.Logic.Wreck)
 local WreckConfig = require(Shared.Config.WreckConfig)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Templates = require(Shared.Buildings.Templates)
 local Builder = require(Shared.City.Builder)
@@ -50,6 +51,19 @@ type Flying = {
 
 local C = WreckConfig.Collapse
 local P = WreckConfig.Pieces
+
+-- Evento LOW GRAVITY (aba ADMIN do Shop): o servidor marca o fim em "AdminGravityUntil"; os destroços ficam mais leves.
+-- shortcut: troca a gravidade de quem já está voando (a peça dá um salto no começo/fim do evento).
+local lowGravity = 1
+for _, def in MonetizationConfig.Admin do
+	if def.Kind == "Gravity" then
+		lowGravity = def.Mult
+	end
+end
+local function gravity(): number
+	local untilAt = ReplicatedStorage:GetAttribute("AdminGravityUntil") :: number?
+	return if untilAt and os.time() < untilAt then P.Gravity * lowGravity else P.Gravity
+end
 local CONCRETE = Color3.fromRGB(table.unpack(WreckConfig.Ruins.Concrete))
 local DARK = Color3.fromRGB(table.unpack(WreckConfig.Ruins.DarkConcrete))
 
@@ -246,7 +260,7 @@ local function step(dt: number)
 	for i = #flying, 1, -1 do
 		local f = flying[i]
 		f.Age += dt
-		local x, y, z = Wreck.piece(f.Piece, f.Age, P.Gravity, f.StartY)
+		local x, y, z = Wreck.piece(f.Piece, f.Age, gravity(), f.StartY)
 		local spin = f.Spin * math.rad(f.Age)
 		f.Part.CFrame = CFrame.new(f.Origin + Vector3.new(x, y, z)) * CFrame.Angles(spin.X, spin.Y, 0)
 		local fade = (f.Age - P.Seconds * 0.6) / (P.Seconds * 0.4)

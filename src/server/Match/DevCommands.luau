@@ -274,6 +274,20 @@ add("noperks", function(player)
 	return "Purchases cleared (test)"
 end)
 
+add("daily", function(player, arg)
+	local w = PlayerData.wind(player)
+	if w == nil then
+		return "Save not loaded yet"
+	end
+	local day = math.clamp(tonumber(arg) or 1, 1, WindConfig.LoginMaxStreak)
+	w.LoginDay = math.floor(os.time() / 86400) - 1 -- ontem: o próximo claim soma na sequência
+	w.Streak = day - 1
+	if day == 1 then
+		w.LoginDay = -1
+	end
+	return `Daily reset: claimed day {WindService.claimLogin(player) or "?"}`
+end)
+
 add("help", function()
 	return table.concat(order, "  ")
 end)

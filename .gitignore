@@ -16,3 +16,6 @@ fwjelaa-vault-0.1.0-new/
 
 # área de trabalho do Codex (ferramenta), nunca commitar
 .worker-state/
+
+# rascunhos de trabalho (scripts e logs temporários)
+.work/

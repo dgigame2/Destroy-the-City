@@ -17,10 +17,34 @@ local TOP = 10
 local killStore = DataStoreService:GetOrderedDataStore("TopKills")
 local rebirthStore = DataStoreService:GetOrderedDataStore("TopRebirths")
 local pendingKills: { [Player]: number } = {}
+local writtenRebirths: { [Player]: number } = {}
 local names: { [number]: string } = {}
 
 function Leaderboards.addKill(player: Player)
 	pendingKills[player] = (pendingKills[player] or 0) + 1
+	local stat = player:FindFirstChild("leaderstats")
+	local kills = stat and stat:FindFirstChild("Kills") :: IntValue?
+	if kills then
+		kills.Value += 1 -- placar do servidor: kills desta sessão
+	end
+end
+
+-- Lista nativa do Roblox (Tab / canto direito): Level e Rebirths seguem os atributos do jogador.
+local function addStats(player: Player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, info in { { "Level", "TornadoLevel", 1 }, { "Rebirths", "Rebirths", 0 }, { "Kills", "", 0 } } do
+		local value = Instance.new("IntValue")
+		value.Name = info[1]
+		value.Value = (player:GetAttribute(info[2]) :: number?) or info[3]
+		value.Parent = stats
+		if info[2] ~= "" then
+			player:GetAttributeChangedSignal(info[2]):Connect(function()
+				value.Value = (player:GetAttribute(info[2]) :: number?) or info[3]
+			end)
+		end
+	end
+	stats.Parent = player
 end
 
 local function flush(player: Player)
@@ -35,10 +59,15 @@ local function flush(player: Player)
 		end
 	end
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-	if rebirths > 0 then
-		pcall(function()
-			rebirthStore:SetAsync(tostring(player.UserId), rebirths)
+	if rebirths > 0 and writtenRebirths[player] ~= rebirths then
+		local ok = pcall(function()
+			rebirthStore:UpdateAsync(tostring(player.UserId), function(old)
+				return math.max(tonumber(old) or 0, rebirths) -- gravação atrasada de outro servidor nunca baixa o ranking
+			end)
 		end)
+		if ok then
+			writtenRebirths[player] = rebirths -- só regrava quando mudou (poupa o limite de requisições)
+		end
 	end
 end
 
@@ -104,9 +133,28 @@ local function refresh(store: OrderedDataStore, list: TextLabel)
 end
 
 function Leaderboards.start()
+	Players.PlayerAdded:Connect(addStats)
+	for _, player in Players:GetPlayers() do
+		addStats(player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		flush(player)
 		pendingKills[player] = nil
+		writtenRebirths[player] = nil
+	end)
+	-- servidor fechando: grava as kills de quem ainda está dentro (em paralelo; o Roblox espera até 30 s)
+	game:BindToClose(function()
+		local left = 0
+		for _, player in Players:GetPlayers() do
+			left += 1
+			task.spawn(function()
+				flush(player)
+				left -= 1
+			end)
+		end
+		while left > 0 do
+			task.wait()
+		end
 	end)
 	task.spawn(function()
 		local layout = CityService.layout()

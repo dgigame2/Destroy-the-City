@@ -1,6 +1,6 @@
 --!strict
 -- Eventos "ADMIN ABUSE" comprados com Robux (aba ADMIN do Shop): valem para o servidor inteiro por alguns minutos.
--- Hoje só os multiplicadores de XP e de Scrap (Kind em MonetizationConfig.Admin); os outros cartões seguem como SOON.
+-- Prontos: multiplicadores de XP e de Scrap e LOW GRAVITY (Kind em MonetizationConfig.Admin); os outros cartões seguem como SOON.
 -- shortcut: o evento vale só neste servidor e some se ele fechar; comprar de novo o mesmo tipo soma o tempo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
+
+local AdminShows = require(script.Parent.AdminShows)
 
 local AdminEvents = {}
 
@@ -32,7 +34,17 @@ function AdminEvents.start(player: Player, key: string): string
 		if def.Key == key and def.Kind ~= nil then
 			local current = active[def.Kind]
 			local from = if current and current.Until > now() then current.Until else now()
-			active[def.Kind] = { Until = from + def.Seconds, Mult = def.Mult }
+			if current and current.Until > now() then
+				current.Until = from + def.Seconds -- compra durante o evento: estende a mesma execução
+			else
+				local run = { Until = from + def.Seconds, Mult = def.Mult }
+				active[def.Kind] = run
+				AdminShows.start(def, function()
+					return run.Until -- cada loop lê só a própria execução (nunca duplica depois de vencer)
+				end)
+			end
+			-- o cliente lê o fim do evento (WreckPresenter usa "AdminGravityUntil" para a gravidade dos destroços)
+			ReplicatedStorage:SetAttribute(`Admin{def.Kind}Until`, from + def.Seconds)
 			Remotes.event(Remotes.Names.Events.Notice)
 				:FireAllClients(`{player.DisplayName} started {def.Name}! ({def.Seconds // 60} min)`)
 			return def.Name

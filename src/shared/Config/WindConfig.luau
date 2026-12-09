@@ -2,7 +2,7 @@
 -- Objetos no Vento (28/11, versão 6 da nota "Mecanica extra - Objetos no Vento (Debris)" no Obsidian).
 -- Objeto destruído na cidade tem chance de cair na coleção (1ª cópia garantida na GuaranteeAt-ésima destruição dele).
 -- Equipado, ele gira em volta do tornado e dá um buff único. Repetido vira Peça; as peças sobem a estrela sozinhas.
--- Moeda nova (Scrap, salva na conta) compra objetos da cidade na loja. Coleção e Scrap ficam depois do rebirth.
+-- Moeda nova (Scrap, salva na conta) compra CAIXAS (cada uma sorteia entre os seus objetos). Coleção e Scrap ficam depois do rebirth.
 -- Buff de 1★ a 5★: From no 1★, To no 5★ (linear). Números são o 1º chute: calibrar com jogadores.
 --
 -- Kinds:
@@ -37,13 +37,49 @@ export type Object = {
 	Id: string, -- também é o nome do modelo da cidade (Templates) quando Source = "City"
 	Name: string,
 	Rarity: string,
-	Source: string, -- "City" (cai e vende), "Event" (ainda não existe), "Robux", "Bundle" (Shop)
+	Source: string, -- "City" (cai e sai de caixa), "Event" (ainda não existe), "Robux", "Bundle" (Shop)
 	Drop: number?, -- chance por destruição DESTE objeto
-	Price: number?, -- em Scrap; nil = não vende na loja
 	Icon: string, -- ícone da janela OBJECTS (assets/ui/objects/Icons)
 	Color: { number }, -- cor da órbita/efeito quando não há modelo
 	Text: string, -- descrição curta para a coleção
 	Buffs: { Buff },
+}
+
+-- Caixa de Scrap (08/12): sorteia um dos Items pelo peso (20/30/50). Comprar BuyMany de uma vez custa Price x BuyMany.
+export type Crate = {
+	Id: string,
+	Name: string,
+	Price: number,
+	Color: { number },
+	Items: { { Id: string, Weight: number } },
+}
+
+local crates: { Crate } = {
+	{
+		Id = "Neighborhood",
+		Name = "NEIGHBORHOOD CRATE",
+		Price = 500,
+		Color = { 60, 140, 255 },
+		Items = { { Id = "Car", Weight = 20 }, { Id = "Cone", Weight = 30 }, { Id = "Mailbox", Weight = 50 } },
+	},
+	{
+		Id = "PublicWorks",
+		Name = "PUBLIC WORKS CRATE",
+		Price = 1500,
+		Color = { 255, 140, 40 },
+		Items = { { Id = "Barrel", Weight = 20 }, { Id = "Hydrant", Weight = 30 }, { Id = "Truck", Weight = 50 } },
+	},
+	{
+		Id = "Airport",
+		Name = "AIRPORT CRATE",
+		Price = 4000,
+		Color = { 60, 200, 190 },
+		Items = {
+			{ Id = "IceCreamStand", Weight = 20 },
+			{ Id = "FoodCart", Weight = 30 },
+			{ Id = "Plane", Weight = 50 },
+		},
+	},
 }
 
 local objects: { Object } = {
@@ -54,7 +90,6 @@ local objects: { Object } = {
 		Rarity = "Common",
 		Source = "City",
 		Drop = 0.00075,
-		Price = 500,
 		Color = { 220, 70, 60 },
 		Text = "+Speed",
 		Buffs = { { Kind = "Speed", From = 0.06, To = 0.14 } },
@@ -66,7 +101,6 @@ local objects: { Object } = {
 		Rarity = "Common",
 		Source = "City",
 		Drop = 0.004,
-		Price = 500,
 		Color = { 255, 140, 40 },
 		Text = "+XP",
 		Buffs = { { Kind = "Xp", From = 0.1, To = 0.25 } },
@@ -78,7 +112,6 @@ local objects: { Object } = {
 		Rarity = "Common",
 		Source = "City",
 		Drop = 0.004,
-		Price = 500,
 		Color = { 60, 110, 220 },
 		Text = "Scrap every 10 kills",
 		Buffs = { { Kind = "Scrap", Every = 10, From = 5, To = 15 } },
@@ -90,7 +123,6 @@ local objects: { Object } = {
 		Rarity = "Uncommon",
 		Source = "City",
 		Drop = 0.0015,
-		Price = 900,
 		Color = { 200, 90, 30 },
 		Text = "Explodes buildings",
 		Buffs = { { Kind = "Burst", EveryFrom = 8, EveryTo = 5, Seconds = 2, Radius = 1.4 } },
@@ -102,7 +134,6 @@ local objects: { Object } = {
 		Rarity = "Uncommon",
 		Source = "City",
 		Drop = 0.003,
-		Price = 900,
 		Color = { 230, 50, 50 },
 		Text = "Water jet",
 		Buffs = { { Kind = "Auto", PeriodFrom = 12, PeriodTo = 8, Seconds = 3, Range = 2.5 } },
@@ -114,7 +145,6 @@ local objects: { Object } = {
 		Rarity = "Rare",
 		Source = "City",
 		Drop = 0.00275,
-		Price = 1600,
 		Color = { 90, 140, 90 },
 		Text = "+Max HP",
 		Buffs = { { Kind = "Hp", From = 0.03, To = 0.08 } },
@@ -126,7 +156,6 @@ local objects: { Object } = {
 		Rarity = "Rare",
 		Source = "City",
 		Drop = 0.002,
-		Price = 1600,
 		Color = { 250, 180, 220 },
 		Text = "+BLAST damage",
 		Buffs = { { Kind = "Blast", From = 0.1, To = 0.25 } },
@@ -138,7 +167,6 @@ local objects: { Object } = {
 		Rarity = "Epic",
 		Source = "City",
 		Drop = 0.00225,
-		Price = 3000,
 		Color = { 240, 200, 60 },
 		Text = "Heal on kill",
 		Buffs = { { Kind = "Heal", From = 0.005, To = 0.015 } },
@@ -150,7 +178,6 @@ local objects: { Object } = {
 		Rarity = "Legendary",
 		Source = "City",
 		Drop = 0.001,
-		Price = nil,
 		Color = { 235, 235, 245 },
 		Text = "Q: bombing run ahead",
 		Buffs = { { Kind = "Skill", TargetsFrom = 1, TargetsTo = 3, Seconds = 4 } },
@@ -215,8 +242,19 @@ for _, object in objects do
 	table.freeze(object)
 end
 
+for _, crate in crates do
+	for _, item in crate.Items do
+		table.freeze(item)
+	end
+	table.freeze(crate.Items)
+	table.freeze(crate.Color)
+	table.freeze(crate)
+end
+
 return table.freeze({
 	Objects = table.freeze(objects),
+	Crates = table.freeze(crates),
+	BuyMany = 3,
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
 	UnlockRebirths = 1,
@@ -240,6 +278,9 @@ return table.freeze({
 	ScrapPerClass = 1,
 	-- Item que nunca cai (evento/Robux) ganha 1 peça por dia depois de DailyKills destruições no dia.
 	DailyKills = 250,
+	-- Recompensa de entrada (09/12): dia N da sequência dá N x LoginBar da barra de XP do nível; sequência vai até LoginMaxStreak.
+	LoginBar = 0.08,
+	LoginMaxStreak = 7,
 	-- arte da janela OBJECTS (assets/ui/objects/UI, enviada ao Roblox em 28/11)
 	Art = table.freeze({
 		Chest = "rbxassetid://126798031951064",

@@ -81,6 +81,12 @@ return function(t)
 		t.truthy(Tornado.addXp(cfg, BASE, 0, 1e15, 0) > Tornado.xpToNext(cfg, BASE))
 	end)
 
+	t.test("bônus de amigo: +10% por amigo, teto em 5", function()
+		t.near(Tornado.friendXp(cfg, 0), 1)
+		t.near(Tornado.friendXp(cfg, 2), 1.2)
+		t.near(Tornado.friendXp(cfg, 99), 1.5)
+	end)
+
 	t.test("o rebirth acelera o XP (1,6x cada) e o texto mostra números limpos", function()
 		t.near(Tornado.xpFor(cfg, 10, 1), 16)
 		t.near(Tornado.xpBonus(cfg, 4), 6.5536)

@@ -27,6 +27,9 @@ local ACTIONS = {
 	"Rebirth",
 	"Hurt",
 	"Kill",
+	"SkillCast",
+	"SkillBurst",
+	"WindFx",
 }
 
 return function(t)

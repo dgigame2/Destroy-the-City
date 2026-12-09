@@ -3,12 +3,13 @@
 --   * órbita: os objetos equipados de cada jogador (atributo "WindEquipped") giram em volta do tornado dele,
 --     em 3 alturas; modelo da cidade em miniatura (ou uma bola colorida quando não há modelo);
 --   * efeito: WindFx (anel/clarão na cor do objeto) quando um buff dispara;
---   * botão OBJECTS + janela: coleção, estrelas, peças, equipar e comprar com Scrap.
+--   * botão OBJECTS + janela: coleção, estrelas, peças, equipar e caixas (Scrap) com animação de abrir.
 -- shortcut: janela simples (Style.window/button), sem ícone 3D por objeto; refinar com a arte do HUD depois.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
@@ -25,11 +26,10 @@ local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
-local MonetizationConfig =
-	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MonetizationConfig)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Options = require(script.Parent.Parent.Options)
+local Feedback = require(script.Parent.Parent.Feedback)
 local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
 local WindEffects = require(script.Parent.WindEffects)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
@@ -205,6 +205,9 @@ local function onFx(userId: number, id: string, x: number, z: number, radius: nu
 	if (camera.CFrame.Position - root.Position).Magnitude > FAR then
 		return
 	end
+	if userId == localPlayer.UserId then
+		Feedback.play("WindFx", { NoNumber = true })
+	end
 	WindEffects.play(id, {
 		Folder = folder,
 		From = root.Position,
@@ -217,7 +220,8 @@ end
 
 -- Janela da coleção (arte em assets/ui/objects; mockup do usuário 28/11) --------------------------------------
 
-local W, H, HEADER, ROW = 990, 500, 74, 92
+local W, H, HEADER, ROW = 990, 540, 74, 92
+local TABS = 56 -- altura da barra INVENTORY / CRATES no topo da área branca
 local SLOTCOL = 140 -- coluna fixa dos 3 slots à direita da lista (a janela cresceu essa largura)
 local hudArt = require(Shared.Config.UiConfig).HudArt
 
@@ -425,7 +429,7 @@ local function buildUi()
 	infoList.Padding = UDim.new(0, 6)
 	infoList.Parent = info
 	local function infoText(order: number): TextLabel
-		local label = Style.heavy(`Text{order}`, "", 28)
+		local label = Style.heavy(`Text{order}`, "", 24)
 		label.LayoutOrder = order
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.fromOffset(0, 40)
@@ -434,7 +438,7 @@ local function buildUi()
 		return label
 	end
 	local function infoIcon(order: number, id: string): ImageLabel
-		local icon = image(`Icon{order}`, id, UDim2.fromOffset(40, 40), 23)
+		local icon = image(`Icon{order}`, id, UDim2.fromOffset(36, 36), 23)
 		icon.LayoutOrder = order
 		icon.ScaleType = Enum.ScaleType.Fit
 		icon.Parent = info
@@ -520,8 +524,8 @@ local function buildUi()
 	track.Name = "Track"
 	track.BackgroundColor3 = Color3.fromRGB(214, 244, 255)
 	track.AnchorPoint = Vector2.new(1, 0)
-	track.Position = UDim2.new(1, -10, 0, 12)
-	track.Size = UDim2.new(0, 12, 1, -24)
+	track.Position = UDim2.new(1, -10, 0, TABS + 12)
+	track.Size = UDim2.new(0, 12, 1, -TABS - 24)
 	track.ZIndex = 22
 	corner(track, 6)
 	stroke(track, navy, 2)
@@ -539,8 +543,8 @@ local function buildUi()
 	list.Name = "List"
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(10, 10)
-	list.Size = UDim2.new(1, -18, 1, -20) -- a barra cai no meio do trilho
+	list.Position = UDim2.fromOffset(10, TABS + 10)
+	list.Size = UDim2.new(1, -18, 1, -TABS - 20) -- a barra cai no meio do trilho
 	list.ScrollBarThickness = 0 -- a barra é o Track/Thumb acima
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
@@ -553,9 +557,9 @@ local function buildUi()
 		local t = math.clamp(list.CanvasPosition.Y / room, 0, 1)
 		thumb.Size = UDim2.new(0, 6, frac, -6)
 		thumb.Position = UDim2.new(0.5, 0, (1 - frac) * t, 3)
-		track.Visible = frac < 1
+		track.Visible = frac < 1 and list.Visible
 	end
-	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
+	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize", "Visible" } do
 		list:GetPropertyChangedSignal(prop):Connect(placeThumb)
 	end
 	task.defer(placeThumb)
@@ -579,61 +583,346 @@ local function buildUi()
 		end
 	end
 
-	-- OBJECT CRATE (Robux, sorteio): primeira linha da lista, com as chances na descrição
-	do
-		local crate = image("Crate", art.Row, UDim2.new(1, -24, 0, ROW), 24)
-		crate.LayoutOrder = 0
-		crate.ScaleType = Enum.ScaleType.Slice
-		crate.SliceCenter = Rect.new(24, 24, 744, 72)
-		crate.Parent = list
-		local crateIcon = image("Icon", MonetizationConfig.Icons.Chest, UDim2.fromOffset(84, 84), 25)
-		crateIcon.AnchorPoint = Vector2.new(0, 0.5)
-		crateIcon.Position = UDim2.new(0, 14, 0.5, 0)
-		crateIcon.Parent = crate
-		local crateName = Style.heavy("Name", "OBJECT CRATE", 32)
-		crateName.TextXAlignment = Enum.TextXAlignment.Left
-		crateName.Position = UDim2.fromOffset(112, 8)
-		crateName.Size = UDim2.new(1, -352, 0, 40)
-		crateName.ZIndex = 25
-		crateName.Parent = crate
-		local chances = {}
-		for _, odd in MonetizationConfig.Crate.Odds do
-			table.insert(chances, `{odd.Rarity} {odd.Weight}%`)
+	-- Abas INVENTORY / CRATES e a aba das caixas de Scrap (08/12): cada objeto da cidade sai de uma caixa.
+	local crateOf: { [string]: string } = {}
+	for _, crateDef in cfg.Crates do
+		for _, item in crateDef.Items do
+			crateOf[item.Id] = crateDef.Id
 		end
-		local crateSub = Style.heavy("Sub", "Random object · " .. table.concat(chances, " · "), 24)
-		crateSub.TextXAlignment = Enum.TextXAlignment.Left
-		crateSub.Position = UDim2.fromOffset(112, 50)
-		crateSub.Size = UDim2.new(1, -352, 0, 30)
-		crateSub.ZIndex = 25
-		crateSub.TextScaled = true
-		crateSub.Parent = crate
-		local product = nil
-		for _, candidate in ProductConfig do
-			if candidate.Key == "ObjectCrate" then
-				product = candidate
-			end
+	end
+	local crateButtons: { { Button: ImageButton, Cost: number } } = {}
+
+	local cratesPane = Instance.new("Frame")
+	cratesPane.Name = "Crates"
+	cratesPane.BackgroundTransparency = 1
+	cratesPane.Position = UDim2.fromOffset(10, TABS + 10)
+	cratesPane.Size = UDim2.new(1, -20, 1, -TABS - 20)
+	cratesPane.Visible = false
+	cratesPane.ZIndex = 23
+	cratesPane.Parent = inner
+	local cratesLayout = Instance.new("UIListLayout")
+	cratesLayout.FillDirection = Enum.FillDirection.Horizontal
+	cratesLayout.Padding = UDim.new(0, 10)
+	cratesLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	cratesLayout.Parent = cratesPane
+
+	local tabButtons: { [string]: { Button: ImageButton } } = {}
+	local function setTab(name: string)
+		list.Visible = name == "inventory"
+		cratesPane.Visible = name == "crates"
+		for tabName, tab in tabButtons do
+			tab.Button.Image = if tabName == name then art.Buy else art.Other
 		end
-		local onSale = product ~= nil and product.ProductId ~= 0
-		local crateButton, crateText = Style.artButton(
-			"Action",
-			if onSale then art.Buy else art.Other,
-			if onSale then `R$ {product.PriceLabel}` else "SOON",
-			UDim2.fromOffset(210, 66),
-			30
-		)
-		crateButton.AnchorPoint = Vector2.new(1, 0.5)
-		crateButton.Position = UDim2.new(1, -14, 0.5, 0)
-		crateButton.ZIndex = 25
-		crateText.ZIndex = 26
-		crateButton.Parent = crate
-		crateButton.Activated:Connect(function()
-			if onSale then
-				MarketplaceService:PromptProductPurchase(localPlayer, product.ProductId)
-			else
-				InterfaceController.toast("COMING SOON")
-			end
+	end
+	for index, tabName in { "inventory", "crates" } do
+		local hit, hitText = Style.artButton("Tab", art.Other, string.upper(tabName), UDim2.fromOffset(230, 46), 26)
+		hitText.ZIndex = 25
+		hit.AnchorPoint = Vector2.new(0, 0)
+		hit.Position = UDim2.fromOffset(12 + (index - 1) * 242, 6)
+		hit.ZIndex = 24
+		hit.Parent = inner
+		tabButtons[tabName] = { Button = hit }
+		hit.Activated:Connect(function()
+			setTab(tabName)
 		end)
 	end
+
+	-- Animação de abrir: a caixa balança, estoura e os objetos sorteados aparecem (cobre a janela até o OK).
+	local overlay = Instance.new("Frame")
+	overlay.Name = "Opening"
+	overlay.BackgroundColor3 = Color3.fromRGB(8, 16, 40)
+	overlay.BackgroundTransparency = 0.18
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.Active = true
+	overlay.ClipsDescendants = true -- brilho e confete nunca passam da janela
+	overlay.Visible = false
+	overlay.ZIndex = 40
+	corner(overlay, 26)
+	overlay.Parent = window
+	local opening = false
+	local RESULT_TEXT = { new = "NEW!", star = "STAR UP!", piece = "+1 PIECE" }
+	local RESULT_COLOR = { new = "#7CFF6B", star = "#FFD23C", piece = "#FFFFFF" }
+
+	-- Tier da raridade: quanto maior, mais raios, confete e tremida na revelação.
+	local RARITY_TIER = { Common = 1, Uncommon = 1, Rare = 2, Epic = 3, Legendary = 4, Event = 4, Exclusive = 4 }
+	local skipped = false -- toque na tela durante a animação pula as esperas
+	overlay.InputBegan:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if opening and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+			skipped = true
+		end
+	end)
+
+	local function pause(seconds: number)
+		if not skipped then
+			task.wait(seconds)
+		end
+	end
+
+	-- Confete: quadradinhos que saem de um ponto, giram, caem e somem (ficam atrás dos cartões).
+	local function burst(at: UDim2, color: Color3, amount: number, reach: number)
+		for _ = 1, amount do
+			local bit = Instance.new("Frame")
+			bit.Name = "Bit"
+			bit.AnchorPoint = Vector2.new(0.5, 0.5)
+			bit.Position = at
+			-- fwjelaa-ignore: paid-random-no-policy (math.random só para confete; sorteio das caixas é do servidor, em Scrap)
+			bit.Size = UDim2.fromOffset(math.random(6, 12), math.random(6, 12))
+			bit.BackgroundColor3 = if math.random() < 0.5
+				then color
+				else Color3.new(1, 1, 1):Lerp(color, math.random() * 0.5)
+			bit.BorderSizePixel = 0
+			bit.Rotation = math.random(0, 90)
+			bit.ZIndex = 42
+			bit.Parent = overlay
+			local angle = math.random() * math.pi * 2
+			local dist = reach * (0.5 + math.random() * 0.5)
+			local fly = TweenService:Create(
+				bit,
+				TweenInfo.new(0.7 + math.random() * 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{
+					Position = UDim2.new(
+						at.X.Scale,
+						at.X.Offset + math.cos(angle) * dist,
+						at.Y.Scale,
+						at.Y.Offset + math.sin(angle) * dist + 40
+					),
+					Rotation = bit.Rotation + math.random(-270, 270),
+					BackgroundTransparency = 1,
+				}
+			)
+			fly.Completed:Once(function()
+				bit:Destroy()
+			end)
+			fly:Play()
+		end
+	end
+
+	-- Brilho atrás do item: círculo suave + raios girando, na cor da raridade.
+	local function glow(at: UDim2, color: Color3, tier: number, diameter: number)
+		local halo = Instance.new("Frame")
+		halo.Name = "Halo"
+		halo.AnchorPoint = Vector2.new(0.5, 0.5)
+		halo.Position = at
+		halo.Size = UDim2.fromOffset(diameter * 0.6, diameter * 0.6)
+		halo.BackgroundColor3 = color
+		halo.BackgroundTransparency = 0.75 - tier * 0.08
+		halo.ZIndex = 41
+		corner(halo, 999)
+		halo.Parent = overlay
+		TweenService:Create(
+			halo,
+			TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromOffset(diameter, diameter) }
+		):Play()
+		local rays = Instance.new("Frame")
+		rays.Name = "Rays"
+		rays.AnchorPoint = Vector2.new(0.5, 0.5)
+		rays.Position = at
+		rays.Size = UDim2.fromOffset(diameter, diameter)
+		rays.BackgroundTransparency = 1
+		rays.ZIndex = 41
+		rays.Parent = overlay
+		for i = 1, 2 + tier * 2 do
+			local bar = Instance.new("Frame")
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.Position = UDim2.fromScale(0.5, 0.5)
+			bar.Size = UDim2.new(1, 0, 0, 12 + tier * 2)
+			bar.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35)
+			bar.BorderSizePixel = 0
+			bar.Rotation = (i - 1) * 180 / (2 + tier * 2)
+			bar.ZIndex = 41
+			local fade = Instance.new("UIGradient")
+			fade.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.15),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			fade.Parent = bar
+			bar.Parent = rays
+		end
+		TweenService:Create(rays, TweenInfo.new(24, Enum.EasingStyle.Linear), { Rotation = 360 }):Play()
+	end
+
+	local function playOpening(_crateDef: any, results: { { Id: string, Result: string } })
+		opening = true
+		skipped = false
+		for _, child in overlay:GetChildren() do
+			child:Destroy()
+		end
+		overlay.Visible = true
+		local box = image("Box", WindConfig.Art.Chest, UDim2.fromOffset(180, 180), 42)
+		box.AnchorPoint = Vector2.new(0.5, 0.5)
+		box.Position = UDim2.fromScale(0.5, 0.45)
+		box.Parent = overlay
+		for step = 1, 22 do -- balança cada vez mais forte, pulsando de tamanho
+			if skipped then
+				break
+			end
+			box.Rotation = (if step % 2 == 0 then 1 else -1) * (3 + step * 0.9)
+			local grow = 180 + step * 4
+			box.Size = UDim2.fromOffset(grow, grow)
+			if step % 6 == 0 then
+				Feedback.shake(0.15 + step * 0.01, 0.12)
+			end
+			task.wait(0.045)
+		end
+		box.Rotation = 0
+		local flash = Instance.new("Frame")
+		flash.BackgroundColor3 = Color3.new(1, 1, 1)
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.ZIndex = 45
+		corner(flash, 26)
+		flash.Parent = overlay
+		TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(box, TweenInfo.new(0.25), { Size = UDim2.fromOffset(380, 380), ImageTransparency = 1 })
+			:Play()
+		Feedback.shake(0.6, 0.3)
+		burst(UDim2.fromScale(0.5, 0.45), Color3.fromRGB(255, 220, 90), 26, 260)
+		pause(0.25)
+		box:Destroy()
+		local count = #results
+		for i, result in results do
+			local object = Wind.find(cfg, result.Id) :: any
+			local tier = RARITY_TIER[object.Rarity] or 1
+			local tint = rgb(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
+			local spot = UDim2.fromScale(0.5 + (i - (count + 1) / 2) * 0.24, 0.42)
+			glow(spot, tint, tier, if count > 1 then 300 else 400)
+			local card = Instance.new("Frame")
+			card.Name = "Reveal"
+			card.AnchorPoint = Vector2.new(0.5, 0.5)
+			card.Position = UDim2.new(spot.X.Scale, 0, spot.Y.Scale, 50) -- sobe com pulo ao revelar
+			card.Size = UDim2.fromOffset(0, 0)
+			card.ZIndex = 43
+			Style.paint(card, "navy", 18)
+			stroke(card, tint, 2 + tier)
+			card.Parent = overlay
+			Feedback.shake(0.25 + tier * 0.2, 0.2 + tier * 0.05)
+			burst(spot, tint, 6 + tier * 8, 150 + tier * 30)
+			local icon = image("Icon", object.Icon, UDim2.fromOffset(130, 130), 44)
+			icon.AnchorPoint = Vector2.new(0.5, 0)
+			icon.Position = UDim2.new(0.5, 0, 0, 14)
+			icon.Parent = card
+			local name = Style.heavy("Name", string.upper(object.Name), 26)
+			name.AnchorPoint = Vector2.new(0.5, 0)
+			name.Position = UDim2.new(0.5, 0, 0, 150)
+			name.Size = UDim2.new(1, -10, 0, 30)
+			name.ZIndex = 44
+			name.Parent = card
+			local tag = Style.heavy(
+				"Tag",
+				`<font color="{RESULT_COLOR[result.Result]}">{RESULT_TEXT[result.Result]}</font>`,
+				26
+			)
+			tag.RichText = true
+			tag.AnchorPoint = Vector2.new(0.5, 0)
+			tag.Position = UDim2.new(0.5, 0, 0, 184)
+			tag.Size = UDim2.new(1, -10, 0, 30)
+			tag.ZIndex = 44
+			tag.Parent = card
+			TweenService:Create( -- elástico: passa do tamanho e assenta
+				card,
+				TweenInfo.new(0.6, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
+				{ Size = UDim2.fromOffset(200, 230) }
+			):Play()
+			TweenService
+				:Create(card, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = spot })
+				:Play()
+			pause(0.3)
+		end
+		local okHit, okText = Style.artButton("Ok", art.Buy, "OK", UDim2.fromOffset(220, 66), 34)
+		okHit.AnchorPoint = Vector2.new(0.5, 1)
+		okHit.Position = UDim2.new(0.5, 0, 1, -24)
+		okHit.ZIndex = 46
+		okText.ZIndex = 47
+		okHit.Parent = overlay
+		okHit.Activated:Connect(function()
+			overlay.Visible = false
+			opening = false
+		end)
+	end
+
+	local function openCrate(crateId: string, amount: number)
+		if opening or asking then
+			return
+		end
+		asking = true
+		local ok, success, payload = pcall(function()
+			return Remotes.func(Remotes.Names.Functions.WindCrate):InvokeServer(crateId, amount)
+		end)
+		asking = false
+		if not ok or not success then
+			if ok and type(payload) == "string" then
+				InterfaceController.toast(string.upper(payload))
+			end
+			return
+		end
+		for _, crateDef in cfg.Crates do
+			if crateDef.Id == crateId then
+				task.spawn(playOpening, crateDef, payload)
+			end
+		end
+	end
+
+	for index, crateDef in cfg.Crates do
+		local card = Instance.new("Frame")
+		card.Name = crateDef.Id
+		card.LayoutOrder = index
+		card.Size = UDim2.new(1 / #cfg.Crates, -7, 1, 0)
+		card.ZIndex = 24
+		Style.paint(card, "navy", 18)
+		card.Parent = cratesPane
+		local cardName = Style.heavy("Name", crateDef.Name, 26)
+		cardName.TextScaled = true
+		cardName.AnchorPoint = Vector2.new(0.5, 0)
+		cardName.Position = UDim2.new(0.5, 0, 0, 8)
+		cardName.Size = UDim2.new(1, -16, 0, 34)
+		cardName.TextColor3 = rgb(crateDef.Color):Lerp(Color3.new(1, 1, 1), 0.55)
+		cardName.ZIndex = 26
+		cardName.Parent = card
+		local crateIcon = image("Icon", WindConfig.Art.Chest, UDim2.fromOffset(128, 128), 25)
+		crateIcon.AnchorPoint = Vector2.new(0.5, 0)
+		crateIcon.Position = UDim2.new(0.5, 0, 0, 48)
+		crateIcon.Parent = card
+		-- chances: um quadradinho por objeto com o ícone e a %
+		for i, item in crateDef.Items do
+			local object = Wind.find(cfg, item.Id) :: any
+			local chip = Instance.new("Frame")
+			chip.Name = item.Id
+			chip.AnchorPoint = Vector2.new(0.5, 0)
+			chip.Position = UDim2.new(0.5, (i - 2) * 68, 0, 184)
+			chip.Size = UDim2.fromOffset(62, 82)
+			chip.ZIndex = 25
+			Style.paint(chip, "dark", 10)
+			chip.Parent = card
+			local chipIcon = image("Icon", object.Icon, UDim2.fromOffset(46, 46), 26)
+			chipIcon.AnchorPoint = Vector2.new(0.5, 0)
+			chipIcon.Position = UDim2.new(0.5, 0, 0, 4)
+			chipIcon.Parent = chip
+			local chipText = Style.heavy("Chance", `{item.Weight}%`, 22)
+			chipText.AnchorPoint = Vector2.new(0.5, 1)
+			chipText.Position = UDim2.new(0.5, 0, 1, -2)
+			chipText.Size = UDim2.new(1, 0, 0, 26)
+			chipText.ZIndex = 26
+			chipText.Parent = chip
+		end
+		for i, amount in { 1, cfg.BuyMany } do
+			local cost = crateDef.Price * amount
+			local buy, buyText =
+				Style.artButton("Buy", art.Other, `BUY {amount}\n{cost}`, UDim2.new(0.5, -14, 0, 52), 24)
+			buy.AnchorPoint = Vector2.new(if i == 1 then 0 else 1, 1)
+			buy.Position = UDim2.new(if i == 1 then 0 else 1, if i == 1 then 8 else -8, 1, -8)
+			buy.ZIndex = 25
+			buyText.ZIndex = 26
+			buyText.TextScaled = true
+			buy.Parent = card
+			table.insert(crateButtons, { Button = buy, Cost = cost })
+			buy.Activated:Connect(function()
+				openCrate(crateDef.Id, amount)
+			end)
+		end
+	end
+	setTab("inventory")
 
 	local rows: { [string]: Row } = {}
 	for index, object in WindConfig.Objects do
@@ -721,8 +1010,8 @@ local function buildUi()
 			local owned = data.Owned and data.Owned[object.Id]
 			if owned then
 				ask(Remotes.Names.Functions.WindEquip, object.Id)
-			elseif object.Source == "City" and object.Price then
-				ask(Remotes.Names.Functions.WindBuy, object.Id)
+			elseif crateOf[object.Id] then
+				setTab("crates") -- o objeto vem de uma caixa: leva para a aba CRATES
 			elseif object.Source == "Robux" then
 				local product = productOf(object.Id)
 				if product and product.ProductId ~= 0 then
@@ -779,6 +1068,9 @@ local function buildUi()
 			view.Icon.Image = if id then iconOf[id] or "" else ""
 			view.Icon.Visible = id ~= nil
 		end
+		for _, buy in crateButtons do
+			buy.Button.Image = if scrap >= buy.Cost then art.Buy else art.Other
+		end
 		for _, object in WindConfig.Objects do
 			local row = rows[object.Id]
 			local mine = owned[object.Id]
@@ -801,8 +1093,8 @@ local function buildUi()
 				setButton(row, if on then art.Unequip else art.Equip, if on then "UNEQUIP" else "EQUIP")
 			else
 				row.Label.Text = `{object.Name} {rarity}`
-				if object.Source == "City" and object.Price then
-					setButton(row, if scrap >= object.Price then art.Buy else art.Other, `BUY {object.Price}`)
+				if crateOf[object.Id] then
+					setButton(row, art.Other, "IN A CRATE")
 				elseif object.Source == "Robux" then
 					local product = productOf(object.Id)
 					local onSale = product ~= nil and product.ProductId ~= 0

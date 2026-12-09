@@ -1,0 +1,82 @@
+{
+  "AshCloud": {
+    "tris": 880,
+    "size_m": [
+      5.031,
+      2.139,
+      1.936
+    ]
+  },
+  "MaelstromSpiral": {
+    "tris": 510,
+    "size_m": [
+      5.162,
+      4.538,
+      0.285
+    ]
+  },
+  "CoralCluster": {
+    "tris": 909,
+    "size_m": [
+      4.604,
+      3.36,
+      3.83
+    ]
+  },
+  "WindRibbon": {
+    "tris": 412,
+    "size_m": [
+      5.136,
+      2.445,
+      1.423
+    ]
+  },
+  "ObsidianFang": {
+    "tris": 192,
+    "size_m": [
+      4.69,
+      1.116,
+      2.135
+    ]
+  },
+  "MagmaFissure": {
+    "tris": 444,
+    "size_m": [
+      5.668,
+      5.25,
+      0.05
+    ]
+  },
+  "MagmaRock": {
+    "tris": 190,
+    "size_m": [
+      3.636,
+      3.034,
+      2.422
+    ]
+  },
+  "WindBurstArc": {
+    "tris": 618,
+    "size_m": [
+      4.66,
+      2.687,
+      0.599
+    ]
+  },
+  "WindLeaf": {
+    "tris": 52,
+    "size_m": [
+      0.66,
+      0.289,
+      0.092
+    ]
+  },
+  "WindSwirlRing": {
+    "tris": 302,
+    "size_m": [
+      3.998,
+      3.951,
+      0.12
+    ]
+  }
+}
