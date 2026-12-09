@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 -- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower, OilTank, Crane, RedTower, Stadium. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
 local CITY = {
+	M_VortexGust = 111821872970508, -- rajada da Vortex Slam (assets/blender/build_gust.py, asset 137974196336757)
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
 	M_BumpSign_Tire = 91560780646609,
