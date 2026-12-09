@@ -64,7 +64,7 @@ return table.freeze({
 	-- 4. Supertornado — Twin Cyclones: dois tornados menores giram em volta e voltam
 	skill({
 		Name = "Twin Cyclones",
-		Look = "Twin",
+		Fx = "TwinCyclones", -- visual extra em client/City/TwinCyclonesFx
 		VisualModel = table.freeze({
 			Zones = { "Twin_Cyclones_CYCLONE_A", "Twin_Cyclones_CYCLONE_B" },
 			Impact = "Twin_Cyclones_Impact",

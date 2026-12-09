@@ -18,6 +18,7 @@ local Remotes = require(Shared.Remotes)
 local VisualModels = require(script.Parent.VisualModels)
 local VortexSlamFx = require(script.Parent.VortexSlamFx)
 local SkillLooks = require(script.Parent.SkillLooks)
+local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local Options = require(script.Parent.Parent.Options)
@@ -48,6 +49,7 @@ type Running = {
 	Zones: { ZoneFx },
 	NextTrail: number,
 	Suction: VortexSlamFx.Suction?, -- efeito próprio (Def.Fx), no lugar das zonas genéricas
+	Twin: TwinCyclonesFx.State?, -- extras dos Twin Cyclones, por cima das zonas
 }
 
 local running: { Running } = {}
@@ -100,6 +102,13 @@ local function newZone(def: any, radius: number, index: number): ZoneFx
 	local disc = part("Disc", color, Enum.Material.Neon, 0.7)
 	disc.Shape = Enum.PartType.Cylinder
 	local debris = {}
+	if def.Fx == "TwinCyclones" then
+		-- os gêmeos são desenhados por TwinCyclonesFx (mini tornados); aqui só o disco de alcance
+		if model then
+			model:Destroy()
+		end
+		return { Column = nil, Model = nil, ScalePerRadius = 0, Disc = disc, Debris = debris }
+	end
 	if model == nil then
 		local hole = def.Name == "Black Hole"
 		column = part("Column", if hole then Color3.fromRGB(20, 5, 35) else color, Enum.Material.ForceField, 0.1)
@@ -206,6 +215,9 @@ local function step()
 			if r.Suction then
 				r.Suction.Folder:Destroy()
 			end
+			if r.Twin then
+				TwinCyclonesFx.destroy(r.Twin)
+			end
 			table.remove(running, i)
 			continue
 		end
@@ -219,6 +231,8 @@ local function step()
 			VortexSlamFx.updateSuction(suction, Vector3.new(zone.X, ground, zone.Z), zone.R, math.max(t, 0))
 			continue
 		end
+		local twin = r.Def.Fx == "TwinCyclones"
+		local detach = if twin then TwinCyclonesFx.detach(math.max(t, 0)) else 1
 		for k, zone in zones do
 			local fx = r.Zones[k]
 			if fx == nil then
@@ -226,6 +240,10 @@ local function step()
 				r.Zones[k] = fx
 			end
 			local center = Vector3.new(zone.X, ground, zone.Z)
+			if twin then
+				-- os gêmeos saem de dentro do tornado até a órbita
+				center = Vector3.new(cx + (zone.X - cx) * detach, ground, cz + (zone.Z - cz) * detach)
+			end
 			if fx.Look then
 				local root = Players:GetPlayerByUserId(r.UserId)
 					and Players:GetPlayerByUserId(r.UserId).Character
@@ -274,6 +292,11 @@ local function step()
 				block.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * d, h, math.sin(a) * d))
 					* CFrame.Angles(a, a * 0.7, 0)
 			end
+		end
+		if twin then
+			local extra = r.Twin or TwinCyclonesFx.new(container(), r.Radius)
+			r.Twin = extra
+			TwinCyclonesFx.update(extra, zones, Vector3.new(cx, ground, cz), ground, math.max(t, 0), duration)
 		end
 		if r.Def.Trail and now >= r.NextTrail then
 			r.NextTrail = now + 0.4
@@ -343,6 +366,9 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	if def and def.Fx == "VortexSlam" then
 		VortexSlamFx.slam(container(), Vector3.new(x, ground, z), radius)
 		return
+	end
+	if def and def.Fx == "TwinCyclones" then
+		return -- sem explosão azul no fim: os mini tornados só somem (o dano da explosão continua no servidor)
 	end
 	SkillLooks.Scale = formScale(userId)
 	if nearCamera(Vector3.new(x, ground, z)) then

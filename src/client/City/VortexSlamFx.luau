@@ -60,21 +60,40 @@ end
 
 export type Suction = {
 	Folder: Folder,
-	Rings: { { Part: BasePart, Aspect: number, Width: number, Phase: number, Height: number, Transparency: number } },
+	Rings: {
+		{
+			Part: BasePart,
+			Aspect: number,
+			Width: number,
+			Phase: number,
+			Height: number,
+			Y: number,
+			Transparency: number,
+		}
+	},
 	Debris: { { Part: BasePart, Angle: number, Offset: number } },
 }
 
 function VortexSlamFx.newSuction(parent: Instance): Suction
 	local cfg = Config.Suction
 	local folder = newFolder(parent)
-	-- rastros no chão: peças do próprio funil achatadas (mesma cor e mesmas faces do tornado)
+	-- redemoinho e vento: peças do próprio funil (mesma cor e mesmas faces do tornado)
 	local rings = {}
 	local model = VisualModels.clone(cfg.Model)
 	if model then
-		for i, spec in cfg.Rings do
-			local source = model:FindFirstChild(spec.Piece)
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local wind = model:FindFirstChild("Wind")
+		for _, spec in cfg.Rings do
+			local piece = model:FindFirstChild(spec.Piece)
+			local source = piece or (assets and assets:FindFirstChild(spec.Piece))
 			if source and source:IsA("BasePart") then
 				local part = source:Clone()
+				-- mesh solta de Assets: veste a mesma textura do funil
+				if not piece and part:IsA("MeshPart") and wind and wind:IsA("MeshPart") then
+					part.Material = Enum.Material.SmoothPlastic
+					part.Color = Color3.new(1, 1, 1)
+					part.TextureID = wind.TextureID
+				end
 				part.Anchored = true
 				part.CanCollide = false
 				part.CanQuery = false
@@ -88,7 +107,8 @@ function VortexSlamFx.newSuction(parent: Instance): Suction
 					Width = spec.Width,
 					Phase = spec.Phase,
 					Transparency = spec.Transparency,
-					Height = 0.3 + i * 0.1, -- alturas diferentes para não piscar
+					Height = spec.Height,
+					Y = spec.Y,
 				})
 			end
 		end
@@ -96,9 +116,8 @@ function VortexSlamFx.newSuction(parent: Instance): Suction
 	end
 	local debris = {}
 	local boards = detail(cfg.Boards)
-	for i = 1, boards + detail(cfg.Rocks) do
-		local board = i <= boards
-		table.insert(debris, { Part = debrisPart(folder, board, 1), Angle = i * 2.4, Offset = math.random() })
+	for i = 1, boards do
+		table.insert(debris, { Part = debrisPart(folder, true, 1), Angle = i * 2.4, Offset = math.random() })
 	end
 	return { Folder = folder, Rings = rings, Debris = debris }
 end
@@ -110,14 +129,15 @@ function VortexSlamFx.updateSuction(s: Suction, center: Vector3, radius: number,
 		-- nasce na borda e é engolido pelo centro, girando mais enquanto entra
 		local along, seen = PullCycle.at(t, cfg.Pass, i / #s.Rings, cfg.FadeIn, cfg.FadeOut)
 		local width = radius * ring.Width * (1 - cfg.Squeeze * along)
-		ring.Part.Size = Vector3.new(width, 0.4, width * ring.Aspect)
-		ring.Part.CFrame = CFrame.new(center + Vector3.new(0, ring.Height, 0))
-			* CFrame.Angles(0, ring.Phase - t * cfg.Spin - along * cfg.Turn, 0)
+		local height = ring.Height * k * (1 - 0.5 * along)
+		ring.Part.Size = Vector3.new(width, height, width * ring.Aspect)
+		ring.Part.CFrame = CFrame.new(center + Vector3.new(0, ring.Y * k + height / 2, 0))
+			* CFrame.Angles(0, ring.Phase + t * cfg.Spin + along * cfg.Turn, 0)
 		ring.Part.Transparency = 1 - (1 - ring.Transparency) * seen
 	end
 	for _, d in s.Debris do
 		local along, seen = PullCycle.at(t, cfg.Pass, d.Offset, cfg.FadeIn, cfg.FadeOut) -- 0 = borda, 1 = centro
-		local a = d.Angle + along * cfg.Turn
+		local a = d.Angle - along * cfg.Turn -- gira para o mesmo lado do tornado
 		d.Part.CFrame = CFrame.new(polar(center, a, radius * (1 - 0.8 * along), 1.4 + along * along * 3 * k))
 			* CFrame.Angles(0, -a + along * 3, along * 0.4)
 		d.Part.Transparency = 1 - seen
@@ -189,7 +209,7 @@ function VortexSlamFx.slam(parent: Instance, center: Vector3, radius: number)
 			local width = math.max(radius * cfg.Gust.Reach * open * cfg.Gust.Width, 1)
 			local height = width * cfg.Gust.Height
 			gust.Size = Vector3.new(width, height, width)
-			gust.CFrame = CFrame.new(center + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, -t * cfg.Gust.Spin, 0)
+			gust.CFrame = CFrame.new(center + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, t * cfg.Gust.Spin, 0)
 			gust.Transparency = gustFade
 		end
 		local fly = math.min(t / (cfg.Expand * 2.2), 1)
