@@ -21,7 +21,7 @@ for k in range(ARMS):
     base = len(verts)
     for i in range(STEPS + 1):
         u = i / STEPS  # 0 = ponta de fora, 1 = ponta no centro
-        a = k * math.tau / ARMS - SWEEP * u  # curva para dentro girando no sentido do tornado
+        a = k * math.tau / ARMS + SWEEP * u  # curva para dentro; o giro no jogo e no sentido do tornado
         e = Vector((math.cos(a), math.sin(a), 0))
         grow = max(math.sin(math.pi * u) ** .7, .015) if 0 < u < 1 else .015  # ponta fina nas duas pontas
         half, high = 1.75 * grow, 1.5 * grow
