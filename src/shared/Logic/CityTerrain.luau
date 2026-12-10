@@ -149,6 +149,9 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	local w, d, size = grid.Width, grid.Depth, cfg.CellSize
 	local keys: { string } = {}
 	local parity: { number } = {}
+	-- chaves em cache por tipo -> altura -> n (xadrez em textura) ou paridade: mesmo texto, sem montar
+	-- uma string por célula
+	local cacheN, cacheP = {}, {}
 	for z = 0, d - 1 do
 		for x = 0, w - 1 do
 			local i = z * w + x + 1
@@ -162,13 +165,33 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 			parity[i] = p
 			local two = n ~= nil and type(biome[BIOME_KEY[kind] or kind][1]) == "table"
 			cellsOf[i] = if two then n :: number else 0
-			keys[i] = if kind == "Sea"
-				then ""
-				elseif textured and two then `{kind}|{grid.Height[i]}|n{n}`
-				else `{kind}|{grid.Height[i]}|{p}`
+			if kind == "Sea" then
+				keys[i] = ""
+				continue
+			end
+			local h = grid.Height[i]
+			local useN = textured and two
+			local cache = if useN then cacheN else cacheP
+			local byHeight = cache[kind]
+			if byHeight == nil then
+				byHeight = {}
+				cache[kind] = byHeight
+			end
+			local byTail = byHeight[h]
+			if byTail == nil then
+				byTail = {}
+				byHeight[h] = byTail
+			end
+			local tail = if useN then n else p
+			local key = byTail[tail]
+			if key == nil then
+				key = if useN then `{kind}|{h}|n{n}` else `{kind}|{h}|{p}`
+				byTail[tail] = key
+			end
+			keys[i] = key
 		end
 	end
-	local done: { boolean } = {}
+	local done: { boolean } = table.create(w * d, false)
 	for z = 0, d - 1 do
 		for x = 0, w - 1 do
 			local i = z * w + x + 1
@@ -253,8 +276,16 @@ local function lines(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 		end
 		return false
 	end
+	-- rua sem mar em volta, calculada uma vez por célula (era refeita a cada consulta)
+	local road: { boolean } = table.create(w * d, false)
+	for z = 0, d - 1 do
+		for x = 0, w - 1 do
+			local i = z * w + x + 1
+			road[i] = grid.Kind[i] == "Road" and not nearSea(x, z)
+		end
+	end
 	local function isRoad(x: number, z: number): boolean
-		return kindAt(x, z) == "Road" and not nearSea(x, z)
+		return x >= 0 and z >= 0 and x < w and z < d and road[z * w + x + 1]
 	end
 	local color = biome.RoadLine
 	-- faixa nova nunca encosta por dentro em outra (cruzamentos cortados pela margem natural)
@@ -375,7 +406,7 @@ local function greedy(w: number, d: number, keyOf: (number, number) -> string?):
 			keys[z * w + x + 1] = keyOf(x, z) or false
 		end
 	end
-	local done: { boolean } = {}
+	local done: { boolean } = table.create(w * d, false)
 	local rects = {}
 	for z = 0, d - 1 do
 		for x = 0, w - 1 do
@@ -453,6 +484,7 @@ end
 local function base(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	local w, d, size = grid.Width, grid.Depth, cfg.CellSize
 	local check = cfg.BaseCheckCells
+	local baseKeys = { ["0"] = {}, ["1"] = {} } -- texto da chave em cache por paridade -> topo
 	-- xadrez só na beirada da costa (o resto fica escondido embaixo do chão: um bloco só)
 	local rects = greedy(w, d, function(x, z)
 		local i = z * w + x + 1
@@ -471,7 +503,14 @@ local function base(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 		-- embaixo do rio rebaixado a terra para antes (a lâmina de água fica em cima dela)
 		local h = grid.Height[i]
 		local top = if h < 0 then h - cfg.SunkLayer else 0
-		return (if coastal then tostring((x // check + z // check) % 2) else "0") .. "|" .. top
+		local tag = if coastal then tostring((x // check + z // check) % 2) else "0"
+		local byTop = baseKeys[tag]
+		local key = byTop[top]
+		if key == nil then
+			key = tag .. "|" .. top
+			byTop[top] = key
+		end
+		return key
 	end)
 	for _, r in rects do
 		local key = string.split(r[5], "|")
@@ -912,14 +951,30 @@ local function valleyClouds(result: Result, rng: Rng, used: { Circle }, cfg: any
 	end
 end
 
-function CityTerrain.generate(grid: Grid, biome: Biome, rng: Rng, cfg: any, templates: { [string]: Template }): Result
+-- pause (opcional, cliente): cede o frame entre fases; não usa Rng, o terreno sai igual
+function CityTerrain.generate(
+	grid: Grid,
+	biome: Biome,
+	rng: Rng,
+	cfg: any,
+	templates: { [string]: Template },
+	pause: (() -> ())?
+): Result
+	local function rest()
+		if pause then
+			pause()
+		end
+	end
 	local size = cfg.CellSize
 	local hx, hz = grid.Width * size / 2, grid.Depth * size / 2
 	local result: Result = { Slabs = {}, Decor = {}, Half = { hx, hz } }
 	local out = result.Slabs
 	cityGround(out, grid, biome, cfg)
+	rest()
 	lines(out, grid, biome, cfg)
+	rest()
 	base(out, grid, biome, cfg)
+	rest()
 	innerSea(out, grid, biome, cfg)
 	outerSea(out, hx, hz, biome, cfg)
 	local used: { Circle } = {}

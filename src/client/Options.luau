@@ -10,6 +10,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Settings = require(Shared.Logic.Settings)
 local Remotes = require(Shared.Remotes)
+local QualityTier = require(script.Parent.City.QualityTier)
+local QualityConfig = require(Shared.Config.QualityConfig)
 
 local localPlayer = Players.LocalPlayer
 local SAVE_DELAY = 1.5 -- junta várias mudanças (arrastar o volume) num save só
@@ -20,6 +22,7 @@ Options.Capturing = false -- esperando uma tecla nova: os atalhos não disparam
 
 local data = Settings.default()
 local listeners: { () -> () } = {}
+local DEFAULTS = Settings.default() :: any -- volume() roda todo frame: sem criar tabela a cada chamada
 local changed = false -- o jogador já mexeu: o save que chegar depois não passa por cima
 local saveToken = 0
 local shadows: boolean? = nil -- valor do mapa, para devolver quando ligar de novo
@@ -32,12 +35,17 @@ function Options.onChanged(callback: () -> ())
 	table.insert(listeners, callback)
 end
 
-local function apply()
-	localPlayer:SetAttribute("QualityChoice", if data.Quality == "Auto" then nil else data.Quality)
+local function applyShadows()
 	if shadows == nil then
 		shadows = Lighting.GlobalShadows
 	end
-	Lighting.GlobalShadows = data.Shadows and shadows == true
+	-- tier Low (celular) nunca desenha sombra; nos outros vale o botão SHADOWS
+	Lighting.GlobalShadows = data.Shadows and shadows == true and QualityTier.current().Shadows
+end
+
+local function apply()
+	localPlayer:SetAttribute("QualityChoice", if data.Quality == "Auto" then nil else data.Quality)
+	applyShadows()
 	for _, callback in listeners do
 		task.spawn(callback)
 	end
@@ -115,12 +123,27 @@ function Options.keyText(action: string): string
 	return (SHORT :: any)[key] or string.upper(string.sub(key, 1, 5))
 end
 
+-- Nível atual permite sombra? (Low não: o botão SHADOWS aparece travado em OFF)
+function Options.shadowsAllowed(): boolean
+	return QualityTier.current().Shadows
+end
+
+-- Multiplicador das partículas: nível de gráfico x slider EFFECTS (Low 50% x 100% = 0.5).
+function Options.fxScale(): number
+	return QualityTier.current().Particles * (data.Effects / 100)
+end
+
+-- Trilhas (Trail) só somem quando o jogador baixa o slider EFFECTS bem (o desenho da skill depende delas).
+function Options.trails(): boolean
+	return data.Effects >= QualityConfig.TrailMinEffects
+end
+
 -- Multiplicador de volume (1 = o padrão do jogo).
 function Options.volume(kind: "Sfx" | "Wind"): number
 	if data.Muted then
 		return 0
 	end
-	local default = Settings.default() :: any
+	local default = DEFAULTS
 	return (data.Master / default.Master) * ((data :: any)[kind] / default[kind])
 end
 
@@ -142,6 +165,14 @@ local function load(): boolean
 end
 
 function Options.init()
+	-- o Auto pode mudar de nível depois de medir o FPS: refaz sombras e avisa o menu (sem regravar QualityChoice,
+	-- que apagava uma escolha feita por fora)
+	QualityTier.onChanged(function()
+		applyShadows()
+		for _, callback in listeners do
+			task.spawn(callback)
+		end
+	end)
 	if load() then
 		return
 	end

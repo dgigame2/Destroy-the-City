@@ -7,16 +7,21 @@ return table.freeze({
 		CityDelta = "CityDelta", -- servidor -> todos: (buffer Protocol.Delta) vida/destruição em lote
 		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon)
 		Notice = "Notice", -- servidor -> cliente: (texto) aviso na tela
-		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) rajada do tornado; recarga e alvo conferidos no servidor
+		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) solta o PULL (clique); recarga, carga e alvo no servidor
+		PullCharge = "PullCharge", -- cliente -> servidor: () apertou o PULL; o servidor marca a hora (carga ao segurar)
 		Died = "Died", -- servidor -> vítima: (nome de quem matou, nível, XP perdido, nível de quem matou) tela de morte
 		Killed = "Killed", -- servidor -> quem matou: (nome da vítima, XP ganho) comemoração
 		SaveSettings = "SaveSettings", -- cliente -> servidor: (tabela) opções do menu Settings (Logic/Settings limpa)
 		AdminFx = "AdminFx", -- servidor -> todos: (tipo "Cow"/"Shark"/"Meteor", x, z, x2, z2, segundos) show de evento ADMIN
+		-- cliente -> servidor: () pronto para desenhar; servidor -> cliente: (novas {id,x,y,z,...}, pegas {id}, sumidas {id})
+		Orbs = "Orbs",
+		OrbAlert = "OrbAlert", -- servidor -> cliente: (x, z) Storm Orb nasceu (aviso + setas); () sem posição = acabou
+		OrbOffer = "OrbOffer", -- servidor -> cliente: (nome do tipo, texto, productId) oferta de compra do buff (UI mostra)
 		Knock = "Knock", -- servidor -> vítima: (vx, vz, segundos) empurrão (sucção); o cliente move o próprio tornado
 	}),
 	-- UnreliableRemoteEvent: só cosmético (perder um não muda o estado da cidade)
 	Unreliable = table.freeze({
-		BurstFx = "BurstFx", -- servidor -> todos: (userId, dirX, dirZ) vento ao redor do tornado atacante
+		BurstFx = "BurstFx", -- servidor -> todos: (userId, dirX, dirZ, carga 0..1) animação do PULL do atacante
 		-- servidor -> todos: (skill, userId, início, ox, oy, oz, dirX, dirZ, raio) Q começou; o cliente calcula as zonas
 		SkillFx = "SkillFx",
 		SkillEndFx = "SkillEndFx", -- servidor -> todos: (userId, x, z, raio, força) explosão final do Q
@@ -30,6 +35,8 @@ return table.freeze({
 		Special = "Special", -- (dirX, dirZ) -> nome da skill ou nil (Q; o servidor confere vida, forma e recarga)
 		WindCrate = "WindCrate", -- (caixa, 1 ou 3) -> (sucesso, { {Id, Result} } ou motivo) comprar caixa de Objetos com Scrap
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
+		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
+		Retention = "Retention",
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),
 })

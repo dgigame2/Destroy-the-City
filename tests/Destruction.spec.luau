@@ -12,7 +12,9 @@ return function(t)
 		t.equal(Quality.pick(true, false, nil, nil, q), "Low")
 		t.equal(Quality.pick(false, true, nil, nil, q), q.Default)
 		t.equal(Quality.pick(true, true, 60, nil, q), q.Default) -- tablet com teclado
-		t.equal(Quality.pick(false, true, 30, nil, q), "Low")
+		t.equal(Quality.pick(false, true, 20, nil, q), "Low")
+		t.equal(Quality.pick(false, true, 40, nil, q), "Medium") -- PC fraco: Medium, não Low
+		t.equal(Quality.pick(false, true, 60, nil, q), q.Default)
 		t.equal(Quality.pick(true, false, 20, "High", q), "High")
 		t.equal(Quality.pick(false, true, nil, "Inexistente", q), q.Default)
 	end)

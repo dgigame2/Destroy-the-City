@@ -1,0 +1,40 @@
+-- Objeto engolido: espiral até o eixo, subindo e encolhendo.
+local Swallow = require("../src/shared/Logic/Swallow")
+local WreckConfig = require("../src/shared/Config/WreckConfig")
+
+local cfg = WreckConfig.Swallow :: any
+
+return function(t)
+	t.test("começa parado no lugar e termina no eixo, alto e pequeno", function()
+		local d0, a0, h0, s0, spin0 = Swallow.at(0, 20, 1, 10, cfg)
+		t.near(d0, 20)
+		t.near(a0, 1)
+		t.near(h0, 0)
+		t.near(s0, 1)
+		t.near(spin0, 0)
+		local d1, a1, h1, s1 = Swallow.at(1, 20, 1, 10, cfg)
+		t.near(d1, 0)
+		t.near(a1, 1 + cfg.Direction * cfg.Turns * 2 * math.pi)
+		t.near(h1, cfg.Rise * 10)
+		t.near(s1, cfg.EndScale)
+	end)
+
+	t.test("a distância só diminui e a altura só sobe", function()
+		local lastD, lastH = math.huge, -1
+		for i = 0, 10 do
+			local d, _, h = Swallow.at(i / 10, 20, 0, 10, cfg)
+			t.truthy(d <= lastD and h >= lastH)
+			lastD, lastH = d, h
+		end
+	end)
+
+	t.test("t fora de 0..1 fica preso nas pontas", function()
+		t.near((Swallow.at(2, 20, 0, 10, cfg)), 0)
+		t.near((Swallow.at(-1, 20, 0, 10, cfg)), 20)
+	end)
+
+	t.test("objeto alto engole mais rápido", function()
+		t.equal(Swallow.seconds(cfg.BigHeight, cfg), cfg.BigSeconds)
+		t.equal(Swallow.seconds(5, cfg), cfg.Seconds)
+	end)
+end

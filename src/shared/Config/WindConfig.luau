@@ -14,7 +14,7 @@
 --   Auto   a cada PeriodFrom→PeriodTo s, acerta a construção mais perto (até Range x raio) com Seconds do dano/s
 --   Hp     +From→To de vida máxima (PvP)
 --   Heal   cada construção derrubada cura From→To da vida máxima (PvP)
---   Blast  a rajada (BLAST) dá +From→To de dano na cidade
+--   Blast  a micro explosão do PULL (clique; antes BLAST) dá +From→To de dano na cidade
 --   Skill  ao usar o Q, acerta TargetsFrom→TargetsTo construções à frente com Seconds do dano/s
 
 export type Buff = {
@@ -157,7 +157,7 @@ local objects: { Object } = {
 		Source = "City",
 		Drop = 0.002,
 		Color = { 250, 180, 220 },
-		Text = "+BLAST damage",
+		Text = "+PULL strength",
 		Buffs = { { Kind = "Blast", From = 0.1, To = 0.25 } },
 	},
 	{

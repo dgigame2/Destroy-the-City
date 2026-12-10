@@ -55,7 +55,7 @@ local kinds: { [string]: Kind } = {
 	},
 	-- qualquer botão (número = "+1" pequeno no botão: confirma o toque)
 	Click = {
-		Sound = sound("rbxasset://sounds/switch.wav", 0.25, 1.1, 0.05, 0.05),
+		Sound = sound("rbxasset://sounds/switch.wav", 0.25, 1.1, 0.08, 0.05),
 		-- sem tremida no clique (pedido do usuário 01/12): girava a janela inteira e girado não é recortado
 		Shake = { Seconds = 0.15 },
 		Number = { Color = { 255, 255, 255 }, Format = "+%d", Merge = 0.3, Hidden = true },
@@ -84,6 +84,18 @@ local kinds: { [string]: Kind } = {
 		Number = { Color = { 120, 220, 255 }, Format = "%+d 💎", Merge = 0.4 },
 	},
 	-- prêmio resgatado (diário/semanal) ou prêmio especial
+	-- tela NEW LEVEL: o título "bate" na tela (estrondo curto e agudo; balança o título)
+	LevelUpSlam = {
+		Sound = sound(BOOM, 0.35, 1.45, 0.03, 0.3),
+		Shake = { Ui = 7, Seconds = 0.3 },
+		Number = { Color = { 255, 228, 90 }, Format = "LV %d", Merge = 0 },
+	},
+	-- tela NEW LEVEL: cada linha (DAMAGE, HP) estoura ao aparecer
+	LevelUpRow = {
+		Sound = sound(POP, 0.4, 1.15, 0.05, 0.05),
+		Shake = { Ui = 3, Seconds = 0.18 },
+		Number = { Color = { 150, 255, 120 }, Format = "%d", Merge = 0 },
+	},
 	Reward = {
 		-- bolha estourando, um pouco mais grave e variando a cada resgate (parecido, não igual)
 		Sound = sound(BUBBLE, 0.5, 0.9, 0.06, 0.2),
@@ -129,7 +141,7 @@ local kinds: { [string]: Kind } = {
 	-- ===== tornado (client/City/TornadoJuice) =====
 	-- o tornado quebrou algo pequeno perto de você (tom sobe na sequência: Pitch vem do TornadoJuice)
 	Smash = {
-		Sound = sound(POP, 0.3, 0.9, 0.03, 0.05),
+		Sound = sound(POP, 0.3, 0.9, 0.08, 0.05),
 		Shake = { Camera = 0.08, Seconds = 0.12 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
@@ -141,7 +153,7 @@ local kinds: { [string]: Kind } = {
 	},
 	-- XP ganho (somado em sequência, sai do tornado)
 	Xp = {
-		Sound = sound(COIN, 0.08, 1.2, 0.05, 0.3),
+		Sound = sound(COIN, 0.08, 1.2, 0.08, 0.3),
 		Shake = { Camera = 0.02, Seconds = 0.1 },
 		Number = { Color = { 255, 227, 107 }, Format = "+%d XP", Merge = 0.6 },
 	},
@@ -165,7 +177,7 @@ local kinds: { [string]: Kind } = {
 	},
 	-- skill (Q) lançada: whoosh grave, tremida mínima (o burst final é que treme)
 	SkillCast = {
-		Sound = sound("rbxasset://sounds/swoosh.wav", 0.5, 0.65, 0.06, 0.2),
+		Sound = sound("rbxasset://sounds/swoosh.wav", 0.5, 0.65, 0.08, 0.2),
 		Shake = { Camera = 0.04, Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},

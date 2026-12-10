@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local SpinModelConfig = require(Shared.Config.SpinModelConfig)
 local TornadoSway = require(Shared.Logic.TornadoSway)
+local Options = require(script.Parent.Parent.Options)
 
 local TornadoVfx = {}
 
@@ -30,6 +31,7 @@ export type Vfx = {
 	Unit: number,
 	Enabled: boolean,
 	Own: boolean,
+	Frame: number,
 }
 
 local function keys(points: { { number } }, scale: number?): NumberSequence
@@ -118,6 +120,7 @@ function TornadoVfx.new(root: BasePart, def: SpinModelConfig.Model, own: boolean
 		Sway = TornadoSway.new(),
 		Unit = 1,
 		Enabled = true,
+		Frame = 0,
 		Own = own,
 	}
 end
@@ -132,6 +135,7 @@ function TornadoVfx.resize(vfx: Vfx, unit: number, quality: number)
 		j.Emitter.Speed = NumberRange.new(j.Def.Speed * 0.7 * unit, j.Def.Speed * unit)
 	end
 	for _, s in vfx.Strands do
+		s.Trail.Enabled = vfx.Enabled and Options.trails() -- slider EFFECTS mudou
 		s.Wisp.Rate = wispCfg.Rate * quality
 		s.Wisp.Size = keys(wispCfg.Size, unit)
 		s.Wisp.Speed = NumberRange.new(wispCfg.Speed * 0.7 * unit, wispCfg.Speed * unit)
@@ -150,7 +154,7 @@ local function setEnabled(vfx: Vfx, enabled: boolean)
 		end
 	end
 	for _, s in vfx.Strands do
-		s.Trail.Enabled = enabled
+		s.Trail.Enabled = enabled and Options.trails()
 		s.Wisp.Enabled = enabled
 		if not enabled then
 			s.Trail:Clear()
@@ -211,7 +215,14 @@ function TornadoVfx.update(
 )
 	TornadoSway.step(sway, vfx.Sway, dt, mx, mz)
 	local unit, height = vfx.Unit, vfx.Def.Height
-	for _, part in model:GetChildren() do
+	local camera = Workspace.CurrentCamera
+	local toBase = if camera then base.Position - camera.CFrame.Position else Vector3.zero
+	local far = camera ~= nil and toBase.Magnitude > SpinModelConfig.MaxDistance + unit * 10
+	-- longe: corpo anda a cada FarBodyEvery frames; atrás da câmera (com folga da altura) nem mexe
+	vfx.Frame += 1
+	local behind = camera ~= nil and toBase:Dot(camera.CFrame.LookVector) < -height * unit
+	local moveBody = not behind and (not far or vfx.Frame % SpinModelConfig.FarBodyEvery == 0)
+	for _, part in if moveBody then model:GetChildren() else {} do
 		local piece = vfx.Def.Pieces[part.Name]
 		if piece and part:IsA("BasePart") then
 			local o, c = piece.Origin, piece.Center
@@ -226,9 +237,6 @@ function TornadoVfx.update(
 				* CFrame.new(c[1] * unit, c[2] * unit, c[3] * unit)
 		end
 	end
-	local camera = Workspace.CurrentCamera
-	local far = camera ~= nil
-		and (camera.CFrame.Position - base.Position).Magnitude > SpinModelConfig.MaxDistance + unit * 10
 	setEnabled(vfx, not hidden and not far)
 	if not vfx.Enabled then
 		return

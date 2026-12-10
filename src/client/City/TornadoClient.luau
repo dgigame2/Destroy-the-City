@@ -14,16 +14,20 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Wind = require(Shared.Logic.Wind)
+local Prices = require(Shared.Logic.Prices)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Remotes = require(Shared.Remotes)
 
 local UiConfig = require(Shared.Config.UiConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
 local hud = UiConfig.Hud
 local hudArt = UiConfig.HudArt
 local menu = UiConfig.RebirthMenu
@@ -31,6 +35,8 @@ local menu = UiConfig.RebirthMenu
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local QualityTier = require(script.Parent.QualityTier)
+local LevelUpScreen = require(script.Parent.LevelUpScreen)
+local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Options = require(script.Parent.Parent.Options)
 
 local SpinModelConfig = require(Shared.Config.SpinModelConfig)
@@ -259,6 +265,7 @@ local function newVisual(own: boolean): Visual
 		Debris = debris,
 		Cloud = cloud,
 		CloudAt = cloudAt,
+		-- fwjelaa-ignore: paid-random-no-policy (sorteio só visual; a compra aqui é o SKIP EVOLVE, sem sorteio)
 		Angle = math.random() * math.pi * 2,
 		Level = 0,
 		Form = cfg.Forms[1],
@@ -647,37 +654,6 @@ local function update(dt: number)
 	end
 end
 
-local function onBurstFx(userId: number, dx: number, dz: number)
-	if userId ~= Players.LocalPlayer.UserId and not Options.get().OtherFx then
-		return
-	end
-	local player = Players:GetPlayerByUserId(userId)
-	local v = player and visuals[player]
-	if v then
-		if not v.Spiral then
-			local template = ReplicatedStorage.SkillAssets:FindFirstChild("SpiralGust")
-			if template and template:IsA("MeshPart") and template.MeshId ~= "" then
-				local spiral = template:Clone()
-				spiral.Transparency = 1
-				spiral.Parent = v.Root
-				v.Spiral = spiral
-			end
-		end
-		if v.Spiral then
-			local surface = v.Spiral:FindFirstChildOfClass("SurfaceAppearance")
-			if surface then
-				surface.Color = Color3.fromRGB(table.unpack(v.Form.Color))
-			end
-			for _, band in v.Wind do
-				band.Beam.Enabled = false
-			end
-		end
-		v.WindDirection = Vector3.new(dx, 0, dz)
-		gust(v, false, wind.Seconds)
-		v.SpiralActive = v.Spiral ~= nil
-	end
-end
-
 -- ===== barra de XP =====
 
 -- Círculo do tornado atual (esquerda) e da próxima forma (direita); medidas do mockup.
@@ -828,6 +804,14 @@ local function buildHud()
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
+	-- celular: botão nunca menor que 44 px de altura desenhada (cresce para baixo, o topo fica colado no painel)
+	local function fitAction()
+		local f = math.max(1, (UiConfig.MinTouch + 2) / (82 * scale.Scale))
+		actionHit.Size = UDim2.fromOffset(412 * f, 82 * f)
+		actionHit.Position = UDim2.fromOffset(455, 178 + 41 * f)
+	end
+	scale:GetPropertyChangedSignal("Scale"):Connect(fitAction)
+	fitAction()
 	local arrows = Style.rebirthDecor(actionHit, 74)
 	if keyboard then
 		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(54, 50), 7)
@@ -837,6 +821,170 @@ local function buildHud()
 		actionText.Size = UDim2.new(1, 0, 1, -6)
 	else
 		actionText.Size = UDim2.new(1, 0, 1, -6)
+	end
+
+	-- SKIP EVOLVE (Robux): no céu entre as moedas (Scrap/Gears) e o retrato atual; só o retrato da próxima forma e o preço
+	-- produto da faixa de preço do nível (MonetizationConfig.SkipTiers; o servidor confere a faixa paga)
+	local skipProduct = nil
+	local function pickSkip(level: number)
+		local key = Prices.skipKey(MonetizationConfig.SkipTiers :: any, level)
+		for _, product in ProductConfig do
+			if product.Key == key then
+				skipProduct = product
+			end
+		end
+	end
+	pickSkip((localPlayer:GetAttribute("TornadoLevel") :: number?) or 1)
+	-- redondo, maior e com contorno preto (disco atrás, como os retratos: UIStroke não acompanha o UIScale do HUD)
+	local SKIP = 140
+	-- caixa própria (fora do painel): mesma escala do painel, encolhe se o vão entre moedas e retrato for menor
+	local skipBox = Instance.new("Frame")
+	skipBox.Name = "SkipEvolveBox"
+	skipBox.BackgroundTransparency = 1
+	skipBox.AnchorPoint = Vector2.new(0.5, 0) -- o UIScale encolhe em volta deste ponto (topo-centro)
+	skipBox.Size = UDim2.fromOffset(SKIP + 12, SKIP + 18) -- disco + contorno + pílula que sai pela base
+	skipBox.Parent = gui
+	local skipScale = Instance.new("UIScale")
+	skipScale.Parent = skipBox
+	local skipTag: GuiObject? = nil -- criado mais abaixo
+	local function placeSkip()
+		local origin = gui.AbsolutePosition
+		local panelScale = holder.AbsoluteSize.X / hud.W
+		local right = holder.AbsolutePosition.X - UiConfig.Gap -- borda esquerda do retrato atual (x 0 do painel)
+		local left, top = origin.X + 12, origin.Y + 12
+		local objects = gui.Parent and gui.Parent:FindFirstChild("WindObjects")
+		local wallet = objects and objects:FindFirstChild("Currencies") :: Frame?
+		local want = panelScale * 1.5 -- 1.5x a escala do painel (pedido do usuário 10/12)
+		local box = SKIP + 12
+		if wallet then
+			local besideLeft = wallet.AbsolutePosition.X + wallet.AbsoluteSize.X + UiConfig.Gap
+			local besideK = (right - besideLeft) / box
+			-- vão embaixo da carteira, acima do botão OBJECTS (celular curto: ao lado não sobra espaço)
+			local belowTop = wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap
+			local menus = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
+			local floorY = math.huge
+			if menus and menus:IsA("ScreenGui") then
+				floorY = menus.AbsolutePosition.Y
+					+ menus.AbsoluteSize.Y * 0.42
+					- 48 * Style.hudScale(menus)
+					- UiConfig.Gap
+			end
+			local belowK = math.min((right - left) / box, (floorY - belowTop) / (SKIP + 18))
+			if belowK > besideK then
+				top, besideK = belowTop, belowK
+			else
+				left = besideLeft
+				top = wallet.AbsolutePosition.Y
+			end
+			want = math.min(want, besideK)
+		else
+			want = math.min(want, (right - left) / box)
+		end
+		local k = math.max(want, 0.1)
+		local half = box * k / 2
+		local x = math.clamp(left + (right - left) * 0.7, left + half, math.max(right - half, left + half))
+		skipScale.Scale = k
+		if skipTag then
+			skipTag.Visible = k * 22 >= 12 -- sem espaço para ler o nome: fica o ícone e o preço
+		end
+		skipBox.Position = UDim2.fromOffset(x - origin.X, top + 30 * k - origin.Y)
+	end
+	holder:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
+	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
+	task.spawn(function() -- moedas são de outro script (WindClient): espera aparecerem e segue o tamanho delas
+		local objects = localPlayer:WaitForChild("PlayerGui"):WaitForChild("WindObjects", 30)
+		local wallet = objects and objects:WaitForChild("Currencies", 30) :: Frame?
+		if wallet then
+			wallet:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
+			wallet:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
+		end
+		placeSkip()
+	end)
+	placeSkip()
+	local skipOutline = Instance.new("Frame")
+	skipOutline.Name = "SkipOutline"
+	skipOutline.AnchorPoint = Vector2.new(0.5, 0.5)
+	skipOutline.Position = UDim2.fromOffset(6 + SKIP / 2, 6 + SKIP / 2)
+	skipOutline.Size = UDim2.fromOffset(SKIP + 12, SKIP + 12)
+	skipOutline.BackgroundColor3 = Color3.new(0, 0, 0)
+	skipOutline.BorderSizePixel = 0
+	skipOutline.ZIndex = 1 -- atrás do botão (a pintura do Menu.button fica em ZIndex baixo)
+	skipOutline.Visible = false
+	local outlineRound = Instance.new("UICorner")
+	outlineRound.CornerRadius = UDim.new(0.5, 0)
+	outlineRound.Parent = skipOutline
+	skipOutline.Parent = skipBox
+	local skipHit = Menu.button(skipBox, "purple", 6, 6, SKIP, SKIP, SKIP / 2, function()
+		if skipProduct and skipProduct.ProductId ~= 0 then
+			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
+		else
+			InterfaceController.toast("COMING SOON")
+		end
+	end)
+	skipHit.Name = "SkipEvolve"
+	skipHit.ZIndex = 6
+	skipHit.Visible = false
+	local skipIcon = Instance.new("ImageLabel")
+	skipIcon.Name = "NextForm"
+	skipIcon.BackgroundTransparency = 1
+	-- grande, centrado entre o SKIP EVOLVE e a pílula (a PNG tem ~8% de margem transparente)
+	skipIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	skipIcon.Position = UDim2.new(0.5, 0, 0, 66)
+	skipIcon.Size = UDim2.fromOffset(108, 108)
+	skipIcon.ScaleType = Enum.ScaleType.Fit
+	skipIcon.ZIndex = 8
+	skipIcon.Parent = skipHit
+	-- arco-íris com tornadinhos ao fundo (como o REVIVE & EVOLVE da tela de morte)
+	local skipShine = Style.rainbow(skipHit)
+	-- preço numa pílula escura com o ícone de Robux, saindo pela base do disco
+	-- (texto 30: no celular, escala ~0.4, vira 12 px)
+	local skipPill = Menu.block(skipHit, "dark", SKIP / 2 - 68, SKIP - 30, 136, 46, -1)
+	skipPill.ZIndex = 8
+	local skipPrice =
+		Menu.label(skipPill, 68, 22, `{Style.Robux} {if skipProduct then skipProduct.PriceLabel else "SOON"}`, 30)
+	skipPrice.ZIndex = 9
+	-- SKIP EVOLVE em cima, encostado na borda de cima do disco
+	local tag = Menu.label(skipHit, SKIP / 2, 4, "SKIP EVOLVE", 22, nil, Color3.fromRGB(255, 214, 74))
+	tag.ZIndex = 9
+	skipTag = tag
+	placeSkip()
+	-- animação: pulsa de leve, balança e o arco-íris corre (o UIScale do clique continua no botão)
+	task.spawn(function()
+		local t = 0
+		while skipHit.Parent do
+			t += task.wait(1 / 30)
+			if skipHit.Visible then
+				local beat = math.sin(t * 4)
+				skipShine.Offset = Vector2.new(math.sin(t * 1.5) * 0.25, 0)
+				skipIcon.Rotation = beat * 6
+				skipIcon.Size = UDim2.fromOffset(108 + beat * 6, 108 + beat * 6)
+				tag.Rotation = math.sin(t * 2) * 4
+				skipOutline.Size = UDim2.fromOffset(SKIP + 12 + beat * 4, SKIP + 12 + beat * 4)
+			end
+		end
+	end)
+	-- só aparece depois de UiConfig.SkipEvolveAfter segundos na mesma forma (relógio zera ao trocar de forma)
+	local skipForm, skipSince = 0, os.clock()
+	local function updateSkip(level: number, rebirths: number, covered: boolean)
+		local form = Tornado.form(cfg, level)
+		if form ~= skipForm then
+			skipForm, skipSince = form, os.clock()
+		end
+		pickSkip(level)
+		if skipProduct then
+			-- preço real do site (Price_<Key>, PriceService); sem ele, o texto da Config
+			skipPrice.Text = `{Style.Robux} {Prices.label(
+				ReplicatedStorage:GetAttribute(Prices.attr(skipProduct.Key)),
+				skipProduct.PriceLabel
+			)}`
+		end
+		local skipTo = Tornado.skipTarget(cfg, level, rebirths)
+		local show = skipTo ~= nil and not covered and os.clock() - skipSince >= UiConfig.SkipEvolveAfter
+		skipHit.Visible = show
+		skipOutline.Visible = show
+		if skipTo then
+			skipIcon.Image = UiConfig.FormIcons[cfg.Forms[Tornado.form(cfg, skipTo)].Name] or ""
+		end
 	end
 
 	local function short(n: number): string
@@ -1034,6 +1182,7 @@ local function buildHud()
 		local needed = if upcoming then Tornado.rebirthsFor(cfg, upcoming.From) else 0
 		local locked = needed > rebirths
 		nextPortrait(upcoming and upcoming.Name, locked)
+		updateSkip(level, rebirths, window.Visible)
 		nextText.TextSize = if locked then 30 else 34
 		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
 		local cap = Tornado.maxLevel(cfg, rebirths)
@@ -1047,7 +1196,12 @@ local function buildHud()
 		label.Text = `XP {short(xp)}/{short(need)}`
 		formText.Text = string.upper(form)
 		levelText.Text = `LVL {level}`
-		bonusText.Text = `XP {Tornado.xpBonusText(cfg, rebirths)}x`
+		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
+		local buff = localPlayer:GetAttribute("BuffXp")
+		local mult = Tornado.xpBonus(cfg, rebirths) * (if type(buff) == "number" and buff > 1 then buff else 1)
+		bonusText.Text = if mult >= 10
+			then `XP {math.floor(mult + 0.5)}x`
+			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
 		clip.Size = UDim2.fromOffset(600 * ratio, 46)
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
@@ -1061,18 +1215,30 @@ local function buildHud()
 		layout()
 	end
 	window:GetPropertyChangedSignal("Visible"):Connect(refresh)
+	task.spawn(function() -- parado sem ganhar XP o refresh não roda: confere o relógio do SKIP sozinho
+		while gui.Parent do
+			task.wait(5)
+			local level, _, rebirths = progress()
+			updateSkip(level, rebirths, window.Visible)
+		end
+	end)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("BuffXp"):Connect(refresh)
 
 	local lastLevel = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+	local loaded = localPlayer:GetAttribute("TornadoLevel") ~= nil -- o 1º valor (save carregando) não é subir de nível
+	local showLevelUp = LevelUpScreen.new(gui)
 	localPlayer:GetAttributeChangedSignal("TornadoXp"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
 		refresh()
 		local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
-		if level > lastLevel then
-			-- comemoração curta do nível novo (pulo da barra)
+		if level > lastLevel and loaded then
+			-- comemoração curta do nível novo (pulo da barra) + carta NEW LEVEL!
 			label.TextSize = 58
 			TweenService:Create(label, TweenInfo.new(0.35, Enum.EasingStyle.Back), { TextSize = 48 }):Play()
+			showLevelUp(lastLevel, level, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
 		end
+		loaded = true
 		lastLevel = level
 	end)
 	refresh()
@@ -1098,7 +1264,6 @@ function TornadoClient.init()
 			redraw()
 		end
 	end)
-	Remotes.unreliable(Remotes.Names.Unreliable.BurstFx).OnClientEvent:Connect(onBurstFx)
 	task.spawn(watchCity)
 	RunService.RenderStepped:Connect(update)
 	task.spawn(buildHud)

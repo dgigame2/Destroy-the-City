@@ -15,6 +15,17 @@ export type Config = {
 		HpShare: number,
 		CitySeconds: number,
 	},
+	Pull: {
+		TapSeconds: number,
+		MaxHold: number,
+		HoldReach: number,
+		HoldDamage: number,
+		HoldSpeed: number,
+		PullSeconds: number,
+		PlayerStuds: number,
+		ImmuneSeconds: number,
+		MaxCharging: number,
+	},
 	Shield: { Spawn: number },
 	Regen: { Delay: number, Share: number },
 	KillXpShare: number,
@@ -113,14 +124,41 @@ function Pvp.burstHits(
 	tx: number,
 	tz: number,
 	attackerRadius: number,
-	victimRadius: number
+	victimRadius: number,
+	reachMult: number?
 ): boolean
 	local vx, vz = tx - ox, tz - oz
 	if vx * vx + vz * vz <= attackerRadius * attackerRadius then
 		return true
 	end
-	local reach = attackerRadius * cfg.Burst.Reach + cfg.Burst.ReachExtra + victimRadius
+	local reach = (attackerRadius * cfg.Burst.Reach + cfg.Burst.ReachExtra) * (reachMult or 1) + victimRadius
 	return Pvp.inFront(ox, oz, dx, dz, tx, tz, reach, cfg.Burst.MinDot)
+end
+
+-- PULL: carga 0..1 pelo tempo segurado (segundos do servidor). Até TapSeconds = toque (0); MaxHold = cheia (1).
+-- Valor inválido (não número, NaN, negativo) vira 0.
+function Pvp.pullCharge(cfg: Config, held: any): number
+	if type(held) ~= "number" or held ~= held then
+		return 0
+	end
+	local p = cfg.Pull
+	return math.clamp((held - p.TapSeconds) / (p.MaxHold - p.TapSeconds), 0, 1)
+end
+
+-- Multiplicadores de alcance e de dano da explosão para a carga.
+function Pvp.pullPower(cfg: Config, charge: number): (number, number)
+	local p = cfg.Pull
+	return 1 + (p.HoldReach - 1) * charge, 1 + (p.HoldDamage - 1) * charge
+end
+
+-- Puxa este tornado? Só do mesmo nível ou menor, e se a imunidade de puxão (immuneLeft segundos) acabou.
+function Pvp.canPullPlayer(attackerLevel: number, victimLevel: number, immuneLeft: number): boolean
+	return victimLevel <= attackerLevel and immuneLeft <= 0
+end
+
+-- Quantos studs puxar a vítima: até PlayerStuds, sem passar da borda do funil de quem puxa.
+function Pvp.pullStuds(cfg: Config, distance: number, attackerRadius: number): number
+	return math.clamp(distance - attackerRadius, 0, cfg.Pull.PlayerStuds)
 end
 
 return Pvp

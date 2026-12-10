@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FeedbackConfig = require(Shared.Config.FeedbackConfig)
+local SfxConfig = require(Shared.Config.SfxConfig)
 local Shake = require(Shared.Logic.Shake)
 local Style = require(script.Parent.Ui.Style)
 local Options = require(script.Parent.Options)
@@ -23,6 +24,7 @@ local Feedback = {}
 
 -- NoNumber: só som e tremor, sem o texto flutuando (ex.: giro grátis da roleta, pedido do usuário)
 -- Pitch: multiplica o tom do som (sequência de golpes subindo); Strength: multiplica o tremor da câmera
+-- Volume: multiplica o volume do som (ex.: ação de outro jogador, mais baixa quanto mais longe)
 export type Target = {
 	Gui: GuiObject?,
 	World: Vector3?,
@@ -31,6 +33,7 @@ export type Target = {
 	NoNumber: boolean?,
 	Pitch: number?,
 	Strength: number?,
+	Volume: number?,
 }
 
 local lastSound: { [string]: number } = {}
@@ -54,15 +57,20 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
-local function playSound(kind: string, spec: FeedbackConfig.Sound, pitch: number)
+local function playSound(kind: string, spec: FeedbackConfig.Sound, pitch: number, volume: number): Sound?
 	local now = os.clock()
 	if now - (lastSound[kind] or 0) < spec.MinGap then
-		return
+		return nil
+	end
+	if #soundFolder:GetChildren() >= SfxConfig.MaxSounds then
+		return nil -- teto global: rajada + acerto + skill não empilham sem limite
 	end
 	lastSound[kind] = now
 	local sound = Instance.new("Sound")
 	sound.SoundId = spec.Id
-	sound.Volume = spec.Volume * Options.volume("Sfx")
+	-- som repetitivo (Jitter > 0) também varia um pouco de volume; som "símbolo" (Jitter 0) não
+	local variation = if spec.Jitter > 0 then 1 + (math.random() * 2 - 1) * SfxConfig.VolumeJitter else 1
+	sound.Volume = spec.Volume * volume * variation * Options.volume("Sfx")
 	sound.PlaybackSpeed = spec.Pitch * pitch + (math.random() * 2 - 1) * spec.Jitter
 	sound.Parent = soundFolder
 	sound:Play()
@@ -74,6 +82,7 @@ local function playSound(kind: string, spec: FeedbackConfig.Sound, pitch: number
 			sound:Destroy()
 		end
 	end)
+	return sound
 end
 
 -- Balança o elemento (rotação), sem mexer na posição nem no layout.
@@ -202,13 +211,14 @@ function Feedback.shake(amount: number, seconds: number)
 end
 
 -- Toca os três feedbacks de uma ação.
-function Feedback.play(kind: string, target: Target)
-	local spec = FeedbackConfig.Kinds[kind]
+-- Devolve o Sound tocado (ou nil se o MinGap/teto cortou), para quem precisa pará-lo antes (ex.: carga do PULL).
+function Feedback.play(kind: string, target: Target): Sound?
+	local spec = FeedbackConfig.Kinds[kind] or SfxConfig.Kinds[kind]
 	if spec == nil then
 		warn("[Feedback] tipo desconhecido:", kind)
-		return
+		return nil
 	end
-	playSound(kind, spec.Sound, target.Pitch or 1)
+	local sound = playSound(kind, spec.Sound, target.Pitch or 1, target.Volume or 1)
 	if spec.Shake.Camera then
 		shakeCamera(spec.Shake.Camera * (target.Strength or 1), spec.Shake.Seconds)
 	end
@@ -223,6 +233,7 @@ function Feedback.play(kind: string, target: Target)
 	if not target.NoNumber then
 		showNumber(kind, spec.Number, target)
 	end
+	return sound
 end
 
 -- O que balança quando um botão é tocado: o próprio botão, ou o painel dele se o botão for invisível.

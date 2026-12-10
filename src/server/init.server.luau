@@ -42,6 +42,8 @@ end
 StoreService.init()
 BundleStock.init()
 require(script.PerkService).start() -- compras permanentes, game passes, name tag e opções salvas
+require(script.PaidRandom).start() -- política do Roblox para caixa paga (falha = bloqueia)
+require(script.PriceService).start() -- preço real do site nos atributos Price_<Key>
 
 MatchService.init()
 task.spawn(MatchService.run)
@@ -52,6 +54,9 @@ require(script.Leaderboards).start() -- placas Most Kills / Most Rebirths na SAF
 require(script.Analytics).start() -- métricas: funil dos primeiros minutos e economia (AnalyticsService)
 require(script.Match.SkillService).start() -- Q: uma skill por forma
 require(script.Match.WindService).start() -- Objetos no Vento: drops, Scrap, loja e buffs
+require(script.Match.OrbService).start() -- orbs de vento em volta de cada jogador (XP pequeno)
+require(script.RetentionService).start() -- presentes por tempo, metas do dia, login visível, fique no jogo, salvar agora
+require(script.Match.CrowdAvatars).start() -- avatares (amigos/Bacon Hair) das pessoas da cidade, só pro dono
 require(script.Match.DevCommands).start() -- comandos de chat de teste (só Studio ou dono do jogo)
 
 -- Só no Studio: atalhos de teste (não existem no jogo publicado).

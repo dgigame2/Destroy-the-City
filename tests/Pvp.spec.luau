@@ -98,6 +98,51 @@ return function(t)
 		end
 	)
 
+	t.test("PULL: carga pelo tempo segurado (toque = 0, cheia no máximo, lixo = 0)", function()
+		local p = cfg.Pull
+		t.equal(Pvp.pullCharge(cfg, 0), 0)
+		t.equal(Pvp.pullCharge(cfg, p.TapSeconds), 0)
+		t.equal(Pvp.pullCharge(cfg, p.MaxHold), 1)
+		t.equal(Pvp.pullCharge(cfg, 999), 1) -- cliente não ganha nada segurando além do máximo
+		t.equal(Pvp.pullCharge(cfg, -5), 0)
+		t.equal(Pvp.pullCharge(cfg, 0 / 0), 0)
+		t.equal(Pvp.pullCharge(cfg, "1"), 0)
+		local half = Pvp.pullCharge(cfg, (p.TapSeconds + p.MaxHold) / 2)
+		t.near(half, 0.5)
+		local reach, dmg = Pvp.pullPower(cfg, 1)
+		t.near(reach, p.HoldReach)
+		t.near(dmg, p.HoldDamage)
+		reach, dmg = Pvp.pullPower(cfg, 0)
+		t.near(reach, 1)
+		t.near(dmg, 1)
+	end)
+
+	t.test("PULL: segurar não dá mais dano por segundo que tocar sem parar", function()
+		local p = cfg.Pull
+		local _, full = Pvp.pullPower(cfg, 1)
+		local holdDps = cfg.Burst.HpShare * full / (p.MaxHold + cfg.Burst.Cooldown)
+		local tapDps = cfg.Burst.HpShare / cfg.Burst.Cooldown
+		t.truthy(holdDps <= tapDps)
+		t.truthy(p.PullSeconds < cfg.Burst.Cooldown) -- puxão + explosão cabem na recarga
+	end)
+
+	t.test("PULL: alcance maior segurando acerta mais longe", function()
+		local r = Tornado.radius(tcfg, 5)
+		local reach = r * cfg.Burst.Reach + cfg.Burst.ReachExtra + r
+		t.equal(Pvp.burstHits(cfg, 0, 0, 1, 0, reach + 1, 0, r, r), false)
+		t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, reach + 1, 0, r, r, cfg.Pull.HoldReach))
+	end)
+
+	t.test("PULL em tornado: só iguais ou menores, com imunidade, no máximo PlayerStuds", function()
+		t.truthy(Pvp.canPullPlayer(5, 5, 0))
+		t.truthy(Pvp.canPullPlayer(5, 3, 0))
+		t.equal(Pvp.canPullPlayer(5, 6, 0), false) -- maior leva dano, mas não se mexe
+		t.equal(Pvp.canPullPlayer(5, 3, 0.5), false) -- imune
+		t.equal(Pvp.pullStuds(cfg, 100, 10), cfg.Pull.PlayerStuds)
+		t.near(Pvp.pullStuds(cfg, 12, 10), 2) -- não passa da borda do funil
+		t.equal(Pvp.pullStuds(cfg, 5, 10), 0)
+	end)
+
 	t.test("tela de morte: % da barra (inteiro, até 100) e se já dava para evoluir", function()
 		local need = Tornado.xpToNext(tcfg, 5)
 		local pct, could = Pvp.deathProgress(tcfg, 5, need * 0.826)

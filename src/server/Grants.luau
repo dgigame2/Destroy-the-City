@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WindConfig = require(Shared.Config.WindConfig)
 local Wind = require(Shared.Logic.Wind)
+local Perks = require(Shared.Logic.Perks)
+local Prices = require(Shared.Logic.Prices)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -17,6 +19,35 @@ export type Reward = { Kind: string, Amount: number?, Id: string? }
 
 local Grants = {}
 
+local SLOT_SCRAP = 1000 -- Scrap por slot que não coube (já no máximo)
+-- Robux gasto na compra sendo entregue agora (Grants.give não espera no meio, então vale só durante a entrega).
+local spent: number? = nil
+
+-- Prêmios entregues por serviços que já dependem do Grants (evita require circular): Kind -> entrega.
+local handlers: { [string]: (Player, Reward) -> string } = {}
+
+function Grants.register(kind: string, handler: (Player, Reward) -> string)
+	handlers[kind] = handler
+end
+
+-- Tipos entregues aqui mesmo (Grants.give). Os outros vêm de Grants.register.
+local BUILTIN = {
+	WindSlot = true,
+	WindObject = true,
+	Bundle = true,
+	Admin = true,
+	Crate = true,
+	Revive = true,
+	Starter = true,
+	Forever = true,
+	XpBoost = true,
+}
+
+-- Existe entrega para este tipo? (StoreService confere todos os produtos ao iniciar)
+function Grants.handles(kind: string): boolean
+	return BUILTIN[kind] == true or handlers[kind] ~= nil
+end
+
 local function notify(player: Player, text: string, icon: string)
 	Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, text, icon)
 end
@@ -26,6 +57,20 @@ local function repeated(player: Player, w: Wind.Data): string
 	w.Scrap += MonetizationConfig.RepeatScrap
 	PlayerData.publishWind(player)
 	return `{MonetizationConfig.RepeatScrap} Scrap`
+end
+
+-- Compra que não tem o que entregar (Revive sem morte, Skip com a barra já cheia, slot já no máximo) paga em Scrap:
+-- o Robux nunca é cobrado sem entregar nada. "" = save não carregou (o Roblox tenta de novo).
+function Grants.compensate(player: Player, scrap: number?): string
+	local w = PlayerData.wind(player)
+	if w == nil then
+		return ""
+	end
+	local amount = scrap
+		or Prices.compensation(spent, MonetizationConfig.ScrapPerRobux, MonetizationConfig.FallbackScrap)
+	w.Scrap += amount
+	PlayerData.publishWind(player)
+	return `{amount} Scrap`
 end
 
 local function giveBundle(player: Player, id: string): string
@@ -62,7 +107,7 @@ local function giveStarter(player: Player): string
 		return repeated(player, w)
 	end
 	local pack = MonetizationConfig.Starter
-	entry.Perks.BoostUntil = math.max(entry.Perks.BoostUntil, os.time()) + pack.BoostSeconds
+	entry.Perks.BoostLeft += pack.BoostSeconds -- tempo de jogo (PerkService desconta)
 	w.Scrap += pack.Scrap
 	w.Gears += pack.Gears
 	w.Slots = math.min(WindConfig.MaxSlots, w.Slots + pack.Slots)
@@ -92,19 +137,58 @@ local function giveForever(player: Player, step: number): string
 	return `{def.Mult}x XP forever`
 end
 
+-- Boost x2 XP (tempo de jogo, soma). O que passar do teto vira Scrap (proporcional): nunca cobra sem entregar.
+local function giveXpBoost(player: Player, count: number): string
+	local entry = PlayerData.get(player)
+	if entry == nil or PlayerData.wind(player) == nil then
+		return ""
+	end
+	local def = MonetizationConfig.XpBoost
+	local left, extra = Perks.addXpBoost(MonetizationConfig, entry.Perks.XpBoostLeft, def.Seconds * count)
+	local added = left - entry.Perks.XpBoostLeft
+	entry.Perks.XpBoostLeft = left
+	PlayerData.publishPerks(player)
+	local text = if added > 0 then `{def.Mult}x XP for {math.ceil(added / 60)} min` else ""
+	if extra > 0 then
+		local scrap = Grants.compensate(player, math.ceil(MonetizationConfig.FallbackScrap * extra / def.Seconds))
+		text = if text == "" then scrap else `{text} + {scrap}`
+	end
+	return text
+end
+
 -- Entrega um prêmio genérico e avisa o jogador. Retorna o texto mostrado.
-function Grants.give(player: Player, reward: Reward, icon: string?): string
+-- `robux` = Robux gasto (recibo): a compensação em Scrap fica proporcional a ele.
+function Grants.give(player: Player, reward: Reward, icon: string?, robux: number?): string
+	spent = robux
+	local ok, result = pcall(Grants.deliver, player, reward)
+	spent = nil
+	if not ok then
+		error(result, 0) -- o StoreService trata (não confirma a compra)
+	end
+	local text = result :: string
+	if text ~= "" then
+		-- à parte: o aviso nunca dá erro nem espera no meio de uma entrega (compra com Robux marca o recibo logo depois)
+		task.spawn(notify, player, "+ " .. text, icon or "🎁")
+	end
+	return text
+end
+
+function Grants.deliver(player: Player, reward: Reward): string
 	local text = ""
 	if reward.Kind == "WindSlot" then
-		-- slot extra dos Objetos no Vento; já no máximo vira Scrap (o botão some no máximo, isto é só garantia)
+		-- slots extras dos Objetos no Vento (Amount = quantos); o que passar do máximo vira Scrap
 		local w = PlayerData.wind(player)
 		if w then
-			if w.Slots < WindConfig.MaxSlots then
-				w.Slots += 1
-				text = "Object Slot"
-			else
-				w.Scrap += 1000
-				text = "1000 Scrap"
+			local amount = math.max(1, reward.Amount or 1)
+			local slots, extra = Wind.slotGrant(w.Slots, WindConfig.MaxSlots, amount)
+			local added = slots - w.Slots
+			w.Slots = slots
+			if added > 0 then
+				text = if added == 1 then "Object Slot" else `{added} Object Slots`
+			end
+			if extra > 0 then
+				w.Scrap += extra * SLOT_SCRAP
+				text = if text == "" then `{extra * SLOT_SCRAP} Scrap` else `{text} + {extra * SLOT_SCRAP} Scrap`
 			end
 			PlayerData.publishWind(player)
 		end
@@ -129,14 +213,17 @@ function Grants.give(player: Player, reward: Reward, icon: string?): string
 		end
 	elseif reward.Kind == "Revive" then
 		text = ReviveState.revive(player)
+		if text == ReviveState.NOTHING then
+			text = Grants.compensate(player) -- morte já expirou/sem registro: paga em Scrap em vez de cobrar sem entregar
+		end
 	elseif reward.Kind == "Starter" then
 		text = giveStarter(player)
 	elseif reward.Kind == "Forever" then
 		text = giveForever(player, reward.Amount or 0)
-	end
-	if text ~= "" then
-		-- à parte: o aviso nunca dá erro nem espera no meio de uma entrega (compra com Robux marca o recibo logo depois)
-		task.spawn(notify, player, "+ " .. text, icon or "🎁")
+	elseif reward.Kind == "XpBoost" then
+		text = giveXpBoost(player, math.max(1, reward.Amount or 1))
+	elseif handlers[reward.Kind] then
+		text = handlers[reward.Kind](player, reward)
 	end
 	return text
 end

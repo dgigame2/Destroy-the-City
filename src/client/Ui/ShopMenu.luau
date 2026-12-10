@@ -103,17 +103,26 @@ local function bundles(pane: ScrollingFrame, perks: any)
 		local skin = UiConfig.FormIcons[if extra then "Void Storm" else "Typhoon"]
 		if extra then
 			-- a linha de baixo é do objeto + preço: as formas ficam embaixo do tornado
-			Menu.icon(card, skin, 88, 106, 124)
+			Menu.icon(card, skin, 88, 90, 96)
+			-- 2 fileiras de 7 sob o tornado (coluna da esquerda, antes das vantagens em x=190)
 			for k, form in TornadoConfig.Forms do
-				Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) * 20, 188, 30)
+				Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) % 7 * 24, 158 + (k - 1) // 7 * 26, 22)
 			end
 		else
-			-- linha de baixo livre: tornado grande em cima e as 8 formas em fileira na caixa de baixo (322 de largura)
-			Menu.icon(card, skin, 96, 122, 150)
-			Menu.label(card, 96, 208, "ALL 8 FORMS", 12)
-			local formSize, formStep = 38, 40
+			-- linha de baixo livre: tornado grande em cima e todas as formas em 2 fileiras na caixa de baixo
+			Menu.icon(card, skin, 96, 98, 110)
+			Menu.label(card, 96, 160, `ALL {#TornadoConfig.Forms} FORMS`, 12)
+			local formSize, formStep = 30, 44
+			local perRow = math.ceil(#TornadoConfig.Forms / 2)
 			for k, form in TornadoConfig.Forms do
-				Menu.icon(card, UiConfig.FormIcons[form.Name], 14 + formSize / 2 + (k - 1) * formStep, 291, formSize)
+				local col, row = (k - 1) % perRow, (k - 1) // perRow
+				Menu.icon(
+					card,
+					UiConfig.FormIcons[form.Name],
+					14 + formSize / 2 + col * formStep,
+					262 + row * 36,
+					formSize
+				)
 			end
 		end
 		-- vantagens em grade: skin | XP, dano | scrap, e a name tag num bloco largo embaixo
@@ -135,7 +144,7 @@ local function bundles(pane: ScrollingFrame, perks: any)
 		-- faixa vermelha na coluna da esquerda (não encosta nas vantagens): edição limitada e quantas cópias restam
 		local soldOut = left == 0
 		local banner =
-			Menu.block(card, if soldOut then "gray" else "red", 24, if extra then 204 else 222, 156, 48, 10, true)
+			Menu.block(card, if soldOut then "gray" else "red", 24, if extra then 204 else 178, 156, 48, 10, true)
 		Menu.label(banner, 78, if soldOut then 24 else 16, if soldOut then "SOLD OUT" else "LIMITED", 11.5)
 		if not soldOut then
 			Menu.label(

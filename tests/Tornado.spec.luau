@@ -81,6 +81,25 @@ return function(t)
 		t.truthy(Tornado.addXp(cfg, BASE, 0, 1e15, 0) > Tornado.xpToNext(cfg, BASE))
 	end)
 
+	t.test("skip evolve: pula para o 1º nível da próxima forma, só se o rebirth já libera", function()
+		local second = cfg.Forms[2].From
+		t.equal(Tornado.skipTarget(cfg, 1, 0), second)
+		t.equal(Tornado.skipTarget(cfg, second, 0), cfg.Forms[3].From)
+		local last = cfg.Forms[#cfg.Forms].From
+		t.equal(Tornado.skipTarget(cfg, last, Tornado.maxRebirths(cfg)), nil) -- já é a última forma
+		-- forma que precisa de mais rebirths: não pula
+		local locked = nil
+		for _, form in cfg.Forms do
+			if form.From > Tornado.maxLevel(cfg, 0) then
+				locked = form
+				break
+			end
+		end
+		if locked then
+			t.equal(Tornado.skipTarget(cfg, Tornado.maxLevel(cfg, 0), 0), nil)
+		end
+	end)
+
 	t.test("bônus de amigo: +10% por amigo, teto em 5", function()
 		t.near(Tornado.friendXp(cfg, 0), 1)
 		t.near(Tornado.friendXp(cfg, 2), 1.2)
@@ -199,5 +218,22 @@ return function(t)
 			}),
 			nil
 		)
+	end)
+
+	t.test("skipPlan: evolui, enche a barra ou avisa que não há o que entregar", function()
+		local plan = Tornado.skipPlan(cfg, 1, 0, 0)
+		t.equal(plan.Kind, "Evolve")
+		t.equal(plan.Target, Tornado.skipTarget(cfg, 1, 0))
+		-- última forma liberada pelos rebirths atuais: enche a barra; barra já cheia = nada (Scrap)
+		local level = BASE
+		local blocked = Tornado.skipTarget(cfg, level, 0) == nil
+		if blocked then
+			local fill = Tornado.skipPlan(cfg, level, 0, 0)
+			t.equal(fill.Kind, "Fill")
+			t.equal(fill.Xp, Tornado.xpToNext(cfg, level))
+			t.equal(Tornado.skipPlan(cfg, level, Tornado.xpToNext(cfg, level), 0).Kind, "None")
+		end
+		local last = Tornado.maxLevel(cfg, Tornado.maxRebirths(cfg))
+		t.equal(Tornado.skipPlan(cfg, last, 1e9, Tornado.maxRebirths(cfg)).Kind, "None")
 	end)
 end

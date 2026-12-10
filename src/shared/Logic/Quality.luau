@@ -9,11 +9,13 @@ type Config = {
 	Order: { string },
 	Default: string,
 	LowFps: number,
+	MediumFps: number,
 	ChunkSize: number,
 	Hysteresis: number,
 }
 
--- Tier automático: toque sem teclado = Low; com FPS medido abaixo de LowFps = Low; senão o padrão.
+-- Tier automático: toque sem teclado = Low; FPS medido abaixo de LowFps = Low, abaixo de MediumFps = Medium;
+-- senão o padrão.
 -- `chosen` (escolha do jogador no menu) vence tudo.
 function Quality.pick(touch: boolean, keyboard: boolean, avgFps: number?, chosen: string?, cfg: Config): string
 	if chosen and cfg.Tiers[chosen] then
@@ -24,6 +26,9 @@ function Quality.pick(touch: boolean, keyboard: boolean, avgFps: number?, chosen
 	end
 	if avgFps and avgFps < cfg.LowFps then
 		return "Low"
+	end
+	if avgFps and avgFps < cfg.MediumFps then
+		return "Medium"
 	end
 	return cfg.Default
 end

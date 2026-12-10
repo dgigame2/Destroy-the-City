@@ -21,6 +21,7 @@ local CityWorld = require(Shared.City.CityWorld)
 local Templates = require(Shared.Buildings.Templates)
 local Tornado = require(Shared.Logic.Tornado)
 local Wind = require(Shared.Logic.Wind)
+local Prices = require(Shared.Logic.Prices)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
@@ -43,6 +44,28 @@ local function productOf(id: string): any
 		end
 	end
 	return nil
+end
+
+local function productByKey(key: string): any
+	for _, product in ProductConfig do
+		if product.Key == key then
+			return product
+		end
+	end
+	return nil
+end
+
+-- preço real do site (PriceService põe Price_<Key> no ReplicatedStorage); sem ele, o texto da Config
+local function priceOf(product: any): string
+	return Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(product.Key)), product.PriceLabel)
+end
+
+local function buyProduct(product: any)
+	if product and product.ProductId ~= 0 then
+		MarketplaceService:PromptProductPurchase(Players.LocalPlayer, product.ProductId)
+	else
+		InterfaceController.toast("COMING SOON")
+	end
 end
 
 local localPlayer = Players.LocalPlayer
@@ -626,6 +649,30 @@ local function buildUi()
 			setTab(tabName)
 		end)
 	end
+	-- compra de slots (dev products WindSlot / WindSlotPack): na faixa das abas, à direita, antes da rolagem
+	local slotOffers: { { Button: ImageButton, Text: TextLabel, Product: any, Missing: number } } = {}
+	for index, offer in
+		{
+			{ Key = "WindSlot", Name = "+1 SLOT", Missing = 1 },
+			{ Key = "WindSlotPack", Name = "ALL SLOTS", Missing = 2 },
+		}
+	do
+		local product = productByKey(offer.Key)
+		if product == nil then
+			continue
+		end
+		local hit, hitText = Style.artButton("SlotBuy", art.Buy, "", UDim2.fromOffset(140, 46), 20)
+		hit.AnchorPoint = Vector2.new(0, 0)
+		hit.Position = UDim2.fromOffset(496 + (index - 1) * 150, 6) -- termina em 786: 16 px antes da rolagem (802)
+		hit.ZIndex = 24
+		hitText.ZIndex = 25
+		hitText.TextScaled = true
+		hit.Parent = inner
+		hit.Activated:Connect(function()
+			buyProduct(product)
+		end)
+		table.insert(slotOffers, { Button = hit, Text = hitText, Product = product, Missing = offer.Missing })
+	end
 
 	-- Animação de abrir: a caixa balança, estoura e os objetos sorteados aparecem (cobre a janela até o OK).
 	local overlay = Instance.new("Frame")
@@ -759,6 +806,9 @@ local function buildUi()
 			if skipped then
 				break
 			end
+			if step % 2 == 0 then
+				Feedback.play("CrateTick", { NoNumber = true, Pitch = 1 + step * 0.02 }) -- tom sobe até abrir
+			end
 			box.Rotation = (if step % 2 == 0 then 1 else -1) * (3 + step * 0.9)
 			local grow = 180 + step * 4
 			box.Size = UDim2.fromOffset(grow, grow)
@@ -798,6 +848,7 @@ local function buildUi()
 			stroke(card, tint, 2 + tier)
 			card.Parent = overlay
 			Feedback.shake(0.25 + tier * 0.2, 0.2 + tier * 0.05)
+			Feedback.play(if tier >= 3 then "CrateRare" else "CrateReveal", { NoNumber = true })
 			burst(spot, tint, 6 + tier * 8, 150 + tier * 30)
 			local icon = image("Icon", object.Icon, UDim2.fromOffset(130, 130), 44)
 			icon.AnchorPoint = Vector2.new(0.5, 0)
@@ -884,7 +935,18 @@ local function buildUi()
 		crateIcon.AnchorPoint = Vector2.new(0.5, 0)
 		crateIcon.Position = UDim2.new(0.5, 0, 0, 48)
 		crateIcon.Parent = card
-		-- chances: um quadradinho por objeto com o ícone e a %
+		-- chances (ODDS, exigência de item pago aleatório): um quadradinho por objeto com o ícone e a % real
+		local percents: { [string]: number } = {}
+		for _, odd in Wind.crateOdds(crateDef :: any) do
+			percents[odd.Id] = odd.Percent
+		end
+		local oddsTitle = Style.heavy("Odds", "ODDS", 20)
+		oddsTitle.AnchorPoint = Vector2.new(0.5, 0)
+		oddsTitle.Position = UDim2.new(0.5, 0, 0, 268)
+		oddsTitle.Size = UDim2.new(1, -16, 0, 22)
+		oddsTitle.TextColor3 = Color3.fromRGB(228, 244, 255)
+		oddsTitle.ZIndex = 26
+		oddsTitle.Parent = card
 		for i, item in crateDef.Items do
 			local object = Wind.find(cfg, item.Id) :: any
 			local chip = Instance.new("Frame")
@@ -899,7 +961,9 @@ local function buildUi()
 			chipIcon.AnchorPoint = Vector2.new(0.5, 0)
 			chipIcon.Position = UDim2.new(0.5, 0, 0, 4)
 			chipIcon.Parent = chip
-			local chipText = Style.heavy("Chance", `{item.Weight}%`, 22)
+			local pct = percents[item.Id] or 0
+			local pctText = if pct == math.floor(pct) then tostring(pct) else string.format("%.1f", pct)
+			local chipText = Style.heavy("Chance", `{pctText}%`, 22)
 			chipText.AnchorPoint = Vector2.new(0.5, 1)
 			chipText.Position = UDim2.new(0.5, 0, 1, -2)
 			chipText.Size = UDim2.new(1, 0, 0, 26)
@@ -1023,11 +1087,15 @@ local function buildUi()
 		end)
 	end
 
-	-- clicar num slot ocupado tira o objeto dele (mesmo remote do botão UNEQUIP)
-	for _, view in slotViews do
+	-- clicar num slot ocupado tira o objeto dele (mesmo remote do botão UNEQUIP); num slot travado (já liberada a
+	-- janela) abre a compra de 1 slot
+	local ownedSlots, windLocked = cfg.FreeSlots, true
+	for i, view in slotViews do
 		view.Hit.Activated:Connect(function()
 			if view.Id then
 				ask(Remotes.Names.Functions.WindEquip, view.Id)
+			elseif not windLocked and i > ownedSlots then
+				buyProduct(productByKey("WindSlot"))
 			end
 		end)
 	end
@@ -1068,8 +1136,16 @@ local function buildUi()
 			view.Icon.Image = if id then iconOf[id] or "" else ""
 			view.Icon.Visible = id ~= nil
 		end
+		ownedSlots, windLocked = slots, locked
+		for _, offer in slotOffers do
+			offer.Button.Visible = not locked and cfg.MaxSlots - slots >= offer.Missing
+			offer.Text.Text = `{if offer.Missing == 1 then "+1 SLOT" else "ALL SLOTS"}\nR$ {priceOf(offer.Product)}`
+		end
+		-- sem permissão para caixa paga (PolicyService, servidor): o BUY some (as ODDS continuam à vista)
+		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
 		for _, buy in crateButtons do
 			buy.Button.Image = if scrap >= buy.Cost then art.Buy else art.Other
+			buy.Button.Visible = not restricted
 		end
 		for _, object in WindConfig.Objects do
 			local row = rows[object.Id]
@@ -1101,7 +1177,7 @@ local function buildUi()
 					setButton(
 						row,
 						if onSale then art.Buy else art.Other,
-						if onSale then `R$ {product.PriceLabel}` else "SOON"
+						if onSale then `R$ {priceOf(product)}` else "SOON"
 					)
 				else
 					setButton(
@@ -1118,7 +1194,10 @@ local function buildUi()
 		local area = gui.AbsoluteSize
 		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
 		openScale.Scale = Style.hudScale(gui)
-		walletScale.Scale = Style.hudScale(gui)
+		local s = Style.hudScale(gui)
+		-- celular: carteira menor que os botões (cede vão ao SKIP EVOLVE); sobe até 1x em tela grande
+		local hudCfg = UiConfig.Hud
+		walletScale.Scale = s * math.clamp(hudCfg.WalletMin + (s - hudCfg.MinScale) * 0.5, hudCfg.WalletMin, 1)
 	end
 	Style.onResize(gui, resize)
 	resize()
@@ -1144,6 +1223,7 @@ local function buildUi()
 		window.Visible = false
 	end)
 	localPlayer:GetAttributeChangedSignal("Wind"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
 		if not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
 			window.Visible = false

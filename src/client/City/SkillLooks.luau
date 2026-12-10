@@ -10,7 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local SkillMeshConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.SkillMeshConfig)
 local Feedback = require(script.Parent.Parent.Feedback)
-local QualityTier = require(script.Parent.QualityTier)
+local Options = require(script.Parent.Parent.Options)
 
 local SkillLooks = {
 	Aim = nil :: Vector3?,
@@ -126,7 +126,9 @@ local function dustPuff(parent: Instance, at: Vector3, size: number, seconds: nu
 	holder.Size = Vector3.one
 	holder.Position = at
 	holder.Parent = parent
-	smokeEmitter(holder, Color3.fromRGB(205, 192, 168), seconds, size * 0.5, size * 1.8):Emit(7)
+	smokeEmitter(holder, Color3.fromRGB(205, 192, 168), seconds, size * 0.5, size * 1.8):Emit(
+		math.ceil(7 * Options.fxScale())
+	)
 	task.delay(seconds + 0.2, function()
 		holder:Destroy()
 	end)
@@ -171,9 +173,9 @@ local function wedge(parent: Instance, color: Color3, material: Enum.Material, t
 	return w
 end
 
--- partículas contínuas escalam com a qualidade do aparelho (Low = metade)
+-- partículas contínuas escalam com a qualidade do aparelho (Low = metade) e o slider EFFECTS
 local function pq(rate: number): number
-	return rate * QualityTier.current().Particles
+	return rate * Options.fxScale()
 end
 
 local function emitter(
@@ -255,6 +257,7 @@ builders.Breeze = function(parent)
 			a0.Position, a1.Position = Vector3.new(0, 1.8, 0), Vector3.new(0, -1.8, 0)
 			a0.Parent, a1.Parent = m, m
 			local tr = Instance.new("Trail")
+			tr.Enabled = Options.trails()
 			tr.Attachment0, tr.Attachment1 = a0, a1
 			tr.Lifetime = 0.55
 			tr.MinLength = 0.05
@@ -368,7 +371,7 @@ builders.Breeze = function(parent)
 					* CFrame.Angles(0, yaw, 0)
 					* CFrame.Angles(0, 0, roll)
 					* CFrame.Angles(0, math.rad(90), 0)
-				trails[i].Enabled = pl > 0 and fade > 0.05
+				trails[i].Enabled = pl > 0 and fade > 0.05 and Options.trails()
 			end
 			if pos[1] then
 				SkillLooks.Head, SkillLooks.HeadT = pos[1], os.clock() -- o burst do fim estoura onde o feixe está
@@ -528,6 +531,7 @@ builders.Twin = function(parent)
 	a0.Position, a1.Position = Vector3.new(0, 1.4, 0), Vector3.new(0, -1.4, 0)
 	a0.Parent, a1.Parent = top, top
 	local tr = Instance.new("Trail")
+	tr.Enabled = Options.trails()
 	tr.Attachment0, tr.Attachment1 = a0, a1
 	tr.Lifetime = 0.8
 	tr.LightEmission = 0.6
@@ -815,6 +819,7 @@ builders.Hole = function(parent)
 		a0.Position, a1.Position = Vector3.new(0, 0.6, 0), Vector3.new(0, -0.6, 0)
 		a0.Parent, a1.Parent = arm, arm
 		local tr = Instance.new("Trail")
+		tr.Enabled = Options.trails()
 		tr.Attachment0, tr.Attachment1 = a0, a1
 		tr.Lifetime = 0.9
 		tr.LightEmission = 1
@@ -851,7 +856,7 @@ builders.Hole = function(parent)
 				local a = i * math.pi / 2 + t * 3 + ph * 5
 				local d = radius * (1.6 - 1.3 * ph)
 				arm.Position = c + Vector3.new(math.cos(a) * d, math.sin(a * 0.5) * radius * 0.25, math.sin(a) * d)
-				trails[i].Enabled = true
+				trails[i].Enabled = Options.trails()
 			end
 			for i, j in junk do
 				local ph = (t * 0.35 + i / #junk) % 1
@@ -1142,6 +1147,7 @@ builders.Crosswind = function(parent)
 	local gust = emitter(tracker, rgb(235, 250, 255), 30, 0.8, 4, 1.4)
 	gust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
 	local trail = Instance.new("Trail")
+	trail.Enabled = Options.trails()
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
 	trail.Lifetime = 0.7
@@ -1196,6 +1202,7 @@ builders.Fang = function(parent)
 	a1.Position = Vector3.new(0, 1.5, 0)
 	a1.Parent = smoke
 	local trail = Instance.new("Trail")
+	trail.Enabled = Options.trails()
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
 	trail.Lifetime = 0.6
@@ -1443,7 +1450,7 @@ local function groundBurst(parent: Instance, center: Vector3, radius: number)
 		end)
 		up:Play()
 	end
-	for _ = 1, math.ceil(34 * QualityTier.current().Particles) do -- lascas do chão (menos no celular)
+	for _ = 1, math.ceil(34 * Options.fxScale()) do -- lascas do chão (menos no celular)
 		fly(
 			gColor,
 			gMaterial,
@@ -1642,7 +1649,7 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 		if look == "Inferno" then -- bola de fogo
 			local holderPart = make(parent, Vector3.one, c1, Enum.Material.SmoothPlastic, 1)
 			holderPart.Position = center + Vector3.new(0, radius * 0.4, 0)
-			fireEmitter(holderPart, 1.2, radius * 1.2, radius * 3):Emit(24)
+			fireEmitter(holderPart, 1.2, radius * 1.2, radius * 3):Emit(math.ceil(24 * Options.fxScale()))
 			task.delay(1.5, function()
 				holderPart:Destroy()
 			end)

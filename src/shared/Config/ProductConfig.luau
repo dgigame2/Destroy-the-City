@@ -24,6 +24,15 @@ local products: { Product } = {
 		Grant = { Kind = "WindSlot", Amount = 1 },
 	},
 	{
+		-- pacote: todos os slots que ainda faltam hoje (MaxSlots - FreeSlots = 2). O que passar do limite vira Scrap.
+		Key = "WindSlotPack",
+		ProductId = 0,
+		PriceLabel = "249",
+		Name = "All Object Slots",
+		Icon = "🌀",
+		Grant = { Kind = "WindSlot", Amount = 2 },
+	},
+	{
 		Key = "Shark",
 		ProductId = 0,
 		PriceLabel = "200",
@@ -66,10 +75,68 @@ local products: { Product } = {
 	{
 		Key = "Revive",
 		ProductId = 0,
-		PriceLabel = "49",
+		PriceLabel = "7",
 		Name = "Revive Here",
 		Icon = "💀",
 		Grant = { Kind = "Revive", Amount = 1 },
+	},
+	-- SKIP EVOLVE: preço do Developer Product é fixo no site, então são 6 produtos (um por faixa). A faixa de cada
+	-- nível está em MonetizationConfig.SkipTiers; a UI oferece Prices.skipKey(nível) e o servidor confere a faixa paga.
+	{
+		Key = "SkipEvolve2",
+		ProductId = 0,
+		PriceLabel = "2",
+		Name = "Skip Evolve",
+		Icon = "⏩",
+		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve2" },
+	},
+	{
+		Key = "SkipEvolve3",
+		ProductId = 0,
+		PriceLabel = "3",
+		Name = "Skip Evolve",
+		Icon = "⏩",
+		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve3" },
+	},
+	{
+		Key = "SkipEvolve5",
+		ProductId = 0,
+		PriceLabel = "5",
+		Name = "Skip Evolve",
+		Icon = "⏩",
+		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve5" },
+	},
+	{
+		Key = "SkipEvolve8",
+		ProductId = 0,
+		PriceLabel = "8",
+		Name = "Skip Evolve",
+		Icon = "⏩",
+		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve8" },
+	},
+	{
+		Key = "SkipEvolve12",
+		ProductId = 0,
+		PriceLabel = "12",
+		Name = "Skip Evolve",
+		Icon = "⏩",
+		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve12" },
+	},
+	{
+		Key = "SkipEvolve15",
+		ProductId = 0,
+		PriceLabel = "15",
+		Name = "Skip Evolve",
+		Icon = "⏩",
+		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve15" },
+	},
+	{
+		Key = "ReviveEvolve",
+		ProductId = 0, -- botão da tela de morte, acima do REVIVE HERE
+		PriceLabel = "15",
+		Name = "Revive & Evolve",
+		Icon = "🌈",
+		Grant = { Kind = "ReviveEvolve", Amount = 1 },
 	},
 	{
 		Key = "AdminXp",
@@ -174,6 +241,75 @@ local products: { Product } = {
 		Name = "Forever 20x XP",
 		Icon = "✨",
 		Grant = { Kind = "Forever", Amount = 6 },
+	},
+	-- ---- 11/12: consumíveis novos (Id 0 = ainda não criado no site; vendas OFF) ----
+	{
+		-- 15 min de TEMPO DE JOGO; soma a cada compra; multiplica por cima de tudo (MonetizationConfig.XpBoost)
+		Key = "XpBoost",
+		ProductId = 0,
+		PriceLabel = "29",
+		Name = "2x XP Boost (15 min)",
+		Icon = "⚡",
+		Grant = { Kind = "XpBoost", Amount = 1 },
+	},
+	{
+		-- pega na hora TODOS os presentes por tempo da sessão (RetentionService.claimAllGifts, sessão retencao)
+		Key = "AllGifts",
+		ProductId = 0,
+		PriceLabel = "39",
+		Name = "Claim All Gifts",
+		Icon = "🎁",
+		Grant = { Kind = "AllGifts", Amount = 1 },
+	},
+	{
+		-- troca uma meta do dia (a escolhida no atributo "RerollPick"; sem escolha, a 1ª não pega)
+		Key = "GoalReroll",
+		ProductId = 0,
+		PriceLabel = "19",
+		Name = "New Daily Goal",
+		Icon = "🔄",
+		Grant = { Kind = "GoalReroll", Amount = 1 },
+	},
+	-- buffs-orbs depois da amostra grátis (OrbService.grantBuff, sessão orbs). Key e Id = nome do tipo em OrbConfig.Tiers.
+	{
+		Key = "BuffXp15",
+		ProductId = 0,
+		PriceLabel = "3",
+		Name = "2x XP (15 s)",
+		Icon = "🟢",
+		Grant = { Kind = "OrbBuff", Amount = 1, Id = "BuffXp15" },
+	},
+	{
+		Key = "BuffXp30x15",
+		ProductId = 0,
+		PriceLabel = "3",
+		Name = "1.5x XP (30 s)",
+		Icon = "🟠",
+		Grant = { Kind = "OrbBuff", Amount = 1, Id = "BuffXp30x15" },
+	},
+	{
+		Key = "BuffXp30",
+		ProductId = 0,
+		PriceLabel = "3",
+		Name = "2x XP (30 s)",
+		Icon = "🟣",
+		Grant = { Kind = "OrbBuff", Amount = 1, Id = "BuffXp30" },
+	},
+	{
+		Key = "BuffBuild30",
+		ProductId = 0,
+		PriceLabel = "3",
+		Name = "2x Building Damage (30 s)",
+		Icon = "🔴",
+		Grant = { Kind = "OrbBuff", Amount = 1, Id = "BuffBuild30" },
+	},
+	{
+		Key = "Storm", -- = nome do tipo em OrbConfig.Tiers (a sessão orbs acha o produto pela chave)
+		ProductId = 0,
+		PriceLabel = "5",
+		Name = "Storm Orb",
+		Icon = "🌩️",
+		Grant = { Kind = "OrbBuff", Amount = 1, Id = "Storm" },
 	},
 }
 

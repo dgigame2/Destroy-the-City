@@ -23,12 +23,14 @@ local Wind = require(Shared.Logic.Wind)
 local Perks = require(Shared.Logic.Perks)
 local Settings = require(Shared.Logic.Settings)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local Retention = require(Shared.Logic.Retention)
+local RetentionConfig = require(Shared.Config.RetentionConfig)
 
 local IS_STUDIO = RunService:IsStudio()
 -- Studio grava em outro store: teste nunca mexe no save dos jogadores de verdade.
 local STORE_NAME = if IS_STUDIO then "DisasterEvolution_PlayerData_Studio" else "DisasterEvolution_PlayerData_v1"
 local SCHEMA = 2 -- 1 = saves sem Schema (base antiga); 2 = + tornado. Save com Schema maior é recusado.
-local MAX_RECEIPTS = 50
+local MAX_RECEIPTS = 500 -- só sobe: recibo apagado = compra antiga reaparecendo podia ser entregue de novo
 local LEASE_SECONDS = 90 -- menos de ~30 s é inseguro (relógio dos servidores)
 local AUTOSAVE_SECONDS = 30 -- no máximo LEASE / 3 (o autosave também renova a trava)
 local CLAIM_ATTEMPTS = 6 -- 6 x 1,5 s = ~7,5 s esperando outro servidor soltar o save
@@ -50,6 +52,8 @@ export type Data = {
 	Wind: Wind.Data, -- Objetos no Vento: coleção, equipados, slots, Scrap (fica no rebirth)
 	Perks: Perks.Data,
 	Settings: Settings.Data,
+	Goals: Retention.Goals, -- metas do dia (UTC) e progresso; save antigo sem o campo = padrão
+	Tutorial: boolean, -- já fez o 1º EVOLVE: só sobe (false -> true), nunca volta
 }
 
 local PlayerData = {}
@@ -89,6 +93,8 @@ local function fresh(): Data
 		Wind = Wind.new(WindConfig :: any),
 		Perks = Perks.new(),
 		Settings = Settings.default(),
+		Goals = Retention.newGoals(),
+		Tutorial = false,
 	}
 end
 
@@ -102,6 +108,9 @@ local function merge(entry: Data, saved: any)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
+	entry.Goals = Retention.sanitize(RetentionConfig :: any, saved.Goals)
+	-- save antigo sem o campo: quem já passou do nível 1 (ou fez rebirth) já sabe jogar
+	entry.Tutorial = saved.Tutorial == true or entry.Level > 1 or entry.Rebirths > 0
 	if type(saved.Receipts) == "table" then
 		for _, receipt in saved.Receipts do
 			if type(receipt) == "string" then
@@ -148,6 +157,7 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("TornadoLevel", entry.Level)
 	player:SetAttribute("TornadoXp", entry.Xp)
 	player:SetAttribute("Rebirths", entry.Rebirths)
+	player:SetAttribute("TutorialDone", entry.Tutorial)
 	PlayerData.publishWind(player)
 	PlayerData.publishPerks(player)
 	player:SetAttribute("Settings", HttpService:JSONEncode(entry.Settings))
@@ -330,6 +340,11 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 		return
 	end
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
+	-- 1º EVOLVE (ou rebirth) = tutorial feito; só sobe
+	if not entry.Tutorial and (level > 1 or rebirths > 0) then
+		entry.Tutorial = true
+		player:SetAttribute("TutorialDone", true)
+	end
 	player:SetAttribute("TornadoLevel", level)
 	player:SetAttribute("TornadoXp", xp)
 	player:SetAttribute("Rebirths", rebirths)
@@ -402,6 +417,11 @@ function PlayerData.init(onReady: (Player) -> ())
 		-- voltou para este servidor com o save final da sessão anterior ainda gravando: espera ele terminar
 		while pendingFinal[player.UserId] and player.Parent do
 			task.wait(0.5)
+		end
+		if store == nil and not IS_STUDIO then
+			-- sem DataStore no jogo publicado: não deixa jogar sem save (o progresso sumiria ao sair)
+			player:Kick(FAIL_MESSAGE.failed)
+			return
 		end
 		if store then
 			local candidate = HttpService:GenerateGUID(false)

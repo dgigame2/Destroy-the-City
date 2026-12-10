@@ -28,7 +28,7 @@ light("Rim", (5, 6, 7), 700, (.35, .95, 1), 2)
 light("Rim2", (-7, 4, 3), 350, (.55, .70, 1), 2)
 pts = [o.matrix_world @ v.co for o in sc.objects if o.type == "MESH" and not o.hide_render for v in o.data.vertices]
 cam = add("Cam", bpy.data.cameras.new("Cam")); cam.data.lens = 85; sc.camera = cam
-a, e = math.radians(24), math.radians(20)
+a, e = math.radians(float(__import__("os").environ.get("ICON_AZ", 24))), math.radians(float(__import__("os").environ.get("ICON_EL", 20)))
 d = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
 q = (-d).to_track_quat("-Z", "Y"); R, U = q @ Vector((1, 0, 0)), q @ Vector((0, 1, 0))
 t = CENTER.copy(); half = 18 / cam.data.lens * .86

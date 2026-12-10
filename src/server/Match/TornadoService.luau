@@ -14,8 +14,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MatchCity = require(Shared.Logic.MatchCity)
 local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
+local Prices = require(Shared.Logic.Prices)
 local Wind = require(Shared.Logic.Wind)
 local MatchConfig = require(Shared.Config.MatchConfig)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
@@ -24,6 +26,7 @@ local CityService = require(script.Parent.CityService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
 local Grants = require(script.Parent.Parent.Grants)
+local ReviveState = require(script.Parent.Parent.ReviveState)
 local MatchService = require(script.Parent.MatchService)
 
 local TornadoService = {}
@@ -58,8 +61,14 @@ local function applySpeed(player: Player)
 		local turbo = (player:GetAttribute("PerkSpeed") :: number?) or 0
 		local dev = (player:GetAttribute("DevSpeed") :: number?) or 1 -- só o comando /spd (teste) mexe
 		local dash = (player:GetAttribute("SkillSpeed") :: number?) or 1 -- skill de corrida (Dust Dash)
+		local pull = (player:GetAttribute("PullSpeed") :: number?) or 1 -- segurando o PULL (PvpService)
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player), rebirths) * (1 + bonus) * (1 + turbo) * dev * dash
+		humanoid.WalkSpeed = Tornado.walkSpeed(cfg, levelOf(player), rebirths)
+			* (1 + bonus)
+			* (1 + turbo)
+			* dev
+			* dash
+			* pull
 	end
 end
 TornadoService.applySpeed = applySpeed
@@ -100,9 +109,46 @@ local function evolve(player: Player): boolean
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid and Tornado.form(cfg, from) ~= Tornado.form(cfg, level) then
 		humanoid.WalkSpeed = 0
+	end
+	task.delay(seconds, applySpeed, player) -- applySpeed acima foi bloqueado pelo evolvingUntil
+	return true
+end
+
+-- SKIP EVOLVE (compra): vai direto para a próxima forma, guardando o XP. Se a forma ainda depende de rebirth
+-- (comprou no limite), enche a barra do nível para não perder a compra.
+local function skipEvolve(player: Player, reward: Grants.Reward?): string
+	local entry = PlayerData.get(player)
+	if entry == nil then
+		return "" -- save não carregou: o Roblox tenta de novo
+	end
+	-- compra: a faixa paga tem que servir para o nível (produto mais barato forçado pelo cliente vira Scrap)
+	if
+		reward
+		and reward.Kind == "SkipEvolve"
+		and not Prices.skipAllowed(MonetizationConfig.SkipTiers, entry.Level, reward.Id)
+	then
+		return Grants.compensate(player)
+	end
+	local plan = Tornado.skipPlan(cfg, entry.Level, entry.Xp, entry.Rebirths)
+	if plan.Kind == "None" then
+		return Grants.compensate(player) -- nada a pular e a barra já está cheia: paga em Scrap, nunca entrega zero
+	elseif plan.Kind == "Fill" then
+		PlayerData.setTornado(player, entry.Level, plan.Xp :: number, entry.Rebirths)
+		return "Full XP Bar"
+	end
+	local target = plan.Target :: number
+	local from = entry.Level
+	local seconds = Tornado.evolveSeconds(cfg, from, target)
+	evolvingUntil[player] = os.clock() + seconds
+	PlayerData.setTornado(player, target, entry.Xp, entry.Rebirths)
+	applySpeed(player)
+	-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = 0
 		task.delay(seconds, applySpeed, player)
 	end
-	return true
+	return cfg.Forms[Tornado.form(cfg, target)].Name
 end
 
 -- Volta ao nível 1 com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
@@ -143,6 +189,7 @@ local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
 			perk *= (who:GetAttribute("FriendXp") :: number?) or 1 -- amigos no servidor (FriendBoost)
 			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
+			event *= (who:GetAttribute("BuffXp") :: number?) or 1 -- orb de buff / Storm Orb (Match/OrbService)
 			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk * event
 			for _, listener in killListeners do
 				task.spawn(listener, who, id, info, share)
@@ -159,7 +206,8 @@ end
 
 -- Multiplicador de dano comprado (PerkService).
 local function damageBonus(player: Player): number
-	return (player:GetAttribute("PerkDamage") :: number?) or 1
+	local perk = (player:GetAttribute("PerkDamage") :: number?) or 1
+	return perk * ((player:GetAttribute("BuffBuild") :: number?) or 1) -- orb de buff: só construções (PvP não passa aqui)
 end
 
 -- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
@@ -209,9 +257,6 @@ local function step()
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		local form = Tornado.form(cfg, level)
 		local damage = Tornado.dps(cfg, level, rebirths) * cfg.Tick * damageBonus(player)
-		if player:GetAttribute("AutoRebirth") and rebirth(player) then
-			continue -- pass: renasceu agora, este tick não bate com os números antigos
-		end
 		local pos = root.Position
 		for _, id in CityService.query(pos.X, pos.Z, Tornado.radius(cfg, level), cfg.MaxTargets) do
 			local info = CityService.info(id) :: MatchCity.Info
@@ -258,6 +303,15 @@ function TornadoService.start()
 	registerCollisionGroups()
 	Remotes.func(Remotes.Names.Functions.Rebirth).OnServerInvoke = rebirth
 	Remotes.func(Remotes.Names.Functions.Evolve).OnServerInvoke = evolve
+	Grants.register("SkipEvolve", skipEvolve)
+	-- REVIVE & EVOLVE: renasce onde morreu com o XP de volta e já pula para a próxima forma
+	Grants.register("ReviveEvolve", function(player: Player): string
+		local revived = ReviveState.revive(player)
+		if revived ~= "Revived" and revived ~= "XP restored" and revived ~= ReviveState.NOTHING then
+			return revived -- "" = save não carregou: o Roblox tenta de novo
+		end -- sem morte registrada: ainda entrega a parte do EVOLVE (não cobra sem entregar)
+		return skipEvolve(player)
+	end)
 	Players.PlayerAdded:Connect(onPlayer)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

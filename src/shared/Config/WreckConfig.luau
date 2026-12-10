@@ -57,6 +57,24 @@ return table.freeze({
 	DefaultFamily = "Residential",
 	Variants = 3,
 
+	-- engolido (client/City/WreckPresenter + Logic/Swallow): o objeto vai em espiral para o eixo do tornado que
+	-- o destruiu, sobe, encolhe e some dentro dele. Sem tornado perto ou fora dos tetos: usa o Collapse abaixo.
+	Swallow = table.freeze({
+		Seconds = 0.9,
+		BigSeconds = 0.6, -- objeto com altura >= BigHeight: mais curto
+		BigHeight = 40,
+		Turns = 1.25, -- voltas em volta do eixo até sumir
+		SpinTurns = 1.5, -- voltas do objeto em torno de si
+		Rise = 1.6, -- sobe Rise x raio do tornado
+		EndScale = 0.06,
+		Direction = 1, -- 1 = anti-horário visto de cima, -1 = horário
+		MaxDistance = 3, -- longe mais que MaxDistance x raio do tornado (ex.: golpe de skill): desaba normal
+		-- celular: teto por partes animando juntas (ScaleTo+PivotTo por frame custa ~0,3 ms num modelo de 61
+		-- partes no PC); somado ao teto Collapses do Tier
+		MaxParts = 160, -- (o teto real agora é QualityConfig SwallowParts, por nível de gráfico)
+		ScaleStep = 0.05, -- encolhe em degraus: ScaleTo por frame em todas as partes era o custo maior
+	}),
+
 	-- desabamento (client/City/WreckPresenter): afunda Sink x altura e inclina até MaxTilt, sem física
 	Collapse = table.freeze({
 		Seconds = 0.45,

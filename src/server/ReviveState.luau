@@ -6,6 +6,8 @@ export type Death = { CFrame: CFrame, Level: number, Xp: number, Rebirths: numbe
 
 local ReviveState = {}
 
+ReviveState.NOTHING = "Nothing to revive"
+
 local deaths: { [Player]: Death } = {}
 local handler: ((Player, Death) -> string)? = nil
 
@@ -27,10 +29,14 @@ function ReviveState.revive(player: Player): string
 	local death = deaths[player]
 	local run = handler
 	if death == nil or run == nil then
-		return "Nothing to revive"
+		return ReviveState.NOTHING
 	end
-	deaths[player] = nil
-	return run(player, death)
+	deaths[player] = nil -- tira antes (duas compras juntas não revivem 2x)
+	local text = run(player, death)
+	if text == "" then
+		deaths[player] = death -- não deu para entregar (save não carregou): o Roblox tenta de novo e a morte ainda está aqui
+	end
+	return text
 end
 
 return ReviveState

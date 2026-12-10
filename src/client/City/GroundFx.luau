@@ -256,6 +256,12 @@ function GroundFx.update(
 	character: Instance?
 )
 	fx.Frame += 1
+	local camera = Workspace.CurrentCamera
+	local far = camera ~= nil and (camera.CFrame.Position - base.Position).Magnitude > common.MaxDistance + fx.Unit * 10
+	-- longe da câmera nada aparece: nem raio no chão nem mover as manchas
+	if far and not fx.Shown then
+		return
+	end
 	if fx.Own or fx.Frame % common.OthersEvery == 0 then
 		surface(fx, base, character)
 	end
@@ -274,8 +280,6 @@ function GroundFx.update(
 		fx.Placed = fx.Ground
 	end
 
-	local camera = Workspace.CurrentCamera
-	local far = camera ~= nil and (camera.CFrame.Position - base.Position).Magnitude > common.MaxDistance + fx.Unit * 10
 	local show = not hidden and not far
 	if not show then
 		if fx.Shown then

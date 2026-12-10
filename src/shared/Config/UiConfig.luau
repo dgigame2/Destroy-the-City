@@ -8,7 +8,9 @@ return table.freeze({
 	-- (altura Ref); Style.hudScale converte para a tela.
 	Hud = table.freeze({
 		Ref = 1136,
-		MinScale = 0.38, -- celular: HUD menor (pedido do usuário: poluía a tela); EVOLVE fica com ~31 x 157 px
+		MinScale = 0.5, -- celular curto: botões do menu ~48 px e texto legível (10/12: o 0.38 antigo deixava 37 px)
+		WalletMin = 0.75, -- carteira (moedas) em celular: fração da escala do HUD, sobe até 1 em tela grande (dá vão ao SKIP)
+		SkipMinTouch = 56, -- SKIP EVOLVE: diâmetro mínimo desenhado do disco (px)
 		MaxScale = 1.3,
 		XpScale = 0.8, -- painel de XP menor que o mockup (pedido do usuário: poluir menos a tela)
 		-- círculos (emblema escuro): fundo, aro na cor da forma e miolo (frações do círculo). O aro pisca branco ao trocar de forma.
@@ -29,7 +31,7 @@ return table.freeze({
 		H = 191,
 		Top = 16, -- px do mockup até o topo da TELA (faixa da barra do Roblox)
 		TouchKey = table.freeze({ W = 70, H = 60 }),
-		TopMinScale = 0.33, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~11 px)
+		TopMinScale = 0.36, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~12 px)
 		-- botões de toque (BLAST, SKILL): medidas em px para uma tela com o lado menor = Ref (iPhone 13, aprovado pelo
 		-- usuário); em outro aparelho tudo multiplica por lado menor / Ref (mesma proporção da tela), entre Min e Max
 		Touch = table.freeze({ Ref = 390, Min = 0.85, Max = 1.6 }), -- Max: no tablet (iPad 810) cresce menos (seria enorme)
@@ -61,7 +63,7 @@ return table.freeze({
 		["Reefbreaker"] = "rbxassetid://71233407895015",
 		["Twin Vortex"] = "rbxassetid://135095456193619",
 		["Obsidian Fang"] = "rbxassetid://128027135569765",
-		["Magma Titan"] = "rbxassetid://71143776256419",
+		["Magma Titan"] = "rbxassetid://95947596240867",
 	}),
 	HudArt = table.freeze({
 		Panel = "rbxassetid://115578309678110",
@@ -96,6 +98,90 @@ return table.freeze({
 	MinTouch = 44,
 	Margin = 16,
 	TopbarInset = 58,
+	-- botão SKIP EVOLVE (Robux) só aparece depois de tantos segundos na mesma forma (09/12, a calibrar)
+	SkipEvolveAfter = 120,
+	-- "NEW LEVEL!" ao subir de nível: só texto e imagem, sem fundo, no centro da tela (px do mockup do HUD;
+	-- escala = Style.hudScale * Scale, encolhe até não encostar no HUD, nos botões, no anel do analógico e no pulo).
+	-- Layout de cima para baixo: título, nome da forma, imagem da forma, DAMAGE e HP (alturas em px do bloco).
+	LevelUp = table.freeze({
+		W = 440,
+		Title = 56,
+		Name = 40,
+		Image = 290, -- caixa do brilho atrás do tornado
+		Form = 270, -- imagem do tornado dentro do brilho
+		Row = 34,
+		Skip = 26, -- "CLICK TO SKIP"
+		Gap = 8,
+		Scale = 1,
+		MinScale = 0.25,
+		-- brilho atrás do tornado (cor da forma): discos com transparência (mais forte no meio) e raios girando
+		Glow = table.freeze({ 0.86, 0.78, 0.66 }), -- transparência de cada disco, do maior para o menor
+		Rays = 4, -- barras cruzadas (cada uma vira 2 raios)
+		RayWidth = 26,
+		SpinSeconds = 14, -- segundos por volta dos raios (um Tween só, sem código por frame)
+		-- anel do analógico em repouso: quadrado no canto de baixo à esquerda, lado = fração do lado menor da tela.
+		-- Só o bloco recebe clique (para pular); evitar a área de toque inteira (UiLayout.touchZones) o deixaria minúsculo.
+		Stick = 0.55,
+		Avoid = table.freeze({ "TornadoHud", "PvpHud", "MenuButtons", "WindObjects", "RewardsHud", "BuffHud" }), -- ScreenGuis que ela não cobre
+		Hold = 3, -- segundos parada na tela depois da entrada (clique pula a qualquer momento)
+		Fade = 0.18, -- saída: encolhe rápido (Quad In, sem overshoot)
+		-- Entrada em etapas (segundos desde o início): brilho abre, título bate, tornado salta girando, onda e
+		-- faíscas, nome sobe, linhas estouram uma a uma, "skip" aparece. Regras: docs/UI-GUIA.md, "Animação".
+		Intro = table.freeze({
+			Glow = table.freeze({ At = 0, Time = 0.35 }),
+			Title = table.freeze({ At = 0.05, Time = 0.2, From = 2.4 }), -- From = escala inicial (bate de grande)
+			Form = table.freeze({ At = 0.2, Time = 0.45, Spin = -35 }), -- Spin = graus de giro na entrada
+			Burst = table.freeze({ At = 0.3, Time = 0.55, Grow = 1.6, Sparks = 10, SparkSize = 18, Reach = 200 }),
+			Name = table.freeze({ At = 0.45, Time = 0.25, Rise = 24 }), -- Rise = px que o nome sobe
+			Rows = table.freeze({ At = 0.62, Step = 0.14, Time = 0.32 }), -- Step = intervalo entre linhas
+			Skip = table.freeze({ At = 1, Time = 0.3 }),
+		}),
+	}),
+	-- Banner de região (City/RegionBanner): nome grande + "LV 9+ · texto" embaixo do EVOLVE, some sozinho.
+	RegionBanner = table.freeze({
+		W = 560, -- px de design (x escala)
+		Name = 44, -- altura do nome
+		Info = 20, -- altura da linha de baixo
+		MinScale = 0.7, -- piso: linha de baixo >= ~13 px no celular curto
+		Gap = 10, -- vão abaixo do EVOLVE
+		Hold = 3, -- segundos parado na tela
+		In = 0.3, -- entrada (desce + aparece; nome com overshoot)
+		Stagger = 0.1, -- a linha de baixo entra depois do nome
+		Out = 0.2, -- saída (sobe + some, Quad In)
+		Drop = 18, -- px que o banner desce ao entrar
+	}),
+	-- HUD dos buffs-orbs (City/BuffHud): fichas "2x XP 0:42" na direita, embaixo do botão REWARDS, e a oferta de
+	-- compra discreta quando a amostra grátis já foi usada (evento OrbOffer).
+	BuffHud = table.freeze({
+		W = 220, -- px de design (x escala)
+		-- 1ª ficha: o SEU PODER (espada + dano/s). false = some. Para mudar de lugar no futuro: aqui + BuffHud.place
+		Power = true,
+		Chip = 44, -- altura de cada ficha (poder e buffs). 3 fichas cabem acima do SKILL em 667x375
+		Offer = 72, -- botão da oferta (texto + BUY dentro; >= 44 px na tela). Enquanto aparece, as fichas de buff somem
+		Gap = 10,
+		MinScale = 0.62, -- piso: botão BUY >= 44 px e texto >= 12 px no celular curto
+		OfferSeconds = 8, -- a oferta some sozinha
+		In = 0.25, -- entra deslizando da direita
+		Out = 0.15,
+	}),
+	-- PODER em cima de cada tornado (City/PowerTags): espada + dano/s (Tornado.dps, o mesmo DAMAGE da NEW LEVEL).
+	-- Fica logo ABAIXO da etiqueta "LV n" + vida do PvpClient (110x34, centrada no topo do tornado).
+	PowerTag = table.freeze({
+		W = 130,
+		H = 28, -- px fixos na tela (BillboardGui não escala com a distância)
+		Below = 1.45, -- quantas alturas da ficha abaixo do topo do tornado (vão de ~8 px até a etiqueta de nível)
+		MaxDistance = 450, -- studs: longe disso some (custo e poluição)
+		Icon = "", -- PEDIDO DE ASSET: ícone de espada (PNG 128x128, fundo transparente). Vazio = espada desenhada
+		Every = 0.25, -- segundos entre atualizações
+	}),
+	-- dicas da tela de morte, em rodízio (só mecânicas que existem no jogo)
+	DeathTips = table.freeze({
+		"Tip: only players within 3 levels of you can fight you.",
+		"Tip: hit EVOLVE as soon as your XP bar is full.",
+		"Tip: there is no PvP inside the Safe Zone. Rest there when you're low.",
+		"Tip: hit the player with the skull to get your REVENGE.",
+		"Tip: every rebirth gives you more XP and more damage.",
+	}),
 	Gap = 12,
 
 	Currency = { W = 210, H = 56 }, -- dinheiro e gemas, empilhados no topo esquerdo

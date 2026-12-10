@@ -6,7 +6,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FeedbackConfig = require(Shared.Config.FeedbackConfig)
@@ -15,7 +14,6 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 
 local Feedback = require(script.Parent.Parent.Feedback)
-local Options = require(script.Parent.Parent.Options)
 local CityClient = require(script.Parent.CityClient)
 
 local TornadoJuice = {}
@@ -69,27 +67,9 @@ local function onDestroyed(id: number, position: Vector3)
 	})
 end
 
-local function startWind()
-	local wind = Instance.new("Sound")
-	wind.Name = "TornadoWind"
-	wind.SoundId = J.WindId
-	wind.Looped = true
-	wind.Parent = SoundService
-	local function tune()
-		local l = level()
-		local base = math.min(J.WindVolume.Base + J.WindVolume.Step * (l - 1), J.WindVolume.Max)
-		wind.Volume = base * Options.volume("Wind")
-		wind.PlaybackSpeed = math.max(J.WindPitch.Base + J.WindPitch.Step * (l - 1), J.WindPitch.Min)
-	end
-	tune()
-	wind:Play()
-	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(tune)
-	Options.onChanged(tune)
-end
-
 function TornadoJuice.init()
 	CityClient.onDestroyed(onDestroyed)
-	startWind()
+	-- o vento em loop agora é do AmbientClient
 
 	local lastXp = (localPlayer:GetAttribute("TornadoXp") :: number?) or 0
 	localPlayer:GetAttributeChangedSignal("TornadoXp"):Connect(function()

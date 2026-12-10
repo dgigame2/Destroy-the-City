@@ -9,6 +9,7 @@
 -- (LodManager). Na Etapa 3 a pilha vira a mesh do Blender escolhida pelo mesmo Wreck.pick.
 -- Um único Heartbeat anima desabamentos e pedaços; nada é criado durante a animação além do que vem do pool.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -16,6 +17,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ruins = require(Shared.Logic.Ruins)
 local Wreck = require(Shared.Logic.Wreck)
+local Swallow = require(Shared.Logic.Swallow)
+local Tornado = require(Shared.Logic.Tornado)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
@@ -40,6 +44,22 @@ type Collapse = {
 	Age: number,
 }
 
+-- engolido: espiral até o eixo do tornado (segue o tornado enquanto ele anda)
+type Swallowing = {
+	Model: Model,
+	Root: BasePart, -- HumanoidRootPart do tornado que destruiu
+	Center: Vector3, -- último centro conhecido (se o tornado sumir, termina nele)
+	Radius: number,
+	R0: number,
+	A0: number,
+	Y0: number,
+	Rotation: CFrame, -- rotação do pivô no começo
+	Parts: number,
+	Seconds: number,
+	Age: number,
+	Scale: number, -- escala aplicada (ScaleTo só a cada degrau S.ScaleStep)
+}
+
 type Flying = {
 	Part: BasePart,
 	Piece: Wreck.Piece,
@@ -50,6 +70,7 @@ type Flying = {
 }
 
 local C = WreckConfig.Collapse
+local S = WreckConfig.Swallow
 local P = WreckConfig.Pieces
 
 -- Evento LOW GRAVITY (aba ADMIN do Shop): o servidor marca o fim em "AdminGravityUntil"; os destroços ficam mais leves.
@@ -75,6 +96,8 @@ local ROLE_COLOR: { [string]: Color3 } = {
 
 local collapses: { Collapse } = {}
 local flying: { Flying } = {}
+local swallows: { Swallowing } = {}
+local swallowParts = 0
 local piecePool: { BasePart } = {}
 local fxFolder: Folder? = nil
 local dust: ParticleEmitter? = nil
@@ -145,7 +168,7 @@ local function emitDust(at: Vector3, size: number)
 		NumberSequenceKeypoint.new(1, size * 0.8),
 	})
 	e.Speed = NumberRange.new(size * 0.8, size * 1.6)
-	e:Emit(math.clamp(math.floor(size / 2), 4, 10))
+	e:Emit(math.ceil(math.clamp(math.floor(size / 2), 4, 10) * Options.get().Effects / 100)) -- slider EFFECTS
 end
 
 local function wallColor(model: Model?): Color3
@@ -237,12 +260,101 @@ local function launchPieces(id: number, placement: Placement, sizeName: string, 
 	end
 end
 
+-- Tornado vivo mais perto (no plano) de `at`, se estiver a até MaxDistance x raio dele.
+local function nearestTornado(at: Vector3): (BasePart?, number)
+	local best, bestRadius, bestRatio = nil, 0, S.MaxDistance
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		-- fwjelaa-ignore: findfirstchild-chain (checado no if abaixo)
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
+			local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
+			local ratio = Vector2.new(root.Position.X - at.X, root.Position.Z - at.Z).Magnitude / radius
+			if ratio <= bestRatio then
+				best, bestRadius, bestRatio = root, radius, ratio
+			end
+		end
+	end
+	return best, bestRadius
+end
+
+local function countParts(model: Model): number
+	local n = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Tenta começar a engolir; false = sem tornado perto ou acima dos tetos (quem chamou usa o desabamento).
+local function startSwallow(model: Model, placement: Placement, height: number, limit: number): boolean
+	if #swallows + #collapses >= limit then
+		return false
+	end
+	local root, radius = nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z))
+	if root == nil then
+		return false
+	end
+	local parts = countParts(model)
+	if swallowParts + parts > QualityTier.current().SwallowParts then
+		return false
+	end
+	local pivot = model:GetPivot()
+	local center = root.Position
+	local dx, dz = pivot.Position.X - center.X, pivot.Position.Z - center.Z
+	swallowParts += parts
+	table.insert(swallows, {
+		Model = model,
+		Root = root,
+		Center = center,
+		Radius = radius,
+		R0 = math.sqrt(dx * dx + dz * dz),
+		A0 = math.atan2(dz, dx),
+		Y0 = pivot.Position.Y,
+		Rotation = pivot.Rotation,
+		Parts = parts,
+		Seconds = Swallow.seconds(height, S),
+		Age = 0,
+		Scale = 1,
+	})
+	return true
+end
+
 local function finishCollapse(c: Collapse)
 	c.Model:Destroy()
 	LodManager.reveal(c.Id)
 end
 
 local function step(dt: number)
+	for i = #swallows, 1, -1 do
+		local s = swallows[i]
+		s.Age += dt
+		local t = s.Age / s.Seconds
+		if t >= 1 or s.Model.Parent == nil then
+			s.Model:Destroy()
+			swallowParts -= s.Parts
+			swallows[i] = swallows[#swallows]
+			swallows[#swallows] = nil
+		else
+			if s.Root.Parent ~= nil then
+				s.Center = s.Root.Position
+			end
+			local dist, angle, rise, scale, spin = Swallow.at(t, s.R0, s.A0, s.Radius, S)
+			-- ScaleTo em todas as partes é a parte cara: só troca de tamanho a cada degrau
+			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
+			if stepped ~= s.Scale then
+				s.Scale = stepped
+				s.Model:ScaleTo(stepped)
+			end
+			s.Model:PivotTo(
+				CFrame.new(s.Center.X + math.cos(angle) * dist, s.Y0 + rise, s.Center.Z + math.sin(angle) * dist)
+					* CFrame.Angles(0, -spin, 0)
+					* s.Rotation
+			)
+		end
+	end
 	for i = #collapses, 1, -1 do
 		local c = collapses[i]
 		c.Age += dt
@@ -257,10 +369,11 @@ local function step(dt: number)
 			c.Model:PivotTo(c.Base * offset * c.Base:Inverse() * c.Start)
 		end
 	end
+	local g = gravity() -- 1x por frame (lia atributo + relógio por peça)
 	for i = #flying, 1, -1 do
 		local f = flying[i]
 		f.Age += dt
-		local x, y, z = Wreck.piece(f.Piece, f.Age, gravity(), f.StartY)
+		local x, y, z = Wreck.piece(f.Piece, f.Age, g, f.StartY)
 		local spin = f.Spin * math.rad(f.Age)
 		f.Part.CFrame = CFrame.new(f.Origin + Vector3.new(x, y, z)) * CFrame.Angles(spin.X, spin.Y, 0)
 		local fade = (f.Age - P.Seconds * 0.6) / (P.Seconds * 0.4)
@@ -294,7 +407,14 @@ function WreckPresenter.destroy(
 	local band = LodManager.band(id)
 	local tier = QualityTier.current()
 	local visible = model.Parent ~= nil and band ~= "Far"
-	if animate and visible and #collapses < tier.Collapses then
+	local swallowed = animate and visible and startSwallow(model, placement, height, tier.Collapses)
+	if swallowed then
+		-- o objeto sobe do lote: o destroço aparece já
+		LodManager.markDead(id, pile, box, true)
+		if tier.Dust then
+			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
+		end
+	elseif animate and visible and #collapses < tier.Collapses then
 		LodManager.markDead(id, pile, box, false)
 		local base = CFrame.new(placement.X, placement.Y, placement.Z)
 		local a = Wreck.noise(id, 7) * math.pi * 2
@@ -321,12 +441,18 @@ end
 
 -- Para medição: o que está animando agora.
 function WreckPresenter.stats(): { [string]: number }
-	return { Collapses = #collapses, Flying = #flying, Pool = #piecePool }
+	return {
+		Collapses = #collapses,
+		Swallows = #swallows,
+		SwallowParts = swallowParts,
+		Flying = #flying,
+		Pool = #piecePool,
+	}
 end
 
 function WreckPresenter.init()
 	RunService.Heartbeat:Connect(function(dt)
-		if #collapses > 0 or #flying > 0 then
+		if #collapses > 0 or #flying > 0 or #swallows > 0 then
 			step(dt)
 		end
 	end)

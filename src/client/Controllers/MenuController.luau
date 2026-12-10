@@ -19,6 +19,16 @@ local icons = MonetizationConfig.Icons
 
 local MenuController = {}
 
+local built: { [string]: Menu.Window } = {}
+
+-- Abre uma janela pelo nome ("Shop", "Index", "Settings"); usado por outras telas (vitrine do Starter na REWARDS).
+function MenuController.open(name: string)
+	local window = built[name]
+	if window then
+		window.Open()
+	end
+end
+
 function MenuController.init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "MenuButtons"
@@ -41,6 +51,7 @@ function MenuController.init()
 		Index = IndexMenu.build(),
 		Settings = SettingsMenu.build(),
 	}
+	built = windows
 	local function toggle(window: Menu.Window)
 		if window.IsOpen() then
 			window.Close()
@@ -65,9 +76,9 @@ function MenuController.init()
 		Menu.icon(hit, icon, 48, 40, size or 66)
 		Menu.label(hit, 48, 78, text, if #text > 5 then 12 else 15)
 	end
-	button(106, 0, "orange", icons.Basket, "SHOP", windows.Shop, 80)
+	button(126, 0, "orange", icons.Basket, "SHOP", windows.Shop, 80)
 	button(0, 106, "purple", icons.Star, "INDEX", windows.Index)
-	button(106, 106, "cyan", icons.Gear, "SETTINGS", windows.Settings)
+	button(126, 106, "cyan", icons.Gear, "SETTINGS", windows.Settings)
 
 	local function fit()
 		scale.Scale = Style.hudScale(gui)

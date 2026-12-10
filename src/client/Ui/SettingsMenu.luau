@@ -20,7 +20,7 @@ local SettingsMenu = {}
 
 local KEY_ROWS = {
 	Skill = { "SKILL", icons.Damage },
-	Blast = { "BLAST", icons.Blast },
+	Blast = { "PULL", icons.Blast },
 	Rebirth = { "EVOLVE / REBIRTH", icons.Arrows },
 	Objects = { "OBJECTS", icons.Chest },
 	Shop = { "SHOP", icons.Gift },
@@ -37,16 +37,20 @@ local function row(pane: ScrollingFrame, index: number, text: string, sub: strin
 	return card
 end
 
-local function toggle(card: Frame, key: string)
+-- allowed: nil = sempre pode; false agora = botão travado em OFF (ex.: SHADOWS no gráfico Low)
+local function toggle(card: Frame, key: string, allowed: (() -> boolean)?)
 	local button: TextButton
 	local label: TextLabel
 	local function refresh()
-		local on = (Options.get() :: any)[key] == true
+		local locked = allowed ~= nil and not allowed()
+		local on = not locked and (Options.get() :: any)[key] == true
 		Menu.repaint(button, if on then "green" else "gray", 18)
 		label.Text = if on then "ON" else "OFF"
 	end
 	button = Menu.button(card, "gray", PW - 118, 9, 104, 50, 20, function()
-		Options.set(key, not (Options.get() :: any)[key])
+		if allowed == nil or allowed() then
+			Options.set(key, not (Options.get() :: any)[key])
+		end
 	end)
 	label = Menu.label(button, 52, 22, "", 16)
 	Options.onChanged(refresh)
@@ -213,7 +217,7 @@ function SettingsMenu.build(): Menu.Window
 	quality(row(graphics, 1, "QUALITY", "Auto fits your device"))
 	slider(row(graphics, 2, "EFFECTS", "Particles and debris"), "Effects")
 	toggle(row(graphics, 3, "OTHER PLAYERS' EFFECTS"), "OtherFx")
-	toggle(row(graphics, 4, "SHADOWS"), "Shadows")
+	toggle(row(graphics, 4, "SHADOWS", "Off on Low quality"), "Shadows", Options.shadowsAllowed)
 	toggle(row(graphics, 5, "CAMERA SHAKE"), "Shake")
 
 	local audio = window.Panes[2]

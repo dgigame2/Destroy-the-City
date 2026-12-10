@@ -32,15 +32,27 @@ function CityWorld.map(id: string): MapInfo?
 end
 
 -- Mesmo layout em servidor e clientes (determinístico).
-function CityWorld.layout(map: MapInfo, mapScale: number): CityGen.Layout
+-- shouldYield (cliente): cede o frame entre as fases da geração (mesmo resultado do servidor)
+function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?): CityGen.Layout
 	return CityGen.generate(
 		CityPlans[map.Id],
 		DistrictConfig[map.Style],
 		Templates,
 		Rng.new(map.Seed),
 		CityConfig,
-		mapScale
+		mapScale,
+		if shouldYield then CityWorld.pause else nil
 	)
+end
+
+-- Cede o frame se já passou PAUSE_BUDGET desde o último (a montagem não trava a tela nem estoura o timeout)
+local PAUSE_BUDGET = 0.008
+local lastPause = os.clock()
+function CityWorld.pause()
+	if os.clock() - lastPause >= PAUSE_BUDGET then
+		task.wait()
+		lastPause = os.clock()
+	end
 end
 
 local function rgb(c: { number }): Color3
@@ -140,7 +152,14 @@ end
 
 -- Chão, faixas, terra, mar e paredes invisíveis da costa; cenário fora da cidade (não é comível).
 function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instance, shouldYield: boolean)
-	local terrain = CityTerrain.generate(layout.Grid, map.Biome, Rng.new(map.Seed + 77), CityConfig, Templates)
+	local terrain = CityTerrain.generate(
+		layout.Grid,
+		map.Biome,
+		Rng.new(map.Seed + 77),
+		CityConfig,
+		Templates,
+		if shouldYield then CityWorld.pause else nil
+	)
 	local ground = Instance.new("Folder")
 	ground.Name = "Ground"
 	ground.Parent = parent
@@ -182,6 +201,8 @@ function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instanc
 			part.CanQuery = false
 		else
 			Builder.studify(part)
+			-- placa plana (rua, calçada, faixa, lote, base): sombra dela não aparece e custava 65% dos triângulos
+			part.CastShadow = false
 		end
 		local checker = data.Checker
 		if checker then

@@ -130,6 +130,34 @@ function Tornado.walkSpeed(cfg: Config, level: number, rebirths: number?): numbe
 	return cfg.WalkSpeed.Base + cfg.WalkSpeed.Step * (level - 1) + perk
 end
 
+-- SKIP EVOLVE (Robux): nível em que começa a próxima forma, se os rebirths já deixam chegar lá. nil = não dá.
+function Tornado.skipTarget(cfg: Config, level: number, rebirths: number): number?
+	local upcoming = cfg.Forms[Tornado.form(cfg, level) + 1]
+	if upcoming == nil or upcoming.From > Tornado.maxLevel(cfg, rebirths) then
+		return nil
+	end
+	return upcoming.From
+end
+
+-- O que o SKIP EVOLVE (compra) faz: "Evolve" (vai para o nível `Target`), "Fill" (forma bloqueada por rebirth: enche a
+-- barra até `Xp`) ou "None" (barra já cheia e nada a pular: quem chama paga em Scrap, a compra nunca entrega zero).
+function Tornado.skipPlan(
+	cfg: Config,
+	level: number,
+	xp: number,
+	rebirths: number
+): { Kind: string, Target: number?, Xp: number? }
+	local target = Tornado.skipTarget(cfg, level, rebirths)
+	if target ~= nil then
+		return { Kind = "Evolve", Target = target }
+	end
+	local need = Tornado.xpToNext(cfg, level)
+	if xp < need then
+		return { Kind = "Fill", Xp = need }
+	end
+	return { Kind = "None" }
+end
+
 -- Índice da forma do nível (1 = a primeira).
 function Tornado.form(cfg: Config, level: number): number
 	local index = 1

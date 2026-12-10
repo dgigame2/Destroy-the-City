@@ -92,7 +92,11 @@ local function updateScale()
 	setScale(refs.Celebration, (layout.Celebration.X1 - layout.Celebration.X0) / C.Celebration.W)
 end
 
-function InterfaceController.toast(text: string, color: Color3?)
+-- silent = aviso que não é recusa (ex.: dica do guia): não toca o som de "negado"
+function InterfaceController.toast(text: string, color: Color3?, silent: boolean?)
+	if not silent and color == nil then
+		Feedback.play("Denied", { NoNumber = true })
+	end
 	toastToken += 1
 	local token = toastToken
 	refs.Toast.Text = text

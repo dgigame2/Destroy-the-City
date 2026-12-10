@@ -54,7 +54,17 @@ function QualityTier.init()
 	started = true
 	choose()
 	localPlayer:GetAttributeChangedSignal("QualityChoice"):Connect(choose)
-	-- mede o FPS médio nos primeiros segundos (só conta frames, sem custo)
+end
+
+-- Mede o FPS médio por SampleSeconds (só conta frames, sem custo). Chamado com a cidade já montada e
+-- depois de SampleDelay: medir durante o carregamento jogava PC bom para o Low.
+local measuring = false
+function QualityTier.measure()
+	if measuring then
+		return
+	end
+	measuring = true
+	task.wait(QualityConfig.SampleDelay)
 	local frames, elapsed = 0, 0
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt)

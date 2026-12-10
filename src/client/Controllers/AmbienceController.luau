@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local AmbienceConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.AmbienceConfig)
+local Options = require(script.Parent.Parent.Options)
 
 local localPlayer = Players.LocalPlayer
 
@@ -51,7 +52,7 @@ local function build(style: string)
 		table.insert(keys, ColorSequenceKeypoint.new(1, keys[1].Value))
 	end
 	e.Color = ColorSequence.new(keys)
-	e.Rate = weather.Rate
+	e.Rate = weather.Rate * Options.fxScale()
 	e.Lifetime = NumberRange.new(weather.Lifetime[1], weather.Lifetime[2])
 	e.Speed = NumberRange.new(weather.Speed[1], weather.Speed[2])
 	e.SpreadAngle = Vector2.new(180, 180)
@@ -85,7 +86,7 @@ local function follow()
 		-- um pouco mais de partículas na área maior (com teto, para não pesar)
 		local weather = (AmbienceConfig.Weather :: any)[ReplicatedStorage:GetAttribute("RunStyle")]
 		if weather then
-			e.Rate = weather.Rate * math.min(scale, 2)
+			e.Rate = weather.Rate * math.min(scale, 2) * Options.fxScale()
 		end
 	end
 	local p = camera.CFrame.Position

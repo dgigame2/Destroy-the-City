@@ -41,9 +41,23 @@ function SpatialGrid.insert(grid: Grid, id: number, minX: number, minZ: number, 
 	end
 end
 
--- Tira o id da busca (ex.: construção destruída). As células ficam com ele, mas sem caixa ele é pulado.
+-- Tira o id da busca (ex.: construção destruída), das células também: senão cada regeneração duplicava o id.
 function SpatialGrid.remove(grid: Grid, id: number)
+	local box = grid.Boxes[id]
+	if box == nil then
+		return
+	end
 	grid.Boxes[id] = nil
+	local c = grid.Cell
+	for cx = math.floor(box[1] / c), math.floor(box[3] / c) do
+		for cz = math.floor(box[2] / c), math.floor(box[4] / c) do
+			local list = grid.Cells[key(cx, cz)]
+			local at = list and table.find(list, id)
+			if at then
+				table.remove(list :: { number }, at)
+			end
+		end
+	end
 end
 
 -- Ids cujo footprint cruza o círculo (x, z, raio), até `limit` (os mais perto primeiro).

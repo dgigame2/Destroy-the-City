@@ -22,6 +22,7 @@ local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local Options = require(script.Parent.Parent.Options)
+local QualityTier = require(script.Parent.QualityTier)
 local Feedback = require(script.Parent.Parent.Feedback)
 local SkillFx = {}
 
@@ -335,6 +336,19 @@ local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz
 		return
 	end
 	lastY[userId] = oy
+	-- teto de efeitos de skill ao mesmo tempo por nível de gráfico (MaxOwn: meus; MaxOthers: dos outros).
+	-- Só o desenho: o dano é do servidor.
+	local own = userId == Players.LocalPlayer.UserId
+	local active = 0
+	for _, r in running do
+		if (r.UserId == Players.LocalPlayer.UserId) == own then
+			active += 1
+		end
+	end
+	local tier = QualityTier.current()
+	if active >= (if own then tier.MaxOwn else tier.MaxOthers) then
+		return
+	end
 	if nearCamera(Vector3.new(ox, oy, oz)) then
 		Feedback.play("SkillCast", { NoNumber = true })
 	end
@@ -365,6 +379,9 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	local def = SkillConfig[index]
 	if def and def.Fx == "VortexSlam" then
 		VortexSlamFx.slam(container(), Vector3.new(x, ground, z), radius)
+		if nearCamera(Vector3.new(x, ground, z)) then
+			Feedback.play("VortexSlam", { NoNumber = true })
+		end
 		return
 	end
 	if def and def.Fx == "TwinCyclones" then

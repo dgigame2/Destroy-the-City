@@ -115,8 +115,10 @@ local function step(dt: number)
 		local a = actives[i]
 		local def = a.Def
 		local hp = a.Player:GetAttribute("Hp") :: number?
-		if a.Player.Parent == nil or (hp ~= nil and hp <= 0) then
-			-- dono morreu ou saiu: a skill acaba ali (morto não destrói nada, e quem saiu não ganha crédito).
+		local rebirths = (a.Player:GetAttribute("Rebirths") :: number?) or 0
+		local downgraded = PvpService.levelOf(a.Player) < a.Level or rebirths ~= a.Rebirths
+		if a.Player.Parent == nil or (hp ~= nil and hp <= 0) or downgraded then
+			-- dono morreu, saiu, renasceu ou baixou de nível: a skill acaba ali (sem o raio/dano do nível antigo).
 			-- Só isso cancela: o corpo sumir por um instante não.
 			if def.SpeedBoost and a.Player.Parent then
 				boostToken[a.Player] = (boostToken[a.Player] or 0) + 1 -- cancela o fim agendado
@@ -131,12 +133,13 @@ local function step(dt: number)
 			a.CX, a.CZ = root.Position.X, root.Position.Z
 		end
 		local elapsed = t - a.Start
-		local zones = Skills.zones(def, elapsed, a.CX, a.CZ, a.OX, a.OZ, a.DX, a.DZ, a.Radius)
+		local running = elapsed < Skills.duration(def) -- depois do fim só as chamas já criadas queimam
+		local zones = if running then Skills.zones(def, elapsed, a.CX, a.CZ, a.OX, a.OZ, a.DX, a.DZ, a.Radius) else {}
 		for _, zone in zones do
 			zoneTick(a, zone, dt)
 		end
 		if def.Trail then
-			if t >= a.NextTrail then
+			if running and zones[1] and t >= a.NextTrail then
 				a.NextTrail = t + 0.4
 				local zone = zones[1]
 				table.insert(a.Trail, { X = zone.X, Z = zone.Z, R = zone.R * 0.7, Until = t + def.TrailSeconds })

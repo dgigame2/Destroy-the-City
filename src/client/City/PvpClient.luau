@@ -1,6 +1,7 @@
 --!strict
 -- PvP do jogador local (o servidor decide dano, recarga e morte; ver server/Match/PvpService).
---   * Clique (fora da UI) = rajada na direção do mouse; Q = skill da forma atual (Config/SkillConfig),
+--   * Clique (fora da UI) = PULL na direção do mouse (apertar = começa a carga no servidor; soltar = puxa + micro
+--     explosão; segurar = mais alcance/dano e anda mais devagar; animação em client/City/PullFx); Q = skill da forma atual (Config/SkillConfig),
 --     na direção do mouse (PC) ou da câmera (celular). Efeitos das skills: client/City/SkillFx.
 --     No celular: botões RAJADA e Q junto do pulo (embaixo à direita, acima do botão de pulo).
 --   * Investida: o servidor aceita (forma + recarga) e o cliente empurra o próprio personagem.
@@ -28,6 +29,7 @@ local Remotes = require(Shared.Remotes)
 local Skills = require(Shared.Logic.Skills)
 local SkillConfig = require(Shared.Config.SkillConfig)
 
+local PullFx = require(script.Parent.PullFx)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Options = require(script.Parent.Parent.Options)
 
@@ -77,6 +79,38 @@ local function burst(direction: Vector3)
 	end
 	nextBurst = now + pcfg.Burst.Cooldown
 	Remotes.event(Remotes.Names.Events.Burst):FireServer(direction.X, direction.Z)
+end
+
+-- PULL segurado: apertar avisa o servidor (ele marca a hora); soltar manda a direção. A carga que vale é a do servidor.
+local chargeInput: InputObject? = nil
+
+local function sameInput(a: InputObject, b: InputObject): boolean
+	if a.UserInputType == Enum.UserInputType.Touch then
+		return a == b -- cada dedo tem o próprio InputObject
+	end
+	return a.UserInputType == b.UserInputType and a.KeyCode == b.KeyCode
+end
+
+local function startPull(input: InputObject)
+	if chargeInput ~= nil or myRoot() == nil then
+		return
+	end
+	chargeInput = input
+	Remotes.event(Remotes.Names.Events.PullCharge):FireServer()
+	PullFx.charging(true)
+end
+
+local function releasePull(direction: Vector3)
+	chargeInput = nil
+	PullFx.charging(false)
+	-- sempre avisa o servidor (mesmo na recarga): ele solta a carga e a lentidão
+	if myRoot() then
+		local now = os.clock()
+		if now >= nextBurst then
+			nextBurst = now + pcfg.Burst.Cooldown
+		end
+		Remotes.event(Remotes.Names.Events.Burst):FireServer(direction.X, direction.Z)
+	end
 end
 
 -- Empurra o próprio tornado por alguns segundos (velocidade horizontal; a vertical continua).
@@ -226,6 +260,8 @@ local function buildHud(): () -> ()
 	local leader = Style.block("Crown", "navy", UDim2.fromOffset(260, 46), 3, 16)
 	leader.AnchorPoint = Vector2.new(0.5, 1)
 	leader.Visible = false
+	local leaderScale = Instance.new("UIScale")
+	leaderScale.Parent = leader
 	local hpScale = Instance.new("UIScale")
 	hpScale.Parent = hpHolder
 	local keysScale = Instance.new("UIScale")
@@ -244,7 +280,12 @@ local function buildHud(): () -> ()
 		hpScale.Scale = if touch then s * hud.TouchHp else s
 		hpHolder.Position = UDim2.new(0.5, 0, 1, -10)
 		-- líder: em cima da vida
-		leader.Position = UDim2.new(0.5, 0, 1, -16 - 84 * hpScale.Scale)
+		-- (toque: sai da zona do analógico, que vai até 40,6% da largura; um pouco menor para não bater nos botões)
+		local vpWidth = (Workspace.CurrentCamera :: Camera).ViewportSize.X
+		local crownScale = if touch then 0.8 else 1
+		leaderScale.Scale = crownScale
+		local crownX = if touch then vpWidth * 0.406 + UiConfig.Gap + 130 * crownScale else vpWidth / 2
+		leader.Position = UDim2.new(0, crownX, 1, -16 - 84 * hpScale.Scale)
 		-- botões de toque: mesma proporção em todo aparelho (medidas em px de uma tela com o lado menor = Ref)
 		local vp = (Workspace.CurrentCamera :: Camera).ViewportSize
 		local t = math.clamp(math.min(vp.X, vp.Y) / hud.Touch.Ref, hud.Touch.Min, hud.Touch.Max)
@@ -289,7 +330,7 @@ local function buildHud(): () -> ()
 	crownHolder = leader
 	crownLabel = crown
 
-	-- sem pulo no jogo: BLAST no canto de baixo à direita e SKILL ao lado. Tecla turquesa com vento (design do GPT)
+	-- sem pulo no jogo: PULL (antes BLAST) no canto de baixo à direita e SKILL ao lado. Tecla turquesa com vento
 	if touch then
 		local blast = Style.artButton("BurstButton", hudArt.Blast, "", UDim2.new(), 40)
 		blast.AnchorPoint = Vector2.new(1, 1)
@@ -299,7 +340,7 @@ local function buildHud(): () -> ()
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.45)
 		icon.Parent = blast
-		local name = Style.heavy("BlastName", "BLAST", 15)
+		local name = Style.heavy("BlastName", "PULL", 15)
 		name.AnchorPoint = Vector2.new(0.5, 0)
 		name.Position = UDim2.new(0.5, 0, 1, 2)
 		name.Size = UDim2.fromOffset(90, 24)
@@ -308,8 +349,12 @@ local function buildHud(): () -> ()
 		RunService.RenderStepped:Connect(function()
 			blastCover((nextBurst - os.clock()) / pcfg.Burst.Cooldown)
 		end)
-		blast.Activated:Connect(function()
-			burst(cameraFlat())
+		-- apertar começa a carga; soltar (em qualquer lugar da tela) puxa na direção da câmera
+		blast.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+				startPull(input)
+			end
 		end)
 	end
 	-- PC: plaquinhas SKILL e ATTACK com a tecla roxa; toque: só o botão da skill, perto do pulo
@@ -529,16 +574,32 @@ function PvpClient.init()
 			return
 		end
 		if Options.matches("Blast", input) then
-			local root = myRoot()
-			if root then
-				-- tecla do teclado não tem posição: mira no mouse
-				local at = if input.UserInputType == Enum.UserInputType.Keyboard then mousePoint() else input.Position
-				burst(aimAt(at, root))
-			end
+			startPull(input) -- solta no InputEnded abaixo
 		elseif Options.matches("Skill", input) then
 			task.spawn(special)
 		end
 	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local held = chargeInput
+		if held == nil or not sameInput(held, input) then
+			return
+		end
+		local root = myRoot()
+		if held.UserInputType == Enum.UserInputType.Touch or root == nil then
+			releasePull(cameraFlat()) -- botão do celular: para onde a câmera olha
+		else
+			-- mouse/tecla: mira no mouse (tecla não tem posição)
+			releasePull(aimAt(mousePoint(), root))
+		end
+	end)
+	-- InputEnded perdido (alt-tab, menu, renascer): solta a carga para o PULL não travar
+	local function dropCharge()
+		if chargeInput then
+			releasePull(cameraFlat())
+		end
+	end
+	UserInputService.WindowFocusReleased:Connect(dropCharge)
+	localPlayer.CharacterAdded:Connect(dropCharge)
 	Remotes.event(Remotes.Names.Events.Knock).OnClientEvent:Connect(onKnock)
 	RunService.RenderStepped:Connect(updateBubbles)
 	Players.PlayerRemoving:Connect(function(player)

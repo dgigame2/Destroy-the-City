@@ -14,6 +14,7 @@ local RunConfig = require(Shared.Config.RunConfig)
 local DifficultyConfig = require(Shared.Config.DifficultyConfig)
 local MapConfig = require(Shared.Config.MapConfig)
 local CityWorld = require(Shared.City.CityWorld)
+local Revive = require(Shared.Logic.Revive)
 
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local LightingService = require(script.Parent.Parent.LightingService)
@@ -103,7 +104,9 @@ function MatchService.init()
 		if entry == nil then
 			return ""
 		end
-		PlayerData.setTornado(player, death.Level, death.Xp, death.Rebirths) -- o XP perdido volta
+		-- o XP perdido volta, mas nunca tira rebirth/nível/XP de quem já seguiu em frente (compra atrasada)
+		local back = Revive.restore({ Level = entry.Level, Xp = entry.Xp, Rebirths = entry.Rebirths }, death)
+		PlayerData.setTornado(player, back.Level, back.Xp, back.Rebirths)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid and humanoid.Health > 0 then

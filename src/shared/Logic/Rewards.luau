@@ -1,0 +1,103 @@
+--!strict
+-- Recompensas grátis: estado dos presentes por tempo de jogo, bolinha vermelha e lugar do botão no HUD.
+-- Puro (sem Instances), testado em tests/Rewards.spec.luau.
+
+export type Gift = { Index: number, Seconds: number, State: string, Left: number } -- State: claimed | ready | locked
+export type Goal = { Progress: number, Target: number, Claimed: boolean }
+export type Snapshot = {
+	LoginClaimable: boolean,
+	Gifts: { Gift },
+	Goals: { Goal },
+	BonusReady: boolean?, -- prêmio por pegar as metas do dia
+}
+
+local Rewards = {}
+
+-- "m:ss" (2:14). Negativo vira 0:00.
+function Rewards.clock(seconds: number): string
+	local total = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", total // 60, total % 60)
+end
+
+-- Estado de cada presente: já pego, pronto (tempo de jogo passou) ou travado (Left = segundos que faltam).
+function Rewards.gifts(unlock: { number }, played: number, claimed: { boolean }): { Gift }
+	local list = {}
+	for i, seconds in unlock do
+		local state = if claimed[i] then "claimed" elseif played >= seconds then "ready" else "locked"
+		table.insert(list, {
+			Index = i,
+			Seconds = seconds,
+			State = state,
+			Left = if state == "locked" then seconds - played else 0,
+		})
+	end
+	return list
+end
+
+-- O próximo presente a abrir: o travado com menos tempo faltando (nil = não resta nenhum travado).
+function Rewards.nextGift(gifts: { Gift }): Gift?
+	local best: Gift? = nil
+	for _, gift in gifts do
+		if gift.State == "locked" and (best == nil or gift.Left < best.Left) then
+			best = gift
+		end
+	end
+	return best
+end
+
+function Rewards.goalDone(goal: Goal): boolean
+	return goal.Progress >= goal.Target
+end
+
+-- Segundos jogados agora: o servidor manda quanto valia no instante `at` e se segue contando (na partida).
+function Rewards.played(played: number, at: number, counting: boolean, now: number): number
+	return played + (if counting then math.max(now - at, 0) else 0)
+end
+
+-- "+5% XP +50 SCRAP" (xpBar = fração da barra; partes zeradas somem).
+function Rewards.prizeText(xpBar: number, scrap: number): string
+	local parts = {}
+	if xpBar > 0 then
+		table.insert(parts, `+{math.floor(xpBar * 100 + 0.5)}% XP`)
+	end
+	if scrap > 0 then
+		table.insert(parts, `+{scrap} SCRAP`)
+	end
+	return table.concat(parts, " ")
+end
+
+-- Bolinha vermelha: login para pegar, presente pronto, meta cumprida ainda não coletada ou bônus das metas.
+function Rewards.hasPrize(snapshot: Snapshot): boolean
+	if snapshot.LoginClaimable or snapshot.BonusReady then
+		return true
+	end
+	for _, gift in snapshot.Gifts do
+		if gift.State == "ready" then
+			return true
+		end
+	end
+	for _, goal in snapshot.Goals do
+		if Rewards.goalDone(goal) and not goal.Claimed then
+			return true
+		end
+	end
+	return false
+end
+
+-- Botão ao lado direito do painel de XP. Sem lugar ao lado (tela estreita): vai para baixo do painel, encostado
+-- na direita da tela (o EVOLVE fica no centro e o SKIP à esquerda). Devolve o canto de cima à esquerda.
+function Rewards.hudPlace(
+	panelRight: number,
+	panelTop: number,
+	panelBottom: number,
+	boxW: number,
+	screenW: number,
+	gap: number
+): (number, number)
+	if panelRight + gap + boxW + gap <= screenW then
+		return panelRight + gap, panelTop
+	end
+	return math.max(screenW - boxW - gap, gap), panelBottom + gap
+end
+
+return Rewards

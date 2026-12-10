@@ -31,20 +31,52 @@ local holder: Frame
 local title: TextLabel
 local line: TextLabel
 local progressFill: Frame? = nil
+local shine: UIGradient? = nil
+local evolvePrice: TextLabel? = nil
+local evolvePriceText = ""
+local tip: TextLabel? = nil
+local tipIndex = 0
 local token = 0
+local SIZE = Vector2.new(500, 380)
+local SHORT_H = 330 -- tela baixa (UiConfig.CompactHeight): sem a linha da dica, o painel acaba logo abaixo do REVIVE
+local subtitles: { TextLabel } = {} -- linhas pequenas dos botões: 12 pt, 14 pt em tela baixa
 
 local function build()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DeathScreen"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 40
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- botões pintados (Menu.button) ficam por cima do painel
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	holder = Style.block("Death", "navy", UDim2.fromOffset(420, 206), 2, 22)
+	holder = Style.block("Death", "navy", UDim2.fromOffset(SIZE.X, SIZE.Y), 2, 22)
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.4)
+	holder.Position = UDim2.fromScale(0.5, 0.56) -- abaixo do HUD do topo (EVOLVE e SKIP EVOLVE)
 	holder.Visible = false
 	holder.Parent = gui
+	-- celular curto: encolhe para caber (10/12). Abaixo do HUD (topo ~70 px) e acima da borda, sem passar de 1x
+	local fit = Instance.new("UIScale")
+	fit.Parent = holder
+	local function refit()
+		local area = gui.AbsoluteSize
+		-- celular curto (decisão do usuário 11/12): esconde a dica e sobe as linhas pequenas para 14 pt; não encolhe
+		-- tanto o painel e o texto fica legível
+		local short = area.Y < UiConfig.CompactHeight
+		local h = if short then SHORT_H else SIZE.Y
+		holder.Size = UDim2.fromOffset(SIZE.X, h)
+		-- faixa livre: abaixo do HUD do topo (25% da altura) e acima da barra de vida e da coroa (15%)
+		local top, bottom = area.Y * 0.25, area.Y * 0.15
+		fit.Scale = math.clamp(math.min((area.X - 16) / SIZE.X, (area.Y - top - bottom) / h), 0.3, 1)
+		holder.Position = UDim2.fromOffset(area.X / 2, (top + area.Y - bottom) / 2)
+		if tip then
+			tip.Visible = not short
+		end
+		for _, label in subtitles do
+			label.TextSize = math.floor((if short then 14 else 12) * 1.3 + 0.5) -- mesma conta do Menu.label
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	refit()
 	local banner = Style.block("Banner", "red", UDim2.new(1, -32, 0, 52), 3, 14)
 	banner.Position = UDim2.fromOffset(16, 14)
 	banner.Parent = holder
@@ -52,6 +84,8 @@ local function build()
 	title.Position = UDim2.fromOffset(34, 2)
 	title.Size = UDim2.new(1, -44, 1, -10)
 	title.TextScaled = true
+	title.TextWrapped = false -- 1 linha: o texto encolhe para caber
+	title.AutomaticSize = Enum.AutomaticSize.None -- senão o nome longo alarga o texto e corta
 	title.ZIndex = 5
 	local titleSize = Instance.new("UITextSizeConstraint")
 	titleSize.MaxTextSize = 21
@@ -72,23 +106,57 @@ local function build()
 	line.Size = UDim2.new(1, -20, 0, 32)
 	line.ZIndex = 5
 	line.TextWrapped = true
+	line.AutomaticSize = Enum.AutomaticSize.None
 	line.Parent = holder
-	-- REVIVE HERE: paga Robux e renasce onde morreu, com o XP de volta (o servidor entrega em Grants)
-	local product = nil
-	for _, candidate in ProductConfig do
-		if candidate.Key == "Revive" then
-			product = candidate
+	-- Compras da tela de morte (o servidor entrega em Grants): REVIVE & EVOLVE (arco-íris) em cima do REVIVE HERE
+	local function find(key: string): ProductConfig.Product?
+		for _, candidate in ProductConfig do
+			if candidate.Key == key then
+				return candidate
+			end
 		end
+		return nil
 	end
-	local revive = Menu.button(holder, "purple", 60, 140, 300, 56, 14, function()
+	local function buy(product: ProductConfig.Product?)
 		if product and product.ProductId ~= 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, product.ProductId)
 		else
 			InterfaceController.toast("COMING SOON")
 		end
+	end
+	local evolveProduct = find("ReviveEvolve")
+	local evolve = Menu.button(holder, "purple", 30, 146, 440, 80, 16, function()
+		buy(evolveProduct)
 	end)
-	Menu.label(revive, 150, 16, "REVIVE HERE", 15)
-	Menu.label(revive, 150, 38, `{Style.Robux} {if product then product.PriceLabel else "?"}`, 14)
+	shine = Style.rainbow(evolve)
+	Menu.label(evolve, 220, 28, "REVIVE & EVOLVE", 18)
+	evolvePrice = Menu.label(evolve, 220, 56, "", 12)
+	table.insert(subtitles, evolvePrice :: TextLabel)
+	local product = find("Revive")
+	local revive = Menu.button(holder, "purple", 30, 238, 440, 70, 14, function()
+		buy(product)
+	end)
+	Menu.label(revive, 220, 24, "REVIVE HERE", 16)
+	table.insert(
+		subtitles,
+		Menu.label(
+			revive,
+			220,
+			48,
+			`{Style.Robux} {if product then product.PriceLabel else "?"} · GET YOUR LEVEL BACK`,
+			12
+		)
+	)
+	tip = Style.label("Tip", "", 14)
+	tip.Position = UDim2.fromOffset(20, 322)
+	tip.Size = UDim2.new(1, -40, 0, 40)
+	tip.TextColor3 = Color3.fromRGB(255, 226, 140)
+	tip.TextWrapped = true
+	tip.AutomaticSize = Enum.AutomaticSize.None
+	tip.ZIndex = 5
+	tip.Parent = holder
+	refit()
+	evolvePriceText = `{Style.Robux} {if evolveProduct then evolveProduct.PriceLabel else "?"}`
 end
 
 -- Caveira + REVENGE em cima de quem te matou, até você acertar de volta, ele morrer/sair ou passar REVENGE_SECONDS.
@@ -160,12 +228,35 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any, kill
 	if type(killerId) == "number" then
 		markRevenge(killerId)
 	end
+	-- REVIVE & EVOLVE: diz em que forma volta (sem forma liberada pelos rebirths, enche a barra, igual ao servidor)
+	local rebirths = localPlayer:GetAttribute("Rebirths")
+	local target = Tornado.skipTarget(tcfg, level, if type(rebirths) == "number" then rebirths else 0)
+	if evolvePrice then
+		evolvePrice.Text = if target
+			then `{evolvePriceText} · {string.upper(tcfg.Forms[Tornado.form(tcfg, target)].Name)}`
+			else `{evolvePriceText} · FULL XP BAR`
+	end
+	local tips = UiConfig.DeathTips
+	tipIndex = tipIndex % #tips + 1
+	if tip then
+		tip.Text = tips[tipIndex]
+	end
 	token += 1
 	local mine = token
 	holder.Visible = true
-	holder.Size = UDim2.fromOffset(360, 170)
-	TweenService:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(420, 206) }):Play()
+	holder.Size = UDim2.fromOffset(SIZE.X * 0.86, SIZE.Y * 0.86)
+	TweenService:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(SIZE.X, SIZE.Y) })
+		:Play()
 	Feedback.shake(0.8, 0.4)
+	task.spawn(function() -- o arco-íris corre enquanto a tela está aberta
+		local t = 0
+		while token == mine and holder.Visible do
+			t += task.wait(1 / 30)
+			if shine then
+				shine.Offset = Vector2.new(math.sin(t * 1.5) * 0.25, 0)
+			end
+		end
+	end)
 	task.delay(SECONDS, function()
 		if token == mine then
 			holder.Visible = false

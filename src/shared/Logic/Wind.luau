@@ -203,6 +203,56 @@ function Wind.rollCrate(cfg: Config, odds: { { Rarity: string, Weight: number } 
 	return nil
 end
 
+-- Chances (em %) de cada item de uma caixa, pela MESMA tabela de pesos que Wind.openCrates sorteia.
+-- Regra do Roblox para item aleatório pago: mostrar as chances. A soma é sempre 100.
+function Wind.crateOdds(crate: Crate): { { Id: string, Percent: number } }
+	local total = 0
+	for _, item in crate.Items do
+		total += item.Weight
+	end
+	local odds = {}
+	for _, item in crate.Items do
+		table.insert(odds, { Id = item.Id, Percent = if total > 0 then item.Weight / total * 100 else 0 })
+	end
+	return odds
+end
+
+-- Chance (em %) por raridade da caixa de rebirth, pela mesma tabela que Wind.rollCrate usa.
+function Wind.rarityOdds(odds: { { Rarity: string, Weight: number } }): { { Rarity: string, Percent: number } }
+	local total = 0
+	for _, entry in odds do
+		total += entry.Weight
+	end
+	local out = {}
+	for _, entry in odds do
+		table.insert(out, { Rarity = entry.Rarity, Percent = if total > 0 then entry.Weight / total * 100 else 0 })
+	end
+	return out
+end
+
+-- Chance (em %) de cada objeto cair da cidade, sem e com o Lucky Drops (`mult`, igual ao que Wind.onKill recebe
+-- dividindo o sorteio). Só objetos que caem; o garantido depois de GuaranteeAt mortes não entra aqui.
+function Wind.dropChances(cfg: Config, mult: number): { { Id: string, Before: number, After: number } }
+	local list = {}
+	for _, object in cfg.Objects do
+		if object.Source == "City" and object.Drop ~= nil then
+			table.insert(list, {
+				Id = object.Id,
+				Before = math.min(1, object.Drop) * 100,
+				After = math.min(1, object.Drop * mult) * 100,
+			})
+		end
+	end
+	return list
+end
+
+-- Compra de slots (dev product): sobe até o máximo; o que não cabe vira Scrap (o Robux nunca some sem entregar).
+-- Devolve (slots novos, slots que sobraram).
+function Wind.slotGrant(slots: number, maxSlots: number, amount: number): (number, number)
+	local fits = math.clamp(maxSlots - slots, 0, math.max(0, amount))
+	return slots + fits, math.max(0, amount) - fits
+end
+
 -- Destruiu este objeto da cidade. `roll` em [0, 1). Devolve o resultado de addCopy ou nil (não caiu).
 function Wind.onKill(cfg: Config, data: Data, id: string, roll: number): string?
 	local object = Wind.find(cfg, id)

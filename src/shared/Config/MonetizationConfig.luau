@@ -111,14 +111,6 @@ local passes: { Pass } = {
 		Text = "+50% object drop chance",
 	},
 	{
-		Key = "AllSlots",
-		PassId = 0,
-		Price = "299",
-		Name = "ALL SLOTS",
-		Icon = icons.Lock,
-		Text = "3 object slots instantly",
-	},
-	{
 		Key = "QuickSkill",
 		PassId = 0,
 		Price = "349",
@@ -128,20 +120,12 @@ local passes: { Pass } = {
 	},
 	{ Key = "TurboWind", PassId = 0, Price = "199", Name = "TURBO WIND", Icon = icons.Blast, Text = "+15% move speed" },
 	{
-		Key = "AutoRebirth",
-		PassId = 0,
-		Price = "149",
-		Name = "AUTO REBIRTH",
-		Icon = icons.Arrows,
-		Text = "Rebirths for you when ready",
-	},
-	{
 		Key = "VIP",
 		PassId = 0,
 		Price = "399",
 		Name = "VIP",
 		Icon = icons.Crown,
-		Text = "Gold tag, gold chat and +10% XP",
+		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x login, +50% buff time",
 	},
 }
 
@@ -174,7 +158,7 @@ return table.freeze({
 		Stars = 3,
 		Slots = 1,
 		BoostMult = 2,
-		BoostSeconds = 3600, -- relógio real: corre mesmo fora do jogo
+		BoostSeconds = 3600, -- TEMPO DE JOGO (só desce com o jogador no servidor), não relógio real
 		Label = "ROOKIE",
 		-- repetido (o botão some depois da compra; isto é só garantia): vira Scrap
 	}),
@@ -264,8 +248,40 @@ return table.freeze({
 		}),
 	}),
 	RepeatScrap = 25000, -- bundle/starter comprado 2x vira Scrap
+	-- compra que não tem o que entregar e sem Robux conhecido (teste) paga isto em Scrap; compra real: ScrapPerRobux
+	FallbackScrap = 10000,
+	-- Slots de objeto NÃO são mais game pass (AllSlots saiu em 10/12): vendidos pelo ProductConfig (WindSlot, WindSlotPack)
 	LuckyDrops = 1.5,
 	QuickSkill = 0.75,
 	TurboWind = 0.15,
 	VipXp = 0.1,
+	-- VIP ampliado (11/12). Logic/Perks transforma em atributos do jogador (PerkOrbReach, PerkBuffTime, PerkGoals,
+	-- PerkLogin); quem aplica lê o atributo (OrbService, RetentionService, WindService.claimLogin).
+	Vip = table.freeze({
+		OrbReach = 12, -- ímã: +studs no alcance de pegar orbs
+		BuffTime = 1.5, -- buffs de orb (chão e Storm) duram +50%
+		ExtraGoals = 1, -- 4ª meta do dia
+		LoginMult = 2, -- recompensa de login diário em dobro
+	}),
+	-- SKIP EVOLVE por nível (usuário 11/12: "entre 2 e 15, subindo aos poucos com o nível"). Faixa = a última com
+	-- MinLevel <= nível. Key = produto no ProductConfig (um por preço). Em ordem crescente de MinLevel.
+	SkipTiers = table.freeze({
+		table.freeze({ Key = "SkipEvolve2", MinLevel = 1 }),
+		table.freeze({ Key = "SkipEvolve3", MinLevel = 4 }),
+		table.freeze({ Key = "SkipEvolve5", MinLevel = 8 }),
+		table.freeze({ Key = "SkipEvolve8", MinLevel = 12 }),
+		table.freeze({ Key = "SkipEvolve12", MinLevel = 16 }),
+		table.freeze({ Key = "SkipEvolve15", MinLevel = 20 }),
+	}),
+	-- Compra sem nada a entregar paga Scrap PROPORCIONAL ao Robux gasto (Revive de 7 não pode dar 10.000 Scrap).
+	-- Sem valor de Robux (comando de teste, Studio): FallbackScrap.
+	ScrapPerRobux = 100,
+	-- Boost x2 XP (dev product XpBoost): TEMPO DE JOGO, soma a cada compra, multiplica por cima de tudo
+	-- (Forever, Starter, bundles, VIP, buffs de orb).
+	XpBoost = table.freeze({
+		Key = "XpBoost",
+		Mult = 2,
+		Seconds = 900,
+		MaxSeconds = 86400, -- teto guardado (comprar além disso não soma: vira Scrap)
+	}),
 })

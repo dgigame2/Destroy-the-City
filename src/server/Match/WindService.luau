@@ -25,6 +25,7 @@ local TornadoService = require(script.Parent.TornadoService)
 local SkillService = require(script.Parent.SkillService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
+local PaidRandom = require(script.Parent.Parent.PaidRandom)
 
 local WindService = {}
 
@@ -256,6 +257,9 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	if not unlocked(player) then
 		return false, "Unlocks at Rebirth 1"
 	end
+	if PaidRandom.restricted(player) then
+		return false, "Crates are not available for you" -- política do Roblox (item aleatório pago); sem resposta = bloqueia
+	end
 	local rolls = {}
 	for i = 1, cfg.BuyMany do
 		rolls[i] = math.random()
@@ -323,15 +327,33 @@ function WindService.claimLogin(player: Player): number?
 	if w == nil then
 		return nil
 	end
+	-- VIP ganha o login em dobro: espera a checagem dos game passes (PerkService põe PassesReady), no máximo 20 s
+	local waited = 0
+	while player:GetAttribute("PassesReady") ~= true and player.Parent and waited < 20 do
+		waited += task.wait(0.5)
+	end
+	if player.Parent == nil then
+		return nil
+	end
+	w = PlayerData.wind(player)
+	if w == nil then
+		return nil
+	end
 	local streak = Wind.login(w, math.floor(os.time() / 86400), cfg.LoginMaxStreak)
 	if streak == nil then
 		return nil
 	end
 	local entry = PlayerData.get(player)
 	if entry then
-		local xp = math.floor(Tornado.xpToNext(tcfg, entry.Level) * cfg.LoginBar * streak)
+		local mult = (player:GetAttribute("PerkLogin") :: number?) or 1 -- VIP: 2x (MonetizationConfig.Vip.LoginMult)
+		local xp = math.floor(Tornado.xpToNext(tcfg, entry.Level) * cfg.LoginBar * streak * mult)
 		TornadoService.give(player, xp)
-		say(player, `DAILY REWARD · DAY {streak}: +{xp} XP`)
+		say(
+			player,
+			if mult > 1
+				then `DAILY REWARD · DAY {streak}: +{xp} XP (VIP x{mult})`
+				else `DAILY REWARD · DAY {streak}: +{xp} XP`
+		)
 	end
 	PlayerData.publishWind(player)
 	return streak

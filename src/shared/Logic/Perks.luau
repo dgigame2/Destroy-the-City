@@ -6,7 +6,8 @@ export type Data = {
 	Bundles: { [string]: boolean }, -- chave do bundle
 	Starter: boolean,
 	Forever: number, -- degrau comprado (0 = nenhum)
-	BoostUntil: number, -- os.time() em que o 2x XP do starter acaba
+	BoostLeft: number, -- segundos de TEMPO DE JOGO que ainda faltam do 2x XP do starter (só desce com o jogador no servidor)
+	XpBoostLeft: number, -- idem, do dev product Boost x2 XP (soma com o do starter: multiplica por cima)
 }
 
 export type Result = {
@@ -17,16 +18,18 @@ export type Result = {
 	Drop: number, -- multiplicador da chance
 	Speed: number, -- +fração
 	Cooldown: number, -- multiplicador da recarga da skill
-	AllSlots: boolean,
-	AutoRebirth: boolean,
 	Vip: boolean,
 	Tag: string, -- "" = sem name tag
+	OrbReach: number, -- +studs para pegar orbs (ímã do VIP)
+	BuffTime: number, -- multiplica a duração dos buffs de orb
+	Goals: number, -- metas do dia a mais
+	Login: number, -- multiplica a recompensa do login diário
 }
 
 local Perks = {}
 
 function Perks.new(): Data
-	return { Bundles = {}, Starter = false, Forever = 0, BoostUntil = 0 }
+	return { Bundles = {}, Starter = false, Forever = 0, BoostLeft = 0, XpBoostLeft = 0 }
 end
 
 function Perks.sanitize(cfg: any, saved: any): Data
@@ -46,15 +49,35 @@ function Perks.sanitize(cfg: any, saved: any): Data
 	if forever == forever then
 		data.Forever = math.clamp(math.floor(forever), 0, #cfg.Forever)
 	end
-	local boost = tonumber(saved.BoostUntil) or 0
-	if boost == boost and boost < math.huge then
-		data.BoostUntil = math.max(0, math.floor(boost))
+	local left = tonumber(saved.BoostLeft)
+	if left == nil then
+		-- save antigo (relógio real): o que restava vira tempo de jogo
+		left = (tonumber(saved.BoostUntil) or 0) - os.time()
+	end
+	if left == left and left < math.huge then
+		data.BoostLeft = math.clamp(math.floor(left), 0, cfg.Starter.BoostSeconds * 10)
+	end
+	local xpLeft = tonumber(saved.XpBoostLeft) or 0
+	if xpLeft == xpLeft and xpLeft < math.huge then
+		data.XpBoostLeft = math.clamp(math.floor(xpLeft), 0, cfg.XpBoost.MaxSeconds)
 	end
 	return data
 end
 
--- Multiplicador final de XP = degrau do Forever x boost x (1 + soma dos +% fixos).
-function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, now: number): Result
+-- Gasta `dt` segundos de tempo de jogo do boost (dt limitado: um engasgo do servidor não come o boost todo).
+function Perks.tickBoost(left: number, dt: number): number
+	return math.max(0, left - math.clamp(dt, 0, 60))
+end
+
+-- Soma uma compra do Boost x2 XP. Devolve (segundos novos, segundos que não couberam no teto).
+function Perks.addXpBoost(cfg: any, left: number, seconds: number): (number, number)
+	local total = left + seconds
+	local new = math.min(total, cfg.XpBoost.MaxSeconds)
+	return new, total - new
+end
+
+-- Multiplicador final de XP = degrau do Forever x boost do starter x Boost x2 XP x (1 + soma dos +% fixos).
+function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, _now: number?): Result
 	local xp, damage, scrap = 0, 0, 0
 	local tag, priority = "", 0
 	for _, bundle in cfg.Bundles do
@@ -78,19 +101,23 @@ function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, now:
 	end
 	local step = cfg.Forever[data.Forever]
 	local ladder = if step then step.Mult else 1
-	local boost = if now < data.BoostUntil then cfg.Starter.BoostMult else 1
+	local boost = if data.BoostLeft > 0 then cfg.Starter.BoostMult else 1
+	local paidBoost = if data.XpBoostLeft > 0 then cfg.XpBoost.Mult else 1
+	local vip = passes.VIP == true
 	return {
-		Xp = ladder * boost * (1 + xp),
+		Xp = ladder * boost * paidBoost * (1 + xp),
 		Damage = 1 + damage,
 		Scrap = (1 + scrap) * (if passes.DoubleScrap then 2 else 1),
 		Gears = if passes.DoubleGears then 2 else 1,
 		Drop = if passes.LuckyDrops then cfg.LuckyDrops else 1,
 		Speed = if passes.TurboWind then cfg.TurboWind else 0,
 		Cooldown = if passes.QuickSkill then cfg.QuickSkill else 1,
-		AllSlots = passes.AllSlots == true,
-		AutoRebirth = passes.AutoRebirth == true,
-		Vip = passes.VIP == true,
+		Vip = vip,
 		Tag = tag,
+		OrbReach = if vip then cfg.Vip.OrbReach else 0,
+		BuffTime = if vip then cfg.Vip.BuffTime else 1,
+		Goals = if vip then cfg.Vip.ExtraGoals else 0,
+		Login = if vip then cfg.Vip.LoginMult else 1,
 	}
 end
 

@@ -319,6 +319,31 @@ function Style.paint(target: GuiObject, themeName: string, radius: number?, glin
 	draw(target, skinOf(themeName, radius or 16, glint))
 end
 
+-- Botões de Robux chamativos (SKIP EVOLVE, REVIVE & EVOLVE): rosto do bloco já pintado vira arco-íris diagonal,
+-- com tornadinhos apagados repetidos por cima dos studs. Devolve o degradê (o chamador anima o Offset).
+function Style.rainbow(target: GuiObject): UIGradient
+	local face = target:FindFirstChild("Face", true)
+	assert(face and face:IsA("Frame"), "Style.rainbow: pinte o alvo antes (Style.paint)")
+	local gradient = face:FindFirstChildOfClass("UIGradient")
+	local round = face:FindFirstChildOfClass("UICorner")
+	assert(gradient and round, "Style.rainbow: rosto sem degradê")
+	gradient.Rotation = 35
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, hex("FF5A8A")),
+		ColorSequenceKeypoint.new(0.2, hex("FFB13B")),
+		ColorSequenceKeypoint.new(0.4, hex("FFF05A")),
+		ColorSequenceKeypoint.new(0.6, hex("6BFF8A")),
+		ColorSequenceKeypoint.new(0.8, hex("4FD8FF")),
+		ColorSequenceKeypoint.new(1, hex("B46BFF")),
+	})
+	local doodles = Style.studs(face, round.CornerRadius, face.ZIndex)
+	doodles.Name = "Doodles"
+	doodles.Image = UiConfig.FormIcons.Breeze
+	doodles.TileSize = UDim2.fromOffset(34, 34)
+	doodles.ImageTransparency = 0.78
+	return gradient
+end
+
 function Style.block(
 	name: string,
 	themeName: string,

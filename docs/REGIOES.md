@@ -1,0 +1,7 @@
+# Regiões do mapa e mapa vasto
+
+**Regiões** (só informam, nada trava por nível): `Config/RegionConfig.luau` lista, por mapa, as regiões (Id, Name, Info, Recommended = texto "LV 9+", Rects em unidades de planta) e a região padrão. `Logic/Regions.luau` (puro, testado em `tests/Regions.spec.luau`) acha a região do ponto, com histerese de 18 studs para não piscar na borda. `client/City/RegionClient.luau` checa a posição a cada 0,25 s e, ao cruzar o limite invisível, chama os ouvintes e grava o atributo `Region` (id) no Player.
+
+**Como ligar o banner (sessão ui):** `require(script.Parent.RegionClient).onRegionChanged(function(region) ... end)`. `region` = `{ Id, Name, Info, Recommended }` (ex.: `AIRPORT`, `LV 9+`, "Planes, hangars and a long runway."). `RegionClient.current()` devolve a região atual (o banner de quem acabou de entrar dispara na 1ª checagem). Mostrar ~3 s e sumir; não tapar o analógico nem o pulo; caber em celular curto (ver `docs/UI-GUIA.md`). Para mudar nomes, textos ou limites: só `RegionConfig.luau`.
+
+**Mapa vasto:** `client/City/HorizonClient.luau` (números em `Config/AtmosphereConfig.luau`, lógica em `Logic/Horizon.luau`) põe um anel de silhuetas (prédios em caixa e morros em 2 degraus, cores entre `AtmosphereColor` e `AtmosphereDecay`, mais claras quanto mais longe) além da borda da grade, e ajusta a densidade/Haze do Atmosphere conforme o tier (Low = mais névoa e menos peças). Distâncias e contagens são ESTIMATIVA: calibrar no Studio.

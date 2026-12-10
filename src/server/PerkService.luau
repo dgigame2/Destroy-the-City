@@ -2,7 +2,9 @@
 -- Compras permanentes no SERVIDOR (regras em Logic/Perks) e opções salvas do menu Settings.
 -- Efeitos viram atributos do jogador, lidos por quem aplica:
 --   PerkXp, PerkDamage (TornadoService/PvpService) · PerkScrap, PerkGears, PerkDrop (WindService)
---   PerkSpeed, AutoRebirth (TornadoService) · PerkCooldown (SkillService) · NameTag, Vip, Passes (cliente)
+--   PerkSpeed (TornadoService) · PerkCooldown (SkillService) · NameTag, Vip, Passes (cliente)
+--   VIP ampliado: PerkOrbReach, PerkBuffTime (OrbService) · PerkGoals (RetentionService) · PerkLogin (WindService)
+--   PassesReady = true quando a checagem dos game passes da entrada terminou (o login espera por ele).
 
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -14,7 +16,6 @@ local Perks = require(Shared.Logic.Perks)
 local Settings = require(Shared.Logic.Settings)
 local RateLimit = require(Shared.Logic.RateLimit)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
-local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -23,6 +24,7 @@ local PerkService = {}
 
 local BOOST_CHECK = 5 -- segundos entre as checagens do fim do boost
 local CONFIRM_TRIES = 5
+local LOAD_TRIES = 6 -- ao entrar: UserOwnsGamePassAsync falha de vez em quando; espera 3, 6, 9... s entre as tentativas
 
 local passes: { [Player]: { [string]: boolean } } = {}
 local buckets: { [Player]: RateLimit.Bucket } = {}
@@ -33,7 +35,7 @@ local function refresh(player: Player)
 		return
 	end
 	local owned = passes[player] or {}
-	local r = Perks.compute(MonetizationConfig, entry.Perks, owned, os.time())
+	local r = Perks.compute(MonetizationConfig, entry.Perks, owned)
 	player:SetAttribute("PerkXp", r.Xp)
 	player:SetAttribute("PerkDamage", r.Damage)
 	player:SetAttribute("PerkScrap", r.Scrap)
@@ -41,16 +43,13 @@ local function refresh(player: Player)
 	player:SetAttribute("PerkDrop", r.Drop)
 	player:SetAttribute("PerkSpeed", r.Speed)
 	player:SetAttribute("PerkCooldown", r.Cooldown)
-	player:SetAttribute("AutoRebirth", r.AutoRebirth)
 	player:SetAttribute("Vip", r.Vip)
+	player:SetAttribute("PerkOrbReach", r.OrbReach)
+	player:SetAttribute("PerkBuffTime", r.BuffTime)
+	player:SetAttribute("PerkGoals", r.Goals)
+	player:SetAttribute("PerkLogin", r.Login)
 	player:SetAttribute("NameTag", r.Tag)
 	player:SetAttribute("Passes", HttpService:JSONEncode(owned))
-	local w = PlayerData.wind(player)
-	-- os slots ficam no save (o pass é permanente; reembolso não tira)
-	if r.AllSlots and w and w.Slots < WindConfig.MaxSlots then
-		w.Slots = WindConfig.MaxSlots
-		PlayerData.publishWind(player)
-	end
 end
 
 function PerkService.hasPass(player: Player, key: string): boolean
@@ -66,21 +65,42 @@ function PerkService.grantPass(player: Player, key: string, on: boolean)
 	end
 end
 
-local function loadPasses(player: Player)
-	for _, pass in MonetizationConfig.Passes do
-		if pass.PassId == 0 then
-			continue
-		end
-		task.spawn(function()
-			local ok, has = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.PassId)
-			end)
-			if ok and has then
-				PerkService.grantPass(player, pass.Key, true)
-			elseif not ok then
-				warn("[PerkService] could not check game pass", pass.Key, has)
-			end
+-- Confere um game pass na entrada (UserOwnsGamePassAsync falha às vezes: tenta de novo, nunca guarda "false" de erro).
+local function checkPass(player: Player, pass: MonetizationConfig.Pass)
+	for attempt = 1, LOAD_TRIES do
+		local ok, has = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.PassId)
 		end)
+		if ok then
+			if has then
+				PerkService.grantPass(player, pass.Key, true)
+			end
+			return
+		end
+		task.wait(attempt * 3) -- falhou: espera mais a cada vez (quem comprou não pode ficar sem o pass)
+		if player.Parent == nil then
+			return
+		end
+	end
+	warn("[PerkService] could not check game pass after retries", pass.Key, player.UserId)
+end
+
+local function loadPasses(player: Player)
+	local pending = 0
+	for _, pass in MonetizationConfig.Passes do
+		if pass.PassId ~= 0 then
+			pending += 1
+			task.spawn(function()
+				checkPass(player, pass)
+				pending -= 1
+				if pending == 0 then
+					player:SetAttribute("PassesReady", true)
+				end
+			end)
+		end
+	end
+	if pending == 0 then
+		player:SetAttribute("PassesReady", true)
 	end
 end
 
@@ -92,6 +112,12 @@ local function confirmPass(player: Player, key: string, passId: number)
 		end)
 		if ok and has then
 			PerkService.grantPass(player, key, true)
+			-- cartão de prêmio + som (o cliente toca `Reward`), igual aos dev products
+			for _, pass in MonetizationConfig.Passes do
+				if pass.Key == key then
+					Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, pass.Name, "★")
+				end
+			end
 			return
 		end
 		task.wait(attempt * 2)
@@ -138,13 +164,27 @@ function PerkService.start()
 		buckets[player] = nil
 	end)
 	task.spawn(function()
+		-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)
+		local last = os.clock()
 		while true do
 			task.wait(BOOST_CHECK)
+			local now = os.clock()
+			local dt = now - last
+			last = now
 			for _, player in Players:GetPlayers() do
 				local entry = PlayerData.get(player)
-				if entry and entry.Perks.BoostUntil > 0 and os.time() >= entry.Perks.BoostUntil then
-					entry.Perks.BoostUntil = 0
-					PlayerData.publishPerks(player) -- muda o atributo: refresh recalcula
+				if entry and entry.Perks.BoostLeft > 0 then
+					entry.Perks.BoostLeft = Perks.tickBoost(entry.Perks.BoostLeft, dt)
+					if entry.Perks.BoostLeft == 0 then
+						PlayerData.publishPerks(player) -- muda o atributo: refresh recalcula
+					end
+				end
+				-- Boost x2 XP pago: mesmo relógio de tempo de jogo
+				if entry and entry.Perks.XpBoostLeft > 0 then
+					entry.Perks.XpBoostLeft = Perks.tickBoost(entry.Perks.XpBoostLeft, dt)
+					if entry.Perks.XpBoostLeft == 0 then
+						PlayerData.publishPerks(player)
+					end
 				end
 			end
 		end

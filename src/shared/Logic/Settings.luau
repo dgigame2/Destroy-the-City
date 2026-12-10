@@ -16,6 +16,7 @@ export type Data = {
 	Numbers: boolean,
 	NameTags: boolean,
 	Notices: boolean,
+	RewardsDay: number, -- dia UTC (o mesmo da retenção) em que a aba REWARDS abriu sozinha; 0 = nunca
 }
 
 local Settings = {}
@@ -53,7 +54,7 @@ function Settings.keyAllowed(name: any): boolean
 end
 
 function Settings.default(): Data
-	local data: any = { Keys = table.clone(Settings.DefaultKeys), Quality = "Auto" }
+	local data: any = { Keys = table.clone(Settings.DefaultKeys), Quality = "Auto", RewardsDay = 0 }
 	for k, v in PERCENTS do
 		data[k] = v
 	end
@@ -81,6 +82,10 @@ function Settings.sanitize(saved: any): Data
 		if type(saved[k]) == "boolean" then
 			data[k] = saved[k]
 		end
+	end
+	local day = saved.RewardsDay
+	if type(day) == "number" and day == day then
+		data.RewardsDay = math.clamp(math.floor(day), 0, 1e7)
 	end
 	if type(saved.Keys) == "table" then
 		local used = {}

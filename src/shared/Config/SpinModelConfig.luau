@@ -401,6 +401,7 @@ local models: { [string]: Model } = {
 return table.freeze({
 	Models = table.freeze(models),
 	MaxDistance = 260, -- studs: além disso o vento desliga (o corpo continua)
+	FarBodyEvery = 2, -- além de MaxDistance o corpo é reposicionado 1 a cada N frames
 	PieceTilt = 0.9, -- quanto cada peça inclina junto com a curva do corpo
 	FootAim = 0.7, -- altura 0..1 mirada pelas peças Foot
 	-- corpo: onda em espiral + topo que atrasa e pé que arrasta ao andar (Logic/TornadoSway)

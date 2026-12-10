@@ -227,4 +227,45 @@ return function(t)
 		t.equal(data.Gears, 999)
 		t.equal(Wind.sanitize(cfg, { Gears = -5 }).Gears, 0)
 	end)
+
+	t.test("caixa de Scrap: as chances mostradas vêm da mesma tabela do sorteio e somam 100%", function()
+		for _, crate in cfg.Crates do
+			local odds = Wind.crateOdds(crate)
+			t.equal(#odds, #crate.Items)
+			local sum = 0
+			for i, row in odds do
+				sum += row.Percent
+				t.equal(row.Id, crate.Items[i].Id)
+			end
+			t.near(sum, 100)
+		end
+		t.near(Wind.crateOdds(cfg.Crates[1])[1].Percent, 20) -- Neighborhood: Car 20/30/50
+		local rarity = Wind.rarityOdds({ { Rarity = "Common", Weight = 3 }, { Rarity = "Rare", Weight = 1 } })
+		t.near(rarity[1].Percent, 75)
+		t.near(rarity[2].Percent, 25)
+	end)
+
+	t.test("Lucky Drops: chance antes e depois (x1.5), nunca passa de 100%", function()
+		local list = Wind.dropChances(cfg, 1.5)
+		t.truthy(#list > 0)
+		for _, row in list do
+			t.near(row.After, math.min(100, row.Before * 1.5))
+			t.truthy(row.After >= row.Before)
+		end
+	end)
+
+	t.test("slotGrant: sobe até o máximo e o que sobra é devolvido (vira Scrap)", function()
+		local slots, extra = Wind.slotGrant(1, 3, 1)
+		t.equal(slots, 2)
+		t.equal(extra, 0)
+		slots, extra = Wind.slotGrant(1, 3, 2)
+		t.equal(slots, 3)
+		t.equal(extra, 0)
+		slots, extra = Wind.slotGrant(2, 3, 2) -- pacote com 1 slot já comprado
+		t.equal(slots, 3)
+		t.equal(extra, 1)
+		slots, extra = Wind.slotGrant(3, 3, 1) -- já no máximo
+		t.equal(slots, 3)
+		t.equal(extra, 1)
+	end)
 end

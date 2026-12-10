@@ -44,6 +44,7 @@ local state: CityState.State? = nil
 local placements: { any } = {}
 local infos: { MatchCity.Info } = {}
 local cityMap: CityWorld.MapInfo? = nil -- guardado no build() para remontar o que regenera
+local cityLayout: any = nil -- grade da cidade (ruas/calçadas) para as pessoas andarem
 local lastSeq = -1
 local ready = false
 local pending: { Protocol.Delta } = {}
@@ -63,6 +64,11 @@ end
 
 function CityClient.state(): CityState.State?
 	return state
+end
+
+-- Layout da cidade (Grid, Size, SafeZone); nil até montar.
+function CityClient.layout(): any
+	return cityLayout
 end
 
 function CityClient.isReady(): boolean
@@ -107,28 +113,135 @@ end
 -- nem está montado). Props baixos (bancos, postes, placas) não ganham caixa: de longe só somem.
 local IMPOSTOR_MIN_HEIGHT = 4
 
--- Tier Low: cada textura é desenhada à parte (13 mil no Low custavam ~15% de FPS no Galaxy A06 simulado).
--- Só os lados virados para a câmera ficam montados (no máximo 2 + teto); os de trás nem apareceriam.
-local FACADE_REFRESH = 0.5 -- segundos entre conferências da câmera
-local facadeSides: { [BasePart]: { Texture } } = setmetatable({}, { __mode = "k" }) :: any
+-- Fachada de longe: cada textura é desenhada à parte (13 mil custavam ~15% de FPS no Galaxy A06 simulado).
+-- Em todo tier só ficam montados os lados virados para a câmera (os de trás nem apareceriam: sem mudança visual).
+-- Degradê por distância (QualityConfig.FacadeFull/Fade/Simple): fachada completa -> janelas simples (xadrez, 1 parede) ->
+-- parede lisa. Cada troca é um fade de FacadeFade studs (Transparency das texturas e da caixa), sem pop.
+-- High: FacadeFull = math.huge, então fica sempre completa.
+local FACADE_REFRESH = 0.25 -- segundos entre conferências da câmera
+local FACADE_PER_FRAME = 400 -- caixas conferidas por frame (a passada inteira de uma vez dava pico de ~20 ms)
+local FACADE_EPS = 0.03 -- mudança de Transparency menor que isso não é escrita
+
+type FacadeRec = {
+	facade: { Texture }, -- atlas desenhado do modelo (4 lados + teto)
+	windows: { Texture }?, -- xadrez de janelas/telhado, criado só quando a caixa entra na faixa simples
+	window: Color3,
+}
+local facadeRecs: { [BasePart]: FacadeRec } = setmetatable({}, { __mode = "k" }) :: any
+-- câmera/nível da última passada: parado não refaz (a passada custava ~7 frames de trabalho a cada 0,25 s)
+local FACADE_MOVE = 6 -- studs que a câmera precisa andar para refazer
+local FACADE_TURN = 0.995 -- cosseno do giro da câmera (~6°) para refazer
+local facadeDirty = true -- caixa nova entrou: refaz mesmo parado
+local lastFacadeCam: CFrame? = nil
+local lastFacadeTier = ""
+local FACADE_FACES =
+	{ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }
+
+-- liga/desliga as texturas da lista (só as faces viradas para a câmera) e aplica a transparência
+local function applyLayer(
+	list: { Texture },
+	box: BasePart,
+	toCam: Vector3,
+	half: Vector3,
+	visible: boolean,
+	tr: number,
+	only: Texture?
+)
+	for _, t in list do
+		local n = Vector3.FromNormalId(t.Face)
+		local show = visible
+			and (only == nil or t == only)
+			and toCam:Dot(n) > half:Dot(Vector3.new(math.abs(n.X), math.abs(n.Y), math.abs(n.Z)))
+		local parent = if show then box else nil
+		if t.Parent ~= parent then
+			t.Parent = parent
+		end
+		if show and math.abs(t.Transparency - tr) > FACADE_EPS then
+			t.Transparency = tr
+		end
+	end
+end
+
+local function makeWindows(rec: FacadeRec): { Texture }
+	local art = QualityConfig.Impostor
+	local list = {}
+	for _, face in FACADE_FACES do
+		if face == Enum.NormalId.Top then
+			continue -- de longe o telhado fica na cor lisa: 1 textura por caixa no máximo
+		end
+		local t = Instance.new("Texture")
+		t.Texture = CityConfig.CheckerTexture.Id
+		t.Face = face
+		t.Color3 = rec.window
+		t.StudsPerTileU = art.WindowTile
+		t.StudsPerTileV = art.WindowTile
+		t.Transparency = 1
+		table.insert(list, t)
+	end
+	return list
+end
 
 local function refreshFacades()
-	local low = QualityTier.current().Name == "Low"
-	local cam = workspace.CurrentCamera.CFrame.Position
-	for box, sides in facadeSides do
-		if box.Parent == nil then
+	local tier = QualityTier.current()
+	local full, simple = tier.FacadeFull, tier.FacadeSimple
+	local fade = math.max(tier.FacadeFade, 1)
+	local camera0 = workspace.CurrentCamera
+	if camera0 == nil then
+		return
+	end
+	local cam = camera0.CFrame
+	local last = lastFacadeCam
+	if
+		not facadeDirty
+		and tier.Name == lastFacadeTier
+		and last ~= nil
+		and (cam.Position - last.Position).Magnitude < FACADE_MOVE
+		and cam.LookVector:Dot(last.LookVector) > FACADE_TURN
+	then
+		return
+	end
+	facadeDirty, lastFacadeCam, lastFacadeTier = false, cam, tier.Name
+	-- foto das caixas agora; confere em fatias de FACADE_PER_FRAME por frame
+	local boxes: { BasePart } = {}
+	for box in facadeRecs do
+		table.insert(boxes, box)
+	end
+	for i, box in boxes do
+		if i % FACADE_PER_FRAME == 0 then
+			task.wait()
+		end
+		local rec = facadeRecs[box]
+		if rec == nil or box.Parent == nil then
 			continue
 		end
-		local toCam = cam - box.Position
+		local camera = workspace.CurrentCamera
+		if camera == nil then
+			return -- sem câmera (carregando): a próxima passada refaz
+		end
+		local toCam = camera.CFrame.Position - box.Position
+		local d = toCam.Magnitude
 		local half = box.Size / 2
-		for _, t in sides do
-			local n = Vector3.FromNormalId(t.Face)
-			-- lado visível se a câmera está do lado de fora da face
-			local show = not low or toCam:Dot(n) > half:Dot(Vector3.new(math.abs(n.X), 0, math.abs(n.Z)))
-			local parent = if show then box else nil
-			if t.Parent ~= parent then
-				t.Parent = parent
+		-- fT: 0 = fachada inteira ... 1 = sumiu. sT: transparência do xadrez (1 = invisível)
+		local fT = if d <= full then 0 else math.min((d - full) / fade, 1)
+		local sT = if d <= full then 1 elseif d <= simple then 1 - fT else math.min((d - simple) / fade, 1)
+		local boxT = 1 - fT -- a caixa (parede lisa) aparece junto com o xadrez
+		if math.abs(box.Transparency - boxT) > FACADE_EPS or (fT >= 1 and box.Transparency ~= 0) then
+			box.Transparency = if fT >= 1 then 0 else boxT
+		end
+		applyLayer(rec.facade, box, toCam, half, fT < 1, fT, nil)
+		if sT < 1 and rec.windows == nil then
+			rec.windows = makeWindows(rec)
+		end
+		if rec.windows then
+			-- faixa simples: só a parede mais virada para a câmera leva janelas (1 textura por caixa)
+			local best, bestDot = nil, -math.huge
+			for _, t in rec.windows do
+				local dot = toCam:Dot(Vector3.FromNormalId(t.Face))
+				if dot > bestDot then
+					best, bestDot = t, dot
+				end
 			end
+			applyLayer(rec.windows, box, toCam, half, sT < 1, sT, best)
 		end
 	end
 end
@@ -206,11 +319,13 @@ local function impostor(info: MatchCity.Info, placement: any): BasePart?
 			t.StudsPerTileU, t.OffsetStudsU = FacadeLayout.tileU(slot, uSize)
 			t.StudsPerTileV, t.OffsetStudsV = FacadeLayout.tileV(vSize)
 			t.Parent = box
-			if face ~= Enum.NormalId.Top then
-				table.insert(sides, t)
-			end
+			table.insert(sides, t)
 		end
-		facadeSides[box] = sides
+		facadeDirty = true
+		facadeRecs[box] = {
+			facade = sides,
+			window = Builder.color(palette, "Window", placement.Variant):Lerp(Color3.new(0, 0, 0), art.WindowDarken),
+		}
 		return box
 	else
 		local window = Builder.color(palette, "Window", placement.Variant):Lerp(Color3.new(0, 0, 0), art.WindowDarken)
@@ -385,7 +500,8 @@ local function build()
 	cityMap = map
 	MergedModels.init(map.Palette)
 	local scale = (ReplicatedStorage:GetAttribute("MatchScale") :: number?) or 1
-	local layout = CityWorld.layout(map, scale)
+	local layout = CityWorld.layout(map, scale, true) -- cede frames: a geração travava ~13 s no Studio
+	cityLayout = layout
 	placements = layout.Placements
 	infos = MatchCity.infos(placements, Templates :: any, ModelCatalog :: any, MatchConfig)
 	state = CityState.new(infos)
@@ -440,6 +556,7 @@ local function build()
 	end
 	resync()
 	ready = true
+	task.spawn(QualityTier.measure) -- FPS do Auto: só com a cidade montada
 	-- lotes que chegaram depois do snapshot e antes de "ready"
 	if #pending > 0 then
 		task.spawn(resync)

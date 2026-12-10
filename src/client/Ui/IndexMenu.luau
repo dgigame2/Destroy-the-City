@@ -34,10 +34,20 @@ local DESCRIPTIONS = {
 	"Wave that drags forward and throws up",
 	"Zig-zag fire that leaves flames and explodes",
 	"Black hole that grows, pulls and implodes",
+	"Big ash cloud follows you and eats the city",
+	"Water whirlpool ahead pulls everything in a spiral",
+	"Ground cracks ahead and the reef throws everything away",
+	"Two funnels open to the sides, then close like pincers",
+	"Five obsidian fangs spin around you and slice",
+	"Titan slams the ground: lava cracks and fire trail",
 }
 
+-- nomes que não cabem no botão (palavra única longa): quebra em 2 linhas
+local BUTTON_NAMES: { [string]: string } = { Supertornado = "Super\nTornado" }
+
 local FORM_ROWS = math.ceil(#TornadoConfig.Forms / 4) -- botões das formas, 4 por linha
-local CARD_Y = 8 + FORM_ROWS * 112 -- o cartão de detalhes começa depois da última linha
+local CARD_Y = 8 -- o cartão de detalhes fica em cima (sempre visível); os botões das formas vêm embaixo
+local GRID_Y = CARD_Y + 250 + 14 -- primeira linha de botões
 
 local IndexMenu = {}
 
@@ -71,7 +81,7 @@ local function forms(pane: ScrollingFrame)
 	end
 
 	local picks: { TextButton } = {}
-	local detail = Menu.frame(pane, 0, 0, PW + 12, CARD_Y + 268)
+	local detail = Menu.frame(pane, 0, 0, PW + 12, GRID_Y + FORM_ROWS * 112 + 30)
 	local function show(index: number)
 		for i, button in picks do
 			Menu.repaint(button, if i == index then "cyan" else "navy", 14)
@@ -108,7 +118,7 @@ local function forms(pane: ScrollingFrame)
 			pane,
 			"navy",
 			6 + ((index - 1) % 4) * 134,
-			4 + ((index - 1) // 4) * 112,
+			GRID_Y + ((index - 1) // 4) * 112,
 			126,
 			104,
 			14,
@@ -116,11 +126,23 @@ local function forms(pane: ScrollingFrame)
 				show(index)
 			end
 		)
-		Menu.icon(button, UiConfig.FormIcons[s.Name], 63, 40, 72)
-		Menu.label(button, 63, 86, string.upper(s.Name), 10.5)
+		Menu.icon(button, UiConfig.FormIcons[s.Name], 63, 36, 64)
+		-- nome em até 2 linhas (quebra nos espaços; palavra única longa cabe em 1 linha)
+		local name = Menu.label(button, 63, 85, string.upper(BUTTON_NAMES[s.Name] or s.Name), 10.5)
+		name.AutomaticSize = Enum.AutomaticSize.None
+		name.Size = UDim2.fromOffset(120, 34)
+		name.TextWrapped = true
+		name.TextScaled = true -- encolhe só o necessário para caber em 2 linhas
+		local limit = name:FindFirstChildOfClass("UITextSizeConstraint") -- o piso padrão do Style.heavy é 14: não encolhia
+		if limit then
+			limit.MinTextSize = 8
+			limit.MaxTextSize = 14
+		end
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.TextYAlignment = Enum.TextYAlignment.Center
 		table.insert(picks, button)
 	end
-	Menu.label(pane, PW / 2, CARD_Y + 266, "Stats at the level where the form unlocks", 12, "c", LIGHT)
+	Menu.label(pane, PW / 2, GRID_Y + FORM_ROWS * 112 + 12, "Stats at the level where the form unlocks", 12, "c", LIGHT)
 	show(1)
 end
 
@@ -185,14 +207,14 @@ local function skills(pane: ScrollingFrame)
 	local y = 6 + #TornadoConfig.Forms * 104
 	local card = Menu.block(pane, "cyan", 6, y, PW, 96, 16)
 	Menu.icon(card, icons.Blast, 44, 48, 64)
-	Menu.label(card, 90, 20, "BLAST (ALL FORMS)", 18, "l")
+	Menu.label(card, 90, 20, "PULL (ALL FORMS)", 18, "l")
 	local text = Menu.paragraph(
 		card,
 		90,
 		40,
 		420,
 		52,
-		`Hits rivals for {math.floor(PvpConfig.Burst.HpShare * 100 + 0.5)}% of your max HP and damages buildings`,
+		`Pulls things in, then pops: {math.floor(PvpConfig.Burst.HpShare * 100 + 0.5)}% of your max HP to rivals. Hold for more`,
 		12.5
 	)
 	text.TextColor3 = Color3.new(1, 1, 1)
@@ -219,7 +241,7 @@ function IndexMenu.build(): Menu.Window
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local objectsHeight = math.ceil(#WindConfig.Objects / 2) * 108 + 12
 	local window = Menu.window("INDEX", icons.Star, {
-		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = CARD_Y + 292 },
+		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = GRID_Y + FORM_ROWS * 112 + 40 },
 		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = objectsHeight },

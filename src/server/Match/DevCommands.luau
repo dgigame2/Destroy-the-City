@@ -130,6 +130,13 @@ add("kill", function(player)
 	return "Dead"
 end)
 
+-- só para ver a tela de morte (sem matar de verdade): /death [nível] [níveis perdidos]
+add("death", function(player, arg)
+	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+	Remotes.event(Remotes.Names.Events.Died):FireClient(player, "Test Rival", level, 0, level + 1, 0)
+	return "Death screen (test)"
+end)
+
 add("shield", function(player, arg)
 	local seconds = math.clamp(number(arg, 5) :: number, 0, 600)
 	player:SetAttribute("ShieldUntil", Workspace:GetServerTimeNow() + seconds)
@@ -234,10 +241,7 @@ add("all", function(player)
 	entry.Perks.Starter = true
 	entry.Perks.Forever = #MonetizationConfig.Forever
 	for _, pass in MonetizationConfig.Passes do
-		-- Auto Rebirth fica de fora: reiniciaria o tornado na hora (ligue com /perk AutoRebirth)
-		if pass.Key ~= "AutoRebirth" then
-			PerkService.grantPass(player, pass.Key, true)
-		end
+		PerkService.grantPass(player, pass.Key, true)
 	end
 	PlayerData.publish(player)
 	return "Everything unlocked"

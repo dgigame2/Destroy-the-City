@@ -10,7 +10,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GuidePath = require(Shared.Logic.GuidePath)
 
 local CityClient = require(script.Parent.CityClient)
-local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local FirstGuide = {}
 
@@ -95,8 +94,7 @@ function FirstGuide.init()
 			end
 			if started == nil then
 				started = os.clock()
-				folder.Parent = workspace
-				InterfaceController.toast("DESTROY BUILDINGS TO GROW!")
+				folder.Parent = workspace -- o texto ("DESTROY A BUILDING!") é o banner do TutorialClient
 			elseif os.clock() - started > MAX_SECONDS then
 				finish()
 				return

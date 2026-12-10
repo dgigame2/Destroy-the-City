@@ -30,6 +30,8 @@ local ACTIONS = {
 	"SkillCast",
 	"SkillBurst",
 	"WindFx",
+	"LevelUpSlam",
+	"LevelUpRow",
 }
 
 return function(t)

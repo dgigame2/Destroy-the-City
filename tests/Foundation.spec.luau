@@ -109,6 +109,21 @@ return function(t)
 		t.equal(#SpatialGrid.queryCircle(g, 5, 5, 0 / 0), 0)
 	end)
 
+	t.test("grade: tirar e pôr de volta não duplica o id nas células", function()
+		local g = SpatialGrid.new(32)
+		for _ = 1, 5 do
+			SpatialGrid.insert(g, 1, 0, 0, 10, 10)
+			SpatialGrid.remove(g, 1)
+		end
+		SpatialGrid.insert(g, 1, 0, 0, 10, 10)
+		local count = 0
+		for _, list in g.Cells do
+			count += #list
+		end
+		t.equal(count, 1)
+		t.equal(#SpatialGrid.queryCircle(g, 5, 5, 3), 1)
+	end)
+
 	t.test("grade: canto da caixa fora do círculo não conta", function()
 		local g = SpatialGrid.new(32)
 		SpatialGrid.insert(g, 1, 10, 10, 20, 20)

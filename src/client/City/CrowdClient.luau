@@ -1,0 +1,555 @@
+--!strict
+-- Pessoas da cidade: SÓ visual, no cliente (cada jogador vê os próprios amigos; o servidor não sabe delas).
+-- Andam pelas calçadas da grade da cidade e às vezes falam num balão. Tornado perto: correm fugindo,
+-- com os braços pra cima, e o grito toca 2D "no fone" com volume pela distância câmera -> quem grita.
+-- Pegas pelo tornado: são engolidas (espiral até o eixo, sobem, encolhem e somem dentro dele).
+-- Avatares: o servidor monta (Match/CrowdAvatars: amigos ou Bacon Hair R15); nada chegou = Bacon Hair R6 local.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TextChatService = game:GetService("TextChatService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Crowd = require(Shared.Logic.Crowd)
+local CityGen = require(Shared.Logic.CityGen)
+local Tornado = require(Shared.Logic.Tornado)
+local CrowdConfig = require(Shared.Config.CrowdConfig)
+local CityConfig = require(Shared.Config.CityConfig)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+
+local CityClient = require(script.Parent.CityClient)
+local QualityTier = require(script.Parent.QualityTier)
+local Options = require(script.Parent.Parent.Options)
+
+local CrowdClient = {}
+
+local cfg = CrowdConfig
+local localPlayer = Players.LocalPlayer
+local CELL = CityConfig.CellSize
+
+type Person = {
+	Model: Model,
+	Root: BasePart,
+	Head: BasePart?,
+	Animator: Animator,
+	HipY: number,
+	Walk: AnimationTrack,
+	Run: AnimationTrack,
+	Shoulders: { { Joint: any, Offset: CFrame } },
+	X: number, -- célula para onde está indo
+	Z: number,
+	Dx: number,
+	Dz: number,
+	Pos: Vector3,
+	Target: Vector3,
+	PanicUntil: number,
+	Running: boolean,
+	Visible: boolean,
+	BackAt: number, -- pego pelo tornado: volta neste instante (0 = está na rua)
+	NextTalk: number,
+	Scale: number, -- escala aplicada (ScaleTo só quando muda um degrau)
+	Idle: number, -- dt acumulado nos frames pulados (longe/fora da tela)
+	-- sendo engolida: começo, de onde (ângulo/raio em volta do eixo), qual tornado e altura do chão
+	Swallow: { Start: number, Angle: number, Radius: number, Root: BasePart, GroundY: number }?,
+}
+
+local people: { Person } = {}
+local folder: Folder
+local grid: any
+local walkKind = { Walk = true } -- onde a pessoa aparece (calçada)
+local screamPlayer: AudioPlayer
+local screamLevel = 0
+local lastBubble = 0
+local frame = 0
+local swallowing = 0 -- animações de engolir rodando agora (limite: Swallow.MaxAtOnce)
+
+local function rand(a: number, b: number): number
+	return a + math.random() * (b - a)
+end
+
+-- célula -> centro no mundo (com a altura do chão + quadril)
+local function cellCenter(x: number, z: number, hipY: number): Vector3
+	local wx, wz = CityGen.cellToWorld(grid, CELL, x + 0.5, z + 0.5)
+	return Vector3.new(wx, grid.Height[z * grid.Width + x + 1] + hipY, wz)
+end
+
+---------------------------------------------------------------- avatares
+
+-- Bacon Hair R6 feito só de Parts (sem chamada Async: nunca falha; malha/texturas carregam sozinhas).
+local function r6Motor(name: string, p0: BasePart, p1: BasePart, c0: CFrame, c1: CFrame)
+	local m = Instance.new("Motor6D")
+	m.Name, m.Part0, m.Part1, m.C0, m.C1 = name, p0, p1, c0, c1
+	m.Parent = p0
+end
+
+local function r6Bacon(): Model
+	local b = cfg.Bacon
+	local skin = Color3.fromRGB(b.Skin[1], b.Skin[2], b.Skin[3])
+	local model = Instance.new("Model")
+	model.Name = "Bacon"
+	local function part(name: string, size: Vector3): Part
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color = name, size, skin
+		p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = model
+		return p
+	end
+	local root = part("HumanoidRootPart", Vector3.new(2, 2, 1))
+	root.Transparency = 1
+	local torso = part("Torso", Vector3.new(2, 2, 1))
+	local head = part("Head", Vector3.new(2, 1, 1))
+	local headMesh = Instance.new("SpecialMesh")
+	headMesh.MeshType = Enum.MeshType.Head
+	headMesh.Scale = Vector3.new(1.25, 1.25, 1.25)
+	headMesh.Parent = head
+	local face = Instance.new("Decal")
+	face.Name, face.Texture, face.Face = "face", "rbxasset://textures/face.png", Enum.NormalId.Front
+	face.Parent = head
+	local rightArm, leftArm = part("Right Arm", Vector3.new(1, 2, 1)), part("Left Arm", Vector3.new(1, 2, 1))
+	local rightLeg, leftLeg = part("Right Leg", Vector3.new(1, 2, 1)), part("Left Leg", Vector3.new(1, 2, 1))
+	-- juntas padrão do R6 do Roblox
+	local R, L =
+		CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis, Vector3.xAxis),
+		CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, 1), Vector3.yAxis, -Vector3.xAxis)
+	local N = CFrame.fromMatrix(Vector3.zero, -Vector3.xAxis, Vector3.zAxis, Vector3.yAxis)
+	r6Motor("RootJoint", root, torso, N, N)
+	r6Motor("Neck", torso, head, CFrame.new(0, 1, 0) * N, CFrame.new(0, -0.5, 0) * N)
+	r6Motor("Right Shoulder", torso, rightArm, CFrame.new(1, 0.5, 0) * R, CFrame.new(-0.5, 0.5, 0) * R)
+	r6Motor("Left Shoulder", torso, leftArm, CFrame.new(-1, 0.5, 0) * L, CFrame.new(0.5, 0.5, 0) * L)
+	r6Motor("Right Hip", torso, rightLeg, CFrame.new(1, -1, 0) * R, CFrame.new(0.5, 1, 0) * R)
+	r6Motor("Left Hip", torso, leftLeg, CFrame.new(-1, -1, 0) * L, CFrame.new(-0.5, 1, 0) * L)
+	local hair = part("Hair", Vector3.new(1, 1, 2))
+	hair.Color = Color3.new(1, 1, 1)
+	local hairMesh = Instance.new("SpecialMesh")
+	hairMesh.MeshType = Enum.MeshType.FileMesh
+	hairMesh.MeshId, hairMesh.TextureId = b.R6HairMesh, b.R6HairTexture
+	hairMesh.Scale = Vector3.new(1, 1.1, 1)
+	hairMesh.Parent = hair
+	local o = b.R6HairOffset
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1, weld.C0 = head, hair, CFrame.new(o[1], o[2], o[3])
+	weld.Parent = hair
+	local shirt = Instance.new("Shirt")
+	shirt.ShirtTemplate = b.R6ShirtTemplate
+	shirt.Parent = model
+	local pants = Instance.new("Pants")
+	pants.PantsTemplate = b.R6PantsTemplate
+	pants.Parent = model
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R6
+	hum.Parent = model
+	model.PrimaryPart = root
+	return model
+end
+
+-- Avatares que o servidor montou (ScreenGui só nossa no PlayerGui). Nada chegou = Bacon R6 local.
+local function loadTemplates(): { Model }
+	local templates = {}
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local gui = playerGui:WaitForChild("CrowdAvatars", cfg.AvatarWait)
+	local deadline = os.clock() + cfg.AvatarWait
+	while gui and not gui:GetAttribute("Done") and os.clock() < deadline do
+		task.wait(0.5)
+	end
+	if gui then
+		for _, m in gui:GetChildren() do
+			if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart") then
+				table.insert(templates, m)
+			end
+		end
+	end
+	if #templates == 0 then
+		table.insert(templates, r6Bacon())
+	end
+	for _, m in templates do
+		local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		hum.BreakJointsOnDeath = false
+		hum.EvaluateStateMachine = false
+		-- pessoa pequena: sombra quase não aparece e cada parte custava na passada de sombra
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CastShadow = false
+			end
+		end
+	end
+	return templates
+end
+
+---------------------------------------------------------------- pessoas
+
+local function setGait(p: Person, running: boolean)
+	p.Running = running
+	local on, off = if running then p.Run else p.Walk, if running then p.Walk else p.Run
+	off:Stop(0.2)
+	if not on.IsPlaying then
+		on:Play(0.2)
+	end
+end
+
+-- Põe numa calçada aleatória perto da câmera (entre SpawnMinDist e ActiveRadius), FORA da tela
+-- (ou bem longe): ninguém "brota" na frente do jogador. false = não achou (tenta no próximo frame).
+local function placeNear(p: Person, center: Vector3): boolean
+	local camera = Workspace.CurrentCamera
+	for _ = 1, cfg.SpawnTries do
+		local angle = math.random() * math.pi * 2
+		local dist = rand(cfg.SpawnMinDist, cfg.ActiveRadius * 0.9)
+		local x = math.floor((center.X + math.cos(angle) * dist) / CELL + grid.Width / 2)
+		local z = math.floor((center.Z + math.sin(angle) * dist) / CELL + grid.Depth / 2)
+		local pos = Crowd.walkable(grid, walkKind, x, z) and cellCenter(x, z, p.HipY)
+		local seen = false
+		if pos and camera and dist < cfg.SpawnVisibleDist then
+			local _, onScreen = camera:WorldToViewportPoint(pos)
+			seen = onScreen
+		end
+		if pos and not seen then
+			p.X, p.Z = x, z
+			p.Dx, p.Dz = 0, 0
+			p.Pos = pos
+			p.Target = p.Pos
+			p.Root.CFrame = CFrame.new(p.Pos)
+			return true
+		end
+	end
+	return false
+end
+
+local function cameraPos(): Vector3
+	local camera = Workspace.CurrentCamera
+	return if camera then camera.CFrame.Position else Vector3.zero
+end
+
+local function animation(id: string): Animation
+	local a = Instance.new("Animation")
+	a.AnimationId = id
+	return a
+end
+
+local function spawnPerson(template: Model): Person?
+	local model = template:Clone()
+	-- fwjelaa-ignore: findfirstchild-chain (makeTemplate já garantiu root e Humanoid)
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	-- fwjelaa-ignore: findfirstchild-chain (idem)
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	root.Anchored = true
+	model.Parent = folder -- Animator precisa estar no jogo pra carregar
+	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = hum
+	local r6 = hum.RigType == Enum.HumanoidRigType.R6
+	local anims = if r6 then cfg.Animations.R6 else cfg.Animations.R15
+	local walk = animator:LoadAnimation(animation(anims.Walk))
+	local run = animator:LoadAnimation(animation(anims.Run))
+	walk.Looped, run.Looped = true, true
+	run:AdjustSpeed(cfg.RunSpeed / 16) -- a animação de corrida padrão é feita pra 16 studs/s
+	walk:AdjustSpeed(cfg.WalkSpeed / 8)
+	local shoulders = {}
+	-- R15 (RightShoulder): levanta girando no X; R6 ("Right Shoulder"): a junta é virada, gira no Z
+	for name, side in { Right = 1, Left = -1 } do
+		local joint = model:FindFirstChild(if r6 then name .. " Shoulder" else name .. "Shoulder", true)
+		if joint then
+			table.insert(shoulders, {
+				Joint = joint,
+				Offset = if r6
+					then CFrame.Angles(cfg.ArmsSpread, 0, side * cfg.ArmsUpAngle) -- juntas espelhadas: abrir é +X nas duas
+					else CFrame.Angles(cfg.ArmsUpAngle, 0, side * cfg.ArmsSpread),
+			})
+		end
+	end
+	local p: Person = {
+		Model = model,
+		Root = root,
+		-- fwjelaa-ignore: findfirstchild-chain (opcional; talk() checa nil)
+		Head = model:FindFirstChild("Head") :: BasePart?,
+		Animator = animator,
+		HipY = if r6 then 3 else hum.HipHeight + root.Size.Y / 2, -- R6: perna de 2 + metade do tronco
+		Walk = walk,
+		Run = run,
+		Shoulders = shoulders,
+		X = 0,
+		Z = 0,
+		Dx = 0,
+		Dz = 0,
+		Pos = Vector3.zero,
+		Target = Vector3.zero,
+		PanicUntil = 0,
+		Running = false,
+		Visible = true,
+		BackAt = 0,
+		NextTalk = os.clock() + rand(0, cfg.Bubble.GapMax),
+		Scale = 1,
+		Idle = 0,
+	}
+	p.Visible = placeNear(p, cameraPos())
+	if not p.Visible then
+		p.BackAt = os.clock() + cfg.RetryDelay -- sem calçada ainda: não anda a partir de Pos = (0,0,0)
+	end
+	model.Parent = if p.Visible then folder else nil
+	setGait(p, false)
+	return p
+end
+
+-- tornados vivos: posição no chão (XZ) e raio
+local function tornadoes(): { { Pos: Vector3, Radius: number, Root: BasePart } }
+	local list = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		-- fwjelaa-ignore: findfirstchild-chain (checado no if abaixo)
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
+			local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+			table.insert(list, { Pos = root.Position, Radius = Tornado.radius(TornadoConfig, level), Root = root })
+		end
+	end
+	return list
+end
+
+-- chegou na célula: escolhe a próxima (fugindo ou passeando)
+local function nextStep(p: Person, threat: Vector3?)
+	local dx, dz
+	if threat then
+		local tx = threat.X / CELL + grid.Width / 2
+		local tz = threat.Z / CELL + grid.Depth / 2
+		dx, dz = Crowd.flee(grid, cfg.WalkKinds, p.X, p.Z, tx, tz)
+	end
+	if not dx then
+		dx, dz =
+			Crowd.wander(grid, cfg.WalkKinds, p.X, p.Z, p.Dx, p.Dz, cfg.StraightChance, math.random(), math.random())
+	end
+	if not dx or not dz then
+		return -- preso (célula isolada): fica parado
+	end
+	p.Dx, p.Dz = dx, dz
+	p.X += dx
+	p.Z += dz
+	p.Target = cellCenter(p.X, p.Z, p.HipY)
+end
+
+local function talk(p: Person, now: number, panic: boolean)
+	local b = cfg.Bubble
+	p.NextTalk = now + rand(b.GapMin, b.GapMax)
+	if not p.Head or now - lastBubble < b.GlobalGap then
+		return
+	end
+	lastBubble = now
+	local lines = if panic then b.Panic else b.Calm
+	pcall(TextChatService.DisplayBubble, TextChatService, p.Head, lines[math.random(#lines)])
+end
+
+local function update(dt: number)
+	local now = os.clock()
+	local camPos = cameraPos()
+	local threats = tornadoes()
+	local screamDists = {}
+
+	frame += 1
+	local camera = Workspace.CurrentCamera
+	local camLook = if camera then camera.CFrame.LookVector else Vector3.zAxis
+	for index, p in people do
+		-- pego pelo tornado: escondido até a hora de voltar
+		if p.BackAt > 0 then
+			if now < p.BackAt then
+				continue
+			end
+			if not placeNear(p, camPos) then
+				p.BackAt = now + 0.5
+				continue
+			end
+			p.BackAt = 0
+		end
+
+		-- sendo engolida: espiral em volta do eixo do tornado, sobe, encolhe e some dentro dele
+		local sw = p.Swallow
+		if sw then
+			local S = cfg.Swallow
+			local t = (now - sw.Start) / S.Duration
+			if t >= 1 or not sw.Root.Parent then
+				p.Swallow = nil
+				swallowing -= 1
+				if p.Scale ~= 1 then
+					p.Scale = 1
+					p.Model:ScaleTo(1)
+				end
+				p.BackAt = now + cfg.RespawnDelay
+				p.Visible = false
+				p.Model.Parent = nil
+				continue
+			end
+			local a, r, h, scale, spin = Crowd.swallow(S, t, sw.Angle, sw.Radius)
+			local c = sw.Root.Position
+			-- ScaleTo num R15 com acessórios é caro: só troca de tamanho a cada degrau (ScaleStep)
+			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
+			if stepped ~= p.Scale then
+				p.Scale = stepped
+				p.Model:ScaleTo(stepped)
+			end
+			p.Pos = Vector3.new(c.X + math.cos(a) * r, sw.GroundY + p.HipY * scale + h, c.Z + math.sin(a) * r)
+			p.Root.CFrame = CFrame.new(p.Pos) * CFrame.Angles(0, spin, 0)
+			p.PanicUntil = now + cfg.PanicHold -- braços pra cima e grito durante a animação
+			table.insert(screamDists, (p.Pos - camPos).Magnitude)
+			continue
+		end
+
+		-- longe da câmera: reaparece numa calçada perto dela (densidade fica em volta do jogador)
+		local visible = (p.Pos - camPos).Magnitude <= cfg.ActiveRadius
+		if not visible then
+			visible = placeNear(p, camPos)
+		end
+		if visible ~= p.Visible then
+			p.Visible = visible
+			p.Model.Parent = if visible then folder else nil
+			if visible then
+				setGait(p, p.Running)
+			end
+		end
+		if not visible then
+			p.BackAt = now + cfg.RetryDelay -- não achou calçada: tenta de novo daqui a pouco, não todo frame
+			continue
+		end
+
+		-- longe ou atrás da câmera: anda só 1 a cada FarEvery frames (com o tempo acumulado)
+		local toPerson = p.Pos - camPos
+		local dtp = dt + p.Idle
+		if
+			not p.Running
+			and (toPerson.Magnitude > cfg.FarDist or toPerson:Dot(camLook) < 0)
+			and (frame + index) % cfg.FarEvery ~= 0
+		then
+			p.Idle = dtp
+			continue
+		end
+		p.Idle = 0
+
+		-- tornado mais perto (no plano)
+		local nearest, nearestDist, caught, caughtDist = nil, math.huge, nil, 0
+		for _, t in threats do
+			local d = Vector2.new(t.Pos.X - p.Pos.X, t.Pos.Z - p.Pos.Z).Magnitude
+			if d < t.Radius then
+				caught, caughtDist = t, d
+			end
+			if d - t.Radius < nearestDist then
+				nearest, nearestDist = t.Pos, d - t.Radius
+			end
+		end
+		if caught then
+			if swallowing < cfg.Swallow.MaxAtOnce then
+				swallowing += 1
+				p.Swallow = {
+					Start = now,
+					Angle = math.atan2(p.Pos.Z - caught.Pos.Z, p.Pos.X - caught.Pos.X),
+					Radius = caughtDist,
+					Root = caught.Root,
+					GroundY = p.Pos.Y - p.HipY,
+				}
+				p.PanicUntil = now + cfg.PanicHold
+				setGait(p, true)
+			else
+				-- muitas ao mesmo tempo (celular): esta só some
+				p.BackAt = now + cfg.RespawnDelay
+				p.Visible = false
+				p.Model.Parent = nil
+			end
+			continue
+		end
+		if nearestDist <= cfg.PanicRadius then
+			p.PanicUntil = now + cfg.PanicHold
+		end
+		local panic = now < p.PanicUntil
+		if panic ~= p.Running then
+			setGait(p, panic)
+		end
+
+		-- anda até o centro da próxima célula
+		local speed = if panic then cfg.RunSpeed else cfg.WalkSpeed
+		local step = speed * dtp
+		local delta = p.Target - p.Pos
+		if delta.Magnitude <= step then
+			p.Pos = p.Target
+			nextStep(p, if panic then nearest else nil)
+		else
+			p.Pos += delta.Unit * step
+		end
+		local flat = Vector3.new(p.Target.X - p.Pos.X, 0, p.Target.Z - p.Pos.Z)
+		p.Root.CFrame = if flat.Magnitude > 0.01
+			then CFrame.lookAt(p.Pos, p.Pos + flat)
+			else CFrame.new(p.Pos) * p.Root.CFrame.Rotation
+
+		if panic then
+			table.insert(screamDists, (p.Pos - camPos).Magnitude)
+		end
+		if now >= p.NextTalk and (p.Pos - camPos).Magnitude <= cfg.Bubble.Radius then
+			talk(p, now, panic)
+		end
+	end
+
+	-- grito 2D: volume da pessoa gritando mais perta da câmera (+ um pouco por outras), suavizado
+	local s = cfg.Scream
+	local goal = Crowd.crowdVolume(s, screamDists)
+	screamLevel += (goal - screamLevel) * math.min(1, s.Smooth * dt)
+	screamPlayer.Volume = screamLevel * Options.volume("Sfx")
+	if screamLevel > 0.01 and not screamPlayer.IsPlaying then
+		screamPlayer:Play()
+	elseif screamLevel <= 0.01 and goal == 0 and screamPlayer.IsPlaying then
+		screamPlayer:Stop()
+	end
+end
+
+-- braços pra cima: por cima da animação de corrida (jeito atual: Transform no PreSimulation)
+local function armsUp()
+	local now = os.clock()
+	for _, p in people do
+		if p.Visible and p.BackAt == 0 and now < p.PanicUntil and not p.Animator.EvaluationThrottled then
+			for _, s in p.Shoulders do
+				s.Joint.Transform = s.Offset * s.Joint.Transform
+			end
+		end
+	end
+end
+
+local function makeScream()
+	local output = Instance.new("AudioDeviceOutput")
+	output.Name = "CrowdScream"
+	output.Parent = SoundService
+	screamPlayer = Instance.new("AudioPlayer")
+	screamPlayer.Asset = cfg.Scream.Asset
+	screamPlayer.Looping = true
+	screamPlayer.Volume = 0
+	screamPlayer.Parent = output
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = screamPlayer
+	wire.TargetInstance = output
+	wire.Parent = screamPlayer
+end
+
+function CrowdClient.init()
+	task.spawn(function()
+		while not (CityClient.isReady() and CityClient.layout()) do
+			task.wait(0.5)
+		end
+		grid = CityClient.layout().Grid
+		local templates = loadTemplates()
+		if #templates == 0 then
+			warn("[CrowdClient] nenhum avatar carregou: sem pessoas")
+			return
+		end
+		folder = Instance.new("Folder")
+		folder.Name = "Crowd"
+		folder.Parent = Workspace
+		makeScream()
+		local count = (cfg.Count :: any)[QualityTier.current().Name] or cfg.Count.Low
+		for i = 1, count do
+			local p = spawnPerson(templates[(i - 1) % #templates + 1])
+			if p then
+				table.insert(people, p)
+			end
+		end
+		RunService.Heartbeat:Connect(update)
+		RunService.PreSimulation:Connect(armsUp)
+	end)
+end
+
+return CrowdClient
