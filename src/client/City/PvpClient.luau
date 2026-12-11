@@ -276,9 +276,11 @@ local function buildHud(): () -> ()
 	local function fitHud()
 		local s = Style.hudScale(gui)
 		keysScale.Scale = s
-		keysHolder.Position = UDim2.new(1, -28 * s, 1, -20 * s)
+		keysHolder.Position = if touch
+			then UDim2.new(1, -16 * s, 1, -10 * s) -- celular: perto da borda
+			else UDim2.new(1, -28 * s, 1, -20 * s)
 		hpScale.Scale = if touch then s * hud.TouchHp else s
-		hpHolder.Position = UDim2.new(0.5, 0, 1, -10)
+		hpHolder.Position = UDim2.new(0.5, 0, 1, if touch then -6 else -10)
 		-- líder: em cima da vida
 		-- (toque: sai da zona do analógico, que vai até 40,6% da largura; um pouco menor para não bater nos botões)
 		local vpWidth = (Workspace.CurrentCamera :: Camera).ViewportSize.X
@@ -601,6 +603,11 @@ function PvpClient.init()
 	UserInputService.WindowFocusReleased:Connect(dropCharge)
 	localPlayer.CharacterAdded:Connect(dropCharge)
 	Remotes.event(Remotes.Names.Events.Knock).OnClientEvent:Connect(onKnock)
+	-- evoluiu / rebirth: o servidor zerou a recarga (Q e PULL); limpa os contadores do HUD
+	localPlayer:GetAttributeChangedSignal("CooldownReset"):Connect(function()
+		nextBurst = 0
+		nextSpecial = 0
+	end)
 	RunService.RenderStepped:Connect(updateBubbles)
 	Players.PlayerRemoving:Connect(function(player)
 		if bubbles[player] then

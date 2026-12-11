@@ -1,6 +1,7 @@
 local Regions = require("../src/shared/Logic/Regions")
 local RegionConfig = require("../src/shared/Config/RegionConfig")
 local CityPlans = require("../src/shared/Config/CityPlans")
+local AmbientConfig = require("../src/shared/Config/AmbientConfig")
 
 -- planta 100x100 unidades numa grade de 600x600 studs (centrada na origem)
 local function set()
@@ -80,5 +81,17 @@ return function(t)
 		local airport =
 			Regions.find(s, (90 / plan.Width - 0.5) * plan.Width * 6, (160 / plan.Depth - 0.5) * plan.Depth * 6)
 		t.equal(airport, "Airport")
+	end)
+
+	t.test("regiões: toda chave de AmbientConfig.Regions é id de região de algum mapa", function()
+		local ids = {}
+		for _, def in RegionConfig.Maps do
+			for _, r in def.Regions do
+				ids[r.Id] = true
+			end
+		end
+		for key in AmbientConfig.Regions do
+			t.truthy(ids[key])
+		end
 	end)
 end

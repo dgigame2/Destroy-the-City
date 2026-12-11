@@ -26,23 +26,37 @@ return table.freeze({
 		HoldReach = 1.5,
 		HoldDamage = 1.5,
 		HoldSpeed = 0.6, -- velocidade de andar enquanto segura
+		SlowAfter = 0.3, -- só fica lento depois de segurar este tanto (segundos); toque/clique rápido não desacelera
 		PullSeconds = 0.2,
 		PlayerStuds = 4,
 		ImmuneSeconds = 1.5,
 		MaxCharging = 4, -- segurando há mais que isto sem soltar (cliente travado/exploit): o servidor solta a carga
 	}),
-	-- Animação do PULL (client/City/PullFx): fios de vento espiralando PARA DENTRO durante Pull.PullSeconds e um pop.
-	-- Streaks x QualityTier.Particles x Effects/100 (mínimo MinStreaks). Spin = radianos girados no puxão.
-	-- Pop: bola+anel que crescem até PopSize x raio (x alcance da carga) em PopSeconds. Charge = anel no chão ao segurar.
+	-- Animação do PULL (client/City/PullFx). Sem disco no chão (Neon grande no chão vira mancha branca): só fios de vento
+	-- (Parts finas) acima do chão. Streaks x QualityTier.Particles x Effects/100 (mínimo MinStreaks).
+	--   Toque: fios entram em espiral pelo cone da frente (Spin = radianos girados) durante Pull.PullSeconds + pop.
+	--   Segurando (só o jogador local): Swirl fios giram no pé do tornado, no MESMO sentido dele (SpinDir), puxando
+	--   para dentro: raio vai de SwirlOut para SwirlIn (x raio do tornado) a cada SwirlLoop segundos.
+	--   Soltar com carga: ReleaseStreaks fios em volta do tornado INTEIRO entrando em espiral (ReleaseSpin).
+	--   Pop: bola translúcida na frente do tornado, acima do chão.
 	PullFx = table.freeze({
 		Streaks = 10,
 		MinStreaks = 3,
 		Spin = 2.2,
 		Thickness = 0.12, -- x raio do tornado
 		Length = 0.9, -- x raio do tornado
+		MinHeight = 0.6, -- studs acima do chão (nunca encosta nele)
 		PopSize = 1.6,
 		PopSeconds = 0.18,
-		ChargeAlpha = 0.65,
+		Swirl = 8,
+		SwirlSpeed = 5, -- rad/s
+		SwirlLoop = 0.5,
+		SwirlOut = 1.7,
+		SwirlIn = 0.9,
+		SpinDir = -1, -- o corpo gira com CFrame.Angles(0, +a, 0): no plano X/Z isso é ângulo diminuindo
+		ReleaseStreaks = 14,
+		ReleaseSpin = 3.2,
+		ReleaseMinCharge = 0.1, -- carga mínima para a animação em volta do tornado todo
 		Color = table.freeze({ 223, 247, 255 }),
 		PopColor = table.freeze({ 140, 220, 255 }),
 	}),

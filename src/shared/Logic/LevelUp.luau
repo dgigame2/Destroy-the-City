@@ -82,4 +82,25 @@ function LevelUp.place(
 	return (bounds.X0 + bounds.X1 - w * minScale) / 2, (bounds.Y0 + bounds.Y1 - h * minScale) / 2, minScale
 end
 
+-- Maior forma já alcançada (índice em cfg.Forms), SALVA e só sobe. Save antigo (sem o campo) = forma atual do nível:
+-- nada vira "novo" para quem já jogou. Valor lixo = forma atual; nunca abaixo da forma atual nem acima da última.
+function LevelUp.bestForm(cfg: Tornado.Config, saved: any, level: number): number
+	local current = Tornado.form(cfg, level)
+	local n = tonumber(saved)
+	if n == nil or n ~= n then
+		return current
+	end
+	return math.max(current, math.clamp(math.floor(n), 1, #cfg.Forms))
+end
+
+-- Nível mudou: a maior forma sobe junto (nunca desce).
+function LevelUp.raise(cfg: Tornado.Config, best: number, level: number): number
+	return math.max(best, Tornado.form(cfg, level))
+end
+
+-- A tela NEW LEVEL vale só se `formTo` é maior que qualquer forma já vista (`seen`): 1ª vez na conta, para sempre.
+function LevelUp.isNew(seen: number, formTo: number): boolean
+	return formTo > seen
+end
+
 return LevelUp

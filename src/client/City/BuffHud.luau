@@ -10,6 +10,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,6 +24,7 @@ local Menu = require(script.Parent.Parent.Ui.Menu)
 local Style = require(script.Parent.Parent.Ui.Style)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local PowerTags = require(script.Parent.PowerTags)
+local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 
 local look = UiConfig.BuffHud
 local KINDS = { "Xp", "Build" }
@@ -51,7 +53,7 @@ function BuffHud.init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "BuffHud"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 2
+	gui.DisplayOrder = 1 -- abaixo da janela OBJECTS (WindClient, 2)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
@@ -97,6 +99,59 @@ function BuffHud.init()
 		chips[kind] = { Frame = chip, Text = Menu.label(chip, look.W / 2, look.Chip / 2, "", 16, "c", YELLOW) }
 	end
 
+	-- DAILY GOALS: uma linha compacta por meta, em px REAIS (fora do UIScale da coluna): texto + barra fina; meta pronta
+	-- vira CLAIM verde, com área de toque invisível maior que a linha (Goal.Hit)
+	local goalLook = look.Goal
+	local goalsHolder = Instance.new("Frame")
+	goalsHolder.Name = "Goals"
+	goalsHolder.BackgroundTransparency = 1
+	goalsHolder.AnchorPoint = Vector2.new(1, 0)
+	goalsHolder.Size = UDim2.fromOffset(goalLook.W, 0)
+	goalsHolder.Parent = gui
+	local goalScale = Instance.new("UIScale") -- px reais no celular; cresce com a tela grande (PC fica como antes)
+	goalScale.Parent = goalsHolder
+	local rowGoal: { [number]: number } = {} -- linha da tela -> índice da meta no servidor
+	local goalRows: { { Row: Frame, Text: TextLabel, Fill: Frame, Claim: TextButton } } = {}
+	for i = 1, 3 do
+		local row = Menu.block(goalsHolder, "dark", 0, 0, goalLook.W, goalLook.H, goalLook.H / 3)
+		row.Name = "Goal" .. i
+		row.Visible = false
+		local text = Menu.label(row, 6, goalLook.H / 2 - 2, "", goalLook.Text / 1.3, "l")
+		text.AutomaticSize = Enum.AutomaticSize.None
+		text.Size = UDim2.fromOffset(goalLook.W - 12, goalLook.Text + 2)
+		text.TextTruncate = Enum.TextTruncate.AtEnd
+		local stroke = text:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Thickness = 1
+		end
+		local track =
+			Menu.block(row, "navy", 6, goalLook.H - goalLook.Bar - 3, goalLook.W - 12, goalLook.Bar, goalLook.Bar / 2)
+		local fill = Menu.block(track, "orange", 0, 0, goalLook.W - 12, goalLook.Bar, goalLook.Bar / 2)
+		local claim = Menu.button(row, "green", 0, 0, goalLook.W, goalLook.H, goalLook.H / 3, function()
+			RewardsData.claim("Goal", rowGoal[i] or i)
+		end)
+		claim.Visible = false
+		local claimText = Menu.label(claim, goalLook.W / 2, goalLook.H / 2, "CLAIM", goalLook.Text / 1.3)
+		local claimStroke = claimText:FindFirstChildOfClass("UIStroke")
+		if claimStroke then
+			claimStroke.Thickness = 1
+		end
+		-- área de toque maior que a linha (invisível); só existe com o CLAIM aparecendo
+		local hit = Instance.new("TextButton")
+		hit.Name = "Hit"
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.AnchorPoint = Vector2.new(0.5, 0.5)
+		hit.Position = UDim2.fromScale(0.5, 0.5)
+		hit.Size = UDim2.new(1, 0, 0, goalLook.Hit)
+		hit.ZIndex = 20
+		hit.Parent = claim
+		hit.Activated:Connect(function()
+			RewardsData.claim("Goal", rowGoal[i] or i)
+		end)
+		goalRows[i] = { Row = row, Text = text, Fill = fill, Claim = claim }
+	end
+
 	-- oferta: um botão só, "2x XP 30s" + "BUY" dentro (desliza da direita)
 	local offer = Menu.frame(column, 0, 0, look.W, look.Offer)
 	offer.Name = "Offer"
@@ -128,7 +183,7 @@ function BuffHud.init()
 				end
 			end
 		end
-		column.Position = UDim2.new(1, -look.Gap, 0, top)
+		column.Position = UDim2.new(1, if UserInputService.TouchEnabled then -4 else -look.Gap, 0, top)
 	end
 	Style.onResize(gui, place)
 
@@ -144,6 +199,47 @@ function BuffHud.init()
 			end
 		end
 		offer.Position = UDim2.fromOffset(offer.Position.X.Offset, y)
+		if offer.Visible then
+			y += look.Offer + look.Gap
+		end
+		-- metas do dia (px reais, embaixo das fichas): só aparecem se couberem acima dos botões de skill
+		local keys = playerGui:FindFirstChild("PvpHud") and playerGui.PvpHud:FindFirstChild("Keys")
+		local limit = if keys and keys:IsA("GuiObject") then keys.AbsolutePosition.Y else math.huge
+		-- só as metas que importam agora: as prontas para pegar e a primeira em andamento (celular leve)
+		local all = RewardsData.snapshot().Goals
+		local goals, activeShown = {}, false
+		for _, goal in all do
+			if Rewards.goalDone(goal) and not goal.Claimed then
+				table.insert(goals, goal)
+			elseif not goal.Claimed and not activeShown then
+				activeShown = true
+				table.insert(goals, goal)
+			end
+		end
+		goalScale.Scale = math.max(1, Style.hudScale(gui) / goalLook.Ref)
+		local height = #goals * (goalLook.H + goalLook.Gap) * goalScale.Scale
+		local top = column.AbsolutePosition.Y + y * fit.Scale
+		local fits = top + height <= limit
+		goalsHolder.Position = UDim2.fromOffset(
+			column.AbsolutePosition.X + column.AbsoluteSize.X - gui.AbsolutePosition.X,
+			top - gui.AbsolutePosition.Y
+		)
+		local gy = 0
+		for i, view in goalRows do
+			local goal = goals[i]
+			view.Row.Visible = goal ~= nil and fits
+			if goal and fits then
+				view.Row.Position = UDim2.fromOffset(0, gy)
+				rowGoal[i] = goal.Index
+				gy += goalLook.H + goalLook.Gap
+				local done = Rewards.goalDone(goal)
+				view.Text.Text = goal.Text
+				view.Text.TextColor3 = Color3.new(1, 1, 1)
+				view.Fill.Size = UDim2.fromScale(math.clamp(goal.Progress / goal.Target, 0, 1), 1)
+				view.Claim.Visible = done
+				view.Text.Visible = not view.Claim.Visible
+			end
+		end
 	end
 
 	local function refresh()
@@ -223,6 +319,7 @@ function BuffHud.init()
 	for _, kind in KINDS do
 		localPlayer:GetAttributeChangedSignal("Buff" .. kind):Connect(refresh)
 	end
+	RewardsData.onChanged(refresh)
 	task.spawn(function()
 		while true do
 			place()

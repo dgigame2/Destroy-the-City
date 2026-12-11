@@ -120,7 +120,7 @@ function RewardsController.init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "RewardsHud"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 2
+	gui.DisplayOrder = 1 -- abaixo da janela OBJECTS (WindClient, 2)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui

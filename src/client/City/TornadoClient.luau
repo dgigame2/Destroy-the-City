@@ -804,8 +804,56 @@ local function buildHud()
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
-	-- celular: botão nunca menor que 44 px de altura desenhada (cresce para baixo, o topo fica colado no painel)
+	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
+	-- embaixo e pulso quando disponível; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
+	local compact = UserInputService.TouchEnabled
+	local actionSkin: Frame? = nil
+	local actionPulse: Tween? = nil
+	if compact then
+		actionHit.Image = ""
+		actionHit.AnchorPoint = Vector2.new(0.5, 0.5)
+		local skin = Menu.block(actionHit, "orange", 0, 0, 10, 10, 18, true)
+		skin.Size = UDim2.fromScale(1, 1)
+		skin.ZIndex = 1
+		actionSkin = skin
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "ActionIcon"
+		icon.BackgroundTransparency = 1
+		icon.Image = UiConfig.Icons.RebirthArrows
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromScale(0.5, 0.06)
+		icon.Size = UDim2.fromScale(0.62, 0.62)
+		icon.ZIndex = 8
+		icon.Parent = actionHit
+		local pulse = Instance.new("UIScale")
+		pulse.Parent = actionHit
+		actionPulse = TweenService:Create(
+			pulse,
+			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = 1.12 }
+		)
+		actionHit:GetPropertyChangedSignal("Visible"):Connect(function()
+			if actionHit.Visible then
+				(actionPulse :: Tween):Play()
+			else
+				(actionPulse :: Tween):Pause()
+				pulse.Scale = 1
+			end
+		end)
+	end
 	local function fitAction()
+		if compact then
+			local size = math.max(84, (UiConfig.MinTouch + 2) / scale.Scale)
+			actionHit.Size = UDim2.fromOffset(size, size)
+			actionHit.Position = UDim2.fromOffset(78, 178 + size / 2 + 6)
+			actionText.AnchorPoint = Vector2.new(0.5, 1)
+			actionText.Position = UDim2.new(0.5, 0, 1, -2)
+			actionText.Size = UDim2.new(1, 0, 0, 10 / scale.Scale)
+			actionText.TextSize = 10 / scale.Scale
+			return
+		end
+		-- botão nunca menor que 44 px de altura desenhada (cresce para baixo, o topo fica colado no painel)
 		local f = math.max(1, (UiConfig.MinTouch + 2) / (82 * scale.Scale))
 		actionHit.Size = UDim2.fromOffset(412 * f, 82 * f)
 		actionHit.Position = UDim2.fromOffset(455, 178 + 41 * f)
@@ -813,13 +861,13 @@ local function buildHud()
 	scale:GetPropertyChangedSignal("Scale"):Connect(fitAction)
 	fitAction()
 	local arrows = Style.rebirthDecor(actionHit, 74)
-	if keyboard then
+	if keyboard and not compact then
 		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(54, 50), 7)
 		cap.Position = UDim2.fromOffset(20, 13)
 		cap.Parent = actionHit
 		keyLabel(Style.hudText(cap, "Text", 27, 24, 54, 32, 3))
 		actionText.Size = UDim2.new(1, 0, 1, -6)
-	else
+	elseif not compact then
 		actionText.Size = UDim2.new(1, 0, 1, -6)
 	end
 
@@ -1199,6 +1247,7 @@ local function buildHud()
 		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
 		local buff = localPlayer:GetAttribute("BuffXp")
 		local mult = Tornado.xpBonus(cfg, rebirths) * (if type(buff) == "number" and buff > 1 then buff else 1)
+		-- selo "XP Nx" = rebirth x buff (o BoostIcon ao lado é o ícone do buff); a janela de REBIRTH mostra só o rebirth
 		bonusText.Text = if mult >= 10
 			then `XP {math.floor(mult + 0.5)}x`
 			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
@@ -1206,9 +1255,16 @@ local function buildHud()
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
-		actionText.Text = if evolve then "EVOLVE!" else "REBIRTH!"
-		actionText.TextSize = if evolve then 52 else 46
-		arrows.Visible = not evolve
+		if compact then
+			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"
+			if actionSkin then
+				Menu.repaint(actionSkin, if evolve then "orange" else "purple", 18)
+			end
+		else
+			actionText.Text = if evolve then "EVOLVE!" else "REBIRTH!"
+			actionText.TextSize = if evolve then 52 else 46
+		end
+		arrows.Visible = not evolve and not compact
 		if not rebirth then
 			window.Visible = false
 		end

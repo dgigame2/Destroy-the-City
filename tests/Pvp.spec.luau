@@ -153,4 +153,23 @@ return function(t)
 		t.equal(could, true)
 		t.equal((Pvp.deathProgress(tcfg, 5, 0)), 0)
 	end)
+
+	t.test("lentidão do PULL só depois de SlowAfter segurando; toque não desacelera", function()
+		local p = cfg.Pull
+		t.truthy(p.SlowAfter > 0 and p.SlowAfter < p.MaxHold)
+		t.equal(Pvp.pullSpeed(cfg, 0), 1)
+		t.equal(Pvp.pullSpeed(cfg, p.SlowAfter), 1)
+		t.equal(Pvp.pullSpeed(cfg, p.SlowAfter + 0.01), p.HoldSpeed)
+		t.equal(Pvp.pullSpeed(cfg, p.MaxHold), p.HoldSpeed)
+		t.equal(Pvp.pullSpeed(cfg, -1), 1)
+		t.equal(Pvp.pullSpeed(cfg, 0 / 0), 1)
+		t.equal(Pvp.pullSpeed(cfg, "x"), 1)
+	end)
+
+	t.test("evoluir ou rebirth zera a recarga; morte (cair de nível) não", function()
+		t.truthy(Pvp.cooldownReset(4, 5, 0, 0))
+		t.truthy(Pvp.cooldownReset(16, 1, 0, 1)) -- rebirth: nível volta a 1, rebirths sobe
+		t.equal(Pvp.cooldownReset(5, 4, 0, 0), false)
+		t.equal(Pvp.cooldownReset(5, 5, 2, 2), false)
+	end)
 end
