@@ -101,6 +101,7 @@ return table.freeze({
 	skill({
 		Name = "Tidal Surge",
 		Look = "Tide",
+		Fx = "TidalWave", -- onda de malha: client/City/TidalWaveFx
 		VisualModel = table.freeze({ Name = "Tidal_Surge", Impact = "Tidal_Surge_Impact", Spin = 0 }),
 		Color = { 60, 170, 190 },
 		Cooldown = 14,
@@ -115,7 +116,8 @@ return table.freeze({
 	-- 7. Firenado — Inferno Spiral: tornado de fogo que zigue-zagueia, deixa fogo no chão e explode
 	skill({
 		Name = "Inferno Spiral",
-		Look = "Inferno",
+		Look = "Inferno", -- explosão do fim (e visual de reserva sem o modelo)
+		Fx = "InfernoMini", -- mini Firenado do jogador + rastro de cinza e brasas: client/City/InfernoMiniFx
 		VisualModel = table.freeze({
 			Name = "Inferno_Spiral",
 			Impact = "Inferno_Spiral_Impact",
@@ -139,6 +141,7 @@ return table.freeze({
 	skill({
 		Name = "Black Hole",
 		Look = "Hole",
+		Fx = "BlackHole", -- buraco negro de malha: client/City/BlackHoleFx (sem a malha no place, usa o Look)
 		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Black_Hole_Impact", Spin = 3 }),
 		Color = { 120, 60, 170 },
 		Cooldown = 18,

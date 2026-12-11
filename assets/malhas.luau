@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CITY = {
 	M_VortexSwirl = 139852818547297, -- redemoinho da Vortex Slam (assets/blender/build_swirl.py, asset 140144959187218)
 	M_VortexWave = 124204408384998, -- onda da Vortex Slam (assets/blender/build_gust.py, asset 82052782008346)
+	M_TidalWave = 139273606151551, -- onda do Tidal Surge v3, espuma em creme e crista enrolada (assets/blender/build_wave.py, asset 132662478955423; textura = TIDAL_WAVE_PALETTE)
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
 	M_BumpSign_Tire = 91560780646609,
@@ -927,6 +928,34 @@ local OBSIDIAN_PALETTE = "rbxassetid://112798306528751"
 local MAGMA_PALETTE = "rbxassetid://125844364777239"
 local FIRENADO_PALETTE = "rbxassetid://84702970420621"
 local TYPHOON_PALETTE = "rbxassetid://126267819685303"
+local TIDAL_WAVE_PALETTE = "rbxassetid://98168855224893"
+-- onda v3 do Tidal Surge (assets/blender/Wave_v3.glb + Wave_v3_Palette.png). PREENCHER depois de importar no Studio:
+-- MeshId (número) da malha e "rbxassetid://..." da textura. Enquanto for 0 / "", a malha não é criada e o jogo usa o visual antigo.
+local TIDAL_WAVE_V3_MESH = 0
+local TIDAL_WAVE_V3_PALETTE = ""
+if TIDAL_WAVE_V3_MESH ~= 0 then
+	CITY.M_TidalWaveV3 = TIDAL_WAVE_V3_MESH
+end
+-- buraco negro do Black Hole / Void Storm (assets/blender/BlackHole.glb, 10 peças; Model 137305590089437, 11/12).
+-- o MeshId (número) de cada peça. Só entram as que tiverem id != 0; sem Esfera, Rim, Disco e Fitas o jogo usa o visual antigo.
+-- A textura (BlackHole_Palette.png) vai em Config/BlackHoleFxConfig.Texture, não aqui.
+local BLACK_HOLE_MESHES = {
+	Esfera = 134425488555479,
+	Rim = 96566079899796,
+	Disco = 135699681749742,
+	Fitas = 105918778731428,
+	Pedra_01 = 85176774544191,
+	Pedra_02 = 71812293273356,
+	Pedra_03 = 105744887970287,
+	Pedra_04 = 123859746748420,
+	Pedra_05 = 119447141348543,
+	Pedra_06 = 117904758812506,
+}
+for piece, id in BLACK_HOLE_MESHES do
+	if id ~= 0 then
+		CITY["M_BlackHole_" .. piece] = id
+	end
+end
 
 local function load(id: number): MeshPart?
 	local ok, part = pcall(function()
@@ -952,6 +981,11 @@ for name, id in CITY do
 		if part then
 			part.Name = name
 			part.Anchored = true
+			if name == "M_TidalWave" then
+				part.TextureID = TIDAL_WAVE_PALETTE
+			elseif name == "M_TidalWaveV3" and TIDAL_WAVE_V3_PALETTE ~= "" then
+				part.TextureID = TIDAL_WAVE_V3_PALETTE
+			end
 			part.Parent = folder
 			made += 1
 		else

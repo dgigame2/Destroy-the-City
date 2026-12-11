@@ -74,20 +74,17 @@ function Horizon.generate(seed: number, sizeX: number, sizeZ: number, border: st
 		local w, h = between(rng, cfg.Hills.Width), between(rng, cfg.Hills.Height)
 		local top = w * cfg.Hills.Taper
 		-- 2 degraus: base larga e topo menor (silhueta de morro)
-		table.insert(
-			pieces,
-			{
-				Kind = "Hill",
-				X = x,
-				Y = h * 0.3,
-				Z = z,
-				SX = w,
-				SY = h * 0.6,
-				SZ = w * 0.8,
-				Rotation = rot,
-				Tone = tone,
-			}
-		)
+		table.insert(pieces, {
+			Kind = "Hill",
+			X = x,
+			Y = h * 0.3,
+			Z = z,
+			SX = w,
+			SY = h * 0.6,
+			SZ = w * 0.8,
+			Rotation = rot,
+			Tone = tone,
+		})
 		table.insert(pieces, {
 			Kind = "Hill",
 			X = x,

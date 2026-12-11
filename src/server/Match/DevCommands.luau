@@ -77,6 +77,10 @@ local function setProgress(player: Player, level: number?, xp: number?, rebirths
 		return "Save not loaded yet"
 	end
 	local l, x, r = Tornado.sanitize(cfg, level or entry.Level, xp or entry.Xp, rebirths or entry.Rebirths)
+	-- teste: o nível vai até o máximo do JOGO, sem depender dos rebirths (o sanitize prende em maxLevel(rebirths)).
+	-- O jogo normal (XP/EVOLVE) continua preso pelos rebirths; ao reentrar, o load do save volta para o teto.
+	local top = Tornado.maxLevel(cfg, Tornado.maxRebirths(cfg))
+	l = math.clamp(math.floor(level or entry.Level), 1, top)
 	PlayerData.setTornado(player, l, x, r)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -147,6 +151,16 @@ add("cd", function(player)
 	PvpService.resetCooldowns(player)
 	SkillService.resetCooldown(player)
 	return "Cooldowns reset"
+end)
+
+add("nocd", function(player)
+	local on = player:GetAttribute("NoCooldown") ~= true
+	player:SetAttribute("NoCooldown", if on then true else nil)
+	if on then
+		PvpService.resetCooldowns(player)
+		SkillService.resetCooldown(player)
+	end
+	return if on then "Sem cooldown (/nocd de novo desliga)" else "Cooldown normal"
 end)
 
 add("spawn", function(player)

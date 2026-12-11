@@ -164,6 +164,9 @@ local function special()
 	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local _, def = Skills.forForm(SkillConfig, Tornado.form(tcfg, level))
 	local cooldown = def.Cooldown * ((localPlayer:GetAttribute("PerkCooldown") :: number?) or 1)
+	if localPlayer:GetAttribute("NoCooldown") == true then -- /nocd (teste)
+		cooldown = 0
+	end
 	specialCooldown = cooldown
 	nextSpecial = os.clock() + cooldown
 end

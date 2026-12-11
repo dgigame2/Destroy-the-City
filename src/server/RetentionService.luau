@@ -298,9 +298,28 @@ local function saveNow(player: Player): (boolean, any)
 	return false, "nosave" -- sem save carregado (ou DataStore fora do ar): a UI NÃO deve dizer "salvo"
 end
 
+-- Ações aceitas pelo remote Retention -> maior índice válido do argumento (0 = sem argumento).
+local ACTIONS: { [string]: number } = table.freeze({
+	state = 0,
+	gift = #cfg.Gifts,
+	goal = cfg.GoalCount,
+	bonus = 0,
+	stay = 0,
+	save = 0,
+	reroll = cfg.GoalCount,
+})
+
 local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	if not RateLimit.take(rt(player).Bucket, os.clock()) then
 		return false, "slow down"
+	end
+	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal/reroll: 1..GoalCount)
+	if type(action) ~= "string" or ACTIONS[action] == nil then
+		return false, "unknown"
+	end
+	local maxIndex = ACTIONS[action]
+	if maxIndex > 0 and (type(arg) ~= "number" or arg ~= math.floor(arg) or arg < 1 or arg > maxIndex) then
+		return false, if action == "reroll" then "bad goal" else "not ready"
 	end
 	if action == "state" then
 		return true, RetentionService.state(player)

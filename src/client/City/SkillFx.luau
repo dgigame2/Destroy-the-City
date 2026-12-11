@@ -19,6 +19,9 @@ local VisualModels = require(script.Parent.VisualModels)
 local VortexSlamFx = require(script.Parent.VortexSlamFx)
 local SkillLooks = require(script.Parent.SkillLooks)
 local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
+local TidalWaveFx = require(script.Parent.TidalWaveFx)
+local InfernoMiniFx = require(script.Parent.InfernoMiniFx)
+local BlackHoleFx = require(script.Parent.BlackHoleFx)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local Options = require(script.Parent.Parent.Options)
@@ -36,6 +39,8 @@ type ZoneFx = {
 	Debris: { BasePart },
 	Look: SkillLooks.Look?,
 	Aura: BasePart?,
+	Wave: TidalWaveFx.Wave?, -- onda de malha própria (Def.Fx == "TidalWave")
+	Hole: BlackHoleFx.State?, -- buraco negro de malha própria (Def.Fx == "BlackHole")
 }
 type Running = {
 	Def: any,
@@ -51,6 +56,8 @@ type Running = {
 	NextTrail: number,
 	Suction: VortexSlamFx.Suction?, -- efeito próprio (Def.Fx), no lugar das zonas genéricas
 	Twin: TwinCyclonesFx.State?, -- extras dos Twin Cyclones, por cima das zonas
+	Inferno: InfernoMiniFx.State?, -- mini Firenado (Def.Fx == "InfernoMini"), no lugar das zonas genéricas
+	InfernoFailed: boolean?, -- sem o modelo: usa o visual antigo (Look)
 }
 
 local running: { Running } = {}
@@ -87,6 +94,36 @@ local function colorOf(def: any): Color3
 end
 
 local function newZone(def: any, radius: number, index: number): ZoneFx
+	if def.Fx == "TidalWave" then
+		local wave = TidalWaveFx.new(container())
+		if wave then
+			return {
+				Column = nil,
+				Model = nil,
+				ScalePerRadius = 0,
+				Disc = nil,
+				Debris = {},
+				Look = nil,
+				Aura = nil,
+				Wave = wave,
+			}
+		end
+	end
+	if def.Fx == "BlackHole" then
+		local hole = BlackHoleFx.new(container(), radius)
+		if hole then
+			return {
+				Column = nil,
+				Model = nil,
+				ScalePerRadius = 0,
+				Disc = nil,
+				Debris = {},
+				Look = nil,
+				Aura = nil,
+				Hole = hole,
+			}
+		end
+	end
 	if def.Look then
 		local look = SkillLooks.new(def.Look, container())
 		if look then
@@ -132,6 +169,14 @@ local function newZone(def: any, radius: number, index: number): ZoneFx
 end
 
 local function destroyZone(z: ZoneFx)
+	if z.Wave then
+		TidalWaveFx.destroy(z.Wave)
+		return
+	end
+	if z.Hole then
+		BlackHoleFx.destroy(z.Hole)
+		return
+	end
 	if z.Look then
 		z.Look.Destroy()
 		return
@@ -219,6 +264,9 @@ local function step()
 			if r.Twin then
 				TwinCyclonesFx.destroy(r.Twin)
 			end
+			if r.Inferno then
+				InfernoMiniFx.destroy(r.Inferno)
+			end
 			table.remove(running, i)
 			continue
 		end
@@ -232,6 +280,15 @@ local function step()
 			VortexSlamFx.updateSuction(suction, Vector3.new(zone.X, ground, zone.Z), zone.R, math.max(t, 0))
 			continue
 		end
+		if r.Def.Fx == "InfernoMini" and not r.InfernoFailed and zones[1] then
+			local mini = r.Inferno or InfernoMiniFx.new(container(), r.Radius)
+			if mini then
+				r.Inferno = mini
+				InfernoMiniFx.update(mini, Vector3.new(zones[1].X, ground, zones[1].Z), math.max(t, 0), container())
+				continue -- sem as zonas genéricas e sem o rastro antigo (Trail do VisualModel)
+			end
+			r.InfernoFailed = true
+		end
 		local twin = r.Def.Fx == "TwinCyclones"
 		local detach = if twin then TwinCyclonesFx.detach(math.max(t, 0)) else 1
 		for k, zone in zones do
@@ -244,6 +301,14 @@ local function step()
 			if twin then
 				-- os gêmeos saem de dentro do tornado até a órbita
 				center = Vector3.new(cx + (zone.X - cx) * detach, ground, cz + (zone.Z - cz) * detach)
+			end
+			if fx.Wave then
+				TidalWaveFx.update(fx.Wave, center, r.DX, r.DZ, zone.R, math.max(t, 0), duration)
+				continue
+			end
+			if fx.Hole then
+				BlackHoleFx.update(fx.Hole, center, zone.R, math.max(t, 0), duration)
+				continue
 			end
 			if fx.Look then
 				local root = Players:GetPlayerByUserId(r.UserId)
