@@ -40,7 +40,7 @@ function MenuController.init()
 	-- grade 2x2 com o botão OBJECTS (WindClient) na primeira casa: ele fica em x=10, y=42% (centro), 96 px
 	local grid = Instance.new("Frame")
 	grid.BackgroundTransparency = 1
-	grid.Position = UDim2.new(0, 10, 0.42, 0)
+	grid.Position = UDim2.new(0, if UserInputService.TouchEnabled then 6 else 10, 0.42, 0) -- alinhado ao OBJECTS (WindClient)
 	grid.Size = UDim2.fromOffset(0, 0)
 	grid.Parent = gui
 	local scale = Instance.new("UIScale")
@@ -77,11 +77,11 @@ function MenuController.init()
 		Menu.label(hit, 48, 78, text, if #text > 5 then 12 else 15)
 	end
 	button(126, 0, "orange", icons.Basket, "SHOP", windows.Shop, 80)
-	button(0, 106, "purple", icons.Star, "INDEX", windows.Index)
-	button(126, 106, "cyan", icons.Gear, "SETTINGS", windows.Settings)
+	button(0, 126, "purple", icons.Star, "INDEX", windows.Index)
+	button(126, 126, "cyan", icons.Gear, "SETTINGS", windows.Settings)
 
 	local function fit()
-		scale.Scale = Style.hudScale(gui)
+		scale.Scale = math.max(Style.hudScale(gui), 42 / 96) -- botões de 96 px de design: nunca abaixo de ~42 px na tela
 	end
 	Style.onResize(gui, fit)
 	fit()

@@ -24,7 +24,7 @@ local tcfg = TornadoConfig :: Tornado.Config
 export type Goal = Rewards.Goal & { Index: number, Text: string, Prize: string }
 export type Snapshot = {
 	Ready: boolean, -- false = o servidor ainda não mandou nada (perfil carregando)
-	Login: { Day: number, Days: number, Claimable: boolean, TodayText: string, TomorrowText: string },
+	Login: { Day: number, Days: number, Claimable: boolean, Pct: number, TodayText: string, TomorrowText: string },
 	Gifts: { Rewards.Gift },
 	GiftPrize: { string },
 	Next: Rewards.Gift?,
@@ -59,7 +59,7 @@ function RewardsData.snapshot(): Snapshot
 	local perks = decode("Perks")
 	local snapshot: Snapshot = {
 		Ready = s ~= nil,
-		Login = { Day = 1, Days = 7, Claimable = false, TodayText = "", TomorrowText = "" },
+		Login = { Day = 1, Days = 7, Claimable = false, Pct = 0, TodayText = "", TomorrowText = "" },
 		Gifts = {},
 		GiftPrize = {},
 		Next = nil,
@@ -110,6 +110,7 @@ function RewardsData.snapshot(): Snapshot
 			Day = login.Day,
 			Days = login.Max,
 			Claimable = login.Claimed ~= true,
+			Pct = login.Pct,
 			TodayText = `+{login.Pct}% XP`,
 			TomorrowText = `+{login.TomorrowPct}% XP`,
 		}

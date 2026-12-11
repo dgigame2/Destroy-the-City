@@ -16,9 +16,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Crowd = require(Shared.Logic.Crowd)
 local CityGen = require(Shared.Logic.CityGen)
 local Tornado = require(Shared.Logic.Tornado)
+local Skills = require(Shared.Logic.Skills)
+local Pvp = require(Shared.Logic.Pvp)
+local Remotes = require(Shared.Remotes)
 local CrowdConfig = require(Shared.Config.CrowdConfig)
 local CityConfig = require(Shared.Config.CityConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local SkillConfig = require(Shared.Config.SkillConfig)
+local PvpConfig = require(Shared.Config.PvpConfig)
 
 local CityClient = require(script.Parent.CityClient)
 local QualityTier = require(script.Parent.QualityTier)
@@ -52,8 +57,22 @@ type Person = {
 	NextTalk: number,
 	Scale: number, -- escala aplicada (ScaleTo só quando muda um degrau)
 	Idle: number, -- dt acumulado nos frames pulados (longe/fora da tela)
-	-- sendo engolida: começo, de onde (ângulo/raio em volta do eixo), qual tornado e altura do chão
-	Swallow: { Start: number, Angle: number, Radius: number, Root: BasePart, GroundY: number }?,
+	-- sendo engolida: começo, de onde (ângulo/raio em volta do eixo), centro (tornado ou zona de skill; nil = acabou)
+	-- e altura do chão
+	Swallow: { Start: number, Angle: number, Radius: number, Center: () -> Vector3?, GroundY: number }?,
+}
+
+-- skill (Q) rodando: o mesmo SkillFx que o servidor manda pro SkillFx.luau; aqui só pra pegar gente nas zonas
+type Skill = {
+	Def: any,
+	UserId: number,
+	Start: number,
+	OX: number,
+	OY: number,
+	OZ: number,
+	DX: number,
+	DZ: number,
+	Radius: number,
 }
 
 local people: { Person } = {}
@@ -64,7 +83,9 @@ local screamPlayer: AudioPlayer
 local screamLevel = 0
 local lastBubble = 0
 local frame = 0
-local swallowing = 0 -- animações de engolir rodando agora (limite: Swallow.MaxAtOnce)
+local swallowing = 0 -- animações de engolir rodando agora (limite: Swallow.MaxAtOnce da qualidade)
+local maxSwallow = cfg.Swallow.MaxAtOnce.Low
+local skills: { Skill } = {}
 
 local function rand(a: number, b: number): number
 	return a + math.random() * (b - a)
@@ -340,8 +361,51 @@ local function talk(p: Person, now: number, panic: boolean)
 	pcall(TextChatService.DisplayBubble, TextChatService, p.Head, lines[math.random(#lines)])
 end
 
+-- zonas atuais de uma skill (a mesma conta do servidor e do SkillFx); caster = onde o tornado está agora
+local function skillZones(s: Skill, serverNow: number): { Skills.Zone }
+	local player = Players:GetPlayerByUserId(s.UserId)
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local cx, cz = s.OX, s.OZ
+	if root and root:IsA("BasePart") then
+		cx, cz = root.Position.X, root.Position.Z
+	end
+	return Skills.zones(s.Def, math.max(serverNow - s.Start, 0), cx, cz, s.OX, s.OZ, s.DX, s.DZ, s.Radius)
+end
+
+-- pega a pessoa: espiral em volta de (cx, cz) até o centro; muitas ao mesmo tempo (celular): só some
+local function startSwallow(p: Person, now: number, cx: number, cz: number, dist: number, center: () -> Vector3?)
+	if swallowing < maxSwallow then
+		swallowing += 1
+		p.Swallow = {
+			Start = now,
+			Angle = math.atan2(p.Pos.Z - cz, p.Pos.X - cx),
+			Radius = dist,
+			Center = center,
+			GroundY = p.Pos.Y - p.HipY,
+		}
+		p.PanicUntil = now + cfg.PanicHold
+		setGait(p, true)
+	else
+		p.BackAt = now + cfg.RespawnDelay
+		p.Visible = false
+		p.Model.Parent = nil
+	end
+end
+
 local function update(dt: number)
 	local now = os.clock()
+	-- zonas das skills ativas neste frame (lista vazia quando ninguém usou Q: custo zero)
+	local fields = {}
+	local serverNow = if #skills > 0 then Workspace:GetServerTimeNow() else 0
+	for i = #skills, 1, -1 do
+		local s = skills[i]
+		if serverNow - s.Start >= Skills.duration(s.Def) then
+			table.remove(skills, i)
+		elseif serverNow >= s.Start then
+			table.insert(fields, { Skill = s, Zones = skillZones(s, serverNow), Y = s.OY - TornadoConfig.RootToGround })
+		end
+	end
 	local camPos = cameraPos()
 	local threats = tornadoes()
 	local screamDists = {}
@@ -367,7 +431,8 @@ local function update(dt: number)
 		if sw then
 			local S = cfg.Swallow
 			local t = (now - sw.Start) / S.Duration
-			if t >= 1 or not sw.Root.Parent then
+			local c = sw.Center()
+			if t >= 1 or not c then
 				p.Swallow = nil
 				swallowing -= 1
 				if p.Scale ~= 1 then
@@ -380,7 +445,6 @@ local function update(dt: number)
 				continue
 			end
 			local a, r, h, scale, spin = Crowd.swallow(S, t, sw.Angle, sw.Radius)
-			local c = sw.Root.Position
 			-- ScaleTo num R15 com acessórios é caro: só troca de tamanho a cada degrau (ScaleStep)
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
 			if stepped ~= p.Scale then
@@ -436,23 +500,28 @@ local function update(dt: number)
 			end
 		end
 		if caught then
-			if swallowing < cfg.Swallow.MaxAtOnce then
-				swallowing += 1
-				p.Swallow = {
-					Start = now,
-					Angle = math.atan2(p.Pos.Z - caught.Pos.Z, p.Pos.X - caught.Pos.X),
-					Radius = caughtDist,
-					Root = caught.Root,
-					GroundY = p.Pos.Y - p.HipY,
-				}
-				p.PanicUntil = now + cfg.PanicHold
-				setGait(p, true)
-			else
-				-- muitas ao mesmo tempo (celular): esta só some
-				p.BackAt = now + cfg.RespawnDelay
-				p.Visible = false
-				p.Model.Parent = nil
+			local root = caught.Root
+			startSwallow(p, now, caught.Pos.X, caught.Pos.Z, caughtDist, function()
+				return if root.Parent then root.Position else nil
+			end)
+			continue
+		end
+		-- zona de skill (Q) em cima dela
+		local hitField, hitK, hitDist = nil, nil, 0
+		for _, f in fields do
+			local k, d = Crowd.inZone(f.Zones, p.Pos.X, p.Pos.Z)
+			if k and d then
+				hitField, hitK, hitDist = f, k, d
+				break
 			end
+		end
+		if hitField and hitK then
+			local f, k = hitField, hitK
+			local zone = f.Zones[k]
+			startSwallow(p, now, zone.X, zone.Z, hitDist, function()
+				local z = skillZones(f.Skill, Workspace:GetServerTimeNow())[k]
+				return if z then Vector3.new(z.X, f.Y, z.Z) else nil
+			end)
 			continue
 		end
 		if nearestDist <= cfg.PanicRadius then
@@ -491,6 +560,8 @@ local function update(dt: number)
 	local goal = Crowd.crowdVolume(s, screamDists)
 	screamLevel += (goal - screamLevel) * math.min(1, s.Smooth * dt)
 	screamPlayer.Volume = screamLevel * Options.volume("Sfx")
+	local pitch = s.Pitch
+	screamPlayer.PlaybackSpeed = pitch.Base + pitch.Wobble * math.sin(now * pitch.Rate * math.pi * 2)
 	if screamLevel > 0.01 and not screamPlayer.IsPlaying then
 		screamPlayer:Play()
 	elseif screamLevel <= 0.01 and goal == 0 and screamPlayer.IsPlaying then
@@ -525,6 +596,57 @@ local function makeScream()
 	wire.Parent = screamPlayer
 end
 
+-- skill (Q) de qualquer jogador começou (mesmo evento do SkillFx): a partir de agora as zonas pegam gente
+local function onSkill(index: any, userId: any, start: any, ox: any, oy: any, oz: any, dx: any, dz: any, radius: any)
+	local def = if type(index) == "number" then (SkillConfig :: any)[index] else nil
+	for _, v in { userId, start, ox, oy, oz, dx, dz, radius } do
+		if type(v) ~= "number" then
+			return
+		end
+	end
+	if def == nil or folder == nil then
+		return
+	end
+	table.insert(skills, {
+		Def = def,
+		UserId = userId,
+		Start = start,
+		OX = ox,
+		OY = oy,
+		OZ = oz,
+		DX = dx,
+		DZ = dz,
+		Radius = radius,
+	})
+end
+
+-- PULL de qualquer jogador (mesmo evento do PullFx): quem está no alcance e no cone da frente é puxado e engolido
+local function onPull(userId: any, dx: any, dz: any, charge: any)
+	local player = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local x, z = Pvp.direction(dx, dz)
+	if player == nil or folder == nil or not (root and root:IsA("BasePart")) or x == nil or z == nil then
+		return
+	end
+	local pcfg = PvpConfig :: Pvp.Config
+	local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
+	local reach = (radius * pcfg.Burst.Reach + pcfg.Burst.ReachExtra)
+		* Pvp.pullPower(pcfg, math.clamp(tonumber(charge) or 0, 0, 1))
+	local now = os.clock()
+	local c = root.Position
+	for _, p in people do
+		if p.Visible and p.BackAt == 0 and p.Swallow == nil then
+			local d = Crowd.inPull(c.X, c.Z, x, z, reach, pcfg.Burst.MinDot, p.Pos.X, p.Pos.Z)
+			if d then
+				startSwallow(p, now, c.X, c.Z, d, function()
+					return if root.Parent then root.Position else nil
+				end)
+			end
+		end
+	end
+end
+
 function CrowdClient.init()
 	task.spawn(function()
 		while not (CityClient.isReady() and CityClient.layout()) do
@@ -547,6 +669,9 @@ function CrowdClient.init()
 				table.insert(people, p)
 			end
 		end
+		maxSwallow = (cfg.Swallow.MaxAtOnce :: any)[QualityTier.current().Name] or cfg.Swallow.MaxAtOnce.Low
+		Remotes.unreliable(Remotes.Names.Unreliable.SkillFx).OnClientEvent:Connect(onSkill)
+		Remotes.unreliable(Remotes.Names.Unreliable.BurstFx).OnClientEvent:Connect(onPull)
 		RunService.Heartbeat:Connect(update)
 		RunService.PreSimulation:Connect(armsUp)
 	end)

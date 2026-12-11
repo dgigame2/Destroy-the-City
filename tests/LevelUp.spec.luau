@@ -57,4 +57,32 @@ return function(t)
 		t.equal(x, 350)
 		t.equal(y, 175)
 	end)
+
+	t.test("maior forma: save velho = forma atual; lixo não vale; só sobe; limitada às formas", function()
+		local top = cfg.Forms[#cfg.Forms].From
+		t.equal(LevelUp.bestForm(cfg, nil, 1), 1)
+		t.equal(LevelUp.bestForm(cfg, nil, top), #cfg.Forms) -- quem já jogou longe: nada é novo
+		t.equal(LevelUp.bestForm(cfg, "x", 1), 1)
+		t.equal(LevelUp.bestForm(cfg, 0 / 0, 1), 1)
+		t.equal(LevelUp.bestForm(cfg, 3, 1), 3) -- depois do rebirth: nível 1, mas já viu a forma 3
+		t.equal(LevelUp.bestForm(cfg, 999, 1), #cfg.Forms)
+		t.equal(LevelUp.bestForm(cfg, 1, top), #cfg.Forms) -- nunca abaixo da forma atual
+		t.equal(LevelUp.raise(cfg, 3, 1), 3)
+		t.equal(LevelUp.raise(cfg, 1, top), #cfg.Forms)
+	end)
+
+	t.test("NEW LEVEL só na 1ª vez de cada forma, mesmo depois de rebirth", function()
+		local seen = 1
+		local shown = {}
+		for _ = 1, 2 do -- 2 voltas (rebirth entre elas)
+			for form = 2, #cfg.Forms do
+				if LevelUp.isNew(seen, form) then
+					seen = form
+					table.insert(shown, form)
+				end
+			end
+		end
+		t.equal(#shown, #cfg.Forms - 1)
+		t.equal(LevelUp.isNew(seen, 2), false)
+	end)
 end

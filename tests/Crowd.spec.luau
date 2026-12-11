@@ -66,4 +66,43 @@ return function(t)
 		_, r = Crowd.swallow(SW, 2, 1, 10) -- t fora de [0,1] é cortado
 		t.equal(r, 0)
 	end)
+	t.test("zona: acha a primeira que contém o ponto", function()
+		local zones = { { X = 0, Z = 0, R = 10 }, { X = 50, Z = 0, R = 10 } }
+		local k, d = Crowd.inZone(zones, 48, 5)
+		t.equal(k, 2)
+		t.near(d :: number, math.sqrt(4 + 25))
+		t.equal(Crowd.inZone(zones, 25, 0), nil)
+		t.equal(Crowd.inZone({}, 0, 0), nil)
+	end)
+
+	t.test("pull: alcance e cone da frente", function()
+		-- tornado em (0,0) olhando +x, alcance 30, cone de 60° (cos 0,5)
+		t.near(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 20, 0) :: number, 20)
+		t.equal(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 40, 0), nil) -- longe
+		t.equal(Crowd.inPull(0, 0, 1, 0, 30, 0.5, -10, 0), nil) -- atrás
+		t.equal(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 10, 20), nil) -- fora do cone (63°)
+		t.truthy(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 20, 10) ~= nil) -- dentro (26°)
+		t.equal(Crowd.inPull(5, 5, 1, 0, 30, 0.5, 5, 5), 0) -- em cima do tornado
+	end)
+
+	t.test("grito de fundo: piso fixo em vez de silêncio", function()
+		local floored = {
+			NearDist = 20,
+			FarDist = 180,
+			MinVolume = 0.2,
+			MaxVolume = 0.9,
+			PerExtra = 0.1,
+			ExtraCap = 2,
+			Floor = 0.1,
+			FloorDist = 380,
+		}
+		t.near(Crowd.screamVolume(floored, 180), 0.2)
+		t.near(Crowd.screamVolume(floored, 280), 0.15)
+		t.near(Crowd.screamVolume(floored, 380), 0.1)
+		t.near(Crowd.screamVolume(floored, 5000), 0.1)
+		t.truthy(Crowd.screamVolume(floored, 150) > Crowd.screamVolume(floored, 300))
+		t.near(Crowd.crowdVolume(floored, { 900 }), 0.1)
+		t.equal(Crowd.crowdVolume(floored, {}), 0) -- ninguém gritando: sem fundo
+		t.equal(Crowd.screamVolume(SCREAM, 5000), 0) -- sem Floor: igual a antes
+	end)
 end

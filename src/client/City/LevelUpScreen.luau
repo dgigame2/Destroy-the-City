@@ -396,7 +396,16 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 		close(serial)
 	end)
 
+	-- maior forma já vista (salva no servidor): lida AGORA, antes de qualquer subida desta sessão
+	local seen = (Players.LocalPlayer:GetAttribute("FormBest") :: number?) or 0
 	return function(from: number, to: number, rebirths: number)
+		if Tornado.form(cfg, from) == Tornado.form(cfg, to) then
+			return -- só aparece ao trocar de forma (ex.: Breeze -> Dust Devil), não a cada nível
+		end
+		if not LevelUp.isNew(seen, Tornado.form(cfg, to)) then
+			return -- já viu esta forma (antes de um rebirth ou em outra sessão): nunca de novo
+		end
+		seen = Tornado.form(cfg, to)
 		serial += 1
 		local mine = serial
 		-- espera a forma nova surgir na animação de evolução (TornadoConfig.Evolve)

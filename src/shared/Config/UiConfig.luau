@@ -8,8 +8,8 @@ return table.freeze({
 	-- (altura Ref); Style.hudScale converte para a tela.
 	Hud = table.freeze({
 		Ref = 1136,
-		MinScale = 0.5, -- celular curto: botões do menu ~48 px e texto legível (10/12: o 0.38 antigo deixava 37 px)
-		WalletMin = 0.75, -- carteira (moedas) em celular: fração da escala do HUD, sobe até 1 em tela grande (dá vão ao SKIP)
+		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
+		WalletMin = 0.6, -- carteira (moedas) em celular: fração da escala do HUD, sobe até 1 em tela grande (dá vão ao SKIP)
 		SkipMinTouch = 56, -- SKIP EVOLVE: diâmetro mínimo desenhado do disco (px)
 		MaxScale = 1.3,
 		XpScale = 0.8, -- painel de XP menor que o mockup (pedido do usuário: poluir menos a tela)
@@ -34,8 +34,8 @@ return table.freeze({
 		TopMinScale = 0.36, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~12 px)
 		-- botões de toque (BLAST, SKILL): medidas em px para uma tela com o lado menor = Ref (iPhone 13, aprovado pelo
 		-- usuário); em outro aparelho tudo multiplica por lado menor / Ref (mesma proporção da tela), entre Min e Max
-		Touch = table.freeze({ Ref = 390, Min = 0.85, Max = 1.6 }), -- Max: no tablet (iPad 810) cresce menos (seria enorme)
-		TouchHp = 0.75, -- a vida encolhe no toque (área do analógico)
+		Touch = table.freeze({ Ref = 390, Min = 0.7, Max = 1.6 }), -- Max: no tablet (iPad 810) cresce menos (seria enorme)
+		TouchHp = 0.5, -- a vida encolhe no toque (área do analógico)
 	}),
 	-- ícones novos (folhas do GPT + renders dos tornados, assets/ui/icons_novos e icons_tornado)
 	Icons = table.freeze({
@@ -122,7 +122,15 @@ return table.freeze({
 		-- anel do analógico em repouso: quadrado no canto de baixo à esquerda, lado = fração do lado menor da tela.
 		-- Só o bloco recebe clique (para pular); evitar a área de toque inteira (UiLayout.touchZones) o deixaria minúsculo.
 		Stick = 0.55,
-		Avoid = table.freeze({ "TornadoHud", "PvpHud", "MenuButtons", "WindObjects", "RewardsHud", "BuffHud" }), -- ScreenGuis que ela não cobre
+		Avoid = table.freeze({
+			"TornadoHud",
+			"PvpHud",
+			"MenuButtons",
+			"WindObjects",
+			"RewardsHud",
+			"BuffHud",
+			"StarterHud",
+		}), -- ScreenGuis que ela não cobre
 		Hold = 3, -- segundos parada na tela depois da entrada (clique pula a qualquer momento)
 		Fade = 0.18, -- saída: encolhe rápido (Quad In, sem overshoot)
 		-- Entrada em etapas (segundos desde o início): brilho abre, título bate, tornado salta girando, onda e
@@ -156,13 +164,35 @@ return table.freeze({
 		W = 220, -- px de design (x escala)
 		-- 1ª ficha: o SEU PODER (espada + dano/s). false = some. Para mudar de lugar no futuro: aqui + BuffHud.place
 		Power = true,
-		Chip = 44, -- altura de cada ficha (poder e buffs). 3 fichas cabem acima do SKILL em 667x375
+		Chip = 40, -- altura de cada ficha (poder e buffs). 3 fichas cabem acima do SKILL em 667x375
 		Offer = 72, -- botão da oferta (texto + BUY dentro; >= 44 px na tela). Enquanto aparece, as fichas de buff somem
 		Gap = 10,
-		MinScale = 0.62, -- piso: botão BUY >= 44 px e texto >= 12 px no celular curto
+		MinScale = 0.45, -- piso (celular leve: fichas ~20 px, texto ~9 px)
 		OfferSeconds = 8, -- a oferta some sozinha
+		Goal = table.freeze({ W = 140, H = 20, Gap = 3, Bar = 3, Text = 10, Hit = 36, Ref = 0.5 }), -- DAILY GOALS compactas, px REAIS (celular leve)
 		In = 0.25, -- entra deslizando da direita
 		Out = 0.15,
+	}),
+	-- janela REWARDS (Ui/RewardsMenu): raridade do presente pela posição na fila (cor do cartão + tamanho do ícone)
+	RewardsMenu = table.freeze({
+		Rarity = table.freeze({
+			table.freeze({ Theme = "cyan", Icon = 32 }),
+			table.freeze({ Theme = "purple", Icon = 36 }),
+			table.freeze({ Theme = "orange", Icon = 40 }),
+			table.freeze({ Theme = "red", Icon = 44 }),
+		}),
+	}),
+	-- botão do STARTER PACK (City/StarterHud): embaixo das DAILY GOALS (ou ao lado, se não couber acima do SKILL),
+	-- no estilo do SKIP EVOLVE: W x H do botão (px de design), pílula do preço, escala mínima p/ o rótulo ficar >= 12 px
+	StarterHud = table.freeze({
+		W = 112,
+		H = 92,
+		Gap = 8,
+		MinScale = 0.6, -- rótulo ~9-10 px (secundário)
+		MaxScale = 1.1,
+		Grow = 1.3,
+		Step = 8, -- passo da varredura (px)
+		Center = table.freeze({ 0.42, 0.28, 0.58, 0.85 }), -- X0,Y0,X1,Y1 em fração da tela: tornado
 	}),
 	-- PODER em cima de cada tornado (City/PowerTags): espada + dano/s (Tornado.dps, o mesmo DAMAGE da NEW LEVEL).
 	-- Fica logo ABAIXO da etiqueta "LV n" + vida do PvpClient (110x34, centrada no topo do tornado).

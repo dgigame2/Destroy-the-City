@@ -173,7 +173,7 @@ local function damage(victim: Player, attacker: Player, amount: number)
 	end
 end
 
--- Segurando o PULL: anda mais devagar (TornadoService.applySpeed lê PullSpeed).
+-- Segurando o PULL há mais que Pull.SlowAfter: anda mais devagar (TornadoService.applySpeed lê PullSpeed).
 local function setCharging(player: Player, on: boolean)
 	local speed = if on then pcfg.Pull.HoldSpeed else nil
 	if player:GetAttribute("PullSpeed") ~= speed then
@@ -201,8 +201,10 @@ local function step(dt: number)
 		local chargeAt = states[player].ChargeAt
 		if chargeAt and t - chargeAt > pcfg.Pull.MaxCharging then -- soltar nunca chegou: não fica lento para sempre
 			states[player].ChargeAt = nil
-			setCharging(player, false)
+			chargeAt = nil
 		end
+		-- lento só depois de SlowAfter segurando (Logic/Pvp.pullSpeed); toque rápido nunca chega a isso
+		setCharging(player, chargeAt ~= nil and Pvp.pullSpeed(pcfg, t - chargeAt) < 1)
 		local hp = player:GetAttribute("Hp") :: number
 		local elapsed = t - states[player].LastHit
 		local healed = Pvp.regen(pcfg, hp, maxHpOf(player, levelOf(player)), elapsed, dt)
@@ -218,7 +220,6 @@ local function onPullCharge(player: Player)
 		return
 	end
 	state.ChargeAt = math.max(now(), state.NextBurst) -- apertou na recarga: a carga só conta quando ela acaba
-	setCharging(player, true)
 end
 
 -- Micro explosão do PULL: dano em tornados no cone e nas construções à frente (igual ao antigo BLAST x dmgMult).

@@ -315,7 +315,7 @@ local function buildUi()
 	openHit.BackgroundTransparency = 1
 	openHit.Image = art.ButtonBase
 	openHit.AnchorPoint = Vector2.new(0, 0.5)
-	openHit.Position = UDim2.new(0, 10, 0.42, 0)
+	openHit.Position = UDim2.new(0, if UserInputService.TouchEnabled then 6 else 10, 0.42, 0)
 	openHit.Size = UDim2.fromOffset(96, 96)
 	openHit.ZIndex = 5
 	openHit.Parent = gui
@@ -351,7 +351,7 @@ local function buildUi()
 	local wallet = Instance.new("Frame")
 	wallet.Name = "Currencies"
 	wallet.BackgroundTransparency = 1
-	wallet.Position = UDim2.fromOffset(12, 12)
+	wallet.Position = if UserInputService.TouchEnabled then UDim2.fromOffset(6, 6) else UDim2.fromOffset(12, 12)
 	wallet.Size = UDim2.fromOffset(240, 140)
 	wallet.ZIndex = 5
 	wallet.Parent = gui
@@ -502,7 +502,8 @@ local function buildUi()
 	slotLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	slotLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	slotLayout.Parent = slotCol
-	local slotViews: { { Base: ImageLabel, Icon: ImageLabel, Lock: ImageLabel, Hit: TextButton, Id: string? } } = {}
+	local slotViews: { { Base: ImageLabel, Icon: ImageLabel, Lock: ImageLabel, Caption: TextLabel, Hit: TextButton, Id: string? } } =
+		{}
 	for i = 1, cfg.MaxSlots do
 		local base = image(`Slot{i}`, art.SlotEmpty, UDim2.new(1, 0, 1 / cfg.MaxSlots, -8), 22)
 		base.LayoutOrder = i
@@ -535,7 +536,7 @@ local function buildUi()
 		hit.Size = UDim2.fromScale(1, 1)
 		hit.ZIndex = 25
 		hit.Parent = base
-		slotViews[i] = { Base = base, Icon = icon, Lock = lock, Hit = hit, Id = nil }
+		slotViews[i] = { Base = base, Icon = icon, Lock = lock, Caption = caption, Hit = hit, Id = nil }
 	end
 	local iconOf: { [string]: string } = {}
 	for _, object in WindConfig.Objects do
@@ -649,31 +650,6 @@ local function buildUi()
 			setTab(tabName)
 		end)
 	end
-	-- compra de slots (dev products WindSlot / WindSlotPack): na faixa das abas, à direita, antes da rolagem
-	local slotOffers: { { Button: ImageButton, Text: TextLabel, Product: any, Missing: number } } = {}
-	for index, offer in
-		{
-			{ Key = "WindSlot", Name = "+1 SLOT", Missing = 1 },
-			{ Key = "WindSlotPack", Name = "ALL SLOTS", Missing = 2 },
-		}
-	do
-		local product = productByKey(offer.Key)
-		if product == nil then
-			continue
-		end
-		local hit, hitText = Style.artButton("SlotBuy", art.Buy, "", UDim2.fromOffset(140, 46), 20)
-		hit.AnchorPoint = Vector2.new(0, 0)
-		hit.Position = UDim2.fromOffset(496 + (index - 1) * 150, 6) -- termina em 786: 16 px antes da rolagem (802)
-		hit.ZIndex = 24
-		hitText.ZIndex = 25
-		hitText.TextScaled = true
-		hit.Parent = inner
-		hit.Activated:Connect(function()
-			buyProduct(product)
-		end)
-		table.insert(slotOffers, { Button = hit, Text = hitText, Product = product, Missing = offer.Missing })
-	end
-
 	-- Animação de abrir: a caixa balança, estoura e os objetos sorteados aparecem (cobre a janela até o OK).
 	local overlay = Instance.new("Frame")
 	overlay.Name = "Opening"
@@ -1137,9 +1113,11 @@ local function buildUi()
 			view.Icon.Visible = id ~= nil
 		end
 		ownedSlots, windLocked = slots, locked
-		for _, offer in slotOffers do
-			offer.Button.Visible = not locked and cfg.MaxSlots - slots >= offer.Missing
-			offer.Text.Text = `{if offer.Missing == 1 then "+1 SLOT" else "ALL SLOTS"}\nR$ {priceOf(offer.Product)}`
+		-- slot travado mostra o preço no card (o clique compra 1 slot)
+		local slotProduct = productByKey("WindSlot")
+		for i, view in slotViews do
+			local buyable = not locked and i > slots and slotProduct ~= nil
+			view.Caption.Text = if buyable then `R$ {priceOf(slotProduct)}` else `SLOT {i}`
 		end
 		-- sem permissão para caixa paga (PolicyService, servidor): o BUY some (as ODDS continuam à vista)
 		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
@@ -1193,7 +1171,7 @@ local function buildUi()
 	local function resize()
 		local area = gui.AbsoluteSize
 		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
-		openScale.Scale = Style.hudScale(gui)
+		openScale.Scale = math.max(Style.hudScale(gui), 42 / 96) -- igual aos outros botões do menu (MenuController)
 		local s = Style.hudScale(gui)
 		-- celular: carteira menor que os botões (cede vão ao SKIP EVOLVE); sobe até 1x em tela grande
 		local hudCfg = UiConfig.Hud

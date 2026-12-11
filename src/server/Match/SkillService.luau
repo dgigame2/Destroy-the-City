@@ -243,7 +243,31 @@ function SkillService.resetCooldown(player: Player)
 	nextSkill[player] = nil
 end
 
+-- Evoluir ou dar rebirth zera a recarga de tudo (Q e PULL). O atributo CooldownReset (contador) avisa o cliente
+-- para limpar os contadores do HUD.
+local function watchCooldownReset(player: Player)
+	local level = PvpService.levelOf(player)
+	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+	local function check()
+		local newLevel = PvpService.levelOf(player)
+		local newRebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local reset = Pvp.cooldownReset(level, newLevel, rebirths, newRebirths)
+		level, rebirths = newLevel, newRebirths
+		if reset then
+			SkillService.resetCooldown(player)
+			PvpService.resetCooldowns(player)
+			player:SetAttribute("CooldownReset", ((player:GetAttribute("CooldownReset") :: number?) or 0) + 1)
+		end
+	end
+	player:GetAttributeChangedSignal("TornadoLevel"):Connect(check)
+	player:GetAttributeChangedSignal("Rebirths"):Connect(check)
+end
+
 function SkillService.start()
+	Players.PlayerAdded:Connect(watchCooldownReset)
+	for _, player in Players:GetPlayers() do
+		watchCooldownReset(player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		nextSkill[player] = nil
 		boostToken[player] = nil

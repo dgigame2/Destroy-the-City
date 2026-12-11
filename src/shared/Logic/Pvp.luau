@@ -21,6 +21,7 @@ export type Config = {
 		HoldReach: number,
 		HoldDamage: number,
 		HoldSpeed: number,
+		SlowAfter: number,
 		PullSeconds: number,
 		PlayerStuds: number,
 		ImmuneSeconds: number,
@@ -143,6 +144,19 @@ function Pvp.pullCharge(cfg: Config, held: any): number
 	end
 	local p = cfg.Pull
 	return math.clamp((held - p.TapSeconds) / (p.MaxHold - p.TapSeconds), 0, 1)
+end
+
+-- Multiplicador de velocidade ao segurar: 1 até SlowAfter segundos (toque rápido não desacelera), HoldSpeed depois.
+function Pvp.pullSpeed(cfg: Config, held: any): number
+	if type(held) ~= "number" or held ~= held or held <= cfg.Pull.SlowAfter then
+		return 1
+	end
+	return cfg.Pull.HoldSpeed
+end
+
+-- Zera a recarga das skills? Ao EVOLUIR (nível subiu) ou dar REBIRTH (rebirths subiu). Cair de nível (morte) não.
+function Pvp.cooldownReset(prevLevel: number, level: number, prevRebirths: number, rebirths: number): boolean
+	return level > prevLevel or rebirths > prevRebirths
 end
 
 -- Multiplicadores de alcance e de dano da explosão para a carga.

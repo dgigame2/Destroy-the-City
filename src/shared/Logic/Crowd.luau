@@ -81,34 +81,80 @@ export type ScreamConfig = {
 	MaxVolume: number,
 	PerExtra: number,
 	ExtraCap: number,
+	Floor: number?, -- fundo de multidão: piso de volume enquanto alguém grita (nil/0 = silêncio além de FarDist)
+	FloorDist: number?, -- distância em que a curva chega no piso (> FarDist)
 }
 
--- Volume de UMA pessoa gritando a `dist` da câmera: perto = alto, longe = baixo, além de FarDist = 0.
+-- Volume de UMA pessoa gritando a `dist` da câmera: perto = alto, em FarDist = MinVolume.
+-- Sem Floor: além de FarDist = 0. Com Floor: desce de MinVolume até Floor em FloorDist e fica no piso.
 function Crowd.screamVolume(cfg: ScreamConfig, dist: number): number
-	if dist >= cfg.FarDist then
-		return 0
-	end
 	if dist <= cfg.NearDist then
 		return cfg.MaxVolume
 	end
-	local t = (dist - cfg.NearDist) / (cfg.FarDist - cfg.NearDist)
-	return cfg.MaxVolume + (cfg.MinVolume - cfg.MaxVolume) * t
+	if dist < cfg.FarDist then
+		local t = (dist - cfg.NearDist) / (cfg.FarDist - cfg.NearDist)
+		return cfg.MaxVolume + (cfg.MinVolume - cfg.MaxVolume) * t
+	end
+	local floor = cfg.Floor or 0
+	local floorDist = cfg.FloorDist or cfg.FarDist
+	if floor <= 0 or floorDist <= cfg.FarDist then
+		return floor
+	end
+	local t = math.min(1, (dist - cfg.FarDist) / (floorDist - cfg.FarDist))
+	return cfg.MinVolume + (floor - cfg.MinVolume) * t
 end
 
--- Várias gritando: vale a mais perta, cada outra audível soma um pouco, nunca passa de MaxVolume.
+-- Várias gritando: vale a mais perta, cada outra acima do piso soma um pouco, nunca passa de MaxVolume.
+-- Só no piso (todas longe) = o piso, sem somar nada: o fundo é fixo.
 function Crowd.crowdVolume(cfg: ScreamConfig, dists: { number }): number
+	local floor = cfg.Floor or 0
 	local loudest, heard = 0, 0
 	for _, d in dists do
 		local v = Crowd.screamVolume(cfg, d)
-		if v > 0 then
+		loudest = math.max(loudest, v)
+		if v > floor then
 			heard += 1
-			loudest = math.max(loudest, v)
 		end
 	end
-	if heard == 0 then
+	if loudest == 0 then
 		return 0
 	end
-	return math.min(cfg.MaxVolume, loudest + cfg.PerExtra * math.min(heard - 1, cfg.ExtraCap))
+	return math.min(cfg.MaxVolume, loudest + cfg.PerExtra * math.min(math.max(heard - 1, 0), cfg.ExtraCap))
+end
+
+-- Primeira zona (Skills.zones) que contém o ponto (x, z). Retorna índice e distância ao centro, ou nil.
+function Crowd.inZone(zones: { { X: number, Z: number, R: number } }, x: number, z: number): (number?, number?)
+	for k, zone in zones do
+		local dx, dz = x - zone.X, z - zone.Z
+		local d = math.sqrt(dx * dx + dz * dz)
+		if d <= zone.R then
+			return k, d
+		end
+	end
+	return nil, nil
+end
+
+-- PULL: o ponto (x, z) está no alcance e no cone da frente (dir unitária, minDot = cosseno do meio-ângulo)?
+-- Retorna a distância ao tornado ou nil.
+function Crowd.inPull(
+	cx: number,
+	cz: number,
+	dirX: number,
+	dirZ: number,
+	reach: number,
+	minDot: number,
+	x: number,
+	z: number
+): number?
+	local dx, dz = x - cx, z - cz
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d > reach then
+		return nil
+	end
+	if d < 1e-3 or (dx * dirX + dz * dirZ) / d >= minDot then
+		return d
+	end
+	return nil
 end
 
 export type SwallowConfig = { Turns: number, Rise: number, EndScale: number, Spin: number }

@@ -41,4 +41,5 @@ require(script.City.HorizonClient).init() -- névoa por tier + horizonte falso (
 require(script.City.RegionClient).init() -- detecta troca de região do mapa (só informa; banner é da UI)
 require(script.City.RegionBanner).init() -- banner animado com o nome da região
 require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
+require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
 require(script.City.PowerTags).init() -- PODER (espada + dano/s) em cima de cada tornado

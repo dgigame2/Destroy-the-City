@@ -5,6 +5,7 @@
 
 local PolicyService = game:GetService("PolicyService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local PaidRandom = {}
 
@@ -16,6 +17,12 @@ function PaidRandom.restricted(player: Player): boolean
 end
 
 local function load(player: Player)
+	if RunService:IsStudio() then
+		-- no Studio o PolicyService responde restrito/falha: libera só para testar; jogo publicado segue a política
+		known[player] = false
+		player:SetAttribute("PaidRandomRestricted", false)
+		return
+	end
 	player:SetAttribute("PaidRandomRestricted", true)
 	for attempt = 1, TRIES do
 		local ok, info = pcall(function()

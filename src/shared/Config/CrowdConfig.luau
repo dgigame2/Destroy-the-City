@@ -2,7 +2,7 @@
 -- Pessoas da cidade (NPCs cosméticos, só no cliente). Distâncias em studs, tempos em segundos.
 return table.freeze({
 	-- quantas pessoas existem por qualidade (QualityTier: Low = celular)
-	Count = table.freeze({ Low = 10, Medium = 18, High = 28 }),
+	Count = table.freeze({ Low = 11, Medium = 22, High = 34 }), -- antes 18/35/55 (-38%)
 	-- só existem pessoas até esta distância da câmera; quem passa disso reaparece mais perto
 	ActiveRadius = 260,
 	-- quem ficou longe reaparece numa calçada a esta distância da câmera (não "brota" na cara)
@@ -24,7 +24,7 @@ return table.freeze({
 	-- pânico: tornado mais perto que isso = corre gritando com os braços pra cima
 	PanicRadius = 70,
 	PanicHold = 3, -- continua correndo um pouco depois que o tornado se afasta
-	RespawnDelay = 4, -- pego pelo tornado: some e volta em outro lugar
+	RespawnDelay = 2, -- pego pelo tornado: some e volta em outro lugar
 	-- engolida: puxada em espiral em volta do eixo do tornado, sobe, encolhe e some dentro
 	Swallow = table.freeze({
 		Duration = 0.9,
@@ -32,7 +32,8 @@ return table.freeze({
 		Rise = 6, -- quanto sobe (studs)
 		EndScale = 0.15, -- tamanho no fim (1 = normal)
 		Spin = 3, -- voltas do corpo em volta de si
-		MaxAtOnce = 4, -- animações ao mesmo tempo; passou disso a pessoa só some (celular)
+		-- animações ao mesmo tempo por qualidade (Low = celular); passou disso a pessoa só some
+		MaxAtOnce = table.freeze({ Low = 4, Medium = 8, High = 14 }),
 		ScaleStep = 0.1, -- encolhe em degraus (ScaleTo por frame no R15 era caro)
 	}),
 	-- braços pra cima (rotação do ombro, radianos)
@@ -86,10 +87,16 @@ return table.freeze({
 		Asset = "rbxassetid://9114012583", -- Crowd Panic 2 (Pro Sound Effects, licenciado pelo Roblox)
 		NearDist = 20, -- até aqui: volume máximo
 		FarDist = 180, -- daqui pra frente: silêncio
-		MinVolume = 0.08, -- volume na beira de FarDist
+		MinVolume = 0.2, -- volume na beira de FarDist
 		MaxVolume = 0.9,
 		PerExtra = 0.08, -- cada pessoa a mais gritando perto soma isso (limitado a MaxVolume)
 		ExtraCap = 4,
+		-- fundo de multidão: câmera longe (níveis altos) não deixa mais o grito sumir. Além de FarDist o volume
+		-- desce de MinVolume até Floor em FloorDist e fica em Floor (fixo) enquanto alguém corre gritando.
+		Floor = 0.12,
+		FloorDist = 380,
+		-- tom do loop varia devagar (nada de agudo repetitivo): PlaybackSpeed = Base + Wobble * seno
+		Pitch = table.freeze({ Base = 0.95, Wobble = 0.07, Rate = 0.35 }),
 		Smooth = 6, -- quão rápido o volume acompanha (por segundo)
 	}),
 })

@@ -24,6 +24,7 @@ local Perks = require(Shared.Logic.Perks)
 local Settings = require(Shared.Logic.Settings)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Retention = require(Shared.Logic.Retention)
+local LevelUp = require(Shared.Logic.LevelUp)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
 
 local IS_STUDIO = RunService:IsStudio()
@@ -52,6 +53,7 @@ export type Data = {
 	Wind: Wind.Data, -- Objetos no Vento: coleção, equipados, slots, Scrap (fica no rebirth)
 	Perks: Perks.Data,
 	Settings: Settings.Data,
+	FormBest: number, -- maior forma já alcançada (só sobe): a tela NEW LEVEL só vale na 1ª vez de cada forma
 	Goals: Retention.Goals, -- metas do dia (UTC) e progresso; save antigo sem o campo = padrão
 	Tutorial: boolean, -- já fez o 1º EVOLVE: só sobe (false -> true), nunca volta
 }
@@ -93,6 +95,7 @@ local function fresh(): Data
 		Wind = Wind.new(WindConfig :: any),
 		Perks = Perks.new(),
 		Settings = Settings.default(),
+		FormBest = 1,
 		Goals = Retention.newGoals(),
 		Tutorial = false,
 	}
@@ -105,6 +108,7 @@ local function merge(entry: Data, saved: any)
 	end
 	entry.Level, entry.Xp, entry.Rebirths =
 		Tornado.sanitize(TornadoConfig :: Tornado.Config, saved.Level, saved.Xp, saved.Rebirths)
+	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
@@ -154,6 +158,7 @@ function PlayerData.publish(player: Player)
 	if entry == nil then
 		return
 	end
+	player:SetAttribute("FormBest", entry.FormBest)
 	player:SetAttribute("TornadoLevel", entry.Level)
 	player:SetAttribute("TornadoXp", entry.Xp)
 	player:SetAttribute("Rebirths", entry.Rebirths)
@@ -340,6 +345,8 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 		return
 	end
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
+	entry.FormBest = LevelUp.raise(TornadoConfig :: Tornado.Config, entry.FormBest, level)
+	player:SetAttribute("FormBest", entry.FormBest)
 	-- 1º EVOLVE (ou rebirth) = tutorial feito; só sobe
 	if not entry.Tutorial and (level > 1 or rebirths > 0) then
 		entry.Tutorial = true
