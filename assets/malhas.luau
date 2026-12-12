@@ -956,6 +956,35 @@ for piece, id in BLACK_HOLE_MESHES do
 		CITY["M_BlackHole_" .. piece] = id
 	end
 end
+-- coral do Coral Crush / Reefbreaker (assets/blender/Coral.glb, 5 peças; Model 125725386973644, 11/12).
+-- Só entram as que tiverem id != 0; sem as 5 o jogo usa o coral de Parts (ReefCoralFx).
+-- A textura (Coral_Palette.png) vai em Config/CoralMeshFxConfig.Texture, não aqui.
+local CORAL_MESHES = {
+	Rochas = 89448128126928,
+	Galhos_Central = 98375375395847,
+	Galhos_Lados = 99211703281167,
+	Discos = 93713311256666,
+	Detalhes = 85825159508629,
+}
+for piece, id in CORAL_MESHES do
+	if id ~= 0 then
+		CITY["M_Coral_" .. piece] = id
+	end
+end
+-- presa de obsidiana do Fang Storm / Obsidian Fang (assets/blender/Fang.glb, 4 peças; Model 88775169517536, 11/12).
+-- Só entram as que tiverem id != 0; sem Corpo e Arestas o jogo usa a presa antiga (SkillMeshConfig.ObsidianFang).
+-- A textura (Fang_Palette.png) vai em Config/FangMeshFxConfig.Texture, não aqui.
+local FANG_MESHES = {
+	Corpo = 117903283646422,
+	Arestas = 125582625531690,
+	Rachaduras = 95312799845992,
+	Estilhacos = 135474285699925,
+}
+for piece, id in FANG_MESHES do
+	if id ~= 0 then
+		CITY["M_Fang_" .. piece] = id
+	end
+end
 
 local function load(id: number): MeshPart?
 	local ok, part = pcall(function()

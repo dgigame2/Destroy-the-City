@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local SkillMeshConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.SkillMeshConfig)
+local FangMeshFx = require(script.Parent.FangMeshFx)
 local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
 
@@ -1186,16 +1187,20 @@ end
 builders.Fang = function(parent)
 	local body = wedge(parent, rgb(20, 14, 34), Enum.Material.Slate, 0)
 	local glow = wedge(parent, rgb(138, 43, 226), Enum.Material.Neon, 0.35)
-	-- malha do Blender (se já carregou) substitui as cunhas
-	local meshBody = solid(parent, "ObsidianFang", rgb(24, 16, 40), Enum.Material.SmoothPlastic, 0)
-	local meshGlow = solid(parent, "ObsidianFang", rgb(138, 43, 226), Enum.Material.Neon, 0.6)
-	if meshBody and meshGlow then
+	-- presa nova (Fang.glb, client/City/FangMeshFx) se as malhas estão em Assets; senão a malha antiga; senão as cunhas
+	local fangMesh = FangMeshFx.new(parent)
+	local meshBody = if fangMesh
+		then nil
+		else solid(parent, "ObsidianFang", rgb(24, 16, 40), Enum.Material.SmoothPlastic, 0)
+	local meshGlow = if fangMesh then nil else solid(parent, "ObsidianFang", rgb(138, 43, 226), Enum.Material.Neon, 0.6)
+	if fangMesh or (meshBody and meshGlow) then
 		body:Destroy()
 		glow:Destroy()
 	end
 	local smoke = make(parent, Vector3.one, rgb(44, 26, 61), Enum.Material.SmoothPlastic, 1)
 	local particles = emitter(smoke, rgb(138, 43, 226), 30, 0.9, 1, 0.9)
 	particles.Acceleration = Vector3.new(0, 1, 0)
+	particles.Enabled = not (fangMesh and fangMesh.Low) -- qualidade Low com a presa nova: sem partículas
 	local a0 = Instance.new("Attachment")
 	a0.Parent = smoke
 	local a1 = Instance.new("Attachment")
@@ -1218,7 +1223,9 @@ builders.Fang = function(parent)
 			-- shortcut: ângulo da órbita com Spin 3.2 e 5 presas fixos aqui (SkillConfig "Fang Storm"); mude junto
 			local ang = t * 3.2 + index * math.pi * 2 / 5
 			local look = CFrame.lookAt(at, at + Vector3.new(-math.sin(ang), 0.3, math.cos(ang)))
-			if meshBody and meshGlow then
+			if fangMesh then
+				FangMeshFx.update(fangMesh, look, len, t, index)
+			elseif meshBody and meshGlow then
 				local k = len / SkillMeshConfig.ObsidianFang.Size[1]
 				scaled(meshBody, "ObsidianFang", k)
 				scaled(meshGlow, "ObsidianFang", k * 1.08)
@@ -1238,6 +1245,9 @@ builders.Fang = function(parent)
 		Destroy = function()
 			body:Destroy()
 			glow:Destroy()
+			if fangMesh then
+				FangMeshFx.destroy(fangMesh)
+			end
 			if meshBody then
 				meshBody:Destroy()
 			end

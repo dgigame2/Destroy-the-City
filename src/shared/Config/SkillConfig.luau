@@ -185,7 +185,8 @@ return table.freeze({
 	-- 11. Reefbreaker — Coral Crush: o chão racha à frente e o recife sobe, jogando tudo para longe
 	skill({
 		Name = "Coral Crush",
-		Look = "Reef", -- visual em Parts (client/City/SkillLooks)
+		Look = "Reef", -- explosão do fim em client/City/SkillLooks (e visual antigo se tirar o Fx)
+		Fx = "ReefCoral", -- coral que brota do chão: client/City/ReefCoralFx (tire esta linha para voltar ao antigo)
 		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Inferno_Spiral_Impact", Spin = 0 }),
 		Color = { 231, 84, 54 },
 		Cooldown = 14,

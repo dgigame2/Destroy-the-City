@@ -22,6 +22,8 @@ local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
 local TidalWaveFx = require(script.Parent.TidalWaveFx)
 local InfernoMiniFx = require(script.Parent.InfernoMiniFx)
 local BlackHoleFx = require(script.Parent.BlackHoleFx)
+local ReefCoralFx = require(script.Parent.ReefCoralFx)
+local CoralMeshFx = require(script.Parent.CoralMeshFx)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local Options = require(script.Parent.Parent.Options)
@@ -41,6 +43,8 @@ type ZoneFx = {
 	Aura: BasePart?,
 	Wave: TidalWaveFx.Wave?, -- onda de malha própria (Def.Fx == "TidalWave")
 	Hole: BlackHoleFx.State?, -- buraco negro de malha própria (Def.Fx == "BlackHole")
+	Coral: ReefCoralFx.State?, -- coral que brota do chão (Def.Fx == "ReefCoral")
+	CoralMesh: CoralMeshFx.State?, -- coral de malha (Def.Fx == "ReefCoral"); sem as malhas usa o Coral de Parts
 }
 type Running = {
 	Def: any,
@@ -124,6 +128,20 @@ local function newZone(def: any, radius: number, index: number): ZoneFx
 			}
 		end
 	end
+	if def.Fx == "ReefCoral" then
+		local mesh = CoralMeshFx.new(container())
+		return {
+			Column = nil,
+			Model = nil,
+			ScalePerRadius = 0,
+			Disc = nil,
+			Debris = {},
+			Look = nil,
+			Aura = nil,
+			Coral = if mesh then nil else ReefCoralFx.new(container()),
+			CoralMesh = mesh,
+		}
+	end
 	if def.Look then
 		local look = SkillLooks.new(def.Look, container())
 		if look then
@@ -175,6 +193,14 @@ local function destroyZone(z: ZoneFx)
 	end
 	if z.Hole then
 		BlackHoleFx.destroy(z.Hole)
+		return
+	end
+	if z.CoralMesh then
+		CoralMeshFx.destroy(z.CoralMesh)
+		return
+	end
+	if z.Coral then
+		ReefCoralFx.destroy(z.Coral)
 		return
 	end
 	if z.Look then
@@ -308,6 +334,14 @@ local function step()
 			end
 			if fx.Hole then
 				BlackHoleFx.update(fx.Hole, center, zone.R, math.max(t, 0), duration)
+				continue
+			end
+			if fx.CoralMesh then
+				CoralMeshFx.update(fx.CoralMesh, center, zone.R, math.max(t, 0), duration, r.DX, r.DZ)
+				continue
+			end
+			if fx.Coral then
+				ReefCoralFx.update(fx.Coral, center, zone.R, math.max(t, 0), r.DX, r.DZ)
 				continue
 			end
 			if fx.Look then
