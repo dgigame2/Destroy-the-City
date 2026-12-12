@@ -1,0 +1,635 @@
+{
+ "seed": 21,
+ "model_radius": 100.0,
+ "game_scale_lvl24": 1.71,
+ "rings": [
+  0,
+  14,
+  30,
+  48,
+  66,
+  84
+ ],
+ "tris_total": 22605,
+ "tris_total_low": 9001,
+ "pieces": {
+  "Magma2_Rocha_1": {
+   "tris": 381,
+   "ring": 1,
+   "size_blender": [
+    35.773,
+    35.226,
+    2.016
+   ],
+   "offset_roblox": [
+    -0.598,
+    1.008,
+    0.547
+   ],
+   "min_z": 0.0
+  },
+  "Magma2_Brasa_1": {
+   "tris": 116,
+   "ring": 1,
+   "size_blender": [
+    26.288,
+    29.032,
+    0.25
+   ],
+   "offset_roblox": [
+    0.36,
+    0.175,
+    -1.394
+   ],
+   "min_z": 0.05
+  },
+  "Magma2_Lava_1": {
+   "tris": 127,
+   "ring": 1,
+   "size_blender": [
+    26.608,
+    29.628,
+    0.004
+   ],
+   "offset_roblox": [
+    0.375,
+    0.052,
+    -1.912
+   ],
+   "min_z": 0.05
+  },
+  "Magma2_Rocha_2": {
+   "tris": 620,
+   "ring": 2,
+   "size_blender": [
+    58.951,
+    64.24,
+    1.851
+   ],
+   "offset_roblox": [
+    -1.933,
+    0.925,
+    1.036
+   ],
+   "min_z": 0.0
+  },
+  "Magma2_Brasa_2": {
+   "tris": 328,
+   "ring": 2,
+   "size_blender": [
+    63.509,
+    65.148,
+    0.25
+   ],
+   "offset_roblox": [
+    -0.703,
+    0.175,
+    0.557
+   ],
+   "min_z": 0.05
+  },
+  "Magma2_Lava_2": {
+   "tris": 278,
+   "ring": 2,
+   "size_blender": [
+    63.115,
+    65.676,
+    0.004
+   ],
+   "offset_roblox": [
+    -0.67,
+    0.052,
+    0.733
+   ],
+   "min_z": 0.05
+  },
+  "Magma2_Rocha_3": {
+   "tris": 1494,
+   "ring": 3,
+   "size_blender": [
+    102.945,
+    102.404,
+    1.288
+   ],
+   "offset_roblox": [
+    -0.693,
+    0.644,
+    -2.622
+   ],
+   "min_z": 0.0
+  },
+  "Magma2_Brasa_3": {
+   "tris": 484,
+   "ring": 3,
+   "size_blender": [
+    98.147,
+    96.366,
+    0.252
+   ],
+   "offset_roblox": [
+    -0.357,
+    0.174,
+    0.343
+   ],
+   "min_z": 0.048
+  },
+  "Magma2_Lava_3": {
+   "tris": 398,
+   "ring": 3,
+   "size_blender": [
+    97.555,
+    96.223,
+    0.006
+   ],
+   "offset_roblox": [
+    -0.213,
+    0.051,
+    0.378
+   ],
+   "min_z": 0.048
+  },
+  "Magma2_Rocha_4": {
+   "tris": 3732,
+   "ring": 4,
+   "size_blender": [
+    132.318,
+    132.837,
+    0.899
+   ],
+   "offset_roblox": [
+    0.413,
+    0.45,
+    0.41
+   ],
+   "min_z": 0.0
+  },
+  "Magma2_Brasa_4": {
+   "tris": 1190,
+   "ring": 4,
+   "size_blender": [
+    131.964,
+    132.334,
+    0.256
+   ],
+   "offset_roblox": [
+    0.334,
+    0.172,
+    0.242
+   ],
+   "min_z": 0.044
+  },
+  "Magma2_Lava_4": {
+   "tris": 372,
+   "ring": 4,
+   "size_blender": [
+    128.618,
+    130.326,
+    0.008
+   ],
+   "offset_roblox": [
+    1.885,
+    0.05,
+    1.093
+   ],
+   "min_z": 0.046
+  },
+  "Magma2_Rocha_5": {
+   "tris": 6204,
+   "ring": 5,
+   "size_blender": [
+    166.232,
+    166.965,
+    0.786
+   ],
+   "offset_roblox": [
+    1.226,
+    0.393,
+    1.834
+   ],
+   "min_z": 0.0
+  },
+  "Magma2_Brasa_5": {
+   "tris": 1669,
+   "ring": 5,
+   "size_blender": [
+    165.7,
+    166.914,
+    0.208
+   ],
+   "offset_roblox": [
+    1.079,
+    0.146,
+    1.826
+   ],
+   "min_z": 0.042
+  },
+  "Magma2_Lava_5": {
+   "tris": 308,
+   "ring": 5,
+   "size_blender": [
+    160.303,
+    163.851,
+    0.004
+   ],
+   "offset_roblox": [
+    2.93,
+    0.048,
+    3.343
+   ],
+   "min_z": 0.046
+  },
+  "Magma2_Rocha_6": {
+   "tris": 3881,
+   "ring": 6,
+   "size_blender": [
+    193.644,
+    200.896,
+    0.498
+   ],
+   "offset_roblox": [
+    3.535,
+    0.249,
+    3.37
+   ],
+   "min_z": 0.0
+  },
+  "Magma2_Brasa_6": {
+   "tris": 912,
+   "ring": 6,
+   "size_blender": [
+    188.88,
+    199.223,
+    0.208
+   ],
+   "offset_roblox": [
+    3.499,
+    0.146,
+    3.255
+   ],
+   "min_z": 0.042
+  },
+  "Magma2_Lava_6": {
+   "tris": 111,
+   "ring": 6,
+   "size_blender": [
+    175.234,
+    184.258,
+    0.004
+   ],
+   "offset_roblox": [
+    3.525,
+    0.048,
+    2.803
+   ],
+   "min_z": 0.046
+  }
+ },
+ "pieces_low": {
+  "Magma2Low_Rocha_1": {
+   "tris": 167,
+   "ring": 1,
+   "size_blender": [
+    35.554,
+    35.059,
+    2.047
+   ],
+   "offset_roblox": [
+    -0.707,
+    1.024,
+    0.63
+   ],
+   "min_z": 0.0
+  },
+  "Magma2Low_Lava_1": {
+   "tris": 91,
+   "ring": 1,
+   "size_blender": [
+    27.429,
+    29.797,
+    0.0
+   ],
+   "offset_roblox": [
+    0.391,
+    0.05,
+    -1.865
+   ],
+   "min_z": 0.05
+  },
+  "Magma2Low_Rocha_2": {
+   "tris": 289,
+   "ring": 2,
+   "size_blender": [
+    58.887,
+    64.24,
+    1.892
+   ],
+   "offset_roblox": [
+    -1.965,
+    0.946,
+    1.036
+   ],
+   "min_z": 0.0
+  },
+  "Magma2Low_Lava_2": {
+   "tris": 144,
+   "ring": 2,
+   "size_blender": [
+    61.252,
+    66.206,
+    0.0
+   ],
+   "offset_roblox": [
+    -2.03,
+    0.05,
+    0.67
+   ],
+   "min_z": 0.05
+  },
+  "Magma2Low_Rocha_3": {
+   "tris": 702,
+   "ring": 3,
+   "size_blender": [
+    102.928,
+    102.372,
+    1.306
+   ],
+   "offset_roblox": [
+    -0.702,
+    0.653,
+    -2.639
+   ],
+   "min_z": 0.0
+  },
+  "Magma2Low_Brasa_3": {
+   "tris": 10,
+   "ring": 3,
+   "size_blender": [
+    29.122,
+    87.357,
+    0.0
+   ],
+   "offset_roblox": [
+    -8.153,
+    0.05,
+    4.012
+   ],
+   "min_z": 0.05
+  },
+  "Magma2Low_Lava_3": {
+   "tris": 239,
+   "ring": 3,
+   "size_blender": [
+    97.999,
+    96.733,
+    0.002
+   ],
+   "offset_roblox": [
+    -0.327,
+    0.049,
+    0.141
+   ],
+   "min_z": 0.048
+  },
+  "Magma2Low_Rocha_4": {
+   "tris": 1391,
+   "ring": 4,
+   "size_blender": [
+    133.113,
+    132.858,
+    0.909
+   ],
+   "offset_roblox": [
+    -0.269,
+    0.455,
+    -1.194
+   ],
+   "min_z": 0.0
+  },
+  "Magma2Low_Brasa_4": {
+   "tris": 183,
+   "ring": 4,
+   "size_blender": [
+    133.081,
+    132.641,
+    0.006
+   ],
+   "offset_roblox": [
+    -0.285,
+    0.047,
+    -1.244
+   ],
+   "min_z": 0.044
+  },
+  "Magma2Low_Lava_4": {
+   "tris": 174,
+   "ring": 4,
+   "size_blender": [
+    128.515,
+    127.775,
+    0.004
+   ],
+   "offset_roblox": [
+    1.764,
+    0.048,
+    -0.204
+   ],
+   "min_z": 0.046
+  },
+  "Magma2Low_Rocha_5": {
+   "tris": 2753,
+   "ring": 5,
+   "size_blender": [
+    167.033,
+    168.7,
+    0.8
+   ],
+   "offset_roblox": [
+    1.623,
+    0.4,
+    0.525
+   ],
+   "min_z": 0.0
+  },
+  "Magma2Low_Brasa_5": {
+   "tris": 451,
+   "ring": 5,
+   "size_blender": [
+    166.912,
+    167.488,
+    0.006
+   ],
+   "offset_roblox": [
+    1.683,
+    0.045,
+    -0.076
+   ],
+   "min_z": 0.042
+  },
+  "Magma2Low_Lava_5": {
+   "tris": 153,
+   "ring": 5,
+   "size_blender": [
+    160.55,
+    163.513,
+    0.004
+   ],
+   "offset_roblox": [
+    2.797,
+    0.048,
+    3.118
+   ],
+   "min_z": 0.046
+  },
+  "Magma2Low_Rocha_6": {
+   "tris": 1886,
+   "ring": 6,
+   "size_blender": [
+    193.636,
+    200.907,
+    0.498
+   ],
+   "offset_roblox": [
+    3.539,
+    0.249,
+    3.376
+   ],
+   "min_z": 0.0
+  },
+  "Magma2Low_Brasa_6": {
+   "tris": 313,
+   "ring": 6,
+   "size_blender": [
+    189.045,
+    197.588,
+    0.008
+   ],
+   "offset_roblox": [
+    3.421,
+    0.046,
+    2.437
+   ],
+   "min_z": 0.042
+  },
+  "Magma2Low_Lava_6": {
+   "tris": 55,
+   "ring": 6,
+   "size_blender": [
+    172.681,
+    181.644,
+    0.004
+   ],
+   "offset_roblox": [
+    2.243,
+    0.048,
+    1.496
+   ],
+   "min_z": 0.046
+  }
+ },
+ "relief": {
+  "plate_top_max": 2.06,
+  "plate_top_median": 1.14,
+  "lip_max": 0.79,
+  "max_z": 2.02,
+  "min_z": 0.0,
+  "max_z_studs_lvl24": 3.45
+ },
+ "neon_pieces": "Magma2_Lava_* (amarelo) e Magma2_Brasa_* (laranja); Rocha_* = paleta sem Neon",
+ "jets_xz_roblox": [
+  [
+   31.78,
+   -15.75
+  ],
+  [
+   65.07,
+   -28.7
+  ],
+  [
+   15.13,
+   -31.12
+  ],
+  [
+   27.47,
+   -64.56
+  ],
+  [
+   -14.91,
+   -30.93
+  ],
+  [
+   -30.63,
+   -63.27
+  ],
+  [
+   -29.98,
+   -17.11
+  ],
+  [
+   -60.57,
+   -35.55
+  ],
+  [
+   -31.52,
+   14.77
+  ],
+  [
+   -64.7,
+   28.63
+  ],
+  [
+   -4.91,
+   34.08
+  ],
+  [
+   -0.39,
+   69.49
+  ],
+  [
+   11.46,
+   32.42
+  ],
+  [
+   21.19,
+   67.01
+  ],
+  [
+   34.28,
+   5.81
+  ],
+  [
+   69.56,
+   7.16
+  ],
+  [
+   65.59,
+   -23.88
+  ],
+  [
+   27.4,
+   -63.96
+  ],
+  [
+   -29.19,
+   -59.7
+  ],
+  [
+   -60.57,
+   -35.55
+  ],
+  [
+   -60.94,
+   27.13
+  ],
+  [
+   23.72,
+   65.05
+  ],
+  [
+   66.03,
+   7.94
+  ]
+ ],
+ "plates": 69,
+ "cracks": 308,
+ "cores": 34
+}

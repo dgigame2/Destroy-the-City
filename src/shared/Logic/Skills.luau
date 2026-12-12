@@ -13,6 +13,35 @@ function Skills.forForm(skills: { any }, form: number): (number, any)
 	return index, skills[index]
 end
 
+-- Skill mirada (def.Aim): ponto pedido pelo cliente -> ponto válido (até Aim.Range raios do tornado).
+-- nil = não mira (skill sem Aim, ou ponto ausente / não finito).
+function Skills.aimPoint(def: any, casterX: number, casterZ: number, radius: number, x: any, z: any): (number?, number?)
+	if def.Aim == nil or type(x) ~= "number" or type(z) ~= "number" then
+		return nil, nil
+	end
+	local dx, dz = x - casterX, z - casterZ
+	local distance = math.sqrt(dx * dx + dz * dz)
+	if distance ~= distance or distance == math.huge then
+		return nil, nil
+	end
+	local scale = math.min(1, def.Aim.Range * radius / math.max(distance, 1e-6))
+	return casterX + dx * scale, casterZ + dz * scale
+end
+
+local aimedDefs: { [any]: any } = {}
+
+-- A mesma skill, parada no ponto mirado (a origem passa a ser o ponto).
+function Skills.aimed(def: any): any
+	local copy = aimedDefs[def]
+	if copy == nil then
+		copy = table.clone(def)
+		copy.Move = "Fixed"
+		copy.Ahead = 0
+		aimedDefs[def] = copy
+	end
+	return copy
+end
+
 -- Quanto tempo a skill dura (Line: até chegar no fim do caminho).
 function Skills.duration(def: any): number
 	if def.Move == "Line" then

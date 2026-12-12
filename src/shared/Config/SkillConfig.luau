@@ -12,6 +12,9 @@
 --   Burst (no fim): Size raios, City x dano passivo; cresce com o que a skill destruiu:
 --   x(1 + min(destruídos, Cap) * PerItem)
 --   Trail = deixa rastro (fogo) que dura TrailSeconds e dá TrailRate x dano passivo por segundo
+--     (TrailHidden = o rastro só dá dano, sem desenho)
+--   Aim = mirada no chão (mouse; no celular o último toque nos TapSeconds): a skill fica parada no ponto,
+--     até Range raios do tornado. Sem ponto, vale o Move normal
 
 local function skill(t: { [string]: any }): any
 	return table.freeze(t)
@@ -61,26 +64,22 @@ return table.freeze({
 		Pull = 35,
 		Burst = { Size = 2.5, City = 2.5, Cap = 30, PerItem = 0.04 },
 	}),
-	-- 4. Supertornado — Twin Cyclones: dois tornados menores giram em volta e voltam
+	-- 4. Supertornado — Thunder Strike: um raio cai no ponto mirado (sem mira: 3 raios à frente). Sem dano contínuo:
+	-- o golpe é a "explosão", Duration depois do aviso no chão. Área = 2x a de um mini tornado do antigo Twin
+	-- Cyclones (0,8); City = o que um alvo levava inteiro sob um mini tornado (5 x 4 s + 5 do estouro).
 	skill({
-		Name = "Twin Cyclones",
-		Fx = "TwinCyclones", -- visual extra em client/City/TwinCyclonesFx
-		VisualModel = table.freeze({
-			Zones = { "Twin_Cyclones_CYCLONE_A", "Twin_Cyclones_CYCLONE_B" },
-			Impact = "Twin_Cyclones_Impact",
-			Spin = 3,
-		}),
-		Color = { 120, 130, 170 },
+		Name = "Thunder Strike",
+		Fx = "Lightning", -- client/City/LightningFx
+		VisualModel = table.freeze({ Spin = 0 }),
+		Color = { 170, 215, 255 },
 		Cooldown = 12,
-		Move = "Orbit",
-		Duration = 4,
-		Count = 2,
-		Orbit = 2.5,
-		Spin = 2.2,
-		Return = 0.8,
-		Size = 0.8,
-		CityRate = 5.0,
-		Burst = { Size = 2, City = 5.0, Cap = 40, PerItem = 0.03 },
+		Move = "Fixed",
+		Ahead = 3,
+		Duration = 0.35,
+		Size = 1.6,
+		CityRate = 0,
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }),
+		Burst = { Size = 1.6, City = 25, Cap = 0, PerItem = 0 },
 	}),
 	-- 5. Hurricane — Eye of the Storm: área enorme parada, puxa para o centro e estoura em volta
 	skill({
@@ -239,11 +238,11 @@ return table.freeze({
 	-- 14. Magma Titan — Volcanic Cataclysm: o titã bate no chão, abre fissuras de lava e deixa fogo no caminho
 	skill({
 		Name = "Volcanic Cataclysm",
-		Look = "Magma", -- visual em Parts (client/City/SkillLooks)
+		Look = "Magma", -- visual em Parts (client/City/SkillLooks): fallback se faltar a malha das rachaduras
+		Fx = "MagmaCracks", -- rachaduras de lava de malha + erupção (client/City/MagmaCrackFx)
 		VisualModel = table.freeze({
 			Name = "Inferno_Spiral",
 			Impact = "Inferno_Spiral_Impact",
-			Trail = "Inferno_Spiral_Trail",
 			Spin = 2,
 		}),
 		Color = { 255, 69, 0 },
@@ -254,6 +253,8 @@ return table.freeze({
 		CityRate = 2.6,
 		Pull = -50,
 		Trail = true,
+		TrailHidden = true, -- sem as "montanhas de lava" (pedido 12/12)
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }),
 		TrailSeconds = 4,
 		TrailRate = 1,
 		Burst = { Size = 5, City = 3.2, Cap = 80, PerItem = 0.03 },

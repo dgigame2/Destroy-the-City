@@ -985,6 +985,51 @@ for piece, id in FANG_MESHES do
 		CITY["M_Fang_" .. piece] = id
 	end
 end
+-- rachaduras de lava do Volcanic Cataclysm / Magma Titan v2 (assets/blender/MagmaCracks_v2.glb = Model 97676708284714 (era 132437175853204),
+-- MagmaCracks_v2_Low.glb = Model 80925912116972 (era 139299373015478); 12/12, reimport "lava limpa"). Peças por anel k = 1..6: Rocha_k, Lava_k, Brasa_k
+-- (Low sem Brasa_1/2). Só entram as que tiverem id != 0; faltando qualquer uma o jogo usa o visual antigo
+-- (SkillLooks.builders.Magma). A textura (MagmaCracks_v2_Palette.png) vai em Config/MagmaCrackFxConfig.Texture.
+local MAGMA_MESHES = {
+	Magma2_Rocha_1 = 104022386939799,
+	Magma2_Rocha_2 = 83558072929426,
+	Magma2_Rocha_3 = 107840102597013,
+	Magma2_Rocha_4 = 98418415819400,
+	Magma2_Rocha_5 = 85112963485710,
+	Magma2_Rocha_6 = 123317841107246,
+	Magma2_Lava_1 = 118655841889549,
+	Magma2_Lava_2 = 136738206932454,
+	Magma2_Lava_3 = 109274418695508,
+	Magma2_Lava_4 = 100399428255036,
+	Magma2_Lava_5 = 128334672591126,
+	Magma2_Lava_6 = 99032303464609,
+	Magma2_Brasa_1 = 90144054659847,
+	Magma2_Brasa_2 = 123882651508490,
+	Magma2_Brasa_3 = 78389163816430,
+	Magma2_Brasa_4 = 77639628929469,
+	Magma2_Brasa_5 = 73714990235306,
+	Magma2_Brasa_6 = 121191075360024,
+	Magma2Low_Rocha_1 = 117490163086011,
+	Magma2Low_Rocha_2 = 104754259201219,
+	Magma2Low_Rocha_3 = 104578364739272,
+	Magma2Low_Rocha_4 = 96538024960240,
+	Magma2Low_Rocha_5 = 113455383679861,
+	Magma2Low_Rocha_6 = 128378727421308,
+	Magma2Low_Lava_1 = 116435308561175,
+	Magma2Low_Lava_2 = 81481435536355,
+	Magma2Low_Lava_3 = 94142552463685,
+	Magma2Low_Lava_4 = 131410463984974,
+	Magma2Low_Lava_5 = 123768991998979,
+	Magma2Low_Lava_6 = 129732302176487,
+	Magma2Low_Brasa_3 = 80738383749864,
+	Magma2Low_Brasa_4 = 73022406323883,
+	Magma2Low_Brasa_5 = 126296925456906,
+	Magma2Low_Brasa_6 = 92368304398552,
+}
+for piece, id in MAGMA_MESHES do
+	if id ~= 0 then
+		CITY["M_" .. piece] = id
+	end
+end
 
 local function load(id: number): MeshPart?
 	local ok, part = pcall(function()

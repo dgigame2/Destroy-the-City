@@ -1,6 +1,6 @@
 --!strict
 -- Skills (Q) dos tornados: uma por forma (Config/SkillConfig, zonas em Logic/Skills). O servidor decide tudo:
---   * Q (remote Special, com a direção): confere vida, forma e recarga; cria a skill ativa.
+--   * Q (remote Special, direção e ponto mirado): confere vida, forma, recarga e alcance; cria a skill ativa.
 --   * A cada Tick: cada zona dá dano na cidade (paga XP) e pode puxar/empurrar/arrastar tornados
 --     (PvpService.knock: o cliente da vítima move o próprio tornado). Rastro de fogo dura TrailSeconds.
 --   * No fim: explosão que cresce com o que a skill destruiu (até o limite).
@@ -74,7 +74,9 @@ end
 
 local function zoneTick(a: Active, zone: Skills.Zone, dt: number)
 	local def = a.Def
-	a.Collected += TornadoService.hitCity(a.Player, zone.X, zone.Z, zone.R, cityDps(a) * def.CityRate * dt)
+	if def.CityRate > 0 then -- 0 = a zona só avisa (o raio bate inteiro no fim)
+		a.Collected += TornadoService.hitCity(a.Player, zone.X, zone.Z, zone.R, cityDps(a) * def.CityRate * dt)
+	end
 	if not def.Pull and not def.Drag then
 		return
 	end
@@ -174,7 +176,7 @@ function SkillService.onUse(callback: UseListener)
 	table.insert(useListeners, callback)
 end
 
-local function onSkill(player: Player, dx: any, dz: any): string?
+local function onSkill(player: Player, dx: any, dz: any, ax: any, az: any): string?
 	if not PvpService.alive(player) then
 		return nil
 	end
@@ -198,14 +200,24 @@ local function onSkill(player: Player, dx: any, dz: any): string?
 		else t + def.Cooldown * ((player:GetAttribute("PerkCooldown") :: number?) or 1)
 	local pos = root.Position
 	local radius = Tornado.radius(tcfg, level)
+	local tx, tz = Skills.aimPoint(def, pos.X, pos.Z, radius, ax, az)
+	local aimed = tx ~= nil
+	if aimed then
+		def = Skills.aimed(def)
+		local mx, mz = Pvp.direction((tx :: number) - pos.X, (tz :: number) - pos.Z)
+		if mx ~= nil and mz ~= nil then
+			x, z = mx, mz
+		end
+	end
+	local ox, oz = tx or pos.X, tz or pos.Z
 	table.insert(actives, {
 		Player = player,
 		Def = def,
 		Index = index,
 		OY = pos.Y,
 		Start = t,
-		OX = pos.X,
-		OZ = pos.Z,
+		OX = ox,
+		OZ = oz,
 		DX = x :: number,
 		DZ = z :: number,
 		Radius = radius,
@@ -231,7 +243,7 @@ local function onSkill(player: Player, dx: any, dz: any): string?
 		end)
 	end
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillFx)
-		:FireAllClients(index, player.UserId, t, pos.X, pos.Y, pos.Z, x, z, radius)
+		:FireAllClients(index, player.UserId, t, ox, pos.Y, oz, x, z, radius, aimed)
 	for _, listener in useListeners do
 		task.spawn(listener, player, pos.X, pos.Z, x :: number, z :: number, radius)
 	end
