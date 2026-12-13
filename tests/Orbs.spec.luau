@@ -15,6 +15,20 @@ return function(t)
 		t.equal(#Orbs.take(f, 0, 0, 5), 0)
 	end)
 
+	t.test("takeUpTo: pega só as de dentro e no máximo o teto; o resto fica para o próximo tick", function()
+		local f = Orbs.new()
+		for i = 1, 5 do
+			Orbs.add(f, i, 0)
+		end
+		Orbs.add(f, 50, 0) -- fora do alcance
+		local got = Orbs.takeUpTo(f, 0, 0, 10, nil, 3)
+		t.equal(#got, 3)
+		t.equal(f.Count, 3)
+		t.equal(#Orbs.takeUpTo(f, 0, 0, 10, nil, 3), 2)
+		t.equal(f.Count, 1) -- só a de fora
+		t.equal(#Orbs.takeUpTo(f, 0, 0, 10, nil, 0), 0)
+	end)
+
 	t.test("tira as que ficaram longe e mantém as perto", function()
 		local f = Orbs.new()
 		Orbs.add(f, 10, 0)

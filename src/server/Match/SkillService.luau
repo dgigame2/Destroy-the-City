@@ -18,6 +18,7 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
+local OrbService = require(script.Parent.OrbService)
 local PvpService = require(script.Parent.PvpService)
 local TornadoService = require(script.Parent.TornadoService)
 
@@ -76,6 +77,9 @@ local function zoneTick(a: Active, zone: Skills.Zone, dt: number)
 	local def = a.Def
 	if def.CityRate > 0 then -- 0 = a zona só avisa (o raio bate inteiro no fim)
 		a.Collected += TornadoService.hitCity(a.Player, zone.X, zone.Z, zone.R, cityDps(a) * def.CityRate * dt)
+	end
+	if def.Orbs then
+		OrbService.collectAt(a.Player, zone.X, zone.Z, zone.R, def.Orbs.Cap) -- mesmo ganho de XP das orbs de sempre
 	end
 	if not def.Pull and not def.Drag then
 		return

@@ -283,6 +283,45 @@ local function clear(player: Player, field: Orbs.Field)
 	end
 end
 
+-- XP (e buff/oferta) das orbs que acabaram de ser pegas: o mesmo para o tornado e para as skills.
+local function reward(player: Player, st: BuffState, level: number, taken: { number }, tiers: { number })
+	if #taken == 0 then
+		return
+	end
+	local bar = Tornado.xpToNext(cfg, level)
+	local gain = 0
+	for _, t in tiers do
+		local tier = OrbConfig.Tiers[t]
+		gain += Orbs.xp(bar, tier.Share, tier.MinXp)
+	end
+	-- o buff de XP vale também para o XP das orbs (o de agora, antes de somar o buff que acabou de pegar)
+	TornadoService.give(player, gain * Orbs.buffMult(st.Buffs, "Xp", now()))
+	for _, t in tiers do
+		if OrbConfig.Tiers[t].Kind then
+			takeBuff(player, st, t)
+		end
+	end
+	for _, listener in takeListeners do
+		task.spawn(listener, player, #taken)
+	end
+end
+
+-- Skill que recolhe orbs (SkillConfig.Orbs): pega as orbs do dono dentro do círculo (no máximo `limit` por chamada), com o
+-- mesmo ganho de XP/buff de sempre, e avisa o cliente para sumirem. Só o servidor decide. Devolve quantas pegou.
+function OrbService.collectAt(player: Player, x: number, z: number, reach: number, limit: number): number
+	local field = fields[player]
+	if field == nil or not player:GetAttribute("InMatch") or player:GetAttribute("Hp") == 0 then
+		return 0
+	end
+	local taken, tiers = Orbs.takeUpTo(field, x, z, reach, extra, limit)
+	if #taken == 0 then
+		return 0
+	end
+	reward(player, stateOf(player), (player:GetAttribute("TornadoLevel") :: number?) or 1, taken, tiers)
+	remote():FireClient(player, {}, taken, {})
+	return #taken
+end
+
 local function step()
 	for player, field in fields do
 		if player.Parent == nil then
@@ -308,24 +347,7 @@ local function step()
 			local tiers
 			local magnet = (player:GetAttribute("PerkOrbReach") :: number?) or 0 -- VIP: ímã de orbs
 			taken, tiers = Orbs.take(field, pos.X, pos.Z, radius + OrbConfig.Reach + magnet, extra)
-			if #taken > 0 then
-				local bar = Tornado.xpToNext(cfg, level)
-				local gain = 0
-				for _, t in tiers do
-					local tier = OrbConfig.Tiers[t]
-					gain += Orbs.xp(bar, tier.Share, tier.MinXp)
-				end
-				-- o buff de XP vale também para o XP das orbs (o de agora, antes de somar o buff que acabou de pegar)
-				TornadoService.give(player, gain * Orbs.buffMult(st.Buffs, "Xp", now()))
-				for _, t in tiers do
-					if OrbConfig.Tiers[t].Kind then
-						takeBuff(player, st, t)
-					end
-				end
-				for _, listener in takeListeners do
-					task.spawn(listener, player, #taken)
-				end
-			end
+			reward(player, st, level, taken, tiers)
 		end
 		local dropped = Orbs.prune(field, pos.X, pos.Z, radius + OrbConfig.Despawn)
 		local added: { number } = {}
@@ -357,8 +379,8 @@ function OrbService.start()
 		fields[player] = nil
 		states[player] = nil
 	end)
-	Grants.register("OrbBuff", function(player: Player, reward: Grants.Reward): string
-		return OrbService.grantBuff(player, reward.Id or "")
+	Grants.register("OrbBuff", function(player: Player, grant: Grants.Reward): string
+		return OrbService.grantBuff(player, grant.Id or "")
 	end)
 	task.spawn(function()
 		while true do

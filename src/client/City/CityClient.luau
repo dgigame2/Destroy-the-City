@@ -33,6 +33,7 @@ local Remotes = require(Shared.Remotes)
 local LodManager = require(script.Parent.LodManager)
 local MergedModels = require(script.Parent.MergedModels)
 local QualityTier = require(script.Parent.QualityTier)
+local NoDebrisZones = require(script.Parent.NoDebrisZones)
 local WreckPresenter = require(script.Parent.WreckPresenter)
 
 local CityClient = {}
@@ -377,7 +378,15 @@ local function destroyBuilding(id: number, animate: boolean)
 		-- longe e desmontada: só marca como caída (sem destroço longe)
 		LodManager.markDead(id, nil, nil, true)
 	else
-		WreckPresenter.destroy(id, model, placement, info.Height, animate, info.Value > 0)
+		WreckPresenter.destroy(
+			id,
+			model,
+			placement,
+			info.Height,
+			animate,
+			info.Value > 0,
+			if animate then NoDebrisZones.at(placement.X, placement.Z) else nil -- Maelstrom: sugado para o centro, sem destroços
+		)
 	end
 	if animate then
 		for _, callback in destroyedListeners do

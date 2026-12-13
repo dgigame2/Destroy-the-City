@@ -9,6 +9,7 @@
 -- (LodManager). Na Etapa 3 a pilha vira a mesh do Blender escolhida pelo mesmo Wreck.pick.
 -- Um único Heartbeat anima desabamentos e pedaços; nada é criado durante a animação além do que vem do pool.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,6 +22,7 @@ local Swallow = require(Shared.Logic.Swallow)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
+local WhirlpoolConfig = require(Shared.Config.WhirlpoolFxConfig)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Templates = require(Shared.Buildings.Templates)
@@ -47,7 +49,8 @@ type Collapse = {
 -- engolido: espiral até o eixo do tornado (segue o tornado enquanto ele anda)
 type Swallowing = {
 	Model: Model,
-	Root: BasePart, -- HumanoidRootPart do tornado que destruiu
+	Root: BasePart?, -- HumanoidRootPart do tornado que destruiu (nil = ponto fixo: centro do redemoinho do Maelstrom)
+	Cfg: Swallow.Config, -- voltas/subida/sentido (o do redemoinho vem de WhirlpoolFxConfig.Suck)
 	Center: Vector3, -- último centro conhecido (se o tornado sumir, termina nele)
 	Radius: number,
 	R0: number,
@@ -69,8 +72,19 @@ type Flying = {
 	Spin: Vector3,
 }
 
+export type Suck = { X: number, Z: number, Radius: number }
+
 local C = WreckConfig.Collapse
 local S = WreckConfig.Swallow
+-- sucção do redemoinho: a mesma animação (tempos, voltas, encolher), subida menor e sentido = o do giro do redemoinho
+-- (xz-ângulo cresce com SpinSpeed positivo; o disco gira em Y com -t*SpinSpeed)
+local SUCK_CFG: Swallow.Config = {
+	Turns = S.Turns,
+	SpinTurns = S.SpinTurns,
+	Rise = WhirlpoolConfig.Suck.Rise,
+	EndScale = S.EndScale,
+	Direction = if WhirlpoolConfig.SpinSpeed < 0 then -1 else 1,
+}
 local P = WreckConfig.Pieces
 
 -- Evento LOW GRAVITY (aba ADMIN do Shop): o servidor marca o fim em "AdminGravityUntil"; os destroços ficam mais leves.
@@ -289,25 +303,34 @@ local function countParts(model: Model): number
 end
 
 -- Tenta começar a engolir; false = sem tornado perto ou acima dos tetos (quem chamou usa o desabamento).
-local function startSwallow(model: Model, placement: Placement, height: number, limit: number): boolean
+-- suck = centro e raio do redemoinho do Maelstrom: engole para esse ponto fixo (no sentido do giro dele) em vez de ir ao tornado.
+local function startSwallow(model: Model, placement: Placement, height: number, limit: number, suck: Suck?): boolean
 	if #swallows + #collapses >= limit then
 		return false
 	end
-	local root, radius = nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z))
-	if root == nil then
-		return false
+	local root: BasePart? = nil
+	local radius = 0
+	local cfg: Swallow.Config = S
+	if suck then
+		radius, cfg = suck.Radius, SUCK_CFG
+	else
+		root, radius = nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z))
+		if root == nil then
+			return false
+		end
 	end
 	local parts = countParts(model)
 	if swallowParts + parts > QualityTier.current().SwallowParts then
 		return false
 	end
 	local pivot = model:GetPivot()
-	local center = root.Position
+	local center = if root then root.Position else Vector3.new((suck :: Suck).X, placement.Y, (suck :: Suck).Z)
 	local dx, dz = pivot.Position.X - center.X, pivot.Position.Z - center.Z
 	swallowParts += parts
 	table.insert(swallows, {
 		Model = model,
 		Root = root,
+		Cfg = cfg,
 		Center = center,
 		Radius = radius,
 		R0 = math.sqrt(dx * dx + dz * dz),
@@ -338,10 +361,10 @@ local function step(dt: number)
 			swallows[i] = swallows[#swallows]
 			swallows[#swallows] = nil
 		else
-			if s.Root.Parent ~= nil then
+			if s.Root and s.Root.Parent ~= nil then
 				s.Center = s.Root.Position
 			end
-			local dist, angle, rise, scale, spin = Swallow.at(t, s.R0, s.A0, s.Radius, S)
+			local dist, angle, rise, scale, spin = Swallow.at(t, s.R0, s.A0, s.Radius, s.Cfg)
 			-- ScaleTo em todas as partes é a parte cara: só troca de tamanho a cada degrau
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
 			if stepped ~= s.Scale then
@@ -397,17 +420,24 @@ function WreckPresenter.destroy(
 	placement: Placement,
 	height: number,
 	animate: boolean,
-	leavesWreck: boolean
+	leavesWreck: boolean,
+	suck: Suck? -- caiu na zona do Maelstrom: sugado para o centro dela, sem pilha de blocos nem peças voando
 )
+	local noDebris = suck ~= nil
 	local color = wallColor(model)
 	local pile, box, pick = nil, nil, nil
-	if leavesWreck then
+	if leavesWreck and not noDebris then
 		pile, box, pick = buildWreck(id, placement, color)
 	end
 	local band = LodManager.band(id)
 	local tier = QualityTier.current()
 	local visible = model.Parent ~= nil and band ~= "Far"
-	local swallowed = animate and visible and startSwallow(model, placement, height, tier.Collapses)
+	-- redemoinho: sem a sucção no movimento reduzido (cai simples, sem destroço); Low já tem tetos menores no Tier
+	local simple = suck ~= nil and GuiService.ReducedMotionEnabled
+	local swallowed = animate
+		and visible
+		and not simple
+		and startSwallow(model, placement, height, tier.Collapses, suck)
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
 		LodManager.markDead(id, pile, box, true)
@@ -427,7 +457,7 @@ function WreckPresenter.destroy(
 			Height = height,
 			Age = 0,
 		})
-		if band == "Near" and pick then
+		if band == "Near" and pick and not noDebris then
 			launchPieces(id, placement, pick.Size, color, height)
 		end
 		if tier.Dust then

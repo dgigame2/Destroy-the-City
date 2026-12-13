@@ -16,6 +16,7 @@ local Skills = require(Shared.Logic.Skills)
 local SkillConfig = require(Shared.Config.SkillConfig)
 local Remotes = require(Shared.Remotes)
 
+local NoDebrisZones = require(script.Parent.NoDebrisZones)
 local VisualModels = require(script.Parent.VisualModels)
 local VortexSlamFx = require(script.Parent.VortexSlamFx)
 local SkillLooks = require(script.Parent.SkillLooks)
@@ -480,6 +481,13 @@ local function onStart(
 	if def.Fx == "MagmaCracks" then
 		magmaYaw[userId] = MagmaCracks.yaw(dx, dz) -- a erupção do fim põe os jatos nos veios das rachaduras
 	end
+	if def.NoDebris then
+		-- o que cair na zona (ou no estouro final) some sem destroços; vale mesmo se o desenho da skill for cortado abaixo
+		local used = if aimed == true then Skills.aimed(def) else def
+		local zone = Skills.zones(used, 0, ox, oz, ox, oz, dx, dz, radius)[1]
+		local reach = math.max(zone.R, if def.Burst then def.Burst.Size * radius else 0)
+		NoDebrisZones.add(zone.X, zone.Z, reach, zone.R, Skills.duration(def) + 1.5)
+	end
 	-- teto de efeitos de skill ao mesmo tempo por nível de gráfico (MaxOwn: meus; MaxOthers: dos outros).
 	-- Só o desenho: o dano é do servidor.
 	local own = userId == Players.LocalPlayer.UserId
@@ -579,7 +587,8 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 		end
 	end
 	SkillLooks.Scale = formScale(userId)
-	if nearCamera(Vector3.new(x, ground, z)) then
+	local whirlpoolEnd = def ~= nil and def.Look == "Maelstrom" and SkillLooks.hasWhirlpool() -- redemoinho 3D: termina só com o fade
+	if nearCamera(Vector3.new(x, ground, z)) and not whirlpoolEnd then
 		Feedback.play("SkillBurst", { NoNumber = true, Pitch = 1 / strength ^ 0.3 })
 	end
 	if def and def.Look and SkillLooks.burst(def.Look, Vector3.new(x, ground, z), radius, strength) then

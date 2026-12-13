@@ -5,7 +5,7 @@
 
 local Swallow = {}
 
-type Config = {
+export type Config = {
 	Turns: number,
 	SpinTurns: number,
 	Rise: number,

@@ -11,6 +11,8 @@ local CITY = {
 	M_TidalWave = 139273606151551, -- onda do Tidal Surge v3, espuma em creme e crista enrolada (assets/blender/build_wave.py, asset 132662478955423; textura = TIDAL_WAVE_PALETTE)
 	M_CloudV4 = 105223149652364, -- nuvem do raio nível 12 (assets/blender/Cloud_v4.glb = Model 71048835767816; textura Cloud_v4_Palette = Image 112726398568713, em LightningFxConfig.Cloud.Texture)
 	M_CloudV4Bolts = 99948796436380, -- 6 raios finos Neon (Cloud_v4_Bolts.glb = Model 92589267087336)
+	M_WhirlpoolV2 = 116934621242503, -- redemoinho do Maelstrom (assets/blender/Whirlpool_v2.glb = Model 130179636967512; textura embutida = Image 97011524312756, em WhirlpoolFxConfig.Texture)
+	M_WhirlpoolV3 = 110829995555122, -- redemoinho raso do Maelstrom, v3b (assets/blender/Whirlpool_v3b.glb = Model 70906180908634, faixa branca do meio mais fina; era v3: Model 93206112385803, mesh 114886829296927); textura embutida = Image 73790697838327, em WhirlpoolFxConfig.Models
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
 	M_BumpSign_Tire = 91560780646609,
@@ -1061,6 +1063,10 @@ for name, id in CITY do
 				part.TextureID = TIDAL_WAVE_PALETTE
 			elseif name == "M_TidalWaveV3" and TIDAL_WAVE_V3_PALETTE ~= "" then
 				part.TextureID = TIDAL_WAVE_V3_PALETTE
+			elseif name == "M_WhirlpoolV3" then
+				part.TextureID = "rbxassetid://73790697838327"
+			elseif name == "M_WhirlpoolV2" then
+				part.TextureID = "rbxassetid://97011524312756"
 			elseif name == "M_CloudV4" then
 				part.TextureID = "rbxassetid://112726398568713"
 			end

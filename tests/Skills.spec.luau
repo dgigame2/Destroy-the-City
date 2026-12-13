@@ -77,6 +77,45 @@ return function(t)
 		t.near(zone.R, s.Size * 2)
 	end)
 
+	t.test("mira: Coral Crush (Reefbreaker) mira como as outras e sem ponto fica à frente", function()
+		local s = find("Coral Crush")
+		t.truthy(s.Aim ~= nil)
+		local x, z = Skills.aimPoint(s, 10, 0, 2, 13, 4)
+		t.near(x, 13)
+		t.near(z, 4)
+		local _, farZ = Skills.aimPoint(s, 0, 0, 2, 0, 1000)
+		t.near(farZ, s.Aim.Range * 2)
+		for _, bad in { 0 / 0, -math.huge, "5", true } do
+			t.equal(Skills.aimPoint(s, 0, 0, 2, bad, 0), nil)
+		end
+		t.equal(Skills.aimPoint(s, 0, 0, 2, nil, nil), nil) -- sem mira (celular): comportamento antigo
+		local old = Skills.zones(s, 1, 50, 60, 0, 0, 1, 0, 2)[1]
+		t.near(old.X, s.Ahead * 2)
+		local zone = Skills.zones(Skills.aimed(s), 1, 50, 60, 7, 8, 1, 0, 2)[1]
+		t.near(zone.X, 7)
+		t.near(zone.Z, 8)
+	end)
+
+	t.test("mira: Maelstrom mira como as outras e sem ponto fica à frente", function()
+		local s = find("Spiral Devastation")
+		t.truthy(s.Aim ~= nil)
+		local x, z = Skills.aimPoint(s, 10, 0, 2, 13, 4)
+		t.near(x, 13)
+		t.near(z, 4)
+		local _, farZ = Skills.aimPoint(s, 0, 0, 2, 0, 1000)
+		t.near(farZ, s.Aim.Range * 2)
+		for _, bad in { 0 / 0, -math.huge, "5", true } do
+			t.equal(Skills.aimPoint(s, 0, 0, 2, bad, 0), nil)
+		end
+		t.equal(Skills.aimPoint(s, 0, 0, 2, nil, nil), nil)
+		local old = Skills.zones(s, 1, 50, 60, 0, 0, 1, 0, 2)[1]
+		t.near(old.X, s.Ahead * 2)
+		local zone = Skills.zones(Skills.aimed(s), 1, 50, 60, 7, 8, 1, 0, 2)[1]
+		t.near(zone.X, 7)
+		t.near(zone.Z, 8)
+		t.near(zone.R, s.Size * 2)
+	end)
+
 	t.test("Orbit: Count zonas em volta, voltando ao centro no fim", function()
 		local s = find("Crosswind Collapse")
 		local zones = Skills.zones(s, 0.5, 0, 0, 0, 0, 1, 0, 2)

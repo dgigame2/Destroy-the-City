@@ -8,11 +8,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local GuiService = game:GetService("GuiService")
 local SkillMeshConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.SkillMeshConfig)
+local WhirlpoolConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WhirlpoolFxConfig)
+local WindBurstLook = require(ReplicatedStorage:WaitForChild("Shared").Config.WindBurstLookConfig)
 local CrosswindFx = require(script.Parent.CrosswindFx)
+local GroundHoleFx = require(script.Parent.GroundHoleFx)
 local FangMeshFx = require(script.Parent.FangMeshFx)
 local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
+local QualityTier = require(script.Parent.QualityTier)
 
 local SkillLooks = {
 	Aim = nil :: Vector3?,
@@ -244,8 +249,10 @@ local BREEZE_RND = { 0.7, 1, 0.45, 0.85, 0.6, 0.95 }
 builders.Breeze = function(parent)
 	local ribbons: { MeshPart } = {}
 	local trails: { Trail } = {}
+	local rc, tc = WindBurstLook.Ribbon.Color, WindBurstLook.Trail.Color
+	local ribbonColor, trailColor = rgb(rc[1], rc[2], rc[3]), rgb(tc[1], tc[2], tc[3])
 	for _ = 1, #BREEZE_LAT do
-		local m = solid(parent, "WindBurstArc", rgb(255, 255, 255), Enum.Material.Neon, 0.5)
+		local m = solid(parent, "WindBurstArc", ribbonColor, Enum.Material[WindBurstLook.Ribbon.Material], 0.5)
 		if m then
 			table.insert(ribbons, m)
 			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
@@ -254,13 +261,15 @@ builders.Breeze = function(parent)
 			local tr = Instance.new("Trail")
 			tr.Enabled = Options.trails()
 			tr.Attachment0, tr.Attachment1 = a0, a1
-			tr.Lifetime = 0.55
+			tr.Lifetime = WindBurstLook.Trail.Lifetime
 			tr.MinLength = 0.05
 			tr.FaceCamera = true
-			tr.LightEmission = 1
-			tr.Color = ColorSequence.new(rgb(255, 255, 255))
-			tr.Transparency =
-				NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+			tr.LightEmission = WindBurstLook.Trail.LightEmission
+			tr.Color = ColorSequence.new(trailColor)
+			tr.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, WindBurstLook.Trail.StartTransparency),
+				NumberSequenceKeypoint.new(1, 1),
+			})
 			tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
 			tr.Enabled = false
 			tr.Parent = m
@@ -353,7 +362,7 @@ builders.Breeze = function(parent)
 				local sz = SkillMeshConfig.WindBurstArc.Size
 				local grow = (0.3 + 0.7 * cp) * (1 + 0.3 * el)
 				m.Size = Vector3.new(sz[1] * k * 1.3, sz[2] * k * 1.1, sz[3] * k * 0.5) * grow -- esticada na direção do voo
-				m.Transparency = 1 - (0.72 + 0.25 * rnd) * vis
+				m.Transparency = 1 - (WindBurstLook.Ribbon.BaseAlpha + WindBurstLook.Ribbon.RandAlpha * rnd) * vis
 				local yaw = math.sin(t * 6 + i * 2.3) * 0.35 + lat * 0.15 * el
 				local roll = math.rad(30 + 40 * rnd) * (if lat < 0 then -1 else 1) + math.sin(t * 11 + i * 1.3) * 0.7
 				m.CFrame = CFrame.lookAt(at, at + dir)
@@ -941,13 +950,79 @@ builders.Ashfall = function(parent)
 	}
 end
 
+-- true se alguma malha do redemoinho 3D (WhirlpoolFxConfig.Models) está em ReplicatedStorage.Assets
+function SkillLooks.hasWhirlpool(): boolean
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	for _, m in WhirlpoolConfig.Models do
+		if assets and assets:FindFirstChild(m.Mesh) then
+			return true
+		end
+	end
+	return false
+end
+
 -- 10. Maelstrom: poça de água e destroços entrando em espiral que aperta, com um funil pequeno no meio
 builders.Maelstrom = function(parent)
-	local base = ring(parent, rgb(0, 168, 150), Enum.Material.Glass)
-	local core = ring(parent, rgb(72, 202, 228), Enum.Material.Neon)
-	local swirlMesh = solid(parent, "MaelstromSpiral", rgb(0, 168, 150), Enum.Material.Glass, 0.25)
+	-- redemoinho 3D (Whirlpool_v2); nil se a malha não está em Assets (aí vale o visual antigo)
+	local wc = WhirlpoolConfig
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	-- primeira malha da lista que existe em Assets (V3, depois V2); nenhuma = visual antigo
+	local whirlSrc: MeshPart? = nil
+	local model = wc.Models[1]
+	for _, m in wc.Models do
+		local found = assets and assets:FindFirstChild(m.Mesh)
+		if found and found:IsA("MeshPart") then
+			whirlSrc, model = found, m
+			break
+		end
+	end
+	local whirl: MeshPart? = nil
+	if whirlSrc then
+		local w = whirlSrc:Clone()
+		w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = true, false, false, false, false
+		w.Material = (Enum.Material :: any)[wc.Material]
+		w.Reflectance = wc.Reflectance
+		w.Color = Color3.new(1, 1, 1)
+		w.TextureID = model.Texture
+		w.Transparency = wc.Transparency
+		w.Size = Vector3.one * 0.05 -- o 1º Update põe o tamanho certo (sem transparência, não pode piscar no tamanho cheio)
+		w.Parent = parent
+		whirl = w
+	end
+	local spinSpeed = wc.SpinSpeed * (if GuiService.ReducedMotionEnabled then wc.ReducedMotionSpin else 1)
+	local srcSize = if whirlSrc then whirlSrc.Size else Vector3.one
+	local boxOffset = Vector3.new(model.BoxOffset[1], model.BoxOffset[2], model.BoxOffset[3])
+	local baseRot =
+		CFrame.Angles(math.rad(wc.BaseRotationDeg[1]), math.rad(wc.BaseRotationDeg[2]), math.rad(wc.BaseRotationDeg[3]))
+	local lowQ = QualityTier.current().Name == "Low"
+	local holeOn = whirl ~= nil and wc.Ground.Enabled and not lowQ
+	local depthScale = model.DepthScale
+	local hole: GroundHoleFx.Hole? = nil
+	local ringPieces: { Part } = {}
+	if whirl then
+		local n = if lowQ then wc.Ring.LowCount else wc.Ring.Count
+		local rc = wc.Ring.Color
+		for _ = 1, n do
+			local piece = make(
+				parent,
+				Vector3.one * 0.05,
+				rgb(rc[1], rc[2], rc[3]),
+				(Enum.Material :: any)[wc.Material],
+				wc.Ring.Transparency,
+				Enum.PartType.Ball
+			)
+			piece.Reflectance = wc.Reflectance
+			piece.CastShadow = false
+			table.insert(ringPieces, piece)
+		end
+	end
+	local base = if whirl then nil else ring(parent, rgb(0, 168, 150), Enum.Material.Glass)
+	local core = if whirl then nil else ring(parent, rgb(72, 202, 228), Enum.Material.Neon)
+	local swirlMesh = if whirl
+		then nil
+		else solid(parent, "MaelstromSpiral", rgb(0, 168, 150), Enum.Material.Glass, 0.25)
 	local pieces: { Part } = {}
-	for i = 1, 16 do
+	for i = 1, (if whirl then 0 else 16) do -- com o redemoinho 3D: sem tábuas/pneus/espuma falsos orbitando
 		local kind = i % 3
 		local p = if kind == 0
 			then make(parent, Vector3.new(2.2, 0.35, 0.6), rgb(120, 80, 45), Enum.Material.Wood, 0) -- tábua
@@ -969,17 +1044,51 @@ builders.Maelstrom = function(parent)
 			) -- pneu
 		table.insert(pieces, p)
 	end
-	local discs = funnel(parent, rgb(0, 168, 150), 6)
+	-- com o redemoinho 3D: sem o funil de discos translúcido (parecia um tornado por cima do disco)
+	local discs = if whirl then {} else funnel(parent, rgb(0, 168, 150), 6)
 	local spray = make(parent, Vector3.one, rgb(255, 255, 255), Enum.Material.SmoothPlastic, 1)
 	local foam = emitter(spray, rgb(235, 250, 255), 60, 1.1, 10, 0.5)
 	foam.Acceleration = Vector3.new(0, -14, 0)
 	foam.LightEmission = 0.5
 	return {
-		Update = function(center, radius, t, _, _)
+		Update = function(center, radius, t, _, progress)
 			spray.Size = Vector3.new(radius * 0.8, 0.5, radius * 0.8)
 			spray.Position = center + Vector3.new(0, 1.5, 0)
-			flatDisc(base, center, radius, 0.1)
-			flatDisc(core, center, radius * 0.45, 0.2)
+			if whirl then
+				-- fade in/out: transparência e tamanho; a escala segue o raio da zona
+				local fadeIn = math.clamp(progress / wc.FadeIn, 0, 1)
+				local fadeOut = math.clamp((1 - progress) / wc.FadeOut, 0, 1)
+				local f = math.min(fadeIn, fadeOut)
+				local k = radius * 2 / model.MeshWidth * (wc.StartScale + (1 - wc.StartScale) * f)
+				local kv = k * depthScale -- só o eixo vertical é achatado; o diâmetro fica
+				-- chão: abre o buraco quando o redemoinho está inteiro; fecha quando começa a sumir
+				if holeOn then
+					if f >= 1 and hole == nil then
+						hole = GroundHoleFx.open(center, radius)
+					elseif f < 1 and hole ~= nil then
+						GroundHoleFx.close(hole)
+						hole = nil
+					end
+				end
+				whirl.Size = Vector3.new(srcSize.X * k, srcSize.Y * kv, srcSize.Z * k)
+				for i, p in ringPieces do
+					local a = i / #ringPieces * math.pi * 2
+						+ (if GuiService.ReducedMotionEnabled then 0 else t * wc.Ring.Spin)
+					local r = radius * wc.Ring.Radius
+					local s = wc.Ring.Size * (0.7 + 0.6 * ((i * 7) % 5) / 4) * f
+					p.Size = Vector3.one * s
+					p.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * r, wc.Ring.Height, math.sin(a) * r))
+				end
+				-- gira em volta do eixo vertical que passa pela origem do Blender, no sentido da espiral dos destroços
+				-- origem (borda) = chão + RimGap; só o miolo afunda
+				whirl.CFrame = CFrame.new(center + Vector3.new(0, model.Gap, 0))
+					* CFrame.Angles(0, -t * spinSpeed, 0)
+					* baseRot
+					* CFrame.new(boxOffset.X * k, boxOffset.Y * kv, boxOffset.Z * k)
+			else
+				flatDisc(base :: Part, center, radius, 0.1)
+				flatDisc(core :: Part, center, radius * 0.45, 0.2)
+			end
 			if swirlMesh then
 				scaled(swirlMesh, "MaelstromSpiral", radius * 2 / SkillMeshConfig.MaelstromSpiral.Size[1])
 				swirlMesh.CFrame = CFrame.new(center + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, t * 3, 0)
@@ -994,11 +1103,27 @@ builders.Maelstrom = function(parent)
 					p.Size = Vector3.one * (0.5 + 0.8 * (1 - phase))
 				end
 			end
-			placeFunnel(discs, center, radius * 0.4, radius * 1.1, t, 4)
+			if #discs > 0 then
+				placeFunnel(discs, center, radius * 0.4, radius * 1.1, t, 4)
+			end
 		end,
 		Destroy = function()
-			base:Destroy()
-			core:Destroy()
+			if base then
+				base:Destroy()
+			end
+			if core then
+				core:Destroy()
+			end
+			if hole then
+				GroundHoleFx.close(hole)
+				hole = nil
+			end
+			if whirl then
+				whirl:Destroy()
+			end
+			for _, p in ringPieces do
+				p:Destroy()
+			end
 			if swirlMesh then
 				swirlMesh:Destroy()
 			end
@@ -1524,6 +1649,9 @@ end
 function SkillLooks.burst(look: string, center: Vector3, radius: number, strength: number, noShake: boolean?): boolean
 	local parent = Workspace:FindFirstChild("SkillFx") or Workspace
 	local seconds = 0.45 + 0.1 * strength
+	if look == "Maelstrom" and SkillLooks.hasWhirlpool() then
+		return true -- redemoinho 3D: sem explosão no fim (tremida, chão estourando, poeira, anel); só o fade de tamanho
+	end
 	if
 		look == "Ashfall"
 		or look == "Maelstrom"
@@ -1678,16 +1806,18 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 			end)
 		end
 	elseif look == "Maelstrom" then
-		-- jato de água sobe no centro e joga os destroços para os lados
-		local jet = make(parent, Vector3.one, rgb(210, 245, 255), Enum.Material.Neon, 0.15, Enum.PartType.Cylinder)
-		jet.CFrame = CFrame.new(center + Vector3.new(0, radius * 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		jet.Size = Vector3.new(radius * 0.8, radius * 0.4, radius * 0.4)
-		fadeOut(jet, seconds, {
-			Size = Vector3.new(radius * 2.6, radius * 0.7, radius * 0.7),
-			Position = center + Vector3.new(0, radius * 1.3, 0),
-		})
-		shockRing(parent, center, radius, rgb(72, 202, 228), seconds)
-		chunks(parent, center, radius, rgb(120, 80, 45), 10, radius * 0.9, seconds)
+		-- visual antigo (sem a malha): jato de água sobe no centro e joga os destroços para os lados
+		if not SkillLooks.hasWhirlpool() then
+			local jet = make(parent, Vector3.one, rgb(210, 245, 255), Enum.Material.Neon, 0.15, Enum.PartType.Cylinder)
+			jet.CFrame = CFrame.new(center + Vector3.new(0, radius * 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			jet.Size = Vector3.new(radius * 0.8, radius * 0.4, radius * 0.4)
+			fadeOut(jet, seconds, {
+				Size = Vector3.new(radius * 2.6, radius * 0.7, radius * 0.7),
+				Position = center + Vector3.new(0, radius * 1.3, 0),
+			})
+			shockRing(parent, center, radius, rgb(72, 202, 228), seconds)
+			chunks(parent, center, radius, rgb(120, 80, 45), 10, radius * 0.9, seconds)
+		end
 	elseif look == "Reef" then
 		shockRing(parent, center, radius, rgb(231, 84, 54), seconds)
 		chunks(parent, center, radius, rgb(231, 84, 54), 8, radius * 0.9, seconds)

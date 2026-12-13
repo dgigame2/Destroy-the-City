@@ -13,6 +13,7 @@
 --   x(1 + min(destruídos, Cap) * PerItem)
 --   Trail = deixa rastro (fogo) que dura TrailSeconds e dá TrailRate x dano passivo por segundo
 --     (TrailHidden = o rastro só dá dano, sem desenho)
+--   Orbs = { Cap } recolhe as orbs do dono na zona (até Cap por tick) · NoDebris = o que cai na zona não deixa destroços
 --   Aim = mirada no chão (mouse; no celular o último toque nos TapSeconds): a skill fica parada no ponto,
 --     até Range raios do tornado. Sem ponto, vale o Move normal
 
@@ -170,6 +171,9 @@ return table.freeze({
 	skill({
 		Name = "Spiral Devastation",
 		Look = "Maelstrom", -- visual em Parts (client/City/SkillLooks)
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 2 de antes
+		Orbs = table.freeze({ Cap = 30 }), -- recolhe as orbs do dono dentro da zona: até Cap por tick (servidor, OrbService.collectAt)
+		NoDebris = true, -- construções que caem DENTRO da zona (e do estouro final) não deixam destroços nem peças voando (cliente)
 		VisualModel = table.freeze({ Name = "Eye_Of_The_Storm", Impact = "Tidal_Surge_Impact", Spin = 4 }),
 		Color = { 0, 168, 150 },
 		Cooldown = 17,
@@ -195,6 +199,7 @@ return table.freeze({
 		Size = 2.2,
 		CityRate = 6.5,
 		Pull = -80,
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 3 de antes
 		Burst = { Size = 3, City = 6.5, Cap = 40, PerItem = 0.04 },
 	}),
 	-- 12. Twin Vortex — Crosswind Collapse: dois funis abrem para os lados e voltam fechando em pinça

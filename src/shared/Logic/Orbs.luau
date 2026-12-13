@@ -56,6 +56,26 @@ function Orbs.take(field: Field, x: number, z: number, reach: number, extra: { n
 	end)
 end
 
+-- Como take, mas só até `limit` orbs de uma vez (skills que recolhem orbs: teto por tick). Devolve ids e tipos.
+function Orbs.takeUpTo(
+	field: Field,
+	x: number,
+	z: number,
+	reach: number,
+	extra: { number }?,
+	limit: number
+): ({ number }, { number })
+	local n = 0
+	return removeWhere(field, function(id)
+		local r = reach + (if extra then extra[field.Tier[id]] or 0 else 0)
+		if n >= limit or dist2(field, id, x, z) > r * r then
+			return true
+		end
+		n += 1
+		return false
+	end)
+end
+
 -- Tira UMA orb pelo id (Storm Orb que ninguém pegou). Devolve se existia.
 function Orbs.remove(field: Field, id: number): boolean
 	if field.X[id] == nil then
