@@ -35,6 +35,7 @@ local WindService = require(script.Parent.WindService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local PerkService = require(script.Parent.Parent.PerkService)
 local Grants = require(script.Parent.Parent.Grants)
+local AdminEvents = require(script.Parent.Parent.AdminEvents)
 
 local DevCommands = {}
 
@@ -186,9 +187,26 @@ end)
 -- Objetos no Vento
 add("obj", function(player, arg)
 	if arg == nil then
-		return "Use: /obj Car (Cone, Mailbox, Barrel, Hydrant, Truck, IceCreamStand, FoodCart, Plane, Cow, UFO, Shark)"
+		return "Use: /obj Car (Cone, Mailbox, Barrel, Hydrant, Truck, IceCreamStand, FoodCart, Plane, Cow, Shark)"
 	end
 	return if WindService.give(player, arg) then `+1 {arg}` else "Unknown object"
+end)
+
+-- apelido de /obj (admin)
+add("give", function(player, arg)
+	if arg == nil then
+		return "Use: /give Shark (ou Cow, Car...)"
+	end
+	return if WindService.give(player, arg) then `+1 {arg}` else "Unknown object"
+end)
+
+-- dispara um evento ADMIN sem Robux: /event AdminParty (AdminCow, AdminShark, AdminMeteor, AdminXp, AdminScrap)
+add("event", function(player, arg)
+	if arg == nil then
+		return "Use: /event AdminParty (AdminCow, AdminShark, AdminMeteor, AdminXp, AdminScrap)"
+	end
+	local name = AdminEvents.start(player, arg)
+	return if name ~= "" then `Event: {name}` else "Unknown event"
 end)
 
 add("objmax", function(player, arg)

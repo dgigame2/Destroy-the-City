@@ -166,6 +166,14 @@ return function(t)
 		t.equal(Pvp.pullSpeed(cfg, "x"), 1)
 	end)
 
+	t.test("tap na tela: pouco movimento e rápido; arrasto ou toque longo não é tap", function()
+		local c = cfg.TouchTap
+		t.truthy(Pvp.isTap(cfg, 0, 0.1))
+		t.truthy(Pvp.isTap(cfg, c.SlopPx, c.TapSeconds))
+		t.equal(Pvp.isTap(cfg, c.SlopPx + 1, 0.1), false)
+		t.equal(Pvp.isTap(cfg, 0, c.TapSeconds + 0.01), false)
+	end)
+
 	t.test("evoluir ou rebirth zera a recarga; morte (cair de nível) não", function()
 		t.truthy(Pvp.cooldownReset(4, 5, 0, 0))
 		t.truthy(Pvp.cooldownReset(16, 1, 0, 1)) -- rebirth: nível volta a 1, rebirths sobe

@@ -46,6 +46,34 @@ end
 return function(t)
 	local c = UiConfig
 
+	t.test("HUD low poly: grade e carteira separadas no PC", function()
+		for _, size in { { 1684, 876 }, { 1374, 704 }, { 1024, 600 }, { 1920, 1022 } } do
+			for _, factor in { 0.8, 1, 1.2 } do
+				local w, h = size[1], size[2]
+				local d = UiLayout.hudDock(w, h, (h + c.TopbarInset) / c.Hud.Ref * factor, false, c.LowPoly)
+				t.truthy(not d.Horizontal and d.Step > c.LowPoly.Cell)
+				t.truthy(d.Y - c.LowPoly.Cell * d.Scale / 2 > d.WalletY + c.LowPoly.WalletHeight * d.Wallet)
+				t.truthy(d.Y + (2 * d.Step + c.LowPoly.Cell / 2) * d.Scale < h)
+			end
+		end
+	end)
+	t.test("HUD low poly: os cinco atalhos ficam acima do analogico", function()
+		for _, size in { { 568, 320 }, { 640, 360 }, { 667, 375 }, { 844, 390 }, { 390, 844 }, { 1024, 768 } } do
+			local w, h = size[1], size[2]
+			local d =
+				UiLayout.hudDock(w, h - c.TopbarInset, math.max(c.Hud.MinScale, h / c.Hud.Ref) * 1.2, true, c.LowPoly)
+			-- fileira única (retrato e celular curto) ou bloco 2x3 (tela deitada com altura): sempre acima do analógico
+			local lowPoly = c.LowPoly
+			local cols = if d.Horizontal then 5 else 2
+			local blockW = (if d.Horizontal then 4 * d.Step + lowPoly.Cell else d.Step + lowPoly.Cell) * d.Scale
+			local blockH = (if d.Horizontal then lowPoly.Cell else 2 * d.Step + lowPoly.Cell) * d.Scale
+			t.truthy(cols == 5 or w >= h)
+			t.truthy(blockW + 2 * lowPoly.MobileGap <= w + 0.01)
+			t.truthy(d.Y - lowPoly.Cell * d.Scale / 2 > d.WalletY + lowPoly.WalletRow * d.Wallet)
+			t.truthy(d.Y - lowPoly.Cell * d.Scale / 2 + blockH + c.TopbarInset < h * 0.456)
+		end
+	end)
+
 	t.test("todos os botões têm >= 88 de altura/largura no layout de referência", function()
 		for name, size in
 			{

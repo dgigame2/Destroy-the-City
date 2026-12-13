@@ -16,6 +16,9 @@ local Remotes = require(Shared.Remotes)
 
 local Style = require(script.Parent.Style)
 local Menu = require(script.Parent.Menu)
+local ShopMotion = require(script.Parent.ShopMotion)
+local StarterCard = require(script.Parent.StarterCard)
+local WindConfig = require(Shared.Config.WindConfig)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local localPlayer = Players.LocalPlayer
@@ -70,6 +73,7 @@ local function priceButton(
 	local button = Menu.button(parent, theme, x, y, w, h, 11, if owned then nil else onClick)
 	local text = if owned then "OWNED" else `{Style.Robux} {price}` -- sem id no site: o clique avisa COMING SOON
 	Menu.label(button, w / 2, h / 2 - 2, text, PRICE_SIZE)
+	return button
 end
 
 local function productOnSale(key: string): boolean
@@ -96,27 +100,29 @@ local function bundles(pane: ScrollingFrame, perks: any)
 		local extra = bundle.Object ~= nil
 		local h = 322 -- lista de vantagens termina em 244; a linha de baixo (objeto e preço) fica livre
 		local card = Menu.block(pane, bundle.Color, 6, y, PW, h, 18, true)
-		Menu.label(card, 16, 24, bundle.Name, 24, "l")
+		local title = Menu.label(card, 16, 24, bundle.Name, 24, "l")
+		local forms: { ImageLabel } = {}
+		local bonuses: { ImageLabel } = {}
 		local tag = Menu.block(card, "orange", PW - 148, 10, 132, 28, 9)
-		Menu.label(tag, 66, 13, bundle.Tag, 12)
-		-- arte provisória até os modelos das skins existirem
-		local skin = UiConfig.FormIcons[if extra then "Void Storm" else "Typhoon"]
+		Menu.fitText(Menu.label(tag, 66, 13, bundle.Tag, 12), tag.Size.X.Offset)
+		local skin = if extra then UiConfig.ShopArt.GalaxyDragon else UiConfig.ShopArt.CandySwirl
+		local hero =
+			Menu.icon(card, skin, if extra then 88 else 96, if extra then 90 else 98, if extra then 96 else 110)
 		if extra then
 			-- a linha de baixo é do objeto + preço: as formas ficam embaixo do tornado
-			Menu.icon(card, skin, 88, 90, 96)
 			-- 2 fileiras de 7 sob o tornado (coluna da esquerda, antes das vantagens em x=190)
 			for k, form in TornadoConfig.Forms do
-				Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) % 7 * 24, 158 + (k - 1) // 7 * 26, 22)
+				forms[k] =
+					Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) % 7 * 24, 158 + (k - 1) // 7 * 26, 22)
 			end
 		else
 			-- linha de baixo livre: tornado grande em cima e todas as formas em 2 fileiras na caixa de baixo
-			Menu.icon(card, skin, 96, 98, 110)
 			Menu.label(card, 96, 160, `ALL {#TornadoConfig.Forms} FORMS`, 12)
 			local formSize, formStep = 30, 44
 			local perRow = math.ceil(#TornadoConfig.Forms / 2)
 			for k, form in TornadoConfig.Forms do
 				local col, row = (k - 1) % perRow, (k - 1) // perRow
-				Menu.icon(
+				forms[k] = Menu.icon(
 					card,
 					UiConfig.FormIcons[form.Name],
 					14 + formSize / 2 + col * formStep,
@@ -134,9 +140,15 @@ local function bundles(pane: ScrollingFrame, perks: any)
 			local x = 190 + if wide then 0 else (k - 1) % 2 * (colW + 8)
 			local py = 48 + if wide then 144 else (k - 1) // 2 * 72
 			local line = Menu.block(card, "navy", x, py, w, ph, 10)
-			Menu.icon(line, perk.Icon, 24, ph / 2, 30)
+			bonuses[k] = Menu.icon(line, perk.Icon, 24, ph / 2, 30)
 			local text = Menu.paragraph(line, 46, 4, w - 52, ph - 8, perk.Text, 12)
 			text.TextYAlignment = Enum.TextYAlignment.Center
+			local constraint = text:FindFirstChildOfClass("UITextSizeConstraint")
+			if constraint then
+				constraint.MinTextSize = 1
+				constraint.MaxTextSize = text.TextSize
+			end
+			text.TextScaled = true
 			text.TextColor3 = Color3.new(1, 1, 1)
 		end
 		local owned = perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true
@@ -145,57 +157,80 @@ local function bundles(pane: ScrollingFrame, perks: any)
 		local soldOut = left == 0
 		local banner =
 			Menu.block(card, if soldOut then "gray" else "red", 24, if extra then 204 else 178, 156, 48, 10, true)
-		Menu.label(banner, 78, if soldOut then 24 else 16, if soldOut then "SOLD OUT" else "LIMITED", 11.5)
+		Menu.fitText(
+			Menu.label(banner, 78, if soldOut then 24 else 16, if soldOut then "SOLD OUT" else "LIMITED", 11.5),
+			banner.Size.X.Offset
+		)
 		if not soldOut then
-			Menu.label(
+			local remaining = Menu.label(
 				banner,
 				78,
 				33,
 				if left ~= nil then `{left}/{bundle.Limit} LEFT` else `ONLY {bundle.Limit}`,
 				10.5
 			)
+			Menu.fitText(remaining, banner.Size.X.Offset)
 		end
 		if extra then
 			local box = Menu.block(card, "purple", 14, 252, 322, 58, 12)
-			Menu.icon(box, icons.Star, 30, 29, 48)
-			Menu.label(box, 62, 19, "BABY DRAGON OBJECT", 14, "l")
-			Menu.label(box, 62, 41, "Breathes fire on buildings · +25% XP", 10.5, "l", Color3.new(1, 1, 1))
+			for _, object in WindConfig.Objects do
+				if object.Id == bundle.Object then
+					table.insert(bonuses, Menu.icon(box, object.Icon, 30, 29, 48))
+					break
+				end
+			end
+			local name = Menu.label(box, 62, 19, "BABY DRAGON OBJECT", 14, "l")
+			local detail =
+				Menu.label(box, 62, 41, "Breathes fire on buildings · +25% XP", 10.5, "l", Color3.new(1, 1, 1))
+			for _, label in { name, detail } do
+				label.TextXAlignment = Enum.TextXAlignment.Left
+				Menu.fitText(label, box.Size.X.Offset - label.Position.X.Offset)
+			end
 		end
+		local price: GuiButton? = nil
 		if left == 0 and not owned then
 			local sold = Menu.button(card, "gray", PW - 180, 254, 164, 54, 11)
 			Menu.label(sold, 82, 25, "SOLD OUT", PRICE_SIZE)
 		else
-			priceButton(card, PW - 180, 254, 164, 54, priceOf(bundle.Key), owned, productOnSale(bundle.Key), function()
-				buyProduct(bundle.Key)
-			end)
+			price = priceButton(
+				card,
+				PW - 180,
+				254,
+				164,
+				54,
+				priceOf(bundle.Key),
+				owned,
+				productOnSale(bundle.Key),
+				function()
+					buyProduct(bundle.Key)
+				end
+			)
+		end
+		if not owned and not soldOut then
+			ShopMotion.bind(pane, card, {
+				Title = title,
+				Hero = hero,
+				Icons = bonuses,
+				Forms = forms,
+				Price = if productOnSale(bundle.Key) then price else nil,
+			})
 		end
 		y += h + 14
 	end
-	Menu.label(pane, PW / 2, y + 10, "Skin art is a placeholder until the models are ready", 11, "c", LIGHT)
+	Menu.fitText(
+		Menu.label(pane, PW / 2, y + 10, "Skin art is a placeholder until the models are ready", 11, "c", LIGHT),
+		PW
+	)
 end
 
 local function starter(pane: ScrollingFrame, perks: any)
 	local pack = MonetizationConfig.Starter
-	local card = Menu.block(pane, "orange", 6, 6, PW, 372, 20, true)
-	Menu.label(card, PW / 2, 32, "STARTER PACK", 30)
-	local tag = Menu.block(card, "red", PW / 2 - 75, 54, 150, 30, 9)
-	Menu.label(tag, 75, 14, "ONE TIME ONLY", 12)
-	local items = {
-		{ icons.Scrap, "15,000", "SCRAP" },
-		{ icons.Gear, tostring(pack.Gears), "GEARS" },
-		{ icons.Barrel, `BARREL {pack.Stars}★`, "OBJECT" },
-		{ icons.Lock, `+{pack.Slots} SLOT`, "OBJECTS" },
-		{ icons.Xp, `{pack.BoostMult}x XP`, `{pack.BoostSeconds // 60} MIN` },
-		{ icons.Crown, `"{pack.Label}"`, "NAME TAG" },
-	}
-	for k, item in items do
-		local box = Menu.block(card, "navy", 24 + ((k - 1) % 3) * 168, 98 + ((k - 1) // 3) * 106, 156, 98, 14)
-		Menu.icon(box, item[1], 78, 34, 56)
-		Menu.label(box, 78, 68, item[2], 14)
-		Menu.label(box, 78, 84, item[3], 10, "c", LIGHT)
-	end
-	priceButton(card, PW / 2 - 120, 312, 240, 50, pack.Price, perks.Starter == true, productOnSale(pack.Key), function()
-		buyProduct(pack.Key)
+	local owned = perks.Starter == true
+	local sale = productOnSale(pack.Key)
+	StarterCard.draw(pane, owned, sale, function(card)
+		return priceButton(card, PW / 2 - 120, 312, 240, 50, pack.Price, owned, sale, function()
+			buyProduct(pack.Key)
+		end)
 	end)
 end
 
@@ -208,7 +243,10 @@ local function forever(pane: ScrollingFrame, perks: any)
 		local theme = if step <= have then "green" elseif nextOne then "orange" else "gray"
 		local card =
 			Menu.block(pane, theme, 6 + ((step - 1) % 3) * 178, 62 + ((step - 1) // 3) * 158, 170, 148, 16, true)
-		Menu.icon(card, icons.Xp, 40, 48, 52)
+		local icon = Menu.icon(card, icons.Xp, 40, 48, 52)
+		if nextOne then
+			ShopMotion.bind(pane, card, { Icons = { icon }, Starter = true })
+		end
 		Menu.label(card, 112, 48, `{def.Mult}x`, 34)
 		Menu.label(card, 85, 82, "XP FOREVER", 11)
 		if step <= have or nextOne then
@@ -227,7 +265,10 @@ end
 local function passes(pane: ScrollingFrame, owned: any)
 	for k, pass in MonetizationConfig.Passes do
 		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 2) * 268, 6 + ((k - 1) // 2) * 140, 260, 130, 16)
-		Menu.icon(card, pass.Icon, 40, 40, 62)
+		local icon = Menu.icon(card, pass.Icon, 40, 40, 62)
+		if owned[pass.Key] ~= true then
+			ShopMotion.bind(pane, card, { Icons = { icon } })
+		end
 		Menu.label(card, 76, 20, pass.Name, 16, "l")
 		Menu.paragraph(card, 76, 36, 176, 34, pass.Text, 11)
 		priceButton(card, 70, 76, 180, 46, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
@@ -245,7 +286,7 @@ local function admin(pane: ScrollingFrame)
 		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 3) * 180, 6 + ((k - 1) // 3) * 232, 172, 222, 16, true)
 		local tag = Menu.block(card, "red", 26, 8, 120, 24, 8)
 		Menu.label(tag, 60, 11, "ADMIN ABUSE", 11)
-		Menu.icon(card, event.Icon, 86, 68, 58)
+		ShopMotion.bind(pane, card, { Icons = { Menu.icon(card, event.Icon, 86, 68, 58) } })
 		Menu.label(card, 86, 108, event.Name, 11.5)
 		local text = Menu.paragraph(card, 10, 122, 152, 44, event.Text, 10.5)
 		text.TextXAlignment = Enum.TextXAlignment.Center
@@ -255,13 +296,39 @@ local function admin(pane: ScrollingFrame)
 	end
 end
 
+-- Quantas ofertas o jogador ainda não tem (selo "!" do SHOP): pacote não comprado e com cópias, Starter, próximo
+-- degrau do FOREVER XP e passes. Conta as SOON (Id 0) também: hoje todas são, e o usuário quer o selo no SHOP.
+function ShopMenu.offers(): number
+	local perks, owned = decoded("Perks"), decoded("Passes")
+	local n = 0
+	for _, bundle in MonetizationConfig.Bundles do
+		local have = perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true
+		if not have and stock[bundle.Key] ~= 0 then
+			n += 1
+		end
+	end
+	if perks.Starter ~= true then
+		n += 1
+	end
+	local step = MonetizationConfig.Forever[(tonumber(perks.Forever) or 0) + 1]
+	if step then
+		n += 1
+	end
+	for _, pass in MonetizationConfig.Passes do
+		if owned[pass.Key] ~= true then
+			n += 1
+		end
+	end
+	return n
+end
+
 function ShopMenu.build(): Menu.Window
 	local window = Menu.window("SHOP", icons.Basket, {
 		{ Name = "BUNDLES", Icon = UiConfig.FormIcons["Void Storm"], Height = 730 },
-		{ Name = "STARTER", Icon = icons.Gift, Height = 384 },
+		{ Name = "STARTER", Icon = icons.StarterPack, Height = 384 },
 		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 384 },
-		{ Name = "PASSES", Icon = icons.Crown, Height = 580 },
-		{ Name = "ADMIN", Icon = icons.Skull, Height = 480 },
+		{ Name = "PASSES", Icon = icons.Passes, Height = 580 },
+		{ Name = "ADMIN", Icon = icons.Admin, Height = 480 },
 	}, 760, 500)
 	local function refresh()
 		for _, pane in window.Panes do

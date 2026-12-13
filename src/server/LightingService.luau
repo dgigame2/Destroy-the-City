@@ -29,6 +29,7 @@ function LightingService.apply()
 	Lighting.Brightness = c.Brightness
 	Lighting.Ambient = color(c.Ambient)
 	Lighting.OutdoorAmbient = color(c.OutdoorAmbient)
+	Lighting.ColorShift_Top = color(c.SunColor)
 	Lighting.EnvironmentDiffuseScale = c.EnvironmentDiffuseScale
 	Lighting.EnvironmentSpecularScale = c.EnvironmentSpecularScale
 	Lighting.ShadowSoftness = c.ShadowSoftness
@@ -68,6 +69,7 @@ end
 export type BiomeLighting = {
 	Ambient: { number },
 	OutdoorAmbient: { number },
+	SunColor: { number },
 	AtmosphereColor: { number },
 	AtmosphereDecay: { number },
 	AtmosphereDensity: number,
@@ -92,6 +94,7 @@ function LightingService.applyBiome(b: BiomeLighting)
 	Lighting.ShadowSoftness = b.ShadowSoftness
 	Lighting.Ambient = color(b.Ambient)
 	Lighting.OutdoorAmbient = color(b.OutdoorAmbient)
+	Lighting.ColorShift_Top = color(b.SunColor)
 	local atmosphere = ensure("Atmosphere", Lighting) :: Atmosphere
 	atmosphere.Color = color(b.AtmosphereColor)
 	atmosphere.Decay = color(b.AtmosphereDecay)

@@ -23,7 +23,6 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
 local WhirlpoolConfig = require(Shared.Config.WhirlpoolFxConfig)
-local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Templates = require(Shared.Buildings.Templates)
 local Builder = require(Shared.City.Builder)
@@ -87,18 +86,6 @@ local SUCK_CFG: Swallow.Config = {
 }
 local P = WreckConfig.Pieces
 
--- Evento LOW GRAVITY (aba ADMIN do Shop): o servidor marca o fim em "AdminGravityUntil"; os destroços ficam mais leves.
--- shortcut: troca a gravidade de quem já está voando (a peça dá um salto no começo/fim do evento).
-local lowGravity = 1
-for _, def in MonetizationConfig.Admin do
-	if def.Kind == "Gravity" then
-		lowGravity = def.Mult
-	end
-end
-local function gravity(): number
-	local untilAt = ReplicatedStorage:GetAttribute("AdminGravityUntil") :: number?
-	return if untilAt and os.time() < untilAt then P.Gravity * lowGravity else P.Gravity
-end
 local CONCRETE = Color3.fromRGB(table.unpack(WreckConfig.Ruins.Concrete))
 local DARK = Color3.fromRGB(table.unpack(WreckConfig.Ruins.DarkConcrete))
 
@@ -392,7 +379,7 @@ local function step(dt: number)
 			c.Model:PivotTo(c.Base * offset * c.Base:Inverse() * c.Start)
 		end
 	end
-	local g = gravity() -- 1x por frame (lia atributo + relógio por peça)
+	local g = P.Gravity
 	for i = #flying, 1, -1 do
 		local f = flying[i]
 		f.Age += dt

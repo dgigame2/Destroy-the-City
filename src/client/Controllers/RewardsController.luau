@@ -14,9 +14,12 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
+local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Options = require(script.Parent.Parent.Options)
 local Style = require(script.Parent.Parent.Ui.Style)
@@ -25,7 +28,6 @@ local RewardsMenu = require(script.Parent.Parent.Ui.RewardsMenu)
 local InterfaceController = require(script.Parent.InterfaceController)
 local MenuController = require(script.Parent.MenuController)
 
-local hud = RewardsConfig.Hud
 local GREEN = Color3.fromRGB(150, 255, 120)
 local NOTICE_W, NOTICE_H = 460, 200
 
@@ -130,14 +132,12 @@ function RewardsController.init()
 	end)
 	local window = built.Window
 
-	-- botão: ícone de presente (sem texto: a pílula embaixo leva a contagem)
-	local S, P = hud.Size, hud.Pill
-	local H = S + 6 + P
-	local holder = Menu.frame(gui, 0, 0, S, H)
+	-- botão: mesmo tamanho e estilo dos outros da grade (ícone + nome)
+	local holder = Menu.frame(gui, 0, 0, 96, 96)
 	holder.Name = "RewardsButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button = Menu.button(holder, "purple", 0, 0, S, S, 22, function()
+	local button = Hud.button(holder, "pink", 0, 0, UiConfig.LowPoly.Cell, UiConfig.LowPoly.Radius, function()
 		if window.IsOpen() then
 			window.Close()
 		else
@@ -145,48 +145,27 @@ function RewardsController.init()
 		end
 	end)
 	button.Name = "Rewards"
-	Menu.icon(button, MonetizationConfig.Icons.Gift, S / 2, S / 2, 84)
-	local dot = Menu.block(holder, "red", S - 30, -6, 36, 36, 18)
-	dot.Name = "Dot"
-	dot.ZIndex = 4
-	Menu.label(dot, 18, 18, "!", 18)
-	local dotPop = Instance.new("UIScale")
-	dotPop.Parent = dot
-	local dotPulse = TweenService:Create(
-		dotPop,
-		TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Scale = 1.18 }
-	)
-	local pill = Menu.block(holder, "dark", 4, S + 6, S - 8, P, P / 2)
-	local pillText = Menu.label(pill, (S - 8) / 2, P / 2, "", 20)
+	Motion.accent(Hud.shortcut(button, MonetizationConfig.Icons.Rewards, "REWARDS"))
 
-	-- lugar: ao lado direito do painel de XP (ou embaixo dele, se faltar espaço)
-	local panel: GuiObject? = nil
-	local function place()
-		local k = math.clamp(S * Style.hudScale(gui), hud.MinPx, hud.MaxPx) / S
-		scale.Scale = k
-		local origin, area = gui.AbsolutePosition, gui.AbsoluteSize
-		local right, top, bottom = area.X / 2, hud.Gap, hud.Gap
-		if panel then
-			right = panel.AbsolutePosition.X + panel.AbsoluteSize.X - origin.X
-			top = panel.AbsolutePosition.Y - origin.Y
-			bottom = top + panel.AbsoluteSize.Y
-		end
-		local x, y = Rewards.hudPlace(right, top, bottom, S * k, area.X, hud.Gap)
-		holder.Position = UDim2.fromOffset(x, y)
-	end
-	Style.onResize(gui, place)
+	-- lugar: a casa RewardsSlot da grade da esquerda (MenuController), embaixo do INDEX
 	task.spawn(function()
-		local tornadoHud = playerGui:WaitForChild("TornadoHud", 30)
-		local found = tornadoHud and tornadoHud:WaitForChild("XpBar", 30)
-		if found and found:IsA("GuiObject") then
-			panel = found
-			found:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
-			found:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+		local menu = playerGui:WaitForChild("MenuButtons", 30)
+		local grid = menu and menu:WaitForChild("Grid", 30)
+		local slot = grid and grid:WaitForChild("RewardsSlot", 30)
+		local fit = grid and grid:FindFirstChildOfClass("UIScale")
+		if not (slot and slot:IsA("GuiObject") and fit) then
+			return
 		end
+		local function place()
+			scale.Scale = fit.Scale
+			local at = slot.AbsolutePosition - gui.AbsolutePosition
+			holder.Position = UDim2.fromOffset(at.X, at.Y)
+		end
+		slot:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+		fit:GetPropertyChangedSignal("Scale"):Connect(place)
+		Style.onResize(gui, place)
 		place()
 	end)
-	place()
 
 	-- tutorial: tudo some e a janela fecha
 	local function syncTutorial()
@@ -199,26 +178,9 @@ function RewardsController.init()
 	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(syncTutorial)
 	syncTutorial()
 
-	-- bolinha + contagem; a janela aberta atualiza junto
-	local pulsing = false
+	-- selo "!" (Menu.badge) só com algo para pegar; a janela aberta atualiza junto
 	local function refresh()
-		local s = RewardsData.snapshot()
-		dot.Visible = s.Prize
-		if s.Prize ~= pulsing then
-			pulsing = s.Prize
-			if pulsing and not GuiService.ReducedMotionEnabled then
-				dotPulse:Play()
-			else
-				dotPulse:Cancel()
-				dotPop.Scale = 1
-			end
-		end
-		local ready = false
-		for _, gift in s.Gifts do
-			ready = ready or gift.State == "ready"
-		end
-		pillText.Text = if ready then "OPEN!" elseif s.Next then Rewards.clock(s.Next.Left) else "DONE"
-		pill.Visible = s.Ready
+		Menu.badge(button, if RewardsData.snapshot().Prize then 1 else 0)
 		built.Tick()
 	end
 	RewardsData.onChanged(refresh)

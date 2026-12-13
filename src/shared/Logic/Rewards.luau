@@ -45,6 +45,18 @@ function Rewards.nextGift(gifts: { Gift }): Gift?
 	return best
 end
 
+-- A barra usa a fracao real. O texto conta apenas os minutos completos.
+function Rewards.goalProgress(kind: string?, progress: number, target: number): string
+	local value = math.clamp(progress, 0, target)
+	if kind == "Minutes" then
+		return `{math.floor(value)} min`
+	end
+	if kind == "XpBar" then
+		return `{math.floor(value / target * 100)}%`
+	end
+	return `{value} / {target}`
+end
+
 function Rewards.goalDone(goal: Goal): boolean
 	return goal.Progress >= goal.Target
 end
@@ -54,11 +66,28 @@ function Rewards.played(played: number, at: number, counting: boolean, now: numb
 	return played + (if counting then math.max(now - at, 0) else 0)
 end
 
--- "+5% XP +50 SCRAP" (xpBar = fração da barra; partes zeradas somem).
-function Rewards.prizeText(xpBar: number, scrap: number): string
+-- "2x XP 10 MIN" (menos de 1 min em segundos).
+function Rewards.buffText(buff: { Mult: number, Seconds: number }): string
+	local time = if buff.Seconds < 60 then `{buff.Seconds} SEC` else `{math.floor(buff.Seconds / 60)} MIN`
+	return `{buff.Mult}x XP {time}`
+end
+
+-- "+5% XP +50 SCRAP" / "1.5x XP 1 MIN" (xpBar = fração da barra; partes zeradas somem).
+function Rewards.prizeText(
+	xpBar: number,
+	scrap: number,
+	buff: { Mult: number, Seconds: number }?,
+	crate: string?
+): string
 	local parts = {}
+	if crate then
+		table.insert(parts, "CRATE")
+	end
 	if xpBar > 0 then
 		table.insert(parts, `+{math.floor(xpBar * 100 + 0.5)}% XP`)
+	end
+	if buff then
+		table.insert(parts, Rewards.buffText(buff))
 	end
 	if scrap > 0 then
 		table.insert(parts, `+{scrap} SCRAP`)

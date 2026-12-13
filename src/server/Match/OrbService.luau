@@ -114,6 +114,13 @@ function OrbService.grantBuff(player: Player, name: string): string
 	return applyBuff(player, t)
 end
 
+-- Buff de prêmio (Daily / Free Gifts): força e duração da Config do prêmio; o VIP não estende (decisão 12/12).
+function OrbService.grantReward(player: Player, mult: number, seconds: number)
+	local b = Orbs.addBuff(stateOf(player).Buffs, "Xp", mult, seconds, now(), bcfg.RewardMaxSeconds)
+	player:SetAttribute("BuffXp", b.Mult)
+	player:SetAttribute("BuffXpUntil", b.Until)
+end
+
 -- Buff que acabou: tira o atributo (multiplicador volta a 1).
 local function expireBuffs(player: Player, st: BuffState)
 	for kind in st.Buffs do

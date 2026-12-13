@@ -32,6 +32,10 @@ return table.freeze({
 		ImmuneSeconds = 1.5,
 		MaxCharging = 4, -- segurando há mais que isto sem soltar (cliente travado/exploit): o servidor solta a carga
 	}),
+	-- Celular: tocar na tela (fora de botões/analógico) = PULL. Toque que se mexe mais que SlopPx ou dura mais que
+	-- TapSeconds sem soltar não é tap: se ficou parado vira segurar (carga), se mexeu é câmera e é ignorado.
+	TouchTap = table.freeze({ SlopPx = 12, TapSeconds = 0.25 }),
+
 	-- Animação do PULL (client/City/PullFx). Sem disco no chão (Neon grande no chão vira mancha branca): só fios de vento
 	-- (Parts finas) acima do chão. Streaks x QualityTier.Particles x Effects/100 (mínimo MinStreaks).
 	--   Toque: fios entram em espiral pelo cone da frente (Spin = radianos girados) durante Pull.PullSeconds + pop.

@@ -69,18 +69,6 @@ local MODELS: { [string]: { Box } } = {
 		{ 0.25, 0.25, 0.1, 2.9, 2.45, -0.6, 10, 10, 14 },
 		{ 0.25, 0.25, 0.1, 2.9, 2.45, 0.6, 10, 10, 14 },
 	},
-	UFO = {
-		{ 3, 0.5, 3, 0, 1.2, 0, 150, 156, 170 },
-		{ 4.6, 0.35, 2.2, 0, 1.2, 0, 175, 182, 196 },
-		{ 2.2, 0.35, 4.6, 0, 1.2, 0, 175, 182, 196 },
-		{ 1.8, 0.9, 1.8, 0, 1.85, 0, 90, 235, 110 },
-		{ 1.1, 0.5, 1.1, 0, 2.5, 0, 140, 255, 160 },
-		{ 1.6, 0.4, 1.6, 0, 0.75, 0, 90, 96, 112 },
-		{ 0.4, 0.2, 0.4, 2, 1.45, 0, 150, 255, 60 },
-		{ 0.4, 0.2, 0.4, -2, 1.45, 0, 150, 255, 60 },
-		{ 0.4, 0.2, 0.4, 0, 1.45, 2, 150, 255, 60 },
-		{ 0.4, 0.2, 0.4, 0, 1.45, -2, 150, 255, 60 },
-	},
 	BabyDragon = {
 		{ 2.6, 1.7, 1.6, 0, 2, 0, 150, 80, 230 },
 		{ 2.2, 0.6, 1.3, 0.2, 1.25, 0, 255, 200, 90 },
@@ -242,29 +230,6 @@ local EFFECTS: { [string]: (Context) -> () } = {
 			ring(c, c.At, math.max(c.Tornado, 5), rgb(150, 220, 255), 0.5)
 			debris(c, c.At, 8, 1.4, math.max(c.Tornado, 5), { rgb(120, 200, 255) }, 0.5, Enum.PartType.Ball)
 		end)
-	end,
-	UFO = function(c)
-		local height = math.max(c.Tornado * 5, 50)
-		local top = c.At + Vector3.new(0, height, 0)
-		actor(c, "UFO", math.max(c.Tornado * 0.9, 7), 0.9, function(a)
-			return CFrame.new(top) * CFrame.Angles(0, a * 10, 0)
-		end)
-		local beam = part(
-			Vector3.new(height, 1, 1),
-			rgb(120, 255, 120),
-			CFrame.new(c.At:Lerp(top, 0.5)) * CFrame.Angles(0, 0, math.pi / 2),
-			Enum.Material.Neon,
-			Enum.PartType.Cylinder
-		)
-		beam.Parent = c.Folder
-		animate(0.7, function(a)
-			local w = math.max(c.Tornado * 0.35, 2) * math.sin(math.min(a * 1.3, 1) * math.pi) + 0.2
-			beam.Size = Vector3.new(height, w, w)
-			beam.Transparency = 0.15 + 0.85 * a
-		end, function()
-			beam:Destroy()
-		end)
-		ring(c, c.At, math.max(c.Tornado, 5), rgb(120, 255, 120), 0.7)
 	end,
 	Shark = function(c)
 		local size = math.max(c.Tornado * 1.4, 10)

@@ -1,5 +1,5 @@
 --!strict
--- PODER em cima dos tornados dos OUTROS jogadores (o seu fica no HUD: City/BuffHud, 1ª ficha): espada + dano por segundo (Tornado.dps com nível e
+-- PODER em cima dos tornados dos OUTROS jogadores (o seu não aparece): espada em cima, dano por segundo embaixo (Tornado.dps com nível e
 -- rebirths, o mesmo número DAMAGE da tela NEW LEVEL), formatado curto ("1.2K"). Fica logo abaixo da etiqueta
 -- "LV n" + vida do PvpClient. Ícone: UiConfig.PowerTag.Icon; vazio = espada desenhada com 3 blocos (placeholder).
 
@@ -38,8 +38,8 @@ local function block(parent: Instance, w: number, h: number, x: number, y: numbe
 	part.Parent = parent
 end
 
--- espada inclinada (lâmina, guarda, cabo) dentro de um quadrado de `size` px (também usada pelo BuffHud)
-function PowerTags.sword(parent: Instance, size: number): GuiObject
+-- espada inclinada (lâmina, guarda, cabo) dentro de um quadrado de `size` px
+local function sword(parent: Instance, size: number): GuiObject
 	if look.Icon ~= "" then
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
@@ -77,15 +77,14 @@ local function tagFor(player: Player): Tag
 	row.Size = UDim2.fromScale(1, 1)
 	row.Parent = gui
 	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
+	list.FillDirection = Enum.FillDirection.Vertical
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	list.Padding = UDim.new(0, 4)
 	list.Parent = row
-	PowerTags.sword(row, look.H)
-	local label = Style.heavy("Power", "", look.H - 4)
+	sword(row, look.IconSize)
+	local label = Style.heavy("Power", "", look.H - look.IconSize - 2)
 	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.fromOffset(0, look.H)
+	label.Size = UDim2.fromOffset(0, look.H - look.IconSize)
 	label.TextColor3 = GOLD
 	label.LayoutOrder = 2
 	label.Parent = row
@@ -96,7 +95,7 @@ local function tagFor(player: Player): Tag
 end
 
 -- "1.2K": dano por segundo do jogador (nível + rebirths)
-function PowerTags.text(player: Player): string
+local function text(player: Player): string
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 	return LevelUp.format(Tornado.dps(tcfg, level, rebirths))
@@ -123,7 +122,7 @@ local function update()
 		-- mesmo ponto da etiqueta de nível (topo do tornado); SizeOffset joga a ficha para baixo dela
 		tag.Gui.StudsOffsetWorldSpace =
 			Vector3.new(0, Tornado.radius(tcfg, level) * (form.Height + form.Crown / 2) + TornadoConfig.RootToGround, 0)
-		tag.Label.Text = PowerTags.text(player)
+		tag.Label.Text = text(player)
 	end
 end
 

@@ -57,7 +57,7 @@ return function(t)
 		end
 	end)
 
-	t.test("Vaca e OVNI são pagos; todo objeto de Robux tem produto", function()
+	t.test("Vaca e Tubarão são só de evento (Source Event); todo objeto de Robux tem produto", function()
 		local products = require("../src/shared/Config/ProductConfig")
 		local sold = {}
 		for _, product in products do
@@ -65,14 +65,31 @@ return function(t)
 				sold[product.Grant.Id] = true
 			end
 		end
-		for _, id in { "Cow", "UFO" } do
-			t.equal((Wind.find(cfg, id) :: any).Source, "Robux")
+		for _, id in { "Cow", "Shark" } do
+			t.equal((Wind.find(cfg, id) :: any).Source, "Event")
 		end
+		t.equal(Wind.find(cfg, "UFO"), nil) -- UFO foi removido do jogo
+		t.equal((Wind.find(cfg, "BabyDragon") :: any).Source, "Bundle")
 		for _, object in cfg.Objects do
 			if object.Source == "Robux" then
 				t.truthy(sold[object.Id], object.Id)
 			end
 		end
+	end)
+
+	t.test("sorteio do evento: respeita a chance e quem já tem não rola", function()
+		local function fake(v: number)
+			return {
+				NextNumber = function()
+					return v
+				end,
+			}
+		end
+		t.equal(Wind.eventRoll(fake(0.1), 0.25, false), true)
+		t.equal(Wind.eventRoll(fake(0.25), 0.25, false), false) -- [0,1): igual à chance perde
+		t.equal(Wind.eventRoll(fake(0.9), 0.25, false), false)
+		t.equal(Wind.eventRoll(fake(0), 0.25, true), false) -- já tem
+		t.equal(Wind.eventRoll(fake(0), 0, false), false) -- chance 0 nunca ganha
 	end)
 
 	t.test("todo objeto tem um buff que o jogo aplica", function()
@@ -200,6 +217,21 @@ return function(t)
 		local saved = Wind.sanitize(cfg, { LoginDay = "x", Streak = -5 })
 		t.equal(saved.LoginDay, -1)
 		t.equal(saved.Streak, 0)
+	end)
+
+	t.test("login: prêmio por dia; VIP dobra só o Scrap; caixa grátis não cobra", function()
+		t.equal(Wind.loginPrize(cfg, 1).Buff.Mult, 1.5)
+		t.equal(Wind.loginPrize(cfg, 3, 2).Buff.Seconds, 600) -- VIP não estende buff
+		t.equal(Wind.loginPrize(cfg, 5, 2).Count, 1)
+		t.equal(Wind.loginPrize(cfg, 7, 2).Scrap, 4000)
+		t.equal(Wind.loginPrize(cfg, 7, 2).Count, 2)
+		t.equal(Wind.loginPrize(cfg, 99).Scrap, 2000)
+		t.equal(#cfg.Login, cfg.LoginMaxStreak)
+		local data = Wind.new(cfg)
+		local got = Wind.freeCrate(cfg, data, "Airport", 0)
+		t.truthy(got ~= nil and got.Id == "IceCreamStand" and got.Result == "new")
+		t.equal(data.Scrap, 0)
+		t.equal(Wind.freeCrate(cfg, data, "Nope", 0), nil)
 	end)
 
 	t.test("Gears: só do rebirth 2, sobe 1★ direto e mantém as peças", function()

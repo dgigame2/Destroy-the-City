@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Wind = require(Shared.Logic.Wind)
+local Rewards = require(Shared.Logic.Rewards)
 local Tornado = require(Shared.Logic.Tornado)
 local MatchCity = require(Shared.Logic.MatchCity)
 local RateLimit = require(Shared.Logic.RateLimit)
@@ -23,6 +24,7 @@ local Remotes = require(Shared.Remotes)
 local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
 local SkillService = require(script.Parent.SkillService)
+local OrbService = require(script.Parent.OrbService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
 local PaidRandom = require(script.Parent.Parent.PaidRandom)
@@ -343,18 +345,40 @@ function WindService.claimLogin(player: Player): number?
 	if streak == nil then
 		return nil
 	end
-	local entry = PlayerData.get(player)
-	if entry then
-		local mult = (player:GetAttribute("PerkLogin") :: number?) or 1 -- VIP: 2x (MonetizationConfig.Vip.LoginMult)
-		local xp = math.floor(Tornado.xpToNext(tcfg, entry.Level) * cfg.LoginBar * streak * mult)
-		TornadoService.give(player, xp)
-		say(
-			player,
-			if mult > 1
-				then `DAILY REWARD · DAY {streak}: +{xp} XP (VIP x{mult})`
-				else `DAILY REWARD · DAY {streak}: +{xp} XP`
-		)
+	local mult = (player:GetAttribute("PerkLogin") :: number?) or 1 -- VIP: dobra só o Scrap
+	local prize = Wind.loginPrize(cfg, streak, mult)
+	local parts = {}
+	if prize.Crate then -- grátis: não passa pela compra (sem cobrar, sem exigir Rebirth 1; fica guardado)
+		for _ = 1, prize.Count do
+			local got = Wind.freeCrate(cfg, w, prize.Crate, math.random())
+			if got then
+				local what = if got.Result == "new" then "NEW " else "+1 "
+				table.insert(parts, `{what}{string.upper(nameOf(got.Id))}`)
+			end
+		end
 	end
+	if prize.Scrap > 0 then
+		w.Scrap += prize.Scrap
+		player:SetAttribute("Scrap", math.floor(w.Scrap))
+		table.insert(parts, if mult > 1 then `+{prize.Scrap} SCRAP (VIP x{mult})` else `+{prize.Scrap} SCRAP`)
+	end
+	local buff = prize.Buff
+	if buff then
+		table.insert(parts, Rewards.buffText(buff))
+		-- o buff corre no relógio: só começa quando o jogador está em jogo (sair antes perde o buff do dia)
+		task.spawn(function()
+			while player.Parent and not aliveInMatch(player) do
+				task.wait(1)
+			end
+			if player.Parent then
+				OrbService.grantReward(player, buff.Mult, buff.Seconds)
+			end
+		end)
+	end
+	if #parts > 0 then
+		say(player, `DAILY REWARD · DAY {streak}: {table.concat(parts, " · ")}`)
+	end
+	task.spawn(PlayerData.save, player)
 	PlayerData.publishWind(player)
 	return streak
 end

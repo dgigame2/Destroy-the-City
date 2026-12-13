@@ -1,5 +1,6 @@
 --!strict
--- Botão do STARTER PACK embaixo das DAILY GOALS (estilo do SKIP EVOLVE: arco-íris, rótulo, ícone animado e pílula do preço).
+-- Botão do STARTER PACK embaixo das DAILY GOALS (mesmo tamanho e efeitos do SKIP EVOLVE: arco-íris, nome grande,
+-- ícone que pulsa e pílula do preço).
 -- Clicar abre a janela com tudo que vem no pack, o preço e o botão de comprar ("SOON" enquanto o produto não tem
 -- Id). Some depois de comprado (perks.Starter) e durante o tutorial (RewardsConfig.TutorialFlag).
 
@@ -19,6 +20,8 @@ local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local Motion = require(script.Parent.Parent.Ui.Motion)
+local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local Style = require(script.Parent.Parent.Ui.Style)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local QualityTier = require(script.Parent.QualityTier)
@@ -26,7 +29,7 @@ local QualityTier = require(script.Parent.QualityTier)
 local look = UiConfig.StarterHud
 local icons = MonetizationConfig.Icons
 local PW = 536
-local LIGHT = Color3.fromRGB(228, 244, 255)
+local StarterCard = require(script.Parent.Parent.Ui.StarterCard)
 
 local StarterHud = {}
 
@@ -94,54 +97,32 @@ function StarterHud.init()
 	gui.Parent = playerGui
 
 	local pack = MonetizationConfig.Starter
-	local window =
-		Menu.window("STARTER PACK", icons.Barrel, { { Name = "PACK", Icon = icons.Barrel, Height = 392 } }, 760, 584)
+	local window = Menu.window(
+		"STARTER PACK",
+		icons.StarterPack,
+		{ { Name = "PACK", Icon = icons.StarterPack, Height = 392 } },
+		760,
+		584
+	)
 	local pane = window.Panes[1]
 	window.OnOpen = function()
 		Menu.clear(pane)
-		local card = Menu.block(pane, "orange", 6, 6, PW, 372, 20, true)
-		Menu.label(card, PW / 2, 32, "STARTER PACK", 30)
-		local tag = Menu.block(card, "red", PW / 2 - 75, 54, 150, 30, 9)
-		Menu.label(tag, 75, 14, "ONE TIME ONLY", 12)
-		local items = {
-			{ icons.Scrap, "15,000", "SCRAP" },
-			{ icons.Gear, tostring(pack.Gears), "GEARS" },
-			{ icons.Barrel, `BARREL {pack.Stars}★`, "OBJECT" },
-			{ icons.Lock, `+{pack.Slots} SLOT`, "OBJECTS" },
-			{ icons.Xp, `{pack.BoostMult}x XP`, `{pack.BoostSeconds // 60} MIN` },
-			{ icons.Crown, `"{pack.Label}"`, "NAME TAG" },
-		}
-		for k, item in items do
-			local box = Menu.block(card, "navy", 24 + ((k - 1) % 3) * 168, 98 + ((k - 1) // 3) * 106, 156, 98, 14)
-			Menu.icon(box, item[1], 78, 34, 56)
-			Menu.label(box, 78, 68, item[2], 14)
-			Menu.label(box, 78, 84, item[3], 10, "c", LIGHT)
-		end
 		local item = product()
 		local onSale = item ~= nil and item.ProductId ~= 0
-		local button = Menu.button(card, if onSale then "green" else "gray", PW / 2 - 120, 312, 240, 50, 11, buy)
-		Menu.label(button, 120, 23, if onSale then `{Style.Robux} {pack.Price}` else "SOON", 17)
+		StarterCard.draw(pane, owned(), onSale, function(card)
+			local button = Menu.button(card, if onSale then "green" else "gray", PW / 2 - 120, 312, 240, 50, 11, buy)
+			Menu.label(button, 120, 23, if onSale then `{Style.Robux} {pack.Price}` else "SOON", 17)
+			return button
+		end)
 	end
 
 	-- botão no estilo do SKIP EVOLVE: arco-íris, rótulo amarelo em cima, ícone que balança e pílula com o preço
-	local W, H = look.W, look.H
-	local holder = Menu.frame(gui, 0, 0, W + 12, H + 12)
+	local W, H, TOP = look.W, look.H, look.Top
+	local holder = Menu.frame(gui, 0, 0, W + 12, H + 32 + TOP) -- nome em cima + disco + pílula que sai pela base
 	holder.Name = "StarterButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local outline = Instance.new("Frame")
-	outline.Name = "StarterOutline"
-	outline.AnchorPoint = Vector2.new(0.5, 0.5)
-	outline.Position = UDim2.fromOffset(6 + W / 2, 6 + H / 2)
-	outline.Size = UDim2.fromOffset(W + 12, H + 12)
-	outline.BackgroundColor3 = Color3.new(0, 0, 0)
-	outline.BorderSizePixel = 0
-	outline.ZIndex = 1
-	local outlineRound = Instance.new("UICorner")
-	outlineRound.CornerRadius = UDim.new(0, 22)
-	outlineRound.Parent = outline
-	outline.Parent = holder
-	local button = Menu.button(holder, "orange", 6, 6, W, H, 18, function()
+	local button, shine = Hud.button(holder, "offer", 6, TOP + 6, W, -1, function()
 		if window.IsOpen() then
 			window.Close()
 		else
@@ -150,29 +131,26 @@ function StarterHud.init()
 	end)
 	button.Name = "StarterPack"
 	button.ZIndex = 6
-	local shine = Style.rainbow(button)
-	-- rótulo em 2 linhas no alto; embaixo o barril à esquerda e o preço numa pílula escura à direita
-	local tag = Menu.label(button, W / 2, 25, "STARTER\nPACK", 12, nil, Color3.fromRGB(255, 214, 74))
-	tag.ZIndex = 9
-	local icon = Menu.icon(button, icons.Barrel, 30, H - 28, 40)
+	local icon = Menu.icon(button, icons.StarterPack, W / 2, H * 0.54, 100)
 	icon.ZIndex = 8
-	local pill = Menu.block(button, "dark", 54, H - 42, W - 62, 30, -1)
-	pill.ZIndex = 8
-	local price = Menu.label(pill, (W - 62) / 2, 15, `{Style.Robux}{pack.Price}`, 12)
-	price.ZIndex = 9
+	Hud.price(button, 124, H - 34, `{Style.Robux} {pack.Price}`)
+	local tag = Menu.label(button, W / 2, 9, "STARTER\nPACK", 19, nil, Color3.fromHex(UiConfig.LowPoly.Gold))
+	tag.Font = Enum.Font.FredokaOne
+	tag.LineHeight = 0.89
+	tag.ZIndex = 10
 	-- animação (mesmo custo do SKIP: 1 laço leve só com o botão visível). Tier Low: sem balanço, arco-íris parado.
 	task.spawn(function()
 		local t = 0
 		while button.Parent do
 			local low = QualityTier.current().Name == "Low"
 			t += task.wait(if low then 1 / 15 else 1 / 30)
-			if gui.Enabled then
+			if gui.Enabled and holder.Visible and not GuiService.ReducedMotionEnabled then
 				local beat = math.sin(t * 4)
-				outline.Size = UDim2.fromOffset(W + 12 + beat * 4, H + 12 + beat * 4)
 				if not low then
-					shine.Offset = Vector2.new(math.sin(t * 1.5) * 0.25, 0)
-					icon.Rotation = beat * 6
-					tag.Rotation = math.sin(t * 2) * 3
+					shine.Offset = Vector2.new(math.sin(t * 1.5) * 0.09, 0)
+					icon.Rotation = beat * 4
+					icon.Size = UDim2.fromOffset(100 + beat * 4, 100 + beat * 4)
+					tag.Rotation = math.sin(t * 2) * 4
 				end
 			end
 		end
@@ -210,7 +188,8 @@ function StarterHud.init()
 		if UserInputService.TouchEnabled then
 			local view = (Workspace.CurrentCamera :: Camera).ViewportSize
 			local inset = GuiService:GetGuiInset()
-			for _, zone in UiLayout.touchZones(view.X, view.Y, UiConfig.TouchPad) do
+			-- só o analógico (zona 1): o jogo não tem botão de pulo, o canto é do SKILL/PULL (que são obstáculos do PvpHud)
+			for _, zone in { UiLayout.touchZones(view.X, view.Y, UiConfig.TouchPad)[1] } do
 				table.insert(
 					rects,
 					{ X0 = zone.X0 - inset.X, Y0 = zone.Y0 - inset.Y, X1 = zone.X1 - inset.X, Y1 = zone.Y1 - inset.Y }
@@ -230,13 +209,13 @@ function StarterHud.init()
 		origin: Vector2
 	)
 		local best, bestScore = nil, math.huge
-		local step = look.Step
+		local step = if UserInputService.TouchEnabled then look.Step / 2 else look.Step -- celular: vão apertado, passo fino
 		for y = origin.Y, origin.Y + size.Y - h, step do
 			for x = origin.X, origin.X + size.X - w, step do
 				local spot = UiLayout.rect(x, y, w, h)
 				local free = true
 				for _, other in rects do
-					if UiLayout.intersects(spot, other, look.Gap) then
+					if UiLayout.intersects(spot, other, if UserInputService.TouchEnabled then 4 else look.Gap) then
 						free = false
 						break
 					end
@@ -272,6 +251,18 @@ function StarterHud.init()
 			end
 			target = Vector2.new(column.AbsolutePosition.X + column.AbsoluteSize.X, bottom + look.Gap)
 		end
+		-- celular: encostado na direita, logo abaixo das metas (QUESTS), se elas estiverem na tela
+		local quest = playerGui:FindFirstChild("QuestHud")
+		quest = quest and quest:FindFirstChild("Panel")
+		if quest and quest:IsA("GuiObject") and quest.Visible then
+			target = Vector2.new(
+				origin.X + size.X - look.Gap,
+				math.max(target.Y, quest.AbsolutePosition.Y + quest.AbsoluteSize.Y + 4)
+			)
+		end
+		if UserInputService.TouchEnabled then
+			target = Vector2.new(target.X, math.max(origin.Y, target.Y - look.TouchRaise))
+		end
 		local c = look.Center -- caixa do meio da tela (onde fica o tornado), em fração da tela
 		local center = UiLayout.rect(
 			origin.X + size.X * c[1],
@@ -281,21 +272,37 @@ function StarterHud.init()
 		)
 		local base = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
 		local ideal = math.clamp(Style.hudScale(gui) * look.Grow, look.MinScale, look.MaxScale)
+		local floor = look.MinScale
+		-- mesmo tamanho do botão SKIP EVOLVE (celular e PC) (a caixa dele tem a mesma largura de desenho que a nossa)
+		local skip = playerGui:FindFirstChild("TornadoHud")
+		skip = skip and skip:FindFirstChild("SkipEvolveBox")
+		if skip and skip:IsA("GuiObject") and skip.AbsoluteSize.X > 0 then
+			ideal = skip.AbsoluteSize.X / base.X
+			floor = ideal
+		end
 		local k = ideal
 		local spot
 		while true do
 			local w, h = base.X * k, base.Y * k
 			spot = search(rects, center, w, h, target - Vector2.new(w, 0), size, origin)
-			if spot or k <= look.MinScale then
+			if spot or k <= floor then
 				break
 			end
-			k = math.max(k - 0.05, look.MinScale)
+			k = math.max(k - 0.05, floor)
 		end
 		scale.Scale = k
 		if not spot then -- sem vão livre: fica no ponto-alvo (melhor visível do que sumir; reportar ao usuário)
-			spot = Vector2.new(math.clamp(target.X - base.X * k, origin.X, origin.X + size.X - base.X * k), target.Y)
+			spot = Vector2.new(
+				math.clamp(target.X - base.X * k, origin.X, math.max(origin.X, origin.X + size.X - base.X * k)),
+				math.clamp(target.Y, origin.Y, math.max(origin.Y, origin.Y + size.Y - base.Y * k))
+			)
 		end
-		holder.Position = UDim2.fromOffset(spot.X - origin.X, spot.Y - origin.Y)
+		-- muda de lugar deslizando (Motion.glide); tela de outro tamanho/origem: salta direto
+		Motion.glide(
+			holder,
+			UDim2.fromOffset(spot.X - origin.X, spot.Y - origin.Y),
+			`{size.X}x{size.Y}@{origin.X},{origin.Y}`
+		)
 	end
 
 	-- recalcula no máximo 4x por segundo (a varredura não é de graça) e só quando algo do HUD mudou
@@ -335,7 +342,7 @@ function StarterHud.init()
 
 	local function sync()
 		local hidden = owned() or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
-		gui.Enabled = not hidden
+		holder.Visible = not hidden -- Visible, não Enabled: o Menu.focus liga/desliga a ScreenGui (senão o botão volta com a janela aberta)
 		if hidden and window.IsOpen() then
 			window.Close()
 		end

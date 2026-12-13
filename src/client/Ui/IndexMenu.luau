@@ -84,12 +84,12 @@ local function forms(pane: ScrollingFrame)
 	local detail = Menu.frame(pane, 0, 0, PW + 12, GRID_Y + FORM_ROWS * 112 + 30)
 	local function show(index: number)
 		for i, button in picks do
-			Menu.repaint(button, if i == index then "cyan" else "navy", 14)
+			Menu.repaint(button, if i == index then "purple" else "navy", 14)
 		end
 		detail:ClearAllChildren()
 		local s = stats[index]
 		local card = Menu.block(detail, "navy", 6, CARD_Y, PW, 250, 18, true)
-		local art = Menu.block(card, "cyan", 12, 12, 160, 160, 20)
+		local art = Menu.block(card, "purple", 12, 12, 160, 160, 20)
 		Menu.icon(art, UiConfig.FormIcons[s.Name], 80, 78, 142)
 		Menu.label(card, 92, 192, `LVL {s.Level}`, 20)
 		Menu.label(card, 92, 220, if s.Rebirths == 0 then "FREE" else `REBIRTH {s.Rebirths}`, 14, "c", YELLOW)
@@ -183,7 +183,10 @@ local function rebirths(pane: ScrollingFrame)
 			table.insert(unlocks, "GEARS")
 		end
 		local extra = if #unlocks > 0 then "  +  " .. table.concat(unlocks, " & ") else ""
-		local news = if #new > 0 then "NEW: " .. string.upper(table.concat(new, ", ")) else "BIGGER & STRONGER"
+		-- rebirth 0 é o começo: as formas dele são o conteúdo normal, não "NEW" (NEW = formas que ESTE rebirth
+		-- acrescenta ao anterior)
+		local label = if r == 0 then "FORMS: " else "NEW: "
+		local news = if #new > 0 then label .. string.upper(table.concat(new, ", ")) else "BIGGER & STRONGER"
 		Menu.label(card, 58, 74, news .. extra, 11, "l", YELLOW)
 		for k = 1, math.min(2, #new) do
 			local name = new[#new - k + 1]
@@ -201,11 +204,11 @@ local function skills(pane: ScrollingFrame)
 		Menu.label(card, 90, 42, string.upper(form.Name), 11, "l", YELLOW)
 		local text = Menu.paragraph(card, 90, 54, 330, 38, DESCRIPTIONS[index] or "", 12.5)
 		text.TextColor3 = LIGHT
-		local time = Menu.block(card, "orange", PW - 106, 28, 92, 40, 12)
+		local time = Menu.block(card, "purple", PW - 106, 28, 92, 40, 12)
 		Menu.label(time, 46, 19, `{skill.Cooldown}s`, 18)
 	end
 	local y = 6 + #TornadoConfig.Forms * 104
-	local card = Menu.block(pane, "cyan", 6, y, PW, 96, 16)
+	local card = Menu.block(pane, "purple", 6, y, PW, 96, 16)
 	Menu.icon(card, icons.Blast, 44, 48, 64)
 	Menu.label(card, 90, 20, "PULL (ALL FORMS)", 18, "l")
 	local text = Menu.paragraph(
@@ -214,7 +217,7 @@ local function skills(pane: ScrollingFrame)
 		40,
 		420,
 		52,
-		`Pulls things in, then pops: {math.floor(PvpConfig.Burst.HpShare * 100 + 0.5)}% of your max HP to rivals. Hold for more`,
+		`Pulls objects and people in front of you into your tornado, then blasts them. Hold up to {PvpConfig.Pull.MaxHold}s for {PvpConfig.Pull.HoldReach}x range and damage, but you move slower. {PvpConfig.Burst.Cooldown}s cooldown.`,
 		12.5
 	)
 	text.TextColor3 = Color3.new(1, 1, 1)
@@ -226,6 +229,10 @@ local function objects(pane: ScrollingFrame)
 			then "Drops in the city"
 			elseif object.Source == "Robux" then "Robux"
 			elseif object.Source == "Bundle" then "Galaxy Dragon bundle"
+			elseif object.Source == "Event" then (if object.Id == "Shark"
+				then "Only from the SHARK ATTACK and SHARK & COW PARTY events"
+				elseif object.Id == "Cow" then "Only from the COW PARTY and SHARK & COW PARTY events"
+				else "Only from ADMIN events")
 			else object.Source
 		local x, y = 6 + ((index - 1) % 2) * 268, 6 + ((index - 1) // 2) * 108
 		local card = Menu.block(pane, if object.Source == "City" then "navy" else "purple", x, y, 260, 100, 14)
@@ -240,12 +247,12 @@ end
 function IndexMenu.build(): Menu.Window
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local objectsHeight = math.ceil(#WindConfig.Objects / 2) * 108 + 12
-	local window = Menu.window("INDEX", icons.Star, {
+	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = GRID_Y + FORM_ROWS * 112 + 40 },
 		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = objectsHeight },
-	}, 760, 584)
+	}, 760, 584, "purple")
 	forms(window.Panes[1])
 	rebirths(window.Panes[2])
 	skills(window.Panes[3])

@@ -193,6 +193,7 @@ return table.freeze({
 	-- O multiplicador entra no servidor, POR CIMA do Forever/rebirth (TornadoService.pay / damageBonus).
 	Buff = table.freeze({
 		MaxSeconds = 90,
+		RewardMaxSeconds = 1800, -- teto da soma dos buffs de prêmio (Daily e Free Gifts)
 		Chance = 0.04, -- chance de cada orb de um grupinho novo ser de buff (raras), sorteada entre os BuffTiers
 		BuffTiers = table.freeze({ 4, 5, 6, 7 }), -- índices em Tiers, com peso (mesma ordem)
 		BuffWeights = table.freeze({ 40, 30, 20, 10 }),

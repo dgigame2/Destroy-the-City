@@ -31,6 +31,8 @@ local SkillConfig = require(Shared.Config.SkillConfig)
 
 local PullFx = require(script.Parent.PullFx)
 local Style = require(script.Parent.Parent.Ui.Style)
+local Menu = require(script.Parent.Parent.Ui.Menu)
+local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local Options = require(script.Parent.Parent.Options)
 
 local PvpClient = {}
@@ -236,9 +238,9 @@ local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 
 -- Mouse da tecla ATTACK.
 local function mouseIcon(parent: GuiObject): ImageLabel
-	local icon = Style.art("Mouse", UiConfig.Icons.AttackMouse, UDim2.fromOffset(44, 44), 7)
+	local icon = Style.art("Mouse", UiConfig.Icons.AttackMouse, UDim2.fromOffset(56, 56), 7)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.45)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Parent = parent
 	return icon
 end
@@ -277,19 +279,22 @@ local function buildHud(): () -> ()
 	hpHolder.AnchorPoint = Vector2.new(0.5, 1)
 	hpHolder.Size = UDim2.fromOffset(666, 84)
 	hpHolder.Parent = gui
-	local track = Style.art("Track", hudArt.HpTrack, UDim2.fromOffset(604, 62), 2)
-	track.Position = UDim2.fromOffset(62, 13)
-	track.Parent = hpHolder
+	Hud.block(hpHolder, "Track", "track", 54, 9, 612, 72, -1, 2)
 	local clip = Instance.new("Frame")
 	clip.Name = "Fill"
 	clip.BackgroundTransparency = 1
 	clip.ClipsDescendants = true
-	clip.Position = UDim2.fromOffset(71.5, 22.5)
+	clip.Position = UDim2.fromOffset(60, 15)
 	clip.ZIndex = 3
 	clip.Parent = hpHolder
-	Style.art("FillArt", hudArt.HpFill, UDim2.fromOffset(585, 43), 3).Parent = clip
-	Style.art("Heart", hudArt.Heart, UDim2.fromOffset(92, 84), 7).Parent = hpHolder
-	local hpText = Style.hudText(hpHolder, "HpText", 365, 42, 500, 41, 5)
+	local fill = Menu.frame(clip, 0, 0, 600, 56)
+	fill.Name = "FillArt"
+	fill.ZIndex = 3
+	Hud.paint(fill, "health", -1, 3, true)
+	local heart = Style.art("Heart", hudArt.Heart, UDim2.fromOffset(120, 112), 7)
+	heart.Position = UDim2.fromOffset(-8, -14)
+	heart.Parent = hpHolder
+	local hpText = Hud.caption(hpHolder, "HpText", "", 365, 42, 500, 44, 5)
 	local leader = Style.block("Crown", "navy", UDim2.fromOffset(260, 46), 3, 16)
 	leader.AnchorPoint = Vector2.new(0.5, 1)
 	leader.Visible = false
@@ -302,17 +307,18 @@ local function buildHud(): () -> ()
 	keysHolder.Name = "Keys"
 	keysHolder.BackgroundTransparency = 1
 	keysHolder.AnchorPoint = Vector2.new(1, 1)
-	keysHolder.Size = UDim2.fromOffset(260, 144)
+	keysHolder.Size = UDim2.fromOffset(260, UiConfig.LowPoly.KeyGap + 70)
+	keysHolder.Visible = not touch
 	keysHolder.Parent = gui
 	keysScale.Parent = keysHolder
 	local touchButtons: { { GuiObject } } = {} -- botão de toque, tamanho e distância do canto (px na tela de referência)
 	local function fitHud()
 		local s = Style.hudScale(gui)
-		keysScale.Scale = s
+		keysScale.Scale = math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.23 / 260)
 		keysHolder.Position = if touch
 			then UDim2.new(1, -16 * s, 1, -10 * s) -- celular: perto da borda
-			else UDim2.new(1, -28 * s, 1, -20 * s)
-		hpScale.Scale = if touch then s * hud.TouchHp else s
+			else UDim2.new(1, -20 * s, 1, -20 * s)
+		hpScale.Scale = math.min(s * (if touch then hud.TouchHp else hud.PcHp), gui.AbsoluteSize.X * 0.43 / 666)
 		hpHolder.Position = UDim2.new(0.5, 0, 1, if touch then -6 else -10)
 		-- líder: em cima da vida
 		-- (toque: sai da zona do analógico, que vai até 40,6% da largura; um pouco menor para não bater nos botões)
@@ -326,8 +332,15 @@ local function buildHud(): () -> ()
 		local t = math.clamp(math.min(vp.X, vp.Y) / hud.Touch.Ref, hud.Touch.Min, hud.Touch.Max)
 		for _, entry in touchButtons do
 			local button, size, corner = entry[1], entry[2] :: any, entry[3] :: any
-			button.Size = UDim2.fromOffset(size.X * t, size.Y * t)
-			button.Position = UDim2.new(1, -corner.X * t, 1, -corner.Y * t)
+			local grow = hud.TouchKeyK
+			button.Size = UDim2.fromOffset(size.X * t * grow, size.Y * t * grow)
+			local portrait = vp.X < vp.Y
+			-- celular deitado: rente ao canto de baixo à direita (PULL no canto, SKILL ao lado); o nome cabe embaixo
+			local slot = (corner.X - 112) / 84
+			local edge = hud.TouchKeyEdge
+			local right = if portrait then 18 * t else (edge.Right + slot * (size.X * grow + edge.Gap)) * t
+			local bottom = if portrait then 130 * t + (corner.X - 112) * t else edge.Bottom * t
+			button.Position = UDim2.new(1, -right, 1, -bottom)
 			for _, child in button:GetChildren() do
 				if child:IsA("TextLabel") and string.sub(child.Name, -4) == "Name" then -- nome embaixo da tecla
 					child.TextSize = 15 * t
@@ -367,10 +380,14 @@ local function buildHud(): () -> ()
 
 	-- sem pulo no jogo: PULL (antes BLAST) no canto de baixo à direita e SKILL ao lado. Tecla turquesa com vento
 	if touch then
-		local blast = Style.artButton("BurstButton", hudArt.Blast, "", UDim2.new(), 40)
+		local blast = Style.artButton("BurstButton", "", "", UDim2.new(), 40)
+		Hud.paint(blast, "cyan", 15, 4)
 		blast.AnchorPoint = Vector2.new(1, 1)
 		blast.Parent = gui
-		table.insert(touchButtons, { blast, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(16, 42) } :: any)
+		table.insert(
+			touchButtons,
+			{ blast, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(112, UiConfig.LowPoly.TouchBottom) } :: any
+		)
 		local icon = Style.art("Icon", hudArt.BlastIcon, UDim2.fromScale(0.62, 0.72), 8)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.45)
@@ -396,28 +413,30 @@ local function buildHud(): () -> ()
 	local keySize = if touch then UDim2.fromOffset(hud.TouchKey.W, hud.TouchKey.H) else UDim2.fromOffset(68, 58)
 	local function plate(name: string, y: number): Frame
 		local skill = name == "SKILL"
-		local block = Style.block(name .. "Plate", if skill then "purple" else "cyan", UDim2.fromOffset(260, 68), 4, 16)
-		block.Position = UDim2.fromOffset(0, y)
-		block.Parent = keysHolder
-		local text = Style.hudText(block, name .. "Name", 138, 31, 112, 27, 4)
+		local block = Hud.block(keysHolder, name .. "Plate", if skill then "skill" else "cyan", 0, y, 260, 70, 22, 4)
+		local text = Hud.caption(block, name .. "Name", "", 132, 33, 112, 29, 4)
 		text.Text = name
 		local icon =
-			Style.art("Icon", if skill then hudArt.SkillIcon else hudArt.BlastIcon, UDim2.fromOffset(56, 56), 8)
+			Style.art("Icon", if skill then hudArt.SkillIcon else hudArt.BlastIcon, UDim2.fromOffset(61, 61), 8)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromOffset(224, 31)
+		icon.Position = UDim2.fromOffset(220, 33)
 		icon.Parent = block
 		return block
 	end
-	local qHit, qText = Style.artButton("SpecialButton", hudArt.Key, "", keySize, 40)
+	local qHit, qText = Style.artButton("SpecialButton", "", "", keySize, 32)
+	qText.Font = Enum.Font.FredokaOne
 	qHit.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(0.5, 0.5)
 	qHit.Position = if touch then UDim2.new(1, -130, 1, -112) else UDim2.fromOffset(41, 33)
 	qHit.Parent = if touch then gui else plate("SKILL", 0)
 	if touch then
-		table.insert(touchButtons, { qHit, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(104, 42) } :: any)
+		table.insert(
+			touchButtons,
+			{ qHit, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(196, UiConfig.LowPoly.TouchBottom) } :: any
+		)
+		Hud.paint(qHit, "skill", 15, 4)
 		fitHud()
-	end
-	if touch then
-		qHit.Image = hudArt.Blast -- círculo ciano, como o BLAST
+	else
+		Hud.block(qHit, "Key", "key", 10, 5, 48, 48, 10, 5)
 	end
 	qHit.Activated:Connect(function()
 		special(true)
@@ -442,13 +461,13 @@ local function buildHud(): () -> ()
 		qName.Parent = qHit
 	else
 		-- também é botão: tocar na plaquinha ataca para onde a câmera olha (tela de toque sem o botão BLAST)
-		local click = Style.artButton("AttackKey", hudArt.Key, "", keySize, 40)
+		local click = Style.artButton("AttackKey", "", "", keySize, 40)
 		click.Activated:Connect(function()
 			burst(cameraFlat())
 		end)
 		click.AnchorPoint = Vector2.new(0.5, 0.5)
 		click.Position = UDim2.fromOffset(41, 33)
-		click.Parent = plate("ATTACK", 75)
+		click.Parent = plate("ATTACK", UiConfig.LowPoly.KeyGap)
 		local icon = mouseIcon(click)
 		local attackCover = cooldownCover(click)
 		local attackTime = Style.hudText(click, "Time", 34, 28, 68, 32, 4)
@@ -467,7 +486,7 @@ local function buildHud(): () -> ()
 
 	return function()
 		local ratio = ratioOf(localPlayer)
-		clip.Size = UDim2.fromOffset(585 * ratio, 43)
+		clip.Size = UDim2.fromOffset(600 * ratio, 56)
 		local hp = math.ceil((localPlayer:GetAttribute("Hp") :: number?) or 0)
 		hpText.Text = `HP {hp}/{math.ceil((localPlayer:GetAttribute("MaxHp") :: number?) or 0)}`
 		local remaining = nextSpecial - os.clock()
@@ -602,6 +621,41 @@ local function updateBubbles()
 	end
 end
 
+-- Celular: tocar na tela (processed = false: não é botão, janela nem analógico) faz o PULL, o mesmo caminho do botão.
+-- Tap rápido e parado = puxão na direção da câmera; parado além de TapSeconds = começa a carregar; mexeu mais que
+-- SlopPx = câmera, ignora. O servidor continua conferindo recarga/dano.
+local pendingTouch: { [InputObject]: { Pos: Vector2, At: number } } = {}
+
+local function beginTouch(input: InputObject)
+	if chargeInput ~= nil then
+		return
+	end
+	pendingTouch[input] = { Pos = Vector2.new(input.Position.X, input.Position.Y), At = os.clock() }
+	task.delay(pcfg.TouchTap.TapSeconds, function()
+		local p = pendingTouch[input]
+		if p and chargeInput == nil then -- ainda parado: é segurar, não tap
+			pendingTouch[input] = nil
+			startPull(input) -- solta no InputEnded
+		end
+	end)
+end
+
+local function touchMoved(input: InputObject)
+	local p = pendingTouch[input]
+	if p and (Vector2.new(input.Position.X, input.Position.Y) - p.Pos).Magnitude > pcfg.TouchTap.SlopPx then
+		pendingTouch[input] = nil -- arrasto de câmera
+	end
+end
+
+local function endTouch(input: InputObject)
+	local p = pendingTouch[input]
+	pendingTouch[input] = nil
+	if p and Pvp.isTap(pcfg, 0, os.clock() - p.At) and chargeInput == nil then
+		startPull(input)
+		releasePull(cameraFlat())
+	end
+end
+
 function PvpClient.init()
 	if UserInputService.MouseEnabled then
 		UserInputService.MouseIcon = hudArt.Crosshair
@@ -619,11 +673,19 @@ function PvpClient.init()
 		end
 		if Options.matches("Blast", input) then
 			startPull(input) -- solta no InputEnded abaixo
+		elseif input.UserInputType == Enum.UserInputType.Touch then
+			beginTouch(input) -- celular: tocar na tela (fora de UI) = PULL
 		elseif Options.matches("Skill", input) then
 			task.spawn(special)
 		end
 	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			touchMoved(input)
+		end
+	end)
 	UserInputService.InputEnded:Connect(function(input)
+		endTouch(input)
 		local held = chargeInput
 		if held == nil or not sameInput(held, input) then
 			return

@@ -51,6 +51,16 @@ local function apply()
 		atmosphere.Haze = haze
 	end
 
+	-- pós-processamento por tier (Low = sem Bloom nem SunRays)
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+	if bloom then
+		bloom.Enabled = tier.Bloom
+	end
+	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect")
+	if rays then
+		rays.Enabled = tier.SunRays
+	end
+
 	-- horizonte falso
 	if folder then
 		folder:Destroy()
