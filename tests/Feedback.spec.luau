@@ -29,6 +29,8 @@ local ACTIONS = {
 	"Kill",
 	"SkillCast",
 	"SkillBurst",
+	"MagmaErupt",
+	"Thunder",
 	"WindFx",
 	"LevelUpSlam",
 	"LevelUpRow",

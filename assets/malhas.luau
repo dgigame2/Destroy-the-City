@@ -8,6 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CITY = {
 	M_VortexSwirl = 139852818547297, -- redemoinho da Vortex Slam (assets/blender/build_swirl.py, asset 140144959187218)
 	M_VortexWave = 124204408384998, -- onda da Vortex Slam (assets/blender/build_gust.py, asset 82052782008346)
+	M_TidalWave = 139273606151551, -- onda do Tidal Surge v3, espuma em creme e crista enrolada (assets/blender/build_wave.py, asset 132662478955423; textura = TIDAL_WAVE_PALETTE)
+	M_CloudV4 = 105223149652364, -- nuvem do raio nível 12 (assets/blender/Cloud_v4.glb = Model 71048835767816; textura Cloud_v4_Palette = Image 112726398568713, em LightningFxConfig.Cloud.Texture)
+	M_CloudV4Bolts = 99948796436380, -- 6 raios finos Neon (Cloud_v4_Bolts.glb = Model 92589267087336)
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
 	M_BumpSign_Tire = 91560780646609,
@@ -927,6 +930,108 @@ local OBSIDIAN_PALETTE = "rbxassetid://112798306528751"
 local MAGMA_PALETTE = "rbxassetid://125844364777239"
 local FIRENADO_PALETTE = "rbxassetid://84702970420621"
 local TYPHOON_PALETTE = "rbxassetid://126267819685303"
+local TIDAL_WAVE_PALETTE = "rbxassetid://98168855224893"
+-- onda v3 do Tidal Surge (assets/blender/Wave_v3.glb + Wave_v3_Palette.png). PREENCHER depois de importar no Studio:
+-- MeshId (número) da malha e "rbxassetid://..." da textura. Enquanto for 0 / "", a malha não é criada e o jogo usa o visual antigo.
+local TIDAL_WAVE_V3_MESH = 137674163927396 -- MeshId do Model 137813446225680 (Wave_v3.glb, laminas com cor do corpo)
+local TIDAL_WAVE_V3_PALETTE = "rbxassetid://101149006740962" -- Wave_v3_Palette.png com as cores do tornado Typhoon, tons mais escuros
+if TIDAL_WAVE_V3_MESH ~= 0 then
+	CITY.M_TidalWaveV3 = TIDAL_WAVE_V3_MESH
+end
+-- buraco negro do Black Hole / Void Storm (assets/blender/BlackHole.glb, 10 peças; Model 137305590089437, 11/12).
+-- o MeshId (número) de cada peça. Só entram as que tiverem id != 0; sem Esfera, Rim, Disco e Fitas o jogo usa o visual antigo.
+-- A textura (BlackHole_Palette.png) vai em Config/BlackHoleFxConfig.Texture, não aqui.
+local BLACK_HOLE_MESHES = {
+	Esfera = 134425488555479,
+	Rim = 96566079899796,
+	Disco = 135699681749742,
+	Fitas = 105918778731428,
+	Pedra_01 = 85176774544191,
+	Pedra_02 = 71812293273356,
+	Pedra_03 = 105744887970287,
+	Pedra_04 = 123859746748420,
+	Pedra_05 = 119447141348543,
+	Pedra_06 = 117904758812506,
+}
+for piece, id in BLACK_HOLE_MESHES do
+	if id ~= 0 then
+		CITY["M_BlackHole_" .. piece] = id
+	end
+end
+-- coral do Coral Crush / Reefbreaker (assets/blender/Coral.glb, 5 peças; Model 125725386973644, 11/12).
+-- Só entram as que tiverem id != 0; sem as 5 o jogo usa o coral de Parts (ReefCoralFx).
+-- A textura (Coral_Palette.png) vai em Config/CoralMeshFxConfig.Texture, não aqui.
+local CORAL_MESHES = {
+	Rochas = 89448128126928,
+	Galhos_Central = 98375375395847,
+	Galhos_Lados = 99211703281167,
+	Discos = 93713311256666,
+	Detalhes = 85825159508629,
+}
+for piece, id in CORAL_MESHES do
+	if id ~= 0 then
+		CITY["M_Coral_" .. piece] = id
+	end
+end
+-- presa de obsidiana do Fang Storm / Obsidian Fang (assets/blender/Fang.glb, 4 peças; Model 88775169517536, 11/12).
+-- Só entram as que tiverem id != 0; sem Corpo e Arestas o jogo usa a presa antiga (SkillMeshConfig.ObsidianFang).
+-- A textura (Fang_Palette.png) vai em Config/FangMeshFxConfig.Texture, não aqui.
+local FANG_MESHES = {
+	Corpo = 117903283646422,
+	Arestas = 125582625531690,
+	Rachaduras = 95312799845992,
+	Estilhacos = 135474285699925,
+}
+for piece, id in FANG_MESHES do
+	if id ~= 0 then
+		CITY["M_Fang_" .. piece] = id
+	end
+end
+-- rachaduras de lava do Volcanic Cataclysm / Magma Titan v2 (assets/blender/MagmaCracks_v2.glb = Model 97676708284714 (era 132437175853204),
+-- MagmaCracks_v2_Low.glb = Model 80925912116972 (era 139299373015478); 12/12, reimport "lava limpa"). Peças por anel k = 1..6: Rocha_k, Lava_k, Brasa_k
+-- (Low sem Brasa_1/2). Só entram as que tiverem id != 0; faltando qualquer uma o jogo usa o visual antigo
+-- (SkillLooks.builders.Magma). A textura (MagmaCracks_v2_Palette.png) vai em Config/MagmaCrackFxConfig.Texture.
+local MAGMA_MESHES = {
+	Magma2_Rocha_1 = 104022386939799,
+	Magma2_Rocha_2 = 83558072929426,
+	Magma2_Rocha_3 = 107840102597013,
+	Magma2_Rocha_4 = 98418415819400,
+	Magma2_Rocha_5 = 85112963485710,
+	Magma2_Rocha_6 = 123317841107246,
+	Magma2_Lava_1 = 118655841889549,
+	Magma2_Lava_2 = 136738206932454,
+	Magma2_Lava_3 = 109274418695508,
+	Magma2_Lava_4 = 100399428255036,
+	Magma2_Lava_5 = 128334672591126,
+	Magma2_Lava_6 = 99032303464609,
+	Magma2_Brasa_1 = 90144054659847,
+	Magma2_Brasa_2 = 123882651508490,
+	Magma2_Brasa_3 = 78389163816430,
+	Magma2_Brasa_4 = 77639628929469,
+	Magma2_Brasa_5 = 73714990235306,
+	Magma2_Brasa_6 = 121191075360024,
+	Magma2Low_Rocha_1 = 117490163086011,
+	Magma2Low_Rocha_2 = 104754259201219,
+	Magma2Low_Rocha_3 = 104578364739272,
+	Magma2Low_Rocha_4 = 96538024960240,
+	Magma2Low_Rocha_5 = 113455383679861,
+	Magma2Low_Rocha_6 = 128378727421308,
+	Magma2Low_Lava_1 = 116435308561175,
+	Magma2Low_Lava_2 = 81481435536355,
+	Magma2Low_Lava_3 = 94142552463685,
+	Magma2Low_Lava_4 = 131410463984974,
+	Magma2Low_Lava_5 = 123768991998979,
+	Magma2Low_Lava_6 = 129732302176487,
+	Magma2Low_Brasa_3 = 80738383749864,
+	Magma2Low_Brasa_4 = 73022406323883,
+	Magma2Low_Brasa_5 = 126296925456906,
+	Magma2Low_Brasa_6 = 92368304398552,
+}
+for piece, id in MAGMA_MESHES do
+	if id ~= 0 then
+		CITY["M_" .. piece] = id
+	end
+end
 
 local function load(id: number): MeshPart?
 	local ok, part = pcall(function()
@@ -952,6 +1057,13 @@ for name, id in CITY do
 		if part then
 			part.Name = name
 			part.Anchored = true
+			if name == "M_TidalWave" then
+				part.TextureID = TIDAL_WAVE_PALETTE
+			elseif name == "M_TidalWaveV3" and TIDAL_WAVE_V3_PALETTE ~= "" then
+				part.TextureID = TIDAL_WAVE_V3_PALETTE
+			elseif name == "M_CloudV4" then
+				part.TextureID = "rbxassetid://112726398568713"
+			end
 			part.Parent = folder
 			made += 1
 		else

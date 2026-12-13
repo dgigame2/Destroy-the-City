@@ -187,6 +187,18 @@ local kinds: { [string]: Kind } = {
 		Shake = { Camera = 0.1, Seconds = 0.2 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
+	-- erupção do Volcanic Cataclysm (rachaduras de lava; Strength = 0..1 pela distância da câmera; no lugar do SkillBurst)
+	MagmaErupt = {
+		Sound = sound(BOOM, 0.75, 0.6, 0.05, 0.3),
+		Shake = { Camera = 1.2, Seconds = 0.7 },
+		Number = { Color = { 255, 140, 40 }, Format = "%d", Merge = 0 },
+	},
+	-- raio do Supertornado caiu (Strength = 0..1 pela distância da câmera)
+	Thunder = {
+		Sound = sound(BOOM, 0.8, 1.35, 0.06, 0.2),
+		Shake = { Camera = 0.9, Seconds = 0.35 },
+		Number = { Color = { 170, 215, 255 }, Format = "%d", Merge = 0 },
+	},
 	-- objeto do Vento disparou um buff (só o seu): estalo curto
 	WindFx = {
 		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.25, 0.7, 0.08, 0.35),

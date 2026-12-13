@@ -297,6 +297,13 @@ local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("PerkSpeed"):Connect(function()
 		applySpeed(player)
 	end)
+	-- nível/rebirth mudou (XP, morte no PvP, comandos): recalcula. Durante o EVOLVE fica bloqueado e o delay do evolve recalcula.
+	player:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
+		applySpeed(player)
+	end)
+	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		applySpeed(player)
+	end)
 end
 
 function TornadoService.start()

@@ -4,6 +4,7 @@
 -- igual ao servidor. Cada zona: coluna girando + disco no chão + blocos sendo arrastados em volta
 -- (cosmético: a cidade é dado no servidor, nada voa de verdade). Rastro de fogo e explosão final (SkillEndFx).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +20,16 @@ local VisualModels = require(script.Parent.VisualModels)
 local VortexSlamFx = require(script.Parent.VortexSlamFx)
 local SkillLooks = require(script.Parent.SkillLooks)
 local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
+local TidalWaveFx = require(script.Parent.TidalWaveFx)
+local InfernoMiniFx = require(script.Parent.InfernoMiniFx)
+local BlackHoleFx = require(script.Parent.BlackHoleFx)
+local ReefCoralFx = require(script.Parent.ReefCoralFx)
+local CoralMeshFx = require(script.Parent.CoralMeshFx)
+local MagmaCrackFx = require(script.Parent.MagmaCrackFx)
+local LightningFx = require(script.Parent.LightningFx)
+local LightningFxConfig = require(Shared.Config.LightningFxConfig)
+local MagmaCracks = require(Shared.Logic.MagmaCracks)
+local MagmaCrackFxConfig = require(Shared.Config.MagmaCrackFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local Options = require(script.Parent.Parent.Options)
@@ -36,6 +47,11 @@ type ZoneFx = {
 	Debris: { BasePart },
 	Look: SkillLooks.Look?,
 	Aura: BasePart?,
+	Wave: TidalWaveFx.Wave?, -- onda de malha própria (Def.Fx == "TidalWave")
+	Hole: BlackHoleFx.State?, -- buraco negro de malha própria (Def.Fx == "BlackHole")
+	Coral: ReefCoralFx.State?, -- coral que brota do chão (Def.Fx == "ReefCoral")
+	CoralMesh: CoralMeshFx.State?, -- coral de malha (Def.Fx == "ReefCoral"); sem as malhas usa o Coral de Parts
+	Magma: MagmaCrackFx.State?, -- rachaduras de lava de malha (Def.Fx == "MagmaCracks"); sem as malhas usa o Look
 }
 type Running = {
 	Def: any,
@@ -51,10 +67,13 @@ type Running = {
 	NextTrail: number,
 	Suction: VortexSlamFx.Suction?, -- efeito próprio (Def.Fx), no lugar das zonas genéricas
 	Twin: TwinCyclonesFx.State?, -- extras dos Twin Cyclones, por cima das zonas
+	Inferno: InfernoMiniFx.State?, -- mini Firenado (Def.Fx == "InfernoMini"), no lugar das zonas genéricas
+	InfernoFailed: boolean?, -- sem o modelo: usa o visual antigo (Look)
 }
 
 local running: { Running } = {}
 local lastY: { [number]: number } = {} -- altura do chão de cada jogador (para a explosão)
+local magmaYaw: { [number]: number } = {} -- giro das rachaduras de lava do último Q de cada jogador
 local folder: Folder? = nil
 
 local function container(): Folder
@@ -87,6 +106,65 @@ local function colorOf(def: any): Color3
 end
 
 local function newZone(def: any, radius: number, index: number): ZoneFx
+	if def.Fx == "TidalWave" then
+		local wave = TidalWaveFx.new(container())
+		if wave then
+			return {
+				Column = nil,
+				Model = nil,
+				ScalePerRadius = 0,
+				Disc = nil,
+				Debris = {},
+				Look = nil,
+				Aura = nil,
+				Wave = wave,
+			}
+		end
+	end
+	if def.Fx == "BlackHole" then
+		local hole = BlackHoleFx.new(container(), radius)
+		if hole then
+			return {
+				Column = nil,
+				Model = nil,
+				ScalePerRadius = 0,
+				Disc = nil,
+				Debris = {},
+				Look = nil,
+				Aura = nil,
+				Hole = hole,
+			}
+		end
+	end
+	if def.Fx == "ReefCoral" then
+		local mesh = CoralMeshFx.new(container())
+		return {
+			Column = nil,
+			Model = nil,
+			ScalePerRadius = 0,
+			Disc = nil,
+			Debris = {},
+			Look = nil,
+			Aura = nil,
+			Coral = if mesh then nil else ReefCoralFx.new(container()),
+			CoralMesh = mesh,
+		}
+	end
+	if def.Fx == "MagmaCracks" then
+		local cracks = MagmaCrackFx.new(container(), MagmaCrackFx.lowQuality())
+		if cracks then
+			return {
+				Column = nil,
+				Model = nil,
+				ScalePerRadius = 0,
+				Disc = nil,
+				Debris = {},
+				Look = nil,
+				Aura = nil,
+				Magma = cracks,
+			}
+		end
+	end
 	if def.Look then
 		local look = SkillLooks.new(def.Look, container())
 		if look then
@@ -132,6 +210,26 @@ local function newZone(def: any, radius: number, index: number): ZoneFx
 end
 
 local function destroyZone(z: ZoneFx)
+	if z.Wave then
+		TidalWaveFx.destroy(z.Wave)
+		return
+	end
+	if z.Hole then
+		BlackHoleFx.destroy(z.Hole)
+		return
+	end
+	if z.CoralMesh then
+		CoralMeshFx.destroy(z.CoralMesh)
+		return
+	end
+	if z.Magma then
+		MagmaCrackFx.release(z.Magma) -- fica um instante (erupção) e some com fade
+		return
+	end
+	if z.Coral then
+		ReefCoralFx.destroy(z.Coral)
+		return
+	end
 	if z.Look then
 		z.Look.Destroy()
 		return
@@ -219,6 +317,9 @@ local function step()
 			if r.Twin then
 				TwinCyclonesFx.destroy(r.Twin)
 			end
+			if r.Inferno then
+				InfernoMiniFx.destroy(r.Inferno)
+			end
 			table.remove(running, i)
 			continue
 		end
@@ -232,6 +333,15 @@ local function step()
 			VortexSlamFx.updateSuction(suction, Vector3.new(zone.X, ground, zone.Z), zone.R, math.max(t, 0))
 			continue
 		end
+		if r.Def.Fx == "InfernoMini" and not r.InfernoFailed and zones[1] then
+			local mini = r.Inferno or InfernoMiniFx.new(container(), r.Radius)
+			if mini then
+				r.Inferno = mini
+				InfernoMiniFx.update(mini, Vector3.new(zones[1].X, ground, zones[1].Z), math.max(t, 0), container())
+				continue -- sem as zonas genéricas e sem o rastro antigo (Trail do VisualModel)
+			end
+			r.InfernoFailed = true
+		end
 		local twin = r.Def.Fx == "TwinCyclones"
 		local detach = if twin then TwinCyclonesFx.detach(math.max(t, 0)) else 1
 		for k, zone in zones do
@@ -244,6 +354,26 @@ local function step()
 			if twin then
 				-- os gêmeos saem de dentro do tornado até a órbita
 				center = Vector3.new(cx + (zone.X - cx) * detach, ground, cz + (zone.Z - cz) * detach)
+			end
+			if fx.Wave then
+				TidalWaveFx.update(fx.Wave, center, r.DX, r.DZ, zone.R, math.max(t, 0), duration)
+				continue
+			end
+			if fx.Hole then
+				BlackHoleFx.update(fx.Hole, center, zone.R, math.max(t, 0), duration)
+				continue
+			end
+			if fx.CoralMesh then
+				CoralMeshFx.update(fx.CoralMesh, center, zone.R, math.max(t, 0), duration, r.DX, r.DZ)
+				continue
+			end
+			if fx.Coral then
+				ReefCoralFx.update(fx.Coral, center, zone.R, math.max(t, 0), r.DX, r.DZ)
+				continue
+			end
+			if fx.Magma then
+				MagmaCrackFx.update(fx.Magma, center, zone.R, math.max(t, 0), MagmaCracks.yaw(r.DX, r.DZ))
+				continue
 			end
 			if fx.Look then
 				local root = Players:GetPlayerByUserId(r.UserId)
@@ -299,7 +429,7 @@ local function step()
 			r.Twin = extra
 			TwinCyclonesFx.update(extra, zones, Vector3.new(cx, ground, cz), ground, math.max(t, 0), duration)
 		end
-		if r.Def.Trail and now >= r.NextTrail then
+		if r.Def.Trail and not r.Def.TrailHidden and now >= r.NextTrail then
 			r.NextTrail = now + 0.4
 			local zone = zones[1]
 			if
@@ -322,7 +452,18 @@ local function nearCamera(at: Vector3): boolean
 	return camera ~= nil and (camera.CFrame.Position - at).Magnitude < 160
 end
 
-local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz: any, dx: any, dz: any, radius: any)
+local function onStart(
+	index: any,
+	userId: any,
+	start: any,
+	ox: any,
+	oy: any,
+	oz: any,
+	dx: any,
+	dz: any,
+	radius: any,
+	aimed: any
+)
 	if userId ~= Players.LocalPlayer.UserId and not Options.get().OtherFx then
 		return
 	end
@@ -336,6 +477,9 @@ local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz
 		return
 	end
 	lastY[userId] = oy
+	if def.Fx == "MagmaCracks" then
+		magmaYaw[userId] = MagmaCracks.yaw(dx, dz) -- a erupção do fim põe os jatos nos veios das rachaduras
+	end
 	-- teto de efeitos de skill ao mesmo tempo por nível de gráfico (MaxOwn: meus; MaxOthers: dos outros).
 	-- Só o desenho: o dano é do servidor.
 	local own = userId == Players.LocalPlayer.UserId
@@ -352,8 +496,15 @@ local function onStart(index: any, userId: any, start: any, ox: any, oy: any, oz
 	if nearCamera(Vector3.new(ox, oy, oz)) then
 		Feedback.play("SkillCast", { NoNumber = true })
 	end
+	if def.Fx == "Lightning" then -- só o aviso; o raio cai no SkillEndFx, junto com o dano
+		local used = if aimed == true then Skills.aimed(def) else def
+		local zone = Skills.zones(used, 0, ox, oz, ox, oz, dx, dz, radius)[1]
+		local at = Vector3.new(zone.X, oy - TornadoConfig.RootToGround, zone.Z)
+		LightningFx.warn(container(), at, def.Burst.Size * radius, def.Duration)
+		return
+	end
 	table.insert(running, {
-		Def = def,
+		Def = if aimed == true then Skills.aimed(def) else def,
 		UserId = userId,
 		Start = start,
 		OX = ox,
@@ -377,6 +528,22 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	local strength = if type(mult) == "number" then math.clamp(mult, 1, 4) else 1
 	local ground = (originY or lastY[userId] or 0) - TornadoConfig.RootToGround
 	local def = SkillConfig[index]
+	if def and def.Fx == "Lightning" then
+		local at = Vector3.new(x, ground, z)
+		LightningFx.strike(container(), at, radius)
+		local camera = workspace.CurrentCamera
+		local k = if camera
+			then MagmaCracks.falloff((camera.CFrame.Position - at).Magnitude, LightningFxConfig.ShakeRange)
+			else 0
+		if k > 0.05 then
+			Feedback.play("Thunder", {
+				NoNumber = true,
+				Strength = if GuiService.ReducedMotionEnabled then 0 else k,
+				Volume = math.max(k, 0.3),
+			})
+		end
+		return
+	end
 	if def and def.Fx == "VortexSlam" then
 		VortexSlamFx.slam(container(), Vector3.new(x, ground, z), radius)
 		if nearCamera(Vector3.new(x, ground, z)) then
@@ -386,6 +553,30 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	end
 	if def and def.Fx == "TwinCyclones" then
 		return -- sem explosão azul no fim: os mini tornados só somem (o dano da explosão continua no servidor)
+	end
+	if def and def.Fx == "MagmaCracks" then
+		local low = MagmaCrackFx.lowQuality()
+		if MagmaCrackFx.available(low) then
+			-- erupção das rachaduras JUNTO com a explosão grande "Magma" de antes (bola laranja, anel, lascas, poeira);
+			-- a tremida fica só a da erupção (zera no movimento reduzido), sem somar a do burst
+			local at = Vector3.new(x, ground, z)
+			local camera = workspace.CurrentCamera
+			local k = if camera
+				then MagmaCracks.falloff((camera.CFrame.Position - at).Magnitude, MagmaCrackFxConfig.Erupt.ShakeRange)
+				else 0
+			if k > 0.05 then
+				Feedback.play("MagmaErupt", {
+					NoNumber = true,
+					Strength = if GuiService.ReducedMotionEnabled then 0 else k,
+					Volume = math.max(k, 0.3),
+				})
+			end
+			local zoneR = MagmaCracks.zoneRadius(radius, def.Size, def.Burst and def.Burst.Size)
+			MagmaCrackFx.erupt(container(), at, zoneR, magmaYaw[userId] or 0, low)
+			SkillLooks.Scale = formScale(userId)
+			SkillLooks.burst(def.Look or "Magma", at, radius, strength, true)
+			return
+		end
 	end
 	SkillLooks.Scale = formScale(userId)
 	if nearCamera(Vector3.new(x, ground, z)) then
@@ -415,6 +606,7 @@ function SkillFx.init()
 	RunService.RenderStepped:Connect(step)
 	Players.PlayerRemoving:Connect(function(player)
 		lastY[player.UserId] = nil
+		magmaYaw[player.UserId] = nil
 	end)
 end
 

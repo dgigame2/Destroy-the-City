@@ -36,7 +36,7 @@ return function(t)
 			t.truthy(type(s.Name) == "string" and #s.Color == 3 and s.Cooldown > 0)
 			t.truthy(s.Move == "Line" or s.Move == "Self" or s.Move == "Fixed" or s.Move == "Orbit")
 			t.truthy(Skills.duration(s) > 0)
-			t.truthy(s.CityRate > 0)
+			t.truthy(s.CityRate > 0 or s.Burst.City > 0)
 		end
 		local index, def = Skills.forForm(skills, 99)
 		t.equal(index, #skills)
@@ -61,8 +61,24 @@ return function(t)
 		t.near(fixed.X, hole.Ahead * 2)
 	end)
 
+	t.test("mira: ponto limitado ao alcance, lixo ignorado, skill fica parada no ponto", function()
+		local s = find("Volcanic Cataclysm")
+		local x, z = Skills.aimPoint(s, 10, 0, 2, 13, 4)
+		t.near(x, 13)
+		t.near(z, 4)
+		t.near(Skills.aimPoint(s, 10, 0, 2, 1000, 0), 10 + s.Aim.Range * 2)
+		for _, bad in { 0 / 0, math.huge, "5", false } do
+			t.equal(Skills.aimPoint(s, 0, 0, 2, bad, 0), nil)
+		end
+		t.equal(Skills.aimPoint(find("Black Hole"), 0, 0, 2, 1, 1), nil) -- skill sem Aim
+		local zone = Skills.zones(Skills.aimed(s), 1, 50, 60, 7, 8, 1, 0, 2)[1]
+		t.near(zone.X, 7)
+		t.near(zone.Z, 8)
+		t.near(zone.R, s.Size * 2)
+	end)
+
 	t.test("Orbit: Count zonas em volta, voltando ao centro no fim", function()
-		local s = find("Twin Cyclones")
+		local s = find("Crosswind Collapse")
 		local zones = Skills.zones(s, 0.5, 0, 0, 0, 0, 1, 0, 2)
 		t.equal(#zones, s.Count)
 		t.near(math.sqrt(zones[1].X ^ 2 + zones[1].Z ^ 2), s.Orbit * 2)

@@ -74,6 +74,20 @@ local function aimAt(screen: Vector3, root: BasePart): Vector3
 	return cameraFlat()
 end
 
+-- Ponto do chão (na altura do pé do tornado) onde o raio bate; nil se não bate.
+local function groundAt(ray: Ray, root: BasePart): Vector3?
+	if math.abs(ray.Direction.Y) > 1e-3 then
+		local t = (root.Position.Y - TornadoConfig.RootToGround - ray.Origin.Y) / ray.Direction.Y
+		if t > 0 then
+			return ray.Origin + ray.Direction * t
+		end
+	end
+	return nil
+end
+
+local tapPoint: Vector3? = nil -- celular: último toque no chão (mira da skill)
+local tapTime = 0
+
 local function burst(direction: Vector3)
 	local now = os.clock()
 	if now < nextBurst or myRoot() == nil then
@@ -145,19 +159,35 @@ local function mousePoint(): Vector3
 end
 
 local asking = false
-local function special()
+-- fromButton: clicou na plaquinha SKILL (o mouse está em cima dela, não num alvo)
+local function special(fromButton: boolean?)
 	local root = myRoot()
 	local humanoid = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
 	if asking or root == nil or humanoid == nil then
 		return
 	end
 	-- PC: para onde o mouse aponta; celular: para onde a câmera olha
-	local dir = if UserInputService.MouseEnabled and not UserInputService.TouchEnabled
-		then aimAt(mousePoint(), root)
-		else cameraFlat()
+	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
+	local dir = if mouseAim then aimAt(mousePoint(), root) else cameraFlat()
+	-- skill mirada (Aim): PC = chão embaixo do cursor; celular = último toque no chão, se recente
+	local current = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+	local _, skill = Skills.forForm(SkillConfig, Tornado.form(tcfg, current))
+	local point: Vector3? = nil
+	if skill.Aim then
+		if mouseAim then
+			if not fromButton then
+				local mouse = mousePoint()
+				point = groundAt((Workspace.CurrentCamera :: Camera):ScreenPointToRay(mouse.X, mouse.Y), root)
+			end
+		elseif os.clock() - tapTime <= skill.Aim.TapSeconds then
+			point = tapPoint
+		end
+		tapPoint = nil
+	end
 	asking = true
 	local ok, name = pcall(function()
-		return Remotes.func(Remotes.Names.Functions.Special):InvokeServer(dir.X, dir.Z)
+		return Remotes.func(Remotes.Names.Functions.Special)
+			:InvokeServer(dir.X, dir.Z, point and point.X, point and point.Z)
 	end)
 	asking = false
 	if not ok or type(name) ~= "string" then
@@ -166,6 +196,9 @@ local function special()
 	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local _, def = Skills.forForm(SkillConfig, Tornado.form(tcfg, level))
 	local cooldown = def.Cooldown * ((localPlayer:GetAttribute("PerkCooldown") :: number?) or 1)
+	if localPlayer:GetAttribute("NoCooldown") == true then -- /nocd (teste)
+		cooldown = 0
+	end
 	specialCooldown = cooldown
 	nextSpecial = os.clock() + cooldown
 end
@@ -405,7 +438,9 @@ local function buildHud(): () -> ()
 	else
 		Hud.block(qHit, "Key", "key", 10, 5, 48, 48, 10, 5)
 	end
-	qHit.Activated:Connect(special)
+	qHit.Activated:Connect(function()
+		special(true)
+	end)
 	local skillCover = cooldownCover(qHit)
 	RunService.RenderStepped:Connect(function()
 		skillCover((nextSpecial - os.clock()) / specialCooldown)
@@ -625,6 +660,13 @@ function PvpClient.init()
 	if UserInputService.MouseEnabled then
 		UserInputService.MouseIcon = hudArt.Crosshair
 	end
+	UserInputService.TouchTapInWorld:Connect(function(position, processed)
+		local root = myRoot()
+		if not processed and root then
+			local ray = (Workspace.CurrentCamera :: Camera):ViewportPointToRay(position.X, position.Y)
+			tapPoint, tapTime = groundAt(ray, root), os.clock()
+		end
+	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return

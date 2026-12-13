@@ -33,7 +33,7 @@ return table.freeze({
 		BundleStock = "BundleStock", -- () -> { [chave do bundle] = quantas cópias ainda restam }
 		Rebirth = "Rebirth", -- () -> sucesso (o servidor confere nível máximo, barra cheia e rebirths)
 		Evolve = "Evolve", -- () -> sucesso (sobe todos os níveis pagos; o servidor confere)
-		Special = "Special", -- (dirX, dirZ) -> nome da skill ou nil (Q; o servidor confere vida, forma e recarga)
+		Special = "Special", -- (dirX, dirZ, pontoX?, pontoZ?) -> nome da skill ou nil (Q; o servidor confere vida, forma, recarga e alcance)
 		WindCrate = "WindCrate", -- (caixa, 1 ou 3) -> (sucesso, { {Id, Result} } ou motivo) comprar caixa de Objetos com Scrap
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
 		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
