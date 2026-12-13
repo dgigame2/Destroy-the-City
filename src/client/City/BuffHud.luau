@@ -1,7 +1,6 @@
 --!strict
--- HUD do canto de cima à direita: 1ª ficha = o SEU PODER (espada + dano/s, UiConfig.BuffHud.Power), depois os
--- buffs-orbs: uma ficha por buff ativo ("2x XP  0:42") na direita, embaixo do botão REWARDS (ou do painel
--- de XP), e a oferta de compra discreta quando o servidor manda OrbOffer (amostra grátis já usada).
+-- HUD dos buffs-orbs: uma ficha por buff ativo (ícone + tempo) e, na direita embaixo do painel QUESTS (City/QuestHud),
+-- a oferta de compra discreta quando o servidor manda OrbOffer (amostra grátis já usada).
 -- Dados: atributos Buff<Kind> (multiplicador) e Buff<Kind>Until (fim, em workspace:GetServerTimeNow()) do jogador,
 -- gravados pelo Match/OrbService. A compra é dev product (Id 0 = vendas desligadas: mostra "SOON").
 
@@ -21,14 +20,12 @@ local Rewards = require(Shared.Logic.Rewards)
 local Remotes = require(Shared.Remotes)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local Motion = require(script.Parent.Parent.Ui.Motion)
 local Style = require(script.Parent.Parent.Ui.Style)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
-local PowerTags = require(script.Parent.PowerTags)
-local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 
 local look = UiConfig.BuffHud
 local KINDS = { "Xp", "Build" }
-local KIND_TEXT = { Xp = "XP", Build = "BUILDING DMG" }
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
 local BuffHud = {}
@@ -58,7 +55,7 @@ function BuffHud.init()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	-- coluna na direita; a altura segue o que está visível (fichas + oferta)
+	-- coluna na direita; a oferta
 	local column = Instance.new("Frame")
 	column.Name = "Column"
 	column.BackgroundTransparency = 1
@@ -68,88 +65,42 @@ function BuffHud.init()
 	local fit = Instance.new("UIScale")
 	fit.Parent = column
 
-	-- o seu PODER (ficha fixa, a primeira da coluna)
-	local power = Menu.block(column, "dark", 0, 0, look.W, look.Chip, look.Chip / 2)
-	power.Name = "Power"
-	power.Visible = look.Power
-	local powerRow = Instance.new("Frame")
-	powerRow.BackgroundTransparency = 1
-	powerRow.Size = UDim2.fromScale(1, 1)
-	powerRow.ZIndex = 3
-	powerRow.Parent = power
-	local powerList = Instance.new("UIListLayout")
-	powerList.FillDirection = Enum.FillDirection.Horizontal
-	powerList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	powerList.VerticalAlignment = Enum.VerticalAlignment.Center
-	powerList.Padding = UDim.new(0, 6)
-	powerList.Parent = powerRow
-	PowerTags.sword(powerRow, look.Chip - 12)
-	local powerText = Style.heavy("Power", "", 26)
-	powerText.AutomaticSize = Enum.AutomaticSize.X
-	powerText.Size = UDim2.fromOffset(0, look.Chip - 10)
-	powerText.TextColor3 = Color3.fromRGB(255, 200, 60)
-	powerText.LayoutOrder = 2
-	powerText.Parent = powerRow
-
-	local chips: { [string]: { Frame: Frame, Text: TextLabel } } = {}
-	for i, kind in KINDS do
-		local chip = Menu.block(column, "dark", 0, (i - 1) * (look.Chip + look.Gap), look.W, look.Chip, look.Chip / 2)
+	-- buffs: fila de ícones grandes com o tempo embaixo ("0:43"), no canto de baixo à esquerda (no toque: logo acima
+	-- da barra de HP, porque o canto é do analógico). Ícones provisórios em UiConfig.BuffHud.Icons.
+	local icon = look.Icon
+	-- celular: canto de baixo à esquerda, translúcido e sem pegar toque (não são clicáveis; o dedo do analógico passa)
+	local touch = UserInputService.TouchEnabled
+	local buffs: GuiObject = Instance.new(if touch then "CanvasGroup" else "Frame") :: any
+	buffs.Name = "Buffs"
+	buffs.BackgroundTransparency = 1
+	buffs.AnchorPoint = Vector2.new(0, 1)
+	buffs.Size = UDim2.fromOffset(0, icon + look.Time + 4)
+	buffs.Parent = gui
+	if touch then
+		(buffs :: any).GroupTransparency = look.TouchFade
+	end
+	local buffsFit = Instance.new("UIScale")
+	buffsFit.Parent = buffs
+	local chips: { [string]: { Frame: Frame, Text: TextLabel, Mult: TextLabel, Icon: ImageLabel } } = {}
+	for _, kind in KINDS do
+		local chip = Menu.frame(buffs, 0, 0, icon, icon + look.Time + 4)
 		chip.Name = "Buff" .. kind
 		chip.Visible = false
-		chips[kind] = { Frame = chip, Text = Menu.label(chip, look.W / 2, look.Chip / 2, "", 16, "c", YELLOW) }
+		local box = Menu.block(chip, "dark", 0, 0, icon, icon, 12)
+		local art = Menu.icon(box, look.Icons[kind], icon / 2, icon / 2, icon - 8)
+		art.ZIndex = 3
+		local mult = Menu.label(box, icon - 4, icon - 8, "", 11, "c", YELLOW)
+		mult.AnchorPoint = Vector2.new(1, 0.5)
+		mult.ZIndex = 4
+		local time = Menu.label(chip, icon / 2, icon + 2 + look.Time / 2, "", look.Time / 1.3)
+		chips[kind] = { Frame = chip, Text = time, Mult = mult, Icon = art }
 	end
 
-	-- DAILY GOALS: uma linha compacta por meta, em px REAIS (fora do UIScale da coluna): texto + barra fina; meta pronta
-	-- vira CLAIM verde, com área de toque invisível maior que a linha (Goal.Hit)
-	local goalLook = look.Goal
-	local goalsHolder = Instance.new("Frame")
-	goalsHolder.Name = "Goals"
-	goalsHolder.BackgroundTransparency = 1
-	goalsHolder.AnchorPoint = Vector2.new(1, 0)
-	goalsHolder.Size = UDim2.fromOffset(goalLook.W, 0)
-	goalsHolder.Parent = gui
-	local goalScale = Instance.new("UIScale") -- px reais no celular; cresce com a tela grande (PC fica como antes)
-	goalScale.Parent = goalsHolder
-	local rowGoal: { [number]: number } = {} -- linha da tela -> índice da meta no servidor
-	local goalRows: { { Row: Frame, Text: TextLabel, Fill: Frame, Claim: TextButton } } = {}
-	for i = 1, 3 do
-		local row = Menu.block(goalsHolder, "dark", 0, 0, goalLook.W, goalLook.H, goalLook.H / 3)
-		row.Name = "Goal" .. i
-		row.Visible = false
-		local text = Menu.label(row, 6, goalLook.H / 2 - 2, "", goalLook.Text / 1.3, "l")
-		text.AutomaticSize = Enum.AutomaticSize.None
-		text.Size = UDim2.fromOffset(goalLook.W - 12, goalLook.Text + 2)
-		text.TextTruncate = Enum.TextTruncate.AtEnd
-		local stroke = text:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Thickness = 1
+	for _, d in buffs:GetDescendants() do
+		if d:IsA("GuiButton") then
+			d.Active = false
+			d.Interactable = false
 		end
-		local track =
-			Menu.block(row, "navy", 6, goalLook.H - goalLook.Bar - 3, goalLook.W - 12, goalLook.Bar, goalLook.Bar / 2)
-		local fill = Menu.block(track, "orange", 0, 0, goalLook.W - 12, goalLook.Bar, goalLook.Bar / 2)
-		local claim = Menu.button(row, "green", 0, 0, goalLook.W, goalLook.H, goalLook.H / 3, function()
-			RewardsData.claim("Goal", rowGoal[i] or i)
-		end)
-		claim.Visible = false
-		local claimText = Menu.label(claim, goalLook.W / 2, goalLook.H / 2, "CLAIM", goalLook.Text / 1.3)
-		local claimStroke = claimText:FindFirstChildOfClass("UIStroke")
-		if claimStroke then
-			claimStroke.Thickness = 1
-		end
-		-- área de toque maior que a linha (invisível); só existe com o CLAIM aparecendo
-		local hit = Instance.new("TextButton")
-		hit.Name = "Hit"
-		hit.Text = ""
-		hit.BackgroundTransparency = 1
-		hit.AnchorPoint = Vector2.new(0.5, 0.5)
-		hit.Position = UDim2.fromScale(0.5, 0.5)
-		hit.Size = UDim2.new(1, 0, 0, goalLook.Hit)
-		hit.ZIndex = 20
-		hit.Parent = claim
-		hit.Activated:Connect(function()
-			RewardsData.claim("Goal", rowGoal[i] or i)
-		end)
-		goalRows[i] = { Row = row, Text = text, Fill = fill, Claim = claim }
 	end
 
 	-- oferta: um botão só, "2x XP 30s" + "BUY" dentro (desliza da direita)
@@ -167,15 +118,15 @@ function BuffHud.init()
 	local offerText = Menu.label(buy, look.W / 2, 22, "", 14)
 	local buyText = Menu.label(buy, look.W / 2, 52, "BUY", 15, "c", YELLOW)
 
-	-- lugar: embaixo do botão REWARDS (ou do painel de XP), encostado na direita
+	-- lugar: embaixo do painel de XP / QUESTS, encostado na direita
 	local function place()
 		fit.Scale = math.max(Style.hudScale(gui), look.MinScale)
 		local origin = gui.AbsolutePosition
 		local top = look.Gap
-		for _, path in { { "RewardsHud", "RewardsButton" }, { "TornadoHud", "XpBar" } } do
+		for _, path in { { "TornadoHud", "XpBar" }, { "QuestHud", "Panel" } } do
 			local screen = playerGui:FindFirstChild(path[1])
 			local item = screen and screen:FindFirstChild(path[2])
-			if item and item:IsA("GuiObject") and screen:IsA("ScreenGui") and screen.Enabled then
+			if item and item:IsA("GuiObject") and screen:IsA("ScreenGui") and screen.Enabled and item.Visible then
 				local right = item.AbsolutePosition.X + item.AbsoluteSize.X - origin.X
 				-- só conta o que está na mesma faixa da direita (a coluna tem look.W de largura)
 				if right > gui.AbsoluteSize.X - look.W * fit.Scale - look.Gap then
@@ -183,79 +134,47 @@ function BuffHud.init()
 				end
 			end
 		end
-		column.Position = UDim2.new(1, if UserInputService.TouchEnabled then -4 else -look.Gap, 0, top)
+		Motion.glide(
+			column,
+			UDim2.new(1, if UserInputService.TouchEnabled then -4 else -look.Gap, 0, top),
+			`{gui.AbsoluteSize.X}x{gui.AbsoluteSize.Y}`
+		)
 	end
 	Style.onResize(gui, place)
 
-	-- empilha as fichas visíveis e a oferta embaixo delas
+	-- enfileira os buffs ativos
 	local function stack()
-		local y = if power.Visible then look.Chip + look.Gap else 0
+		local x = 0
 		for _, kind in KINDS do
 			local chip = chips[kind].Frame
-			chip.Visible = chip.Visible and not offer.Visible -- a oferta toma o lugar das fichas (cabe acima do SKILL)
 			if chip.Visible then
-				chip.Position = UDim2.fromOffset(0, y)
-				y += look.Chip + look.Gap
+				chip.Position = UDim2.fromOffset(x, 0)
+				x += look.Icon + look.Gap
 			end
 		end
-		offer.Position = UDim2.fromOffset(offer.Position.X.Offset, y)
-		if offer.Visible then
-			y += look.Offer + look.Gap
-		end
-		-- metas do dia (px reais, embaixo das fichas): só aparecem se couberem acima dos botões de skill
-		local keys = playerGui:FindFirstChild("PvpHud") and playerGui.PvpHud:FindFirstChild("Keys")
-		local limit = if keys and keys:IsA("GuiObject") then keys.AbsolutePosition.Y else math.huge
-		-- só as metas que importam agora: as prontas para pegar e a primeira em andamento (celular leve)
-		local all = RewardsData.snapshot().Goals
-		local goals, activeShown = {}, false
-		for _, goal in all do
-			if Rewards.goalDone(goal) and not goal.Claimed then
-				table.insert(goals, goal)
-			elseif not goal.Claimed and not activeShown then
-				activeShown = true
-				table.insert(goals, goal)
-			end
-		end
-		goalScale.Scale = math.max(1, Style.hudScale(gui) / goalLook.Ref)
-		local height = #goals * (goalLook.H + goalLook.Gap) * goalScale.Scale
-		local top = column.AbsolutePosition.Y + y * fit.Scale
-		local fits = top + height <= limit
-		goalsHolder.Position = UDim2.fromOffset(
-			column.AbsolutePosition.X + column.AbsoluteSize.X - gui.AbsolutePosition.X,
-			top - gui.AbsolutePosition.Y
-		)
-		local gy = 0
-		for i, view in goalRows do
-			local goal = goals[i]
-			view.Row.Visible = goal ~= nil and fits
-			if goal and fits then
-				view.Row.Position = UDim2.fromOffset(0, gy)
-				rowGoal[i] = goal.Index
-				gy += goalLook.H + goalLook.Gap
-				local done = Rewards.goalDone(goal)
-				view.Text.Text = goal.Text
-				view.Text.TextColor3 = Color3.new(1, 1, 1)
-				view.Fill.Size = UDim2.fromScale(math.clamp(goal.Progress / goal.Target, 0, 1), 1)
-				view.Claim.Visible = done
-				view.Text.Visible = not view.Claim.Visible
-			end
-		end
+		buffs.Size = UDim2.fromOffset(math.max(x - look.Gap, 0), buffs.Size.Y.Offset)
+		-- lugar dos buffs: canto de baixo à esquerda, rente à borda (no toque também: são só avisos, sem toque)
+		buffsFit.Scale = math.max(fit.Scale, look.IconMinScale) -- ícone >= ~33 px e tempo >= 12 px no celular
+		buffs.Position = UDim2.new(0, if touch then 4 else look.Gap, 1, if touch then -4 else -look.Gap)
 	end
 
 	local function refresh()
 		local now = Workspace:GetServerTimeNow()
 		local hidden = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
-		gui.Enabled = not hidden
-		powerText.Text = PowerTags.text(localPlayer)
+		column.Visible = not hidden -- Visible, não Enabled: o Menu.focus liga/desliga as ScreenGuis
 		for _, kind in KINDS do
 			local mult = localPlayer:GetAttribute("Buff" .. kind)
 			local untilAt = localPlayer:GetAttribute("Buff" .. kind .. "Until")
 			local left = if type(untilAt) == "number" then untilAt - now else 0
 			local active = type(mult) == "number" and mult > 1 and left > 0
 			local chip = chips[kind]
-			chip.Frame.Visible = active
+			chip.Frame.Visible = active and not hidden
 			if active then
-				chip.Text.Text = `{multText(mult :: number)} {KIND_TEXT[kind]}  {Rewards.clock(left)}`
+				chip.Mult.Text = multText(mult :: number)
+				if kind == "Xp" then
+					chip.Icon.Image = if (mult :: number) < 2 then look.Icons.XpLow else look.Icons.Xp
+				end
+				chip.Text.Text = Rewards.clock(left)
 			end
 		end
 		stack()
@@ -319,7 +238,6 @@ function BuffHud.init()
 	for _, kind in KINDS do
 		localPlayer:GetAttributeChangedSignal("Buff" .. kind):Connect(refresh)
 	end
-	RewardsData.onChanged(refresh)
 	task.spawn(function()
 		while true do
 			place()

@@ -158,12 +158,13 @@ end
 export type Buff = { Mult: number, Until: number }
 export type Buffs = { [string]: Buff }
 
--- Soma um buff. Mesmo tipo: vale o MAIS FORTE e o tempo SOMA ao que resta, até `maxSeconds`. Devolve o estado novo do tipo.
+-- Soma um buff. Mesmo tipo: vale o MAIS FORTE e o tempo SOMA ao que resta, até `maxSeconds`. O teto nunca encurta o
+-- que já resta (prêmio longo + orb de buff não perde tempo). Devolve o estado novo do tipo.
 function Orbs.addBuff(buffs: Buffs, kind: string, mult: number, seconds: number, now: number, maxSeconds: number): Buff
 	local old = buffs[kind]
 	local left = if old and old.Until > now then old.Until - now else 0
 	local strongest = if old and left > 0 then math.max(old.Mult, mult) else mult
-	local new = { Mult = strongest, Until = now + math.min(left + seconds, maxSeconds) }
+	local new = { Mult = strongest, Until = now + math.max(left, math.min(left + seconds, maxSeconds)) }
 	buffs[kind] = new
 	return new
 end

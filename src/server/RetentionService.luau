@@ -1,6 +1,7 @@
 --!strict
 -- Retenção no SERVIDOR (regras em Logic/Retention, números em Config/RetentionConfig). O servidor decide tudo:
---   * presentes por tempo de jogo (só na sessão, não salva), metas do dia (SALVAS em PlayerData.Goals, UTC),
+--   * presentes por tempo de jogo (só na sessão, não salva), QUESTS rotativas (SALVAS em PlayerData.Goals):
+--     CLAIM paga e troca a quest na hora por outra sorteada,
 --   * vista do login diário (WindService já paga; aqui só expõe os dados),
 --   * "fique no jogo" (bônus de XP pequeno, 1x a cada Stay.Cooldown) e "salvar agora" (reusa PlayerData.save).
 -- O cliente lê o atributo "Retention" (JSON, ver docs/RETENCAO-UI.md) e chama o RemoteFunction "Retention".
@@ -26,13 +27,15 @@ local PlayerData = require(script.Parent.PlayerData)
 local TornadoService = require(script.Parent.Match.TornadoService)
 local SkillService = require(script.Parent.Match.SkillService)
 local OrbService = require(script.Parent.Match.OrbService)
+local Wind = require(Shared.Logic.Wind)
+local PaidRandom = require(script.Parent.PaidRandom)
+local PvpService = require(script.Parent.Match.PvpService)
 
 local RetentionService = {}
 
 local cfg = RetentionConfig :: any
 local tcfg = TornadoConfig :: Tornado.Config
-local PUBLISH_EVERY = 0.5 -- progresso de meta agrupado: no máximo 2 atualizações por segundo
-local DAY_CHECK_EVERY = 30 -- vira o dia (UTC) com o jogador online: metas novas
+local PUBLISH_EVERY = 0.5 -- progresso de quest agrupado: no máximo 2 atualizações por segundo
 
 type Runtime = {
 	Played: number, -- segundos jogados na partida (só na sessão)
@@ -68,14 +71,17 @@ local function rt(player: Player): Runtime
 	return r :: Runtime
 end
 
--- Metas de hoje (sorteia se o dia virou). nil = save não carregou ou está congelado.
+local function wantOf(player: Player): number
+	return Retention.goalCount(cfg, player:GetAttribute("PerkGoals")) -- VIP: +1 quest
+end
+
+-- Quests ativas (sorteia as que faltam). nil = save não carregou ou está congelado.
 local function goalsOf(player: Player): Retention.Goals?
 	local entry = PlayerData.get(player)
 	if entry == nil then
 		return nil
 	end
-	local count = Retention.goalCount(cfg, player:GetAttribute("PerkGoals")) -- VIP: +1 meta
-	if Retention.ensureDay(cfg, entry.Goals, today(), player.UserId, count) then
+	if Retention.fill(cfg, entry.Goals, wantOf(player), player.UserId) then
 		rt(player).Dirty = true
 	end
 	return entry.Goals
@@ -107,40 +113,36 @@ function RetentionService.state(player: Player): any
 		out.Gifts[i] = {
 			Minutes = gift.Minutes,
 			XpBar = gift.XpBar,
+			Buff = gift.Buff,
+			Crate = gift.Crate,
 			Scrap = gift.Scrap,
 			Claimed = r.Gifts[i] == true,
 			Ready = r.Gifts[i] ~= true and r.Played >= gift.Minutes * 60,
 		}
 	end
-	if goals then
+	if goals and entry then
 		for i, id in goals.Ids do
 			local g = Retention.find(cfg, id) :: Retention.Goal
+			local prize, prizeKind = Retention.prize(g)
 			out.Goals[i] = {
 				Id = id,
 				Kind = g.Kind,
+				Text = g.Text,
 				Target = g.Target,
-				Progress = goals.Progress[i],
-				Claimed = goals.Claimed[i],
+				Progress = math.floor(goals.Progress[i] * 10) / 10, -- fração (XpBar, Minutes): 1 casa
+				Done = goals.Progress[i] >= g.Target,
+				Prize = prize,
+				PrizeKind = prizeKind,
+				Claimed = false, -- formato antigo: o CLAIM troca a quest na hora
 				XpBar = g.XpBar,
 				Scrap = g.Scrap,
 			}
 		end
-		local allDone = #goals.Ids > 0
-		for i = 1, #goals.Ids do
-			allDone = allDone and goals.Claimed[i]
-		end
-		out.Bonus = {
-			XpBar = cfg.AllGoalsXpBar,
-			Scrap = cfg.AllGoalsScrap,
-			Ready = allDone and not goals.Bonus,
-			Claimed = goals.Bonus,
-		}
 	end
 	local w = if entry then entry.Wind else nil
 	if w then
-		local mult = player:GetAttribute("PerkLogin") :: number? -- VIP 2x: o WindService já paga em dobro
-		out.Login =
-			Retention.loginView(w.Streak, w.LoginDay, today(), WindConfig.LoginMaxStreak, WindConfig.LoginBar, mult)
+		local mult = player:GetAttribute("PerkLogin") :: number?
+		out.Login = Retention.loginView(w.Streak, w.LoginDay, today(), WindConfig.LoginMaxStreak, mult)
 	end
 	return out
 end
@@ -176,6 +178,38 @@ local function reply(player: Player, ok: boolean, xp: number, xpBar: number, scr
 	return ok, { Xp = xp, XpBar = xpBar, Scrap = scrap }
 end
 
+-- Buff e caixa de um presente (o XP/Scrap saem no grant). Devolve o que veio da caixa ("NEW PLANE") ou nil.
+-- `paid` = veio do produto AllGifts: caixa sorteada comprada com Robux é item aleatório pago, então quem a política
+-- do Roblox bloqueia recebe o preço dela em Scrap.
+local function giveExtras(player: Player, gift: Retention.Gift, paid: boolean): string?
+	local buff = gift.Buff
+	if buff then
+		OrbService.grantReward(player, buff.Mult, buff.Seconds)
+	end
+	local w = PlayerData.wind(player)
+	if gift.Crate == nil or w == nil then
+		return nil
+	end
+	local got = nil
+	if paid and PaidRandom.restricted(player) then
+		for _, crate in WindConfig.Crates do
+			if crate.Id == gift.Crate then
+				w.Scrap += crate.Price
+			end
+		end
+	else
+		got = Wind.freeCrate(WindConfig :: any, w, gift.Crate, math.random())
+	end
+	PlayerData.publishWind(player)
+	task.spawn(PlayerData.save, player)
+	if got == nil then
+		return nil
+	end
+	local object = Wind.find(WindConfig :: any, got.Id)
+	local name = if object then object.Name else got.Id
+	return (if got.Result == "new" then "NEW " else "+1 ") .. string.upper(name)
+end
+
 -- Marca como pego SÓ se o perfil aceita o prêmio (ver grant): checa antes, marca e entrega sem yield.
 local function claimGift(player: Player, index: any): (boolean, any)
 	local r = rt(player)
@@ -187,7 +221,10 @@ local function claimGift(player: Player, index: any): (boolean, any)
 		return false, "not ready"
 	end
 	local _, xp = grant(player, gift.XpBar, gift.Scrap)
-	return reply(player, true, xp, gift.XpBar, gift.Scrap)
+	local got = giveExtras(player, gift, false)
+	local ok, info = reply(player, true, xp, gift.XpBar, gift.Scrap)
+	info.Buff, info.Crate, info.Got = gift.Buff, gift.Crate, got
+	return ok, info
 end
 
 local function claimGoal(player: Player, index: any): (boolean, any)
@@ -195,27 +232,14 @@ local function claimGoal(player: Player, index: any): (boolean, any)
 	if goals == nil then
 		return false, "not loaded"
 	end
-	local g = Retention.claimGoal(cfg, goals, index)
+	-- confere o progresso real, troca a quest e paga na mesma chamada (sem yield): nunca paga duas vezes
+	local g = Retention.claimGoal(cfg, goals, index, wantOf(player), player.UserId)
 	if g == nil then
 		return false, "not ready"
 	end
 	local _, xp = grant(player, g.XpBar, g.Scrap)
-	task.spawn(PlayerData.save, player) -- meta pega vai pro save logo (o XP junto, mesmo perfil)
+	task.spawn(PlayerData.save, player) -- quest paga vai pro save logo (o prêmio junto, mesmo perfil)
 	return reply(player, true, xp, g.XpBar, g.Scrap)
-end
-
-local function claimBonus(player: Player): (boolean, any)
-	local goals = goalsOf(player)
-	if goals == nil then
-		return false, "not loaded"
-	end
-	local b = Retention.claimBonus(cfg, goals)
-	if b == nil then
-		return false, "not ready"
-	end
-	local _, xp = grant(player, b.XpBar, b.Scrap)
-	task.spawn(PlayerData.save, player)
-	return reply(player, true, xp, b.XpBar, b.Scrap)
 end
 
 -- Produto pago "AllGifts" (o StoreService chama no recibo): pega TODOS os presentes que faltam, ignorando o tempo.
@@ -229,6 +253,7 @@ function RetentionService.claimAllGifts(player: Player): number?
 	for _, gift in gifts do
 		xpBar += gift.XpBar
 		scrap += gift.Scrap
+		giveExtras(player, gift, true)
 	end
 	if #gifts > 0 then
 		grant(player, xpBar, scrap)
@@ -251,7 +276,7 @@ local function askReroll(player: Player, index: any): (boolean, any)
 	if goals == nil then
 		return false, "not loaded"
 	end
-	if type(index) ~= "number" or index ~= math.floor(index) or goals.Ids[index] == nil or goals.Claimed[index] then
+	if type(index) ~= "number" or index ~= math.floor(index) or goals.Ids[index] == nil then
 		return false, "bad goal"
 	end
 	if rerollProduct == 0 then
@@ -308,8 +333,6 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 		return claimGift(player, arg)
 	elseif action == "goal" then
 		return claimGoal(player, arg)
-	elseif action == "bonus" then
-		return claimBonus(player)
 	elseif action == "stay" then
 		return claimStay(player)
 	elseif action == "save" then
@@ -320,7 +343,7 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	return false, "unknown"
 end
 
--- Troca a meta `index` do jogador por outra (progresso volta a 0). Gancho do produto pago (sessão monetizacao):
+-- Troca a quest `index` do jogador por outra (progresso volta a 0). Gancho do produto pago (sessão monetizacao):
 -- NÃO é chamado por nenhum remote; quem cobra o Robux chama isto depois de entregar. true = trocou.
 function RetentionService.rerollGoal(player: Player, index: number): boolean
 	local goals = goalsOf(player)
@@ -345,8 +368,35 @@ local function onPlayer(player: Player)
 		r.Dirty = true -- o cliente para/volta a contar o relógio
 	end)
 	player:GetAttributeChangedSignal("PerkGoals"):Connect(function()
-		if goalsOf(player) then -- VIP chegou: sorteia a meta a mais já
+		if goalsOf(player) then -- VIP chegou: sorteia a quest a mais já
 			r.Dirty = true
+		end
+	end)
+	-- EVOLVE subiu o nível / XP entrou na barra (rebirth e /lvl baixam o nível: não contam)
+	local level = player:GetAttribute("TornadoLevel") :: number?
+	local xp = player:GetAttribute("TornadoXp") :: number?
+	player:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
+		local now = player:GetAttribute("TornadoLevel") :: number?
+		if level and now and now > level then
+			addProgress(player, "Evolve", 1)
+		end
+		level, xp = now, player:GetAttribute("TornadoXp") :: number?
+	end)
+	player:GetAttributeChangedSignal("TornadoXp"):Connect(function()
+		local now = player:GetAttribute("TornadoXp") :: number?
+		local lvl = player:GetAttribute("TornadoLevel") :: number?
+		if xp and now and lvl and lvl == level and now > xp then
+			addProgress(player, "XpBar", (now - xp) / math.max(Tornado.xpToNext(tcfg, lvl), 1))
+		end
+		xp, level = now, lvl
+	end)
+	-- orb de buff pega: o OrbService põe/estica Buff<tipo>Until
+	player.AttributeChanged:Connect(function(name)
+		if string.match(name, "^Buff%a+Until$") then
+			local untilAt = player:GetAttribute(name)
+			if type(untilAt) == "number" and untilAt > Workspace:GetServerTimeNow() then
+				addProgress(player, "Buff", 1)
+			end
 		end
 	end)
 	player:GetAttributeChangedSignal("PerkLogin"):Connect(function()
@@ -373,6 +423,9 @@ function RetentionService.start()
 	OrbService.onTake(function(player, count)
 		addProgress(player, "Orbs", count)
 	end)
+	PvpService.onPull(function(player)
+		addProgress(player, "Pull", 1)
+	end)
 	Players.PlayerAdded:Connect(onPlayer)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)
@@ -380,32 +433,24 @@ function RetentionService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		runtime[player] = nil
 	end)
-	-- relógio de jogo (1 s) + publicação agrupada + virada de dia
+	-- relógio de jogo + publicação agrupada
 	task.spawn(function()
-		local sinceDay = 0
 		local last = os.clock()
 		while true do
 			task.wait(PUBLISH_EVERY)
 			local now = os.clock()
 			local dt = now - last
 			last = now
-			sinceDay += dt
-			local dayCheck = sinceDay >= DAY_CHECK_EVERY
-			if dayCheck then
-				sinceDay = 0
-			end
 			for player, r in runtime do
 				if inMatch(player) then
 					local before = r.Played
 					r.Played += dt
+					addProgress(player, "Minutes", dt / 60)
 					for _, gift in cfg.Gifts do -- presente ficou pronto agora: a UI fica sabendo já
 						if before < gift.Minutes * 60 and r.Played >= gift.Minutes * 60 then
 							r.Dirty = true
 						end
 					end
-				end
-				if dayCheck then
-					goalsOf(player)
 				end
 				local w = PlayerData.wind(player)
 				if w and w.LoginDay ~= r.LoginDay then

@@ -115,6 +115,13 @@ local function giveStarter(player: Player): string
 		Wind.addCopy(WindConfig :: any, w, pack.Object)
 	end
 	w.Owned[pack.Object].Stars = math.max(w.Owned[pack.Object].Stars, pack.Stars)
+	-- Rebirth 0 -> 1 abre OBJECTS (o slot extra do pack). Só sobe Rebirths: nível/XP ficam (não pune quem pagou) e
+	-- não dá Gears/Crate de rebirth. setTornado republica os atributos; o WindService reage a "Rebirths".
+	local newRebirths = Perks.starterRebirth(entry.Rebirths)
+	if newRebirths ~= entry.Rebirths then
+		PlayerData.setTornado(player, entry.Level, entry.Xp, newRebirths)
+		task.spawn(PlayerData.save, player) -- mudança de Rebirths é marco: salva já
+	end
 	entry.Perks.Starter = true -- por último: se algo acima falhar, o Roblox tenta de novo
 	PlayerData.publishWind(player)
 	PlayerData.publishPerks(player)

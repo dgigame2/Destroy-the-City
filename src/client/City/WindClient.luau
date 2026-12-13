@@ -21,6 +21,7 @@ local CityWorld = require(Shared.City.CityWorld)
 local Templates = require(Shared.Buildings.Templates)
 local Tornado = require(Shared.Logic.Tornado)
 local Wind = require(Shared.Logic.Wind)
+local UiLayout = require(Shared.Logic.UiLayout)
 local Prices = require(Shared.Logic.Prices)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
@@ -28,11 +29,15 @@ local Remotes = require(Shared.Remotes)
 
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
 local Style = require(script.Parent.Parent.Ui.Style)
+local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Options = require(script.Parent.Parent.Options)
 local Feedback = require(script.Parent.Parent.Feedback)
 local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
 local WindEffects = require(script.Parent.WindEffects)
+local RegionClient = require(script.Parent.RegionClient)
+local Seen = require(script.Parent.Parent.Ui.Seen)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local WindClient = {}
@@ -313,23 +318,15 @@ local function buildUi()
 	local openHit = Instance.new("ImageButton")
 	openHit.Name = "OpenObjects"
 	openHit.BackgroundTransparency = 1
-	openHit.Image = art.ButtonBase
+	openHit.Image = ""
 	openHit.AnchorPoint = Vector2.new(0, 0.5)
 	openHit.Position = UDim2.new(0, if UserInputService.TouchEnabled then 6 else 10, 0.42, 0)
 	openHit.Size = UDim2.fromOffset(96, 96)
 	openHit.ZIndex = 5
 	openHit.Parent = gui
-	Style.skin(openHit)
-	local openChest = image("Chest", art.ButtonChest, UDim2.fromScale(0.72, 0.72), 6)
-	openChest.AnchorPoint = Vector2.new(0.5, 0.5)
-	openChest.Position = UDim2.fromScale(0.5, 0.44)
-	openChest.Parent = openHit
-	local openText = Style.heavy("Text", "OBJECTS", 22)
-	openText.AnchorPoint = Vector2.new(0.5, 1)
-	openText.Position = UDim2.new(0.5, 0, 1, -6)
-	openText.Size = UDim2.new(1, 10, 0, 26)
-	openText.ZIndex = 7
-	openText.Parent = openHit
+	local openSkin = Hud.paint(openHit, "cyan", UiConfig.LowPoly.Radius, 5)
+	local openChest = Hud.shortcut(openHit, art.ButtonChest, "OBJECTS")
+	openChest.Name = "Chest"
 	local openLock = image("Lock", UiConfig.Icons.LockClosed, UDim2.new(), 8)
 	openLock.AnchorPoint = Vector2.new(1, 0)
 	openLock.Position = UDim2.new(1, 4, 0, -4)
@@ -338,53 +335,83 @@ local function buildUi()
 	openLock.Parent = openHit
 	local openScale = Instance.new("UIScale")
 	openScale.Parent = openHit
-	openHit.MouseButton1Down:Connect(function()
-		openChest.Size = UDim2.fromScale(0.66, 0.66)
-	end)
-	local function openRelease()
-		openChest.Size = UDim2.fromScale(0.72, 0.72)
-	end
-	openHit.MouseButton1Up:Connect(openRelease)
-	openHit.MouseLeave:Connect(openRelease)
+	Motion.accent(openChest)
+	Motion.button(openHit, openChest)
 
 	-- moedas no canto superior esquerdo, abaixo dos botões do Roblox (ícone + número, uma embaixo da outra); cada uma só depois de abrir
 	local wallet = Instance.new("Frame")
 	wallet.Name = "Currencies"
 	wallet.BackgroundTransparency = 1
-	wallet.Position = if UserInputService.TouchEnabled then UDim2.fromOffset(6, 6) else UDim2.fromOffset(12, 12)
-	wallet.Size = UDim2.fromOffset(240, 140)
+	local dock = UiConfig.LowPoly
+	local touch = UserInputService.TouchEnabled
+	local rowWidth = if touch then dock.MobileRow else dock.WalletWidth
+	wallet.Size = if touch
+		then UDim2.fromOffset(rowWidth * 3, dock.WalletRow)
+		else UDim2.fromOffset(rowWidth, dock.WalletHeight)
 	wallet.ZIndex = 5
 	wallet.Parent = gui
 	local walletList = Instance.new("UIListLayout")
-	walletList.Padding = UDim.new(0, 6)
+	walletList.FillDirection = if touch then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+	walletList.Padding = UDim.new(0, if touch then 0 else 6)
 	walletList.SortOrder = Enum.SortOrder.LayoutOrder
 	walletList.Parent = wallet
 	local walletScale = Instance.new("UIScale")
 	walletScale.Parent = wallet
-	local function coin(order: number, icon: string): (Frame, TextLabel)
+	-- REGIÃO em cima do dinheiro: nome grande ("AIRPORT") e "You're here!" embaixo (RegionClient informa a troca)
+	local regionLook = UiConfig.RegionHud
+	local regionLine = Instance.new("Frame")
+	regionLine.Name = "Region"
+	regionLine.BackgroundTransparency = 1
+	regionLine.LayoutOrder = 0
+	regionLine.Size = UDim2.fromOffset(rowWidth, regionLook.H)
+	regionLine.Visible = false
+	regionLine.Parent = wallet
+	local regionName =
+		Hud.caption(regionLine, "Name", "", 0, regionLook.H / 2, rowWidth - regionLook.H, regionLook.Name, 4)
+	regionName.AnchorPoint = Vector2.new(0, 0.5)
+	regionName.Position = UDim2.fromOffset(regionLook.H, regionLook.H / 2)
+	regionName.Size = UDim2.fromOffset(rowWidth - regionLook.H - 8, regionLook.Name + 4)
+	regionName.TextXAlignment = Enum.TextXAlignment.Left
+	regionName.TextColor3 = Color3.fromHex(dock.Gold)
+	local regionIcon = Menu.icon(regionLine, regionLook.Icon, regionLook.H / 2, regionLook.H / 2, regionLook.H)
+	regionIcon.ZIndex = 6
+	local function showRegion(region: { Name: string }?)
+		regionLine.Visible = region ~= nil
+		if region then
+			regionName.Text = string.upper(region.Name)
+		end
+	end
+	RegionClient.onRegionChanged(showRegion)
+	showRegion(RegionClient.current())
+
+	local function coin(order: number, icon: string): (Frame, TextLabel, (number?) -> ())
 		local line = Instance.new("Frame")
 		line.Name = `Coin{order}`
 		line.BackgroundTransparency = 1
 		line.LayoutOrder = order
-		line.Size = UDim2.new(1, 0, 0, 62)
+		line.Size = UDim2.fromOffset(rowWidth, dock.WalletRow)
 		line.Parent = wallet
-		local img = image("Icon", icon, UDim2.fromOffset(62, 62), 6)
+		local img = image("Icon", icon, UDim2.fromOffset(68, 68), 6)
 		img.ScaleType = Enum.ScaleType.Fit
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.new(0, img.Size.X.Offset / 2, 0.5, 0)
 		img.Parent = line
-		local amount = Style.heavy("Amount", "0", 50)
+		local amount = Style.heavy("Amount", "0", 46)
+		Menu.fitText(amount, rowWidth - 70)
 		local outline = amount:FindFirstChildOfClass("UIStroke")
 		if outline then -- contorno preto grosso (referência do usuário 28/11)
 			outline.Thickness = 5
 		end
+		amount.TextScaled = true
 		amount.TextXAlignment = Enum.TextXAlignment.Left
 		amount.Position = UDim2.fromOffset(70, 0)
-		amount.Size = UDim2.new(1, -70, 1, 0)
+		amount.Size = UDim2.new(1, -80, 1, 0)
 		amount.ZIndex = 6
 		amount.Parent = line
-		return line, amount
+		return line, amount, Motion.coin(img)
 	end
-	local scrapLine, scrapAmount = coin(1, art.ScrapIcon)
-	local gearLine, gearAmount = coin(2, art.GearIcon)
+	local scrapLine, scrapAmount, scrapPop = coin(1, art.ScrapIcon)
+	local gearLine, gearAmount, gearPop = coin(2, art.GearIcon)
 	local function commas(n: number): string
 		local s = tostring(math.floor(n))
 		return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -393,8 +420,12 @@ local function buildUi()
 		local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 		scrapLine.Visible = Wind.unlocked(cfg, rebirths)
 		gearLine.Visible = Wind.gearsUnlocked(cfg, rebirths)
-		scrapAmount.Text = commas((localPlayer:GetAttribute("Scrap") :: number?) or 0)
-		gearAmount.Text = commas((localPlayer:GetAttribute("Gears") :: number?) or 0)
+		local scrap = localPlayer:GetAttribute("Scrap") :: number?
+		local gears = localPlayer:GetAttribute("Gears") :: number?
+		scrapAmount.Text = commas(scrap or 0)
+		gearAmount.Text = commas(gears or 0)
+		scrapPop(scrap)
+		gearPop(gears)
 	end
 	for _, name in { "Scrap", "Gears", "Rebirths" } do
 		localPlayer:GetAttributeChangedSignal(name):Connect(updateWallet)
@@ -413,15 +444,14 @@ local function buildUi()
 	window.ZIndex = 20
 	Style.paint(window, "navy", 26)
 	window.Parent = gui
-	local fit = Instance.new("UIScale")
-	fit.Parent = window
+	local panel = Motion.panel(window)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.Position = UDim2.fromOffset(14, 12)
 	header.Size = UDim2.new(1, -28, 0, HEADER)
 	header.ZIndex = 21
-	Style.paint(header, "orange", 16)
+	Style.paint(header, "cyan", 16) -- cor do botão OBJECTS
 	header.Parent = window
 
 	local chest = image("Chest", art.Chest, UDim2.fromOffset(78, 78), 23)
@@ -635,7 +665,7 @@ local function buildUi()
 		list.Visible = name == "inventory"
 		cratesPane.Visible = name == "crates"
 		for tabName, tab in tabButtons do
-			tab.Button.Image = if tabName == name then art.Buy else art.Other
+			tab.Button.Image = if tabName == name then art.ButtonBase else art.Other
 		end
 	end
 	for index, tabName in { "inventory", "crates" } do
@@ -767,14 +797,14 @@ local function buildUi()
 		TweenService:Create(rays, TweenInfo.new(24, Enum.EasingStyle.Linear), { Rotation = 360 }):Play()
 	end
 
-	local function playOpening(_crateDef: any, results: { { Id: string, Result: string } })
+	local function playOpening(crateDef: any, results: { { Id: string, Result: string } })
 		opening = true
 		skipped = false
 		for _, child in overlay:GetChildren() do
 			child:Destroy()
 		end
 		overlay.Visible = true
-		local box = image("Box", WindConfig.Art.Chest, UDim2.fromOffset(180, 180), 42)
+		local box = image("Box", crateDef.Icon, UDim2.fromOffset(180, 180), 42)
 		box.AnchorPoint = Vector2.new(0.5, 0.5)
 		box.Position = UDim2.fromScale(0.5, 0.45)
 		box.Parent = overlay
@@ -907,7 +937,7 @@ local function buildUi()
 		cardName.TextColor3 = rgb(crateDef.Color):Lerp(Color3.new(1, 1, 1), 0.55)
 		cardName.ZIndex = 26
 		cardName.Parent = card
-		local crateIcon = image("Icon", WindConfig.Art.Chest, UDim2.fromOffset(128, 128), 25)
+		local crateIcon = image("Icon", crateDef.Icon, UDim2.fromOffset(128, 128), 25)
 		crateIcon.AnchorPoint = Vector2.new(0.5, 0)
 		crateIcon.Position = UDim2.new(0.5, 0, 0, 48)
 		crateIcon.Parent = card
@@ -1081,6 +1111,50 @@ local function buildUi()
 		row.Text.Text = text
 	end
 
+	-- selo "!" do botão OBJECTS (Menu.badge): objeto novo ainda não visto (até abrir a janela), objeto que dá para subir
+	-- de estrela com os Gears que o jogador tem, ou caixa que dá para comprar com o Scrap. Só na sessão (Ui/Seen).
+	local seenObjects = Seen.new()
+	local lastOwned: { string } = {}
+	local function attention()
+		local text = localPlayer:GetAttribute("Wind")
+		if type(text) ~= "string" then
+			return
+		end
+		local ok, data = pcall(function()
+			return HttpService:JSONDecode(text)
+		end)
+		if not ok or type(data) ~= "table" then
+			return
+		end
+		local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+		if not Wind.unlocked(cfg, rebirths) then
+			Menu.badge(openHit, 0)
+			return
+		end
+		local owned = data.Owned or {}
+		local scrap = (localPlayer:GetAttribute("Scrap") :: number?) or 0
+		local gears = (localPlayer:GetAttribute("Gears") :: number?) or 0
+		table.clear(lastOwned)
+		local count = 0
+		for id, mine in owned do
+			table.insert(lastOwned, id)
+			local cost = cfg.GearCost[mine.Stars]
+			if Wind.gearsUnlocked(cfg, rebirths) and cost ~= nil and gears >= cost then
+				count += 1
+			end
+		end
+		count += seenObjects.count(lastOwned)
+		if localPlayer:GetAttribute("PaidRandomRestricted") ~= true then
+			for _, buy in crateButtons do
+				if scrap >= buy.Cost then
+					count += 1
+					break
+				end
+			end
+		end
+		Menu.badge(openHit, if window.Visible then 0 else count)
+	end
+
 	local function refresh()
 		local ok, data = pcall(function()
 			return HttpService:JSONDecode((localPlayer:GetAttribute("Wind") :: string?) or "{}")
@@ -1097,7 +1171,8 @@ local function buildUi()
 		-- travado até o rebirth 1: a janela é só vitrine (o botão mostra o aviso e não abre)
 		local locked = not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
 		openLock.Visible = locked
-		openHit.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
+		local face = openSkin.Parent :: Frame
+		face.BackgroundColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
 		openChest.ImageColor3 = if locked then Color3.fromRGB(150, 150, 160) else Color3.new(1, 1, 1)
 		scrapIcon.Visible, scrapText.Visible = not locked, not locked
 		gearIcon.Visible, gearText.Visible = not locked and gearsOn, not locked and gearsOn
@@ -1117,7 +1192,7 @@ local function buildUi()
 		local slotProduct = productByKey("WindSlot")
 		for i, view in slotViews do
 			local buyable = not locked and i > slots and slotProduct ~= nil
-			view.Caption.Text = if buyable then `R$ {priceOf(slotProduct)}` else `SLOT {i}`
+			view.Caption.Text = if buyable then `{Style.Robux} {priceOf(slotProduct)}` else `SLOT {i}`
 		end
 		-- sem permissão para caixa paga (PolicyService, servidor): o BUY some (as ODDS continuam à vista)
 		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
@@ -1155,27 +1230,31 @@ local function buildUi()
 					setButton(
 						row,
 						if onSale then art.Buy else art.Other,
-						if onSale then `R$ {priceOf(product)}` else "SOON"
+						if onSale then `{Style.Robux} {priceOf(product)}` else "SOON"
 					)
 				else
 					setButton(
 						row,
 						art.Other,
-						if object.Source == "City" then "DROP ONLY" else string.upper(object.Source)
+						if object.Source == "City"
+							then "DROP ONLY"
+							elseif object.Source == "Event" then "EVENT ONLY"
+							else string.upper(object.Source)
 					)
 				end
 			end
 		end
+		attention()
 	end
 
 	local function resize()
 		local area = gui.AbsoluteSize
-		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
-		openScale.Scale = math.max(Style.hudScale(gui), 42 / 96) -- igual aos outros botões do menu (MenuController)
-		local s = Style.hudScale(gui)
-		-- celular: carteira menor que os botões (cede vão ao SKIP EVOLVE); sobe até 1x em tela grande
-		local hudCfg = UiConfig.Hud
-		walletScale.Scale = s * math.clamp(hudCfg.WalletMin + (s - hudCfg.MinScale) * 0.5, hudCfg.WalletMin, 1)
+		panel.Fit(math.min(1, (area.X - 16) / W, (area.Y - 16) / H))
+		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, dock)
+		openScale.Scale = d.Scale
+		openHit.Position = UDim2.fromOffset(openHit.Position.X.Offset, d.Y)
+		wallet.Position = UDim2.fromOffset(if touch then 6 else 14, d.WalletY)
+		walletScale.Scale = d.Wallet
 	end
 	Style.onResize(gui, resize)
 	resize()
@@ -1186,8 +1265,11 @@ local function buildUi()
 			InterfaceController.toast(`REQUIRES REBIRTH {cfg.UnlockRebirths}`)
 			return
 		end
-		window.Visible = not window.Visible
-		if window.Visible then
+		if panel.IsOpen() then
+			panel.Hide()
+		else
+			panel.Show()
+			seenObjects.mark(lastOwned)
 			refresh()
 		end
 	end
@@ -1197,9 +1279,7 @@ local function buildUi()
 			toggleWindow()
 		end
 	end)
-	closeHit.Activated:Connect(function()
-		window.Visible = false
-	end)
+	closeHit.Activated:Connect(panel.Hide)
 	localPlayer:GetAttributeChangedSignal("Wind"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
@@ -1211,11 +1291,15 @@ local function buildUi()
 	localPlayer:GetAttributeChangedSignal("Gears"):Connect(function()
 		if window.Visible then
 			refresh()
+		else
+			attention()
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Scrap"):Connect(function()
 		if window.Visible then
 			refresh()
+		else
+			attention()
 		end
 	end)
 	refresh()

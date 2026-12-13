@@ -1,5 +1,5 @@
 --!strict
--- Shows dos eventos ADMIN COW PARTY, SHARK ATTACK e METEOR STORM (números em MonetizationConfig.Admin).
+-- Shows dos eventos ADMIN COW PARTY, SHARK ATTACK, METEOR STORM e SHARK & COW PARTY (números em MonetizationConfig.Admin).
 -- O servidor sorteia onde cai, derruba/paga e avisa o cliente (AdminFx) só para desenhar.
 -- shortcut: o ponto sai perto de um jogador na partida (não há mapa de pontos de queda); sem ninguém na partida, nada cai.
 
@@ -142,7 +142,17 @@ local function shark(def: Def)
 	end)
 end
 
-local STEPS: { [string]: (Def) -> () } = { Cow = cow, Meteor = meteor, Shark = shark }
+-- SHARK & COW PARTY: uma vaca por rodada e um tubarão a cada def.SharkEvery rodadas (a 1ª já traz o tubarão).
+local partyRound = 0
+local function party(def: Def)
+	cow(def)
+	if partyRound % def.SharkEvery == 0 then
+		shark(def)
+	end
+	partyRound += 1
+end
+
+local STEPS: { [string]: (Def) -> () } = { Cow = cow, Meteor = meteor, Shark = shark, Party = party }
 
 -- Chamado por AdminEvents quando um evento novo liga; `untilAt()` = fim do evento (os.time).
 function AdminShows.start(def: Def, untilAt: () -> number)

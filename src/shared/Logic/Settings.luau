@@ -29,7 +29,7 @@ Settings.DefaultKeys = table.freeze({
 	Rebirth = "R",
 	Objects = "F",
 	Shop = "B",
-	Index = "I",
+	Index = "J",
 })
 Settings.Qualities = table.freeze({ "Auto", "Low", "Medium", "High" })
 
@@ -91,6 +91,9 @@ function Settings.sanitize(saved: any): Data
 		local used = {}
 		for _, action in Settings.Actions do
 			local key = saved.Keys[action]
+			if action == "Index" and key == "I" then
+				key = Settings.DefaultKeys.Index -- migra o padrão antigo (I) para o novo (J)
+			end
 			if not Settings.keyAllowed(key) or used[key] then
 				key = data.Keys[action]
 			end

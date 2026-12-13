@@ -25,6 +25,10 @@ export type Object = {
 	Buffs: { Buff },
 }
 
+-- Prêmio de um dia da recompensa de entrada.
+export type TimedBuff = { Mult: number, Seconds: number }
+export type LoginPrize = { Scrap: number?, Buff: TimedBuff?, Crate: string?, Count: number? }
+
 export type Crate = { Id: string, Price: number, Items: { { Id: string, Weight: number } } }
 
 export type Config = {
@@ -39,7 +43,7 @@ export type Config = {
 	MaxSlots: number,
 	XpCap: number,
 	DailyKills: number,
-	LoginBar: number,
+	Login: { LoginPrize },
 	LoginMaxStreak: number,
 	GearsUnlock: number,
 	GearsPerRebirth: number,
@@ -71,6 +75,11 @@ local Wind = {}
 -- Objetos no Vento abertos com estes rebirths?
 function Wind.unlocked(cfg: Config, rebirths: number): boolean
 	return rebirths >= cfg.UnlockRebirths
+end
+
+-- Sorteio do objeto de um evento ADMIN (só no servidor): quem já tem o objeto não rola. rng:NextNumber() em [0, 1).
+function Wind.eventRoll(rng: any, chance: number, has: boolean): boolean
+	return not has and rng:NextNumber() < chance
 end
 
 function Wind.find(cfg: Config, id: string): Object?
@@ -272,16 +281,44 @@ function Wind.onKill(cfg: Config, data: Data, id: string, roll: number): string?
 	return nil
 end
 
+local function findCrate(cfg: Config, crateId: string): Crate?
+	for _, crate in cfg.Crates do
+		if crate.Id == crateId then
+			return crate
+		end
+	end
+	return nil
+end
+
+-- Sorteia um objeto da caixa pelo peso e entrega. `roll` em [0, 1).
+local function drawFrom(cfg: Config, data: Data, crate: Crate, roll: number): { Id: string, Result: string }
+	local total = 0
+	for _, item in crate.Items do
+		total += item.Weight
+	end
+	local pick = math.clamp(roll, 0, 0.999999) * total
+	local chosen = crate.Items[#crate.Items].Id
+	for _, item in crate.Items do
+		if pick < item.Weight then
+			chosen = item.Id
+			break
+		end
+		pick -= item.Weight
+	end
+	return { Id = chosen, Result = Wind.addCopy(cfg, data, chosen) }
+end
+
+-- Caixa grátis (recompensa de entrada): mesmas chances da comprada, sem cobrar. nil = caixa não existe.
+function Wind.freeCrate(cfg: Config, data: Data, crateId: string, roll: number): { Id: string, Result: string }?
+	local crate = findCrate(cfg, crateId)
+	return if crate then drawFrom(cfg, data, crate, roll) else nil
+end
+
 -- Compra `count` caixas de Scrap (1 ou cfg.BuyMany) e sorteia o objeto de cada uma pelo peso dos Items.
 -- `rolls` = um número em [0, 1) por caixa (quem chama sorteia; aqui continua puro).
 -- Devolve true + { { Id, Result } } (Result = o de addCopy) ou false + motivo.
 function Wind.openCrates(cfg: Config, data: Data, crateId: string, amount: number, rolls: { number }): (boolean, any)
-	local crate: Crate? = nil
-	for _, candidate in cfg.Crates do
-		if candidate.Id == crateId then
-			crate = candidate
-		end
-	end
+	local crate = findCrate(cfg, crateId)
 	if crate == nil then
 		return false, "No such crate"
 	end
@@ -293,22 +330,9 @@ function Wind.openCrates(cfg: Config, data: Data, crateId: string, amount: numbe
 		return false, "Not enough Scrap"
 	end
 	data.Scrap -= cost
-	local total = 0
-	for _, item in crate.Items do
-		total += item.Weight
-	end
 	local results = {}
 	for i = 1, amount do
-		local pick = math.clamp(rolls[i] or 0, 0, 0.999999) * total
-		local chosen = crate.Items[#crate.Items].Id
-		for _, item in crate.Items do
-			if pick < item.Weight then
-				chosen = item.Id
-				break
-			end
-			pick -= item.Weight
-		end
-		table.insert(results, { Id = chosen, Result = Wind.addCopy(cfg, data, chosen) })
+		table.insert(results, drawFrom(cfg, data, crate, rolls[i] or 0))
 	end
 	return true, results
 end
@@ -431,6 +455,21 @@ function Wind.login(data: Data, day: number, maxStreak: number): number?
 	data.Streak = if data.LoginDay == day - 1 then math.min(data.Streak + 1, maxStreak) else 1
 	data.LoginDay = day
 	return data.Streak
+end
+
+-- Prêmio do dia `day` da sequência. `mult` (VIP) dobra SÓ o Scrap; buff e caixa são sempre 1x.
+function Wind.loginPrize(
+	cfg: Config,
+	day: number,
+	mult: number?
+): { Scrap: number, Buff: TimedBuff?, Crate: string?, Count: number }
+	local prize = cfg.Login[math.clamp(day, 1, #cfg.Login)]
+	return {
+		Scrap = (prize.Scrap or 0) * (mult or 1),
+		Buff = prize.Buff,
+		Crate = prize.Crate,
+		Count = if prize.Crate then prize.Count or 1 else 0,
+	}
 end
 
 return Wind

@@ -33,6 +33,8 @@ local hudArt = UiConfig.HudArt
 local menu = UiConfig.RebirthMenu
 
 local Style = require(script.Parent.Parent.Ui.Style)
+local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local QualityTier = require(script.Parent.QualityTier)
 local LevelUpScreen = require(script.Parent.LevelUpScreen)
@@ -657,45 +659,37 @@ end
 -- ===== barra de XP =====
 
 -- Círculo do tornado atual (esquerda) e da próxima forma (direita); medidas do mockup.
+-- celular: painel de XP mais fino (menos alto, mesma largura); PC igual ao mockup
+local THIN = UserInputService.TouchEnabled
+local PANEL_H = if THIN then 152 else hud.H
+local PORTRAIT = if THIN then 152 else 188
+local E = if THIN then 0 else hud.PcXpExtra -- PC: painel mais largo (só na horizontal; a altura não muda)
+local XW = hud.W + E
+
 local function portrait(parent: Frame, side: number)
-	local dia = if side == 0 then 156 else 190
-	local ring = Style.art(
+	local dia = PORTRAIT
+	local k = dia / 188
+	local ring = Hud.block(
+		parent,
 		if side == 0 then "CurrentRing" else "NextRing",
-		if side == 0 then hudArt.RingLeft else hudArt.RingRight,
-		UDim2.fromOffset(dia, dia),
+		if side == 0 then "current" else "future",
+		if side == 0 then 0 else XW - dia,
+		if THIN then 0 else 10,
+		dia,
+		dia,
+		-1,
 		6
 	)
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = if side == 0 then UDim2.fromOffset(78, 99) else UDim2.fromOffset(863, 95)
-	ring.Parent = parent
-	local ringFx = hud.Ring
-	-- emblema: discos empilhados (UIStroke não acompanha o UIScale do HUD)
-	local function disc(name: string, size: number, color: { number }): Frame
-		local frame = Instance.new("Frame")
-		frame.Name = name
-		frame.AnchorPoint = Vector2.new(0.5, 0.5)
-		frame.Position = UDim2.fromScale(0.5, 0.5)
-		frame.Size = UDim2.new(size, -29 * size, size, -29 * size)
-		frame.BackgroundColor3 = Color3.fromRGB(color[1], color[2], color[3])
-		frame.BorderSizePixel = 0
-		frame.ZIndex = 6
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = frame
-		frame.Parent = ring
-		return frame
-	end
-	ring.ImageTransparency = 1
-	disc("Outline", 1.1, { 0, 0, 0 })
-	disc("Back", 1, ringFx.Back)
-	local rim = disc("Rim", ringFx.RimSize, ringFx.Inner)
-	local inner = disc("Inner", ringFx.InnerSize, ringFx.Inner)
-	Style.studs(inner, UDim.new(0.5, 0), 6)
+	local inner = Menu.frame(ring, 19 * k, 17 * k, dia - 38 * k, dia - 38 * k)
+	inner.Name = "Inner"
+	inner.ZIndex = 6
+	local tint = Hud.paint(inner, if side == 0 then "storm" else "water", -1, 6, true)
+	local face = tint.Parent :: Frame
 	local view = Instance.new("ImageLabel") -- ícone da forma (render do modelo do jogo)
 	view.Name = if side == 0 then "CurrentForm" else "NextForm"
 	view.AnchorPoint = Vector2.new(0.5, 0.5)
 	view.Position = UDim2.fromScale(0.5, 0.5)
-	view.Size = UDim2.new(1, -18, 1, -18)
+	view.Size = UDim2.fromOffset(166 * k, 166 * k)
 	view.BackgroundTransparency = 1
 	view.ScaleType = Enum.ScaleType.Fit
 	view.ZIndex = 7
@@ -703,19 +697,13 @@ local function portrait(parent: Frame, side: number)
 	local displayed: string? = nil
 	return function(name: string?, silhouette: boolean?)
 		view.ImageColor3 = if silhouette then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
-		local fill = if silhouette then ringFx.Locked else ringFx.Inner
-		inner.BackgroundColor3 = Color3.fromRGB(fill[1], fill[2], fill[3])
+		face.BackgroundColor3 = if silhouette then Style.rgb(hud.Ring.Locked) else Color3.new(1, 1, 1)
 		ring.Visible = name ~= nil
 		if not name or displayed == name then
 			return
 		end
-		for _, form in cfg.Forms do
-			if form.Name == name then
-				local h, sat = Color3.fromRGB(form.Color[1], form.Color[2], form.Color[3]):ToHSV()
-				local color = Color3.fromHSV(h, math.min(sat * ringFx.RimVivid, 1), 1) -- mesma cor da forma, mais viva
-				rim.BackgroundColor3 = if displayed then Color3.new(1, 1, 1) else color
-				TweenService:Create(rim, TweenInfo.new(ringFx.BurstSeconds), { BackgroundColor3 = color }):Play()
-			end
+		if displayed and not GuiService.ReducedMotionEnabled then
+			Motion.pop(view)
 		end
 		displayed = name
 		view.Image = UiConfig.FormIcons[name] or ""
@@ -731,62 +719,86 @@ local function buildHud()
 
 	local holder = Instance.new("Frame")
 	holder.Name = "XpBar"
+	Motion.rebirth(holder, localPlayer)
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Size = UDim2.fromOffset(hud.W, hud.H)
+	holder.Size = UDim2.fromOffset(XW, PANEL_H)
 	holder.Parent = gui
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
 	local function fitBar()
 		-- menor que o mockup (celular até hud.MinScale)
 		local full = Style.hudScale(gui)
-		local wanted = math.min(full, math.max(full * hud.XpScale, hud.MinScale))
+		if gui.AbsoluteSize.X < gui.AbsoluteSize.Y then
+			scale.Scale = gui.AbsoluteSize.X * UiConfig.LowPoly.PortraitXp / XW
+			holder.Position = UDim2.new(0.5, 0, 0, UiConfig.LowPoly.PortraitTop)
+			return
+		end
+		local wanted = math.min(full * (if THIN then hud.XpScale else hud.PcXpScale), gui.AbsoluteSize.X * 0.49 / XW)
+		if THIN then -- celular: menor, mas nunca abaixo do piso legível (tela curta já está no piso)
+			wanted = math.max(wanted * hud.TouchXpK, math.min(wanted, hud.TopMinScale))
+		end
 		-- SEMPRE em cima, na faixa da barra do Roblox (pedido do usuário: no meio da tela ocupa demais).
 		-- Centro da tela inteira; tela estreita: encolhe até caber entre os botões do Roblox (piso TopMinScale,
 		-- texto ainda legível) e, se nem assim couber, anda para a direita dos botões.
 		local free = GuiService.TopbarInset
 		local left = gui.AbsolutePosition.X
 		local screenCenter = (Workspace.CurrentCamera :: Camera).ViewportSize.X / 2
-		local room = math.min(screenCenter - free.Min.X, free.Max.X - screenCenter) - UiConfig.Gap
-		local s = if free.Width > 0 then math.clamp(room / (hud.W / 2), hud.TopMinScale, wanted) else wanted
-		local half = hud.W / 2 * s + UiConfig.Gap
-		local x = if free.Width > 0 then math.max(screenCenter, free.Min.X + half) else screenCenter
+		local room = if THIN
+			then (free.Width - UiConfig.Gap * 2) / 2
+			else math.min(screenCenter - free.Min.X, free.Max.X - screenCenter) - UiConfig.Gap
+		local s = if free.Width > 0
+			then math.clamp(room / (XW / 2), math.min(hud.TopMinScale, wanted), wanted)
+			else wanted
+		local half = XW / 2 * s + UiConfig.Gap
+		local x = if free.Width > 0
+			then math.min(
+				left + gui.AbsoluteSize.X - half,
+				if THIN then free.Min.X + half else math.max(screenCenter, free.Min.X + half) -- celular: colado nos botões do Roblox
+			)
+			else screenCenter
 		scale.Scale = s
 		holder.Position = UDim2.fromOffset(x - left, hud.Top * s - UiConfig.TopbarInset)
 	end
 	Style.onResize(gui, fitBar)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitBar)
 	fitBar()
-	local function place(name: string, id: string, x: number, y: number, w: number, h: number, z: number): ImageLabel
-		local image = Style.art(name, id, UDim2.fromOffset(w, h), z)
-		image.Position = UDim2.fromOffset(x, y)
-		image.Parent = holder
-		return image
-	end
-	place("Panel", hudArt.Panel, 123, 2, 676, 174, 2)
-	place("XpTrack", hudArt.XpTrack, 153, 64, 616, 62, 3)
-	local clip = Instance.new("Frame")
+	Hud.block(holder, "Panel", "blue", 101, 0, 756 + E, PANEL_H, 56, 2)
+	local track = Menu.frame(holder, 192, if THIN then 52 else 70, 574 + E, if THIN then 52 else 64)
+	track.Name = "XpTrack"
+	track.ZIndex = 3
+	Hud.paint(track, "track", -1, 3, true)
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.fromHex(UiConfig.LowPoly.Light)
+	edge.Thickness = 3
+	edge.Parent = track:FindFirstChild("Base")
+	local FILL_H = if THIN then 44 else 56
+	local clip = Menu.frame(holder, 196, if THIN then 56 else 74, 0, FILL_H)
 	clip.Name = "Fill"
-	clip.BackgroundTransparency = 1
 	clip.ClipsDescendants = true
-	clip.Position = UDim2.fromOffset(161, 72)
 	clip.ZIndex = 4
-	clip.Parent = holder
-	Style.art("FillArt", hudArt.XpFill, UDim2.fromOffset(600, 46), 4).Parent = clip
+	local fill = Menu.frame(clip, 0, 0, 566 + E, FILL_H)
+	fill.Name = "FillArt"
+	fill.ZIndex = 4
+	Hud.paint(fill, "xp", -1, 4, true)
 	local currentPortrait = portrait(holder, 0)
 	local nextPortrait = portrait(holder, 1)
-	local formText = Style.hudText(holder, "Form", 330, 35, 300, 39, 4)
+	local formText = Hud.caption(holder, "Form", "", 379, if THIN then 26 else 36, 370, if THIN then 40 else 44, 5)
 	formText.TextXAlignment = Enum.TextXAlignment.Left
-	local levelText = Style.hudText(holder, "LevelText", 655, 35, 180, 39, 4)
+	local levelText =
+		Hud.caption(holder, "LevelText", "", 666 + E, if THIN then 26 else 36, 188, if THIN then 40 else 44, 5)
 	levelText.TextXAlignment = Enum.TextXAlignment.Right
-	local label = Style.hudText(holder, "Level", 466, 94, 560, 48, 5)
-	local bonusText = Style.hudText(holder, "Bonus", 331, 146, 140, 34, 4)
-	local boost = Style.art("BoostIcon", UiConfig.Icons.XpBoost, UDim2.fromOffset(42, 42), 9)
-	boost.AnchorPoint = Vector2.new(0.5, 0.5)
-	boost.Position = UDim2.fromOffset(248, 145)
-	boost.Parent = holder
-	Style.hudText(holder, "Divider", 425, 145, 20, 34, 4).Text = "|"
-	local nextText = Style.hudText(holder, "Next", 598, 146, 250, 34, 4) -- começa depois do "|"
+	local label =
+		Hud.caption(holder, "Level", "", 479 + E / 2, if THIN then 78 else 101, 540 + E, if THIN then 42 else 45, 5)
+	local bonusText =
+		Hud.caption(holder, "Bonus", "", 366 + E / 2, if THIN then 127 else 160, 157, if THIN then 32 else 36, 4)
+	local boost =
+		Menu.icon(holder, UiConfig.Icons.XpBoost, 268 + E / 2, if THIN then 128 else 161, if THIN then 42 else 54)
+	boost.Name = "BoostIcon"
+	boost.ZIndex = 9
+	Hud.caption(holder, "Divider", "|", 468 + E / 2, if THIN then 126 else 159, 20, if THIN then 32 else 34, 4)
+	local nextText =
+		Hud.caption(holder, "Next", "", 614 + E / 2, if THIN then 127 else 160, 252, if THIN then 32 else 34, 4)
 
 	-- a teclinha mostra a tecla escolhida no Settings
 	local function keyLabel(key: TextLabel)
@@ -799,71 +811,108 @@ local function buildHud()
 
 	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado
 	local keyboard = UserInputService.KeyboardEnabled
-	local actionHit, actionText = Style.artButton("Evolve", hudArt.Evolve, "", UDim2.fromOffset(412, 82), 52)
+	local compact = UserInputService.TouchEnabled
+	-- PC: a arte do botão (hudArt.Evolve) como no commit ed0f97a; celular: pele pintada + ícone (abaixo)
+	local actionHit, actionText =
+		Style.artButton("Evolve", if compact then "" else hudArt.Evolve, "", UDim2.fromOffset(412, 82), 52)
 	actionHit.AnchorPoint = Vector2.new(0.5, 0.5)
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
 	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
 	-- embaixo e pulso quando disponível; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
-	local compact = UserInputService.TouchEnabled
-	local actionSkin: Frame? = nil
-	local actionPulse: Tween? = nil
+	local actionSkin = if compact then Hud.paint(actionHit, "orange", 18, 5) else nil
 	if compact then
-		actionHit.Image = ""
-		actionHit.AnchorPoint = Vector2.new(0.5, 0.5)
-		local skin = Menu.block(actionHit, "orange", 0, 0, 10, 10, 18, true)
-		skin.Size = UDim2.fromScale(1, 1)
-		skin.ZIndex = 1
-		actionSkin = skin
 		local icon = Instance.new("ImageLabel")
 		icon.Name = "ActionIcon"
 		icon.BackgroundTransparency = 1
 		icon.Image = UiConfig.Icons.RebirthArrows
 		icon.ScaleType = Enum.ScaleType.Fit
-		icon.AnchorPoint = Vector2.new(0.5, 0)
-		icon.Position = UDim2.fromScale(0.5, 0.06)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.06 + 0.62 / 2)
 		icon.Size = UDim2.fromScale(0.62, 0.62)
 		icon.ZIndex = 8
 		icon.Parent = actionHit
 		local pulse = Instance.new("UIScale")
-		pulse.Parent = actionHit
-		actionPulse = TweenService:Create(
+		pulse.Parent = icon
+		local actionPulse = TweenService:Create(
 			pulse,
-			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = 1.12 }
+			TweenInfo.new(UiConfig.Motion.PulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = UiConfig.Motion.PulseScale }
 		)
-		actionHit:GetPropertyChangedSignal("Visible"):Connect(function()
-			if actionHit.Visible then
-				(actionPulse :: Tween):Play()
+		local function updatePulse()
+			if actionHit.Visible and gui.Enabled and not GuiService.ReducedMotionEnabled then
+				actionPulse:Play()
 			else
-				(actionPulse :: Tween):Pause()
+				actionPulse:Cancel()
 				pulse.Scale = 1
 			end
-		end)
+		end
+		actionHit:GetPropertyChangedSignal("Visible"):Connect(updatePulse)
+		gui:GetPropertyChangedSignal("Enabled"):Connect(updatePulse)
+		GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(updatePulse)
+	end
+	local touchPad: TextButton? = nil -- área de toque invisível (>= MinTouch) em volta do botão achatado
+	local function fitPad(width: number, height: number)
+		if not touchPad then
+			touchPad = Instance.new("TextButton")
+			touchPad.Name = "TouchPad"
+			touchPad.Text = ""
+			touchPad.BackgroundTransparency = 1
+			touchPad.AnchorPoint = Vector2.new(0.5, 0.5)
+			touchPad.Position = UDim2.fromScale(0.5, 0.5)
+			touchPad.ZIndex = 20
+			touchPad.Parent = actionHit
+		end
+		touchPad.Size = UDim2.fromOffset(width, math.max(height, (UiConfig.MinTouch + 2) / scale.Scale))
 	end
 	local function fitAction()
 		if compact then
-			local size = math.max(84, (UiConfig.MinTouch + 2) / scale.Scale)
-			actionHit.Size = UDim2.fromOffset(size, size)
-			actionHit.Position = UDim2.fromOffset(78, 178 + size / 2 + 6)
-			actionText.AnchorPoint = Vector2.new(0.5, 1)
-			actionText.Position = UDim2.new(0.5, 0, 1, -2)
-			actionText.Size = UDim2.new(1, 0, 0, 10 / scale.Scale)
-			actionText.TextSize = 10 / scale.Scale
+			-- retangular achatado: largura de antes, altura desenhada ~Flat px; ícone à esquerda, nome à direita
+			local width = math.max(hud.EvolveTouch.H, (UiConfig.MinTouch + 2) / scale.Scale) * hud.EvolveTouch.Aspect
+			local height = hud.EvolveTouch.Flat / scale.Scale
+			fitPad(width, height)
+			actionHit.Size = UDim2.fromOffset(width, height)
+			actionHit.Position = if gui.AbsoluteSize.X < gui.AbsoluteSize.Y
+				then UDim2.fromOffset(XW - width / 2, PANEL_H + height / 2 + 35)
+				else UDim2.fromOffset(XW / 2, PANEL_H + height / 2 + 14)
+			-- fwjelaa-ignore: findfirstchild-chain (resultado testado com `if icon`)
+			local icon = actionHit:FindFirstChild("ActionIcon") :: ImageLabel?
+			if icon then
+				icon.Size = UDim2.fromOffset(height * 0.7, height * 0.7)
+				icon.Position = UDim2.fromOffset(height * 0.6, height / 2)
+			end
+			actionText.AnchorPoint = Vector2.new(1, 0.5)
+			actionText.Position = UDim2.new(1, -height * 0.12, 0.5, 0)
+			actionText.Size = UDim2.fromOffset(width - height * 1.2, height * 0.5)
+			actionText.TextScaled = true
 			return
 		end
 		-- botão nunca menor que 44 px de altura desenhada (cresce para baixo, o topo fica colado no painel)
-		local f = math.max(1, (UiConfig.MinTouch + 2) / (82 * scale.Scale))
-		actionHit.Size = UDim2.fromOffset(412 * f, 82 * f)
-		actionHit.Position = UDim2.fromOffset(455, 178 + 41 * f)
+		-- PC: botão menor (hud.EvolveK da arte de 412x82), para não poluir o topo
+		local k = hud.EvolveK
+		local f = math.max(1, (UiConfig.MinTouch + 2) / (82 * k * scale.Scale))
+		-- altura = teclinha R + 2 x margem: a R fica com o mesmo respiro à esquerda, em cima e embaixo (largura igual);
+		-- a área de toque (TouchPad invisível) continua >= MinTouch
+		local key = hud.PcEvolveKey
+		local height = 50 * key.Scale + 2 * key.Margin
+		local width = 412 * k * f * key.Wide
+		fitPad(width, height)
+		actionHit.Size = UDim2.fromOffset(width, height)
+		actionHit.Position = UDim2.fromOffset(XW / 2, PANEL_H + 10 + height / 2)
+		actionText.TextSize = math.floor(height * 0.68)
 	end
 	scale:GetPropertyChangedSignal("Scale"):Connect(fitAction)
 	fitAction()
 	local arrows = Style.rebirthDecor(actionHit, 74)
 	if keyboard and not compact then
-		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(54, 50), 7)
-		cap.Position = UDim2.fromOffset(20, 13)
+		local cap = Style.art("KeyR", "", UDim2.fromOffset(54, 50), 7)
+		Hud.paint(cap, "key", 10, 6)
+		cap.AnchorPoint = Vector2.new(0, 0.5)
+		cap.Position = UDim2.new(0, hud.PcEvolveKey.Margin, 0.5, 0) -- mesmo respiro à esquerda, em cima e embaixo
+		local capScale = Instance.new("UIScale") -- cresce/encolhe em volta da âncora (borda esquerda, meio)
+		capScale.Scale = hud.PcEvolveKey.Scale
+		capScale.Parent = cap
 		cap.Parent = actionHit
 		keyLabel(Style.hudText(cap, "Text", 27, 24, 54, 32, 3))
 		actionText.Size = UDim2.new(1, 0, 1, -6)
@@ -897,12 +946,56 @@ local function buildHud()
 	local skipTag: GuiObject? = nil -- criado mais abaixo
 	local function placeSkip()
 		local origin = gui.AbsolutePosition
-		local panelScale = holder.AbsoluteSize.X / hud.W
+		local panelScale = holder.AbsoluteSize.X / XW
 		local right = holder.AbsolutePosition.X - UiConfig.Gap -- borda esquerda do retrato atual (x 0 do painel)
 		local left, top = origin.X + 12, origin.Y + 12
 		local objects = gui.Parent and gui.Parent:FindFirstChild("WindObjects")
 		local wallet = objects and objects:FindFirstChild("Currencies") :: Frame?
-		local want = panelScale * 1.5 -- 1.5x a escala do painel (pedido do usuário 10/12)
+		local want = panelScale * 1.5
+		if UserInputService.TouchEnabled then
+			local k = math.max(hud.SkipMinTouch / SKIP, math.min(0.64, want))
+			skipScale.Scale = k
+			local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
+			local portraitMode = w < h
+			local controls = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
+			local slot = controls and controls:FindFirstChild("RewardsSlot", true)
+			local cut = if slot and slot:IsA("GuiObject")
+				then slot.AbsolutePosition.Y - origin.Y + slot.AbsoluteSize.Y
+				else h * 0.3
+			local grid = controls and controls:FindFirstChild("Grid")
+			-- fileira única (celular curto): SHOP e REWARDS na mesma altura; o SKIP segue a posição de antes
+			local shopHit = grid and grid:FindFirstChild("SHOP")
+			local oneRow = shopHit ~= nil
+				and slot ~= nil
+				and slot:IsA("GuiObject")
+				and shopHit:IsA("GuiObject")
+				and math.abs(shopHit.AbsolutePosition.Y - slot.AbsolutePosition.Y) < 2
+			if not portraitMode and wallet and grid and not oneRow then
+				-- deitado: logo abaixo da carteira (que fica embaixo da barra do Roblox), à direita da coluna do menu
+				local rightEdge = wallet.AbsolutePosition.X
+				for _, child in grid:GetChildren() do
+					if child:IsA("GuiObject") and child.Visible then
+						rightEdge = math.max(rightEdge, child.AbsolutePosition.X + child.AbsoluteSize.X)
+					end
+				end
+				skipBox.Position = UDim2.fromOffset(
+					rightEdge + UiConfig.Gap + (SKIP + 12) * k / 2 - origin.X,
+					wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap - origin.Y
+				)
+				if skipTag then
+					skipTag.Visible = true
+				end
+				return
+			end
+			skipBox.Position = UDim2.fromOffset(
+				if portraitMode then w * 0.2 else w * 0.44,
+				math.max(cut + 12, holder.AbsolutePosition.Y - origin.Y + holder.AbsoluteSize.Y + 68)
+			)
+			if skipTag then
+				skipTag.Visible = true
+			end
+			return
+		end
 		local box = SKIP + 12
 		if wallet then
 			local besideLeft = wallet.AbsolutePosition.X + wallet.AbsoluteSize.X + UiConfig.Gap
@@ -911,13 +1004,23 @@ local function buildHud()
 			local belowTop = wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap
 			local menus = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
 			local floorY = math.huge
-			if menus and menus:IsA("ScreenGui") then
-				floorY = menus.AbsolutePosition.Y
-					+ menus.AbsoluteSize.Y * 0.42
-					- 48 * Style.hudScale(menus)
+			-- fwjelaa-ignore: findfirstchild-chain (menus testado com `and`, grid testado no if)
+			local grid = menus and menus:FindFirstChild("Grid") :: GuiObject?
+			if menus and menus:IsA("ScreenGui") and grid then
+				floorY = grid.AbsolutePosition.Y -- a grade sobe no celular curto (UiLayout.menuGrid)
+					- 48 * Style.hudScale(menus) * UiConfig.LowPoly.GridScale
 					- UiConfig.Gap
 			end
-			local belowK = math.min((right - left) / box, (floorY - belowTop) / (SKIP + 18))
+			-- (a caixa começa 30*k abaixo do topo e tem SKIP + 18: total SKIP + 48)
+			-- ao lado da carteira só para na grade (2 colunas, 222 px de design) se ficar na frente dela
+			if
+				grid
+				and besideLeft
+					< grid.AbsolutePosition.X + 2 * UiConfig.LowPoly.GridStep * Style.hudScale(gui) * UiConfig.LowPoly.GridScale
+			then
+				besideK = math.min(besideK, (floorY - wallet.AbsolutePosition.Y) / (SKIP + 48))
+			end
+			local belowK = math.min((right - left) / box, (floorY - belowTop) / (SKIP + 48))
 			if belowK > besideK then
 				top, besideK = belowTop, belowK
 			else
@@ -946,23 +1049,17 @@ local function buildHud()
 			wallet:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
 			wallet:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
 		end
+		local menuGui = localPlayer:WaitForChild("PlayerGui"):WaitForChild("MenuButtons", 30)
+		local grid = menuGui and menuGui:WaitForChild("Grid", 30)
+		local slot = grid and grid:WaitForChild("RewardsSlot", 30)
+		if slot and slot:IsA("GuiObject") then -- a coluna do menu muda de lugar/tamanho: o SKIP segue
+			slot:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
+			slot:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
+		end
 		placeSkip()
 	end)
 	placeSkip()
-	local skipOutline = Instance.new("Frame")
-	skipOutline.Name = "SkipOutline"
-	skipOutline.AnchorPoint = Vector2.new(0.5, 0.5)
-	skipOutline.Position = UDim2.fromOffset(6 + SKIP / 2, 6 + SKIP / 2)
-	skipOutline.Size = UDim2.fromOffset(SKIP + 12, SKIP + 12)
-	skipOutline.BackgroundColor3 = Color3.new(0, 0, 0)
-	skipOutline.BorderSizePixel = 0
-	skipOutline.ZIndex = 1 -- atrás do botão (a pintura do Menu.button fica em ZIndex baixo)
-	skipOutline.Visible = false
-	local outlineRound = Instance.new("UICorner")
-	outlineRound.CornerRadius = UDim.new(0.5, 0)
-	outlineRound.Parent = skipOutline
-	skipOutline.Parent = skipBox
-	local skipHit = Menu.button(skipBox, "purple", 6, 6, SKIP, SKIP, SKIP / 2, function()
+	local skipHit, skipShine = Hud.button(skipBox, "offer", 6, 6, SKIP, -1, function()
 		if skipProduct and skipProduct.ProductId ~= 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
 		else
@@ -983,16 +1080,10 @@ local function buildHud()
 	skipIcon.ZIndex = 8
 	skipIcon.Parent = skipHit
 	-- arco-íris com tornadinhos ao fundo (como o REVIVE & EVOLVE da tela de morte)
-	local skipShine = Style.rainbow(skipHit)
-	-- preço numa pílula escura com o ícone de Robux, saindo pela base do disco
-	-- (texto 30: no celular, escala ~0.4, vira 12 px)
-	local skipPill = Menu.block(skipHit, "dark", SKIP / 2 - 68, SKIP - 30, 136, 46, -1)
-	skipPill.ZIndex = 8
 	local skipPrice =
-		Menu.label(skipPill, 68, 22, `{Style.Robux} {if skipProduct then skipProduct.PriceLabel else "SOON"}`, 30)
-	skipPrice.ZIndex = 9
-	-- SKIP EVOLVE em cima, encostado na borda de cima do disco
-	local tag = Menu.label(skipHit, SKIP / 2, 4, "SKIP EVOLVE", 22, nil, Color3.fromRGB(255, 214, 74))
+		Hud.price(skipHit, 134, SKIP - 35, `{Style.Robux} {if skipProduct then skipProduct.PriceLabel else "SOON"}`)
+	local tag = Menu.label(skipHit, SKIP / 2, 6, "SKIP EVOLVE", 18, nil, Color3.fromHex(UiConfig.LowPoly.Gold))
+	tag.Font = Enum.Font.FredokaOne
 	tag.ZIndex = 9
 	skipTag = tag
 	placeSkip()
@@ -1001,13 +1092,12 @@ local function buildHud()
 		local t = 0
 		while skipHit.Parent do
 			t += task.wait(1 / 30)
-			if skipHit.Visible then
+			if skipHit.Visible and gui.Enabled and not GuiService.ReducedMotionEnabled then
 				local beat = math.sin(t * 4)
-				skipShine.Offset = Vector2.new(math.sin(t * 1.5) * 0.25, 0)
+				skipShine.Offset = Vector2.new(math.sin(t * 1.5) * 0.09, 0)
 				skipIcon.Rotation = beat * 6
 				skipIcon.Size = UDim2.fromOffset(108 + beat * 6, 108 + beat * 6)
 				tag.Rotation = math.sin(t * 2) * 4
-				skipOutline.Size = UDim2.fromOffset(SKIP + 12 + beat * 4, SKIP + 12 + beat * 4)
 			end
 		end
 	end)
@@ -1029,7 +1119,6 @@ local function buildHud()
 		local skipTo = Tornado.skipTarget(cfg, level, rebirths)
 		local show = skipTo ~= nil and not covered and os.clock() - skipSince >= UiConfig.SkipEvolveAfter
 		skipHit.Visible = show
-		skipOutline.Visible = show
 		if skipTo then
 			skipIcon.Image = UiConfig.FormIcons[cfg.Forms[Tornado.form(cfg, skipTo)].Name] or ""
 		end
@@ -1059,8 +1148,7 @@ local function buildHud()
 	Menu.exclusive(window)
 	window.Active = true
 	window.Parent = gui
-	local fit = Instance.new("UIScale") -- celular curto: a janela encolhe para caber
-	fit.Parent = window
+	local panel = Motion.panel(window)
 	local titleArt = Style.art("TitleBar", hudArt.WindowTitle, UDim2.fromOffset(W - 88, 52), 21)
 	titleArt.Position = UDim2.fromOffset(18, 17)
 	titleArt.Parent = window
@@ -1114,7 +1202,8 @@ local function buildHud()
 	confirmText.ZIndex = 23
 	confirmText.Size = UDim2.new(1, 0, 1, -6)
 	confirmHit.Parent = window
-	Style.rebirthDecor(confirmHit, 58)
+	Motion.accent(Style.rebirthDecor(confirmHit, 58), UiConfig.Motion.ArrowTurn)
+	local gleam = Motion.gleam(confirmText)
 	if keyboard then
 		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(44, 42), 23)
 		cap.Position = UDim2.fromOffset(16, 8)
@@ -1166,7 +1255,7 @@ local function buildHud()
 		reset.Position = UDim2.fromOffset(18, y + 2)
 		local altura = y + 108
 		local area = gui.AbsoluteSize
-		fit.Scale = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
+		panel.Fit(math.min(1, (area.X - 16) / W, (area.Y - 16) / altura))
 		window.Size = UDim2.fromOffset(W, altura)
 	end
 
@@ -1176,11 +1265,10 @@ local function buildHud()
 			return
 		end
 		layout()
-		window.Visible = true
+		panel.Show()
+		gleam()
 	end
-	closeHit.Activated:Connect(function()
-		window.Visible = false
-	end)
+	closeHit.Activated:Connect(panel.Hide)
 
 	local asking = false
 	local function ask(name: string)
@@ -1194,6 +1282,9 @@ local function buildHud()
 		asking = false
 	end
 	confirmHit.Activated:Connect(function()
+		if not panel.IsOpen() then
+			return
+		end
 		window.Visible = false
 		ask(Remotes.Names.Functions.Rebirth)
 	end)
@@ -1204,7 +1295,7 @@ local function buildHud()
 		if Tornado.canEvolve(cfg, level, xp, rebirths) then
 			ask(Remotes.Names.Functions.Evolve)
 		elseif Tornado.canRebirth(cfg, level, xp, rebirths) then
-			if window.Visible then
+			if panel.IsOpen() then
 				window.Visible = false
 				ask(Remotes.Names.Functions.Rebirth)
 			else
@@ -1213,6 +1304,9 @@ local function buildHud()
 		end
 	end
 	actionHit.Activated:Connect(act)
+	if touchPad then
+		touchPad.Activated:Connect(act)
+	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and Options.matches("Rebirth", input) then
 			task.spawn(act)
@@ -1241,7 +1335,11 @@ local function buildHud()
 				else `REBIRTH LVL {cap}`)
 			elseif locked then `NEED {needed} REBIRTHS`
 			else `NEXT: LVL {upcoming.From}`
-		label.Text = `XP {short(xp)}/{short(need)}`
+		-- barra cheia esperando EVOLVE/REBIRTH: mostra FULL em vez do número
+		label.Text = if Tornado.canEvolve(cfg, level, xp, rebirths)
+				or Tornado.canRebirth(cfg, level, xp, rebirths)
+			then "XP FULL"
+			else `XP {short(xp)}/{short(need)}`
 		formText.Text = string.upper(form)
 		levelText.Text = `LVL {level}`
 		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
@@ -1251,18 +1349,18 @@ local function buildHud()
 		bonusText.Text = if mult >= 10
 			then `XP {math.floor(mult + 0.5)}x`
 			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
-		clip.Size = UDim2.fromOffset(600 * ratio, 46)
+		clip.Size = UDim2.fromOffset((566 + E) * ratio, FILL_H)
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		if compact then
 			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"
 			if actionSkin then
-				Menu.repaint(actionSkin, if evolve then "orange" else "purple", 18)
+				actionSkin.Color = Hud.colors(if evolve then "orange" else "purple")
 			end
 		else
 			actionText.Text = if evolve then "EVOLVE!" else "REBIRTH!"
-			actionText.TextSize = if evolve then 52 else 46
+			actionText.TextSize = math.min(actionHit.Size.Y.Offset * 0.68, if evolve then 52 else 46)
 		end
 		arrows.Visible = not evolve and not compact
 		if not rebirth then

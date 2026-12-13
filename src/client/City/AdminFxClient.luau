@@ -1,5 +1,5 @@
 --!strict
--- Desenha os shows dos eventos ADMIN (COW PARTY, SHARK ATTACK, METEOR STORM). Só aparência: o servidor derruba e paga.
+-- Desenha os shows dos eventos ADMIN (COW PARTY, SHARK ATTACK, METEOR STORM, SHARK & COW PARTY: o servidor manda "Cow"/"Shark"). Só aparência: o servidor derruba e paga.
 -- O servidor manda AdminFx(tipo, x, z, x2, z2, segundos); o raio do aviso vem de MonetizationConfig.Admin.
 
 local Debris = game:GetService("Debris")

@@ -51,6 +51,7 @@ export type Crate = {
 	Name: string,
 	Price: number,
 	Color: { number },
+	Icon: string, -- arte da caixa (assets/ui/crates)
 	Items: { { Id: string, Weight: number } },
 }
 
@@ -58,6 +59,7 @@ local crates: { Crate } = {
 	{
 		Id = "Neighborhood",
 		Name = "NEIGHBORHOOD CRATE",
+		Icon = "rbxassetid://115284103209911",
 		Price = 500,
 		Color = { 60, 140, 255 },
 		Items = { { Id = "Car", Weight = 20 }, { Id = "Cone", Weight = 30 }, { Id = "Mailbox", Weight = 50 } },
@@ -65,6 +67,7 @@ local crates: { Crate } = {
 	{
 		Id = "PublicWorks",
 		Name = "PUBLIC WORKS CRATE",
+		Icon = "rbxassetid://135206817080830",
 		Price = 1500,
 		Color = { 255, 140, 40 },
 		Items = { { Id = "Barrel", Weight = 20 }, { Id = "Hydrant", Weight = 30 }, { Id = "Truck", Weight = 50 } },
@@ -72,6 +75,7 @@ local crates: { Crate } = {
 	{
 		Id = "Airport",
 		Name = "AIRPORT CRATE",
+		Icon = "rbxassetid://130839657076989",
 		Price = 4000,
 		Color = { 60, 200, 190 },
 		Items = {
@@ -187,7 +191,7 @@ local objects: { Object } = {
 		Icon = "rbxassetid://127890676211385",
 		Name = "Cow",
 		Rarity = "Event",
-		Source = "Robux", -- pago por enquanto (01/12); depois volta a ser de evento
+		Source = "Event", -- só sai (sorteio) nos eventos ADMIN COW PARTY / PARTY; não vende, não cai, não sai em caixa
 		Color = { 245, 245, 245 },
 		Text = "+XP, jumps on buildings",
 		Buffs = {
@@ -196,21 +200,11 @@ local objects: { Object } = {
 		},
 	},
 	{
-		Id = "UFO",
-		Icon = "rbxassetid://129627280826465",
-		Name = "UFO",
-		Rarity = "Event",
-		Source = "Robux", -- pago por enquanto (01/12); depois volta a ser de evento
-		Color = { 120, 230, 120 },
-		Text = "Laser zaps buildings",
-		Buffs = { { Kind = "Auto", PeriodFrom = 14, PeriodTo = 8, Seconds = 4, Range = 2.5 } },
-	},
-	{
 		Id = "Shark",
 		Icon = "rbxassetid://102492331305763",
 		Name = "Shark",
 		Rarity = "Exclusive",
-		Source = "Robux",
+		Source = "Event", -- só sai (sorteio) nos eventos ADMIN SHARK ATTACK / PARTY; não vende, não cai, não sai em caixa
 		Color = { 90, 130, 170 },
 		Text = "+XP, bites buildings",
 		Buffs = {
@@ -220,7 +214,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "BabyDragon",
-		Icon = "rbxassetid://91745480744623", -- arte provisória (falta o ícone do dragão)
+		Icon = "rbxassetid://84247017522349",
 		Name = "Baby Dragon",
 		Rarity = "Exclusive",
 		Source = "Bundle", -- só vem no bundle Galaxy Dragon
@@ -267,7 +261,7 @@ return table.freeze({
 	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
 	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, sem teto) + chance GearsDrop por construção
 	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
-	RebirthCrates = 1, -- Object Crates grátis a cada rebirth (04/12)
+	RebirthCrates = 0, -- Object Crates grátis a cada rebirth (era 1 em 04/12; usuário tirou em 13/12; volte a 1 para reativar)
 	GearsUnlock = 2,
 	GearsPerRebirth = 5,
 	GearsStep = 10,
@@ -278,8 +272,18 @@ return table.freeze({
 	ScrapPerClass = 1,
 	-- Item que nunca cai (evento/Robux) ganha 1 peça por dia depois de DailyKills destruições no dia.
 	DailyKills = 250,
-	-- Recompensa de entrada (09/12): dia N da sequência dá N x LoginBar da barra de XP do nível; sequência vai até LoginMaxStreak.
-	LoginBar = 0.08,
+	-- Recompensa de entrada (12/12): prêmio do dia N da sequência; no último dia ela para e repete o prêmio.
+	-- Buff = XP multiplicado por Seconds (os primeiros dias: ainda sem rebirth, XP vale mais); Scrap = inteiro (VIP
+	-- dobra só ele); Crate = caixa grátis (Id de Crates), Count caixas.
+	Login = table.freeze({
+		table.freeze({ Buff = table.freeze({ Mult = 1.5, Seconds = 300 }) }),
+		table.freeze({ Buff = table.freeze({ Mult = 2, Seconds = 300 }) }),
+		table.freeze({ Buff = table.freeze({ Mult = 2, Seconds = 600 }) }),
+		table.freeze({ Scrap = 500 }),
+		table.freeze({ Crate = "Airport" }),
+		table.freeze({ Scrap = 1500 }),
+		table.freeze({ Crate = "Airport", Count = 2, Scrap = 2000 }),
+	}),
 	LoginMaxStreak = 7,
 	-- arte da janela OBJECTS (assets/ui/objects/UI, enviada ao Roblox em 28/11)
 	Art = table.freeze({

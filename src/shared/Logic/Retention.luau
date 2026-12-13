@@ -1,5 +1,5 @@
 --!strict
--- Retenção, regras puras (sem Instances): presentes por tempo, metas do dia, vista do login, "fique no jogo".
+-- Retenção, regras puras (sem Instances): presentes por tempo, quests rotativas, vista do login, "fique no jogo".
 -- Números em Config/RetentionConfig. O servidor (RetentionService) decide tudo; o cliente só pede e desenha.
 
 local Rng = if script then require(script.Parent.Rng) else require("./Rng")
@@ -7,25 +7,30 @@ local Rng = if script then require(script.Parent.Rng) else require("./Rng")
 local Retention = {}
 
 export type Reward = { XpBar: number, Scrap: number }
-export type Gift = { Minutes: number, XpBar: number, Scrap: number }
-export type Goal = { Id: string, Kind: string, Target: number, XpBar: number, Scrap: number }
+export type Gift = {
+	Minutes: number,
+	XpBar: number,
+	Scrap: number,
+	Buff: { Mult: number, Seconds: number }?,
+	Crate: string?,
+}
+export type Goal = { Id: string, Kind: string, Target: number, Text: string, XpBar: number, Scrap: number }
 export type Config = {
 	Gifts: { Gift },
 	GoalCount: number,
 	ExtraGoalsMax: number,
 	Goals: { Goal },
-	AllGoalsXpBar: number,
-	AllGoalsScrap: number,
 	Stay: { XpBar: number, Cooldown: number, MinPlayed: number },
 }
 
--- Metas salvas do dia (UTC). Ids/Progress/Claimed têm o mesmo tamanho; Bonus = prêmio das 3 já pego.
+-- Quests ativas (salvas em PlayerData.Goals). Ids/Progress/Claimed têm o mesmo tamanho. Claimed fica sempre false
+-- (o CLAIM troca a quest na hora); o campo segue por causa do StoreService (troca paga). Rolls = sorteios feitos
+-- (semente do próximo), Rerolls = trocas pagas. Progresso pode ter fração (XpBar, Minutes).
 export type Goals = {
-	Day: number,
 	Ids: { string },
 	Progress: { number },
 	Claimed: { boolean },
-	Bonus: boolean,
+	Rolls: number,
 	Rerolls: number,
 }
 
@@ -67,7 +72,7 @@ function Retention.claimAllGifts(cfg: Config, claimed: { [number]: boolean }): {
 	return out
 end
 
--- ───── Metas do dia ─────
+-- ───── Quests rotativas ─────
 
 local function find(cfg: Config, id: string): Goal?
 	for _, goal in cfg.Goals do
@@ -80,11 +85,12 @@ end
 Retention.find = find
 
 local function empty(): Goals
-	return { Day = -1, Ids = {}, Progress = {}, Claimed = {}, Bonus = false, Rerolls = 0 }
+	return { Ids = {}, Progress = {}, Claimed = {}, Rolls = 0, Rerolls = 0 }
 end
 Retention.newGoals = empty
 
--- Sorteio sem repetir id nem Kind igual enquanto houver Kind diferente (3 metas variadas). `skip` = ids a evitar.
+-- Sorteio sem repetir id nem Kind (NUNCA duas quests do mesmo tipo ativas). `avoid` = ids a evitar.
+-- nil = nenhum tipo livre (não acontece: há mais tipos que GoalCount + ExtraGoalsMax; o teste da Config garante).
 local function pick(cfg: Config, rng: Rng.Rng, taken: { string }, avoid: { [string]: boolean }): string?
 	local pool: { Goal } = {}
 	local usedKind: { [string]: boolean } = {}
@@ -99,20 +105,19 @@ local function pick(cfg: Config, rng: Rng.Rng, taken: { string }, avoid: { [stri
 			table.insert(pool, g)
 		end
 	end
-	if #pool == 0 then -- acabou os Kinds novos: aceita qualquer id livre
-		for _, g in cfg.Goals do
-			if not table.find(taken, g.Id) and not avoid[g.Id] then
-				table.insert(pool, g)
-			end
-		end
-	end
 	if #pool == 0 then
 		return nil
 	end
 	return rng:pick(pool).Id
 end
 
--- Quantas metas o jogador tem hoje: GoalCount + extra do VIP (PerkGoals), com teto.
+-- Próximo sorteio: semente muda a cada quest sorteada (seed = userId).
+local function nextRng(goals: Goals, seed: number): Rng.Rng
+	goals.Rolls += 1
+	return Rng.new(seed * 31 + goals.Rolls * 104723)
+end
+
+-- Quantas quests o jogador tem: GoalCount + extra do VIP (PerkGoals), com teto.
 function Retention.goalCount(cfg: Config, extra: any): number
 	local n = if type(extra) == "number" and extra == extra
 		then math.clamp(math.floor(extra), 0, cfg.ExtraGoalsMax)
@@ -120,37 +125,23 @@ function Retention.goalCount(cfg: Config, extra: any): number
 	return math.min(cfg.GoalCount + n, #cfg.Goals)
 end
 
--- Sorteia metas até ter `want` (as que já existem ficam como estão).
-local function fill(cfg: Config, goals: Goals, want: number, rng: Rng.Rng)
+-- Sorteia quests até ter `want` (as que já existem ficam como estão; nunca tira). Devolve true se mudou.
+function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number): boolean
+	want = math.min(want, #cfg.Goals)
+	local changed = false
 	while #goals.Ids < want do
-		local id = pick(cfg, rng, goals.Ids, {})
+		local id = pick(cfg, nextRng(goals, seed), goals.Ids, {})
 		if id == nil then
 			break
 		end
 		table.insert(goals.Ids, id)
 		goals.Progress[#goals.Ids], goals.Claimed[#goals.Ids] = 0, false
+		changed = true
 	end
+	return changed
 end
 
--- Dia mudou? Sorteia metas novas (seed = userId, igual no mesmo dia). Mesmo dia com menos metas que `count`
--- (VIP chegou depois do sorteio): sorteia só as que faltam. Nunca tira meta (VIP que acabou fica com a dele hoje).
--- Devolve true se mudou. `count` padrão = GoalCount.
-function Retention.ensureDay(cfg: Config, goals: Goals, day: number, seed: number, count: number?): boolean
-	local want = math.min(count or cfg.GoalCount, #cfg.Goals)
-	if goals.Day == day then
-		if #goals.Ids >= want then
-			return false
-		end
-		fill(cfg, goals, want, Rng.new(seed * 31 + day * 7919 + #goals.Ids * 104723))
-		return true
-	end
-	goals.Day, goals.Ids, goals.Bonus, goals.Rerolls = day, {}, false, 0
-	goals.Progress, goals.Claimed = {}, {}
-	fill(cfg, goals, want, Rng.new(seed * 31 + day * 7919))
-	return true
-end
-
--- Soma `amount` nas metas do `kind` (só sobe, nunca passa de Target). Devolve true se algo mudou.
+-- Soma `amount` nas quests do `kind` (só sobe, nunca passa de Target). Devolve true se algo mudou.
 function Retention.progress(cfg: Config, goals: Goals, kind: string, amount: number): boolean
 	if amount ~= amount or amount <= 0 then
 		return false
@@ -166,95 +157,85 @@ function Retention.progress(cfg: Config, goals: Goals, kind: string, amount: num
 	return changed
 end
 
--- Pega a meta `index` completa: devolve o prêmio ou nil. Marca como pega (uma vez só).
-function Retention.claimGoal(cfg: Config, goals: Goals, index: any): Goal?
-	if type(index) ~= "number" or index ~= math.floor(index) then
-		return nil
-	end
-	local id = goals.Ids[index]
-	local g = if id then find(cfg, id) else nil
-	if g == nil or goals.Claimed[index] or goals.Progress[index] < g.Target then
-		return nil
-	end
-	goals.Claimed[index] = true
-	return g
-end
-
--- Prêmio das 3 metas do dia (uma vez): nil se falta meta pegar ou já veio.
-function Retention.claimBonus(cfg: Config, goals: Goals): Reward?
-	if goals.Bonus or #goals.Ids == 0 then
-		return nil
-	end
-	for i = 1, #goals.Ids do
-		if not goals.Claimed[i] then
-			return nil
-		end
-	end
-	if cfg.AllGoalsXpBar <= 0 and cfg.AllGoalsScrap <= 0 then
-		return nil
-	end
-	goals.Bonus = true
-	return { XpBar = cfg.AllGoalsXpBar, Scrap = cfg.AllGoalsScrap }
-end
-
--- Troca a meta `index` por outra (progresso volta a 0). Só meta ainda não pega. Gancho do produto pago.
-function Retention.reroll(cfg: Config, goals: Goals, index: any, seed: number): boolean
-	if type(index) ~= "number" or index ~= math.floor(index) then
-		return false
-	end
+-- Troca a quest `index` por outra sorteada (progresso 0), sem repetir as ativas nem a que sai.
+local function replace(cfg: Config, goals: Goals, index: number, seed: number): boolean
 	local current = goals.Ids[index]
-	if current == nil or goals.Claimed[index] then
-		return false
-	end
 	local others: { string } = {}
 	for i, id in goals.Ids do
 		if i ~= index then
 			table.insert(others, id)
 		end
 	end
-	local rng = Rng.new(seed * 131 + goals.Day * 7919 + (goals.Rerolls + 1) * 104729)
-	local id = pick(cfg, rng, others, { [current] = true })
+	local id = pick(cfg, nextRng(goals, seed), others, { [current] = true })
 	if id == nil then
 		return false
 	end
-	goals.Ids[index], goals.Progress[index] = id, 0
+	goals.Ids[index], goals.Progress[index], goals.Claimed[index] = id, 0, false
+	return true
+end
+
+-- CLAIM da quest `index` completa: devolve o prêmio ou nil (índice ruim / incompleta). Na MESMA chamada troca a
+-- quest por outra sorteada; se o jogador tem mais quests que `want` (VIP acabou), só tira a quest paga.
+function Retention.claimGoal(cfg: Config, goals: Goals, index: any, want: number, seed: number): Goal?
+	if type(index) ~= "number" or index ~= math.floor(index) then
+		return nil
+	end
+	local id = goals.Ids[index]
+	local g = if id then find(cfg, id) else nil
+	if g == nil or goals.Progress[index] < g.Target then
+		return nil
+	end
+	if #goals.Ids > want or not replace(cfg, goals, index, seed) then
+		table.remove(goals.Ids, index)
+		table.remove(goals.Progress, index)
+		table.remove(goals.Claimed, index)
+	end
+	return g
+end
+
+-- Troca paga (produto GoalReroll): troca a quest `index` por outra (progresso volta a 0). true = trocou.
+function Retention.reroll(cfg: Config, goals: Goals, index: any, seed: number): boolean
+	if type(index) ~= "number" or index ~= math.floor(index) or goals.Ids[index] == nil then
+		return false
+	end
+	if not replace(cfg, goals, index, seed) then
+		return false
+	end
 	goals.Rerolls += 1
 	return true
 end
 
--- Limpa o que veio do save (lixo, tipos errados, ids que saíram da Config). Dia errado/inconsistente = padrão
--- (o ensureDay sorteia de novo). Progresso nunca passa do Target.
+-- Texto do prêmio para a UI: só Scrap ("+60"). Quest não dá XP (XpBar = 0 na Config).
+function Retention.prize(g: Goal): (string, string)
+	return "+" .. g.Scrap, "Scrap"
+end
+
+-- Limpa o que veio do save (lixo, tipos errados, ids que saíram da Config, quests já pegas do formato antigo
+-- "metas do dia" e quest de tipo repetido: essas saem e o fill sorteia outras). Day/Bonus antigos são ignorados.
+-- Progresso fica entre 0 e Target (pode ter fração).
 function Retention.sanitize(cfg: Config, saved: any): Goals
 	local out = empty()
 	if type(saved) ~= "table" or type(saved.Ids) ~= "table" then
 		return out
 	end
-	local day = tonumber(saved.Day)
-	if day == nil or day ~= day or day < 0 or day > 1e9 then
-		return out
-	end
-	local n = 0
-	while saved.Ids[n + 1] ~= nil and n < cfg.GoalCount + cfg.ExtraGoalsMax do
-		n += 1
-	end
-	if n < cfg.GoalCount then
-		return out
-	end
-	local ids, progress, claimed = {}, {}, {}
-	for i = 1, n do
+	local max = cfg.GoalCount + cfg.ExtraGoalsMax
+	for i = 1, max do
 		local id = saved.Ids[i]
 		local g = if type(id) == "string" then find(cfg, id) else nil
-		if g == nil or table.find(ids, id) then
-			return out
+		local done = type(saved.Claimed) == "table" and saved.Claimed[i] == true
+		local sameKind = false
+		for _, other in out.Ids do
+			sameKind = sameKind or (find(cfg, other) :: Goal).Kind == (g and g.Kind)
 		end
-		local p = if type(saved.Progress) == "table" then tonumber(saved.Progress[i]) else nil
-		ids[i] = id
-		progress[i] = if p and p == p then math.clamp(math.floor(p), 0, g.Target) else 0
-		claimed[i] = type(saved.Claimed) == "table" and saved.Claimed[i] == true and progress[i] >= g.Target
+		if g and not done and not sameKind then
+			local p = if type(saved.Progress) == "table" then tonumber(saved.Progress[i]) else nil
+			table.insert(out.Ids, id)
+			table.insert(out.Progress, if p and p == p then math.clamp(p, 0, g.Target) else 0)
+			table.insert(out.Claimed, false)
+		end
 	end
-	out.Day, out.Ids, out.Progress, out.Claimed = math.floor(day), ids, progress, claimed
-	out.Bonus = saved.Bonus == true
-	local r = tonumber(saved.Rerolls)
+	local rolls, r = tonumber(saved.Rolls), tonumber(saved.Rerolls)
+	out.Rolls = if rolls and rolls == rolls then math.clamp(math.floor(rolls), 0, 1e9) else 0
 	out.Rerolls = if r and r == r then math.clamp(math.floor(r), 0, 1e6) else 0
 	return out
 end
@@ -265,23 +246,19 @@ export type LoginView = {
 	Day: number,
 	Max: number,
 	Claimed: boolean,
-	Pct: number,
 	TomorrowDay: number,
-	TomorrowPct: number,
+	Mult: number, -- VIP: multiplica o Scrap do dia
 }
 
--- Dados para a UI mostrar "DIA 3/7 +24%" e a prévia de amanhã. `streak`/`loginDay` = Wind.Data.Streak/LoginDay,
--- `today` = dia UTC, `bar` = LoginBar (fração da barra por dia da sequência). Pct em % inteiro da barra.
--- `mult` = PerkLogin do VIP (2 = paga em dobro, igual ao WindService.claimLogin); nil = 1.
+-- Dados para a UI mostrar o dia da sequência e o de amanhã. `streak`/`loginDay` = Wind.Data.Streak/LoginDay,
+-- `today` = dia UTC. `mult` = PerkLogin do VIP; nil = 1.
 function Retention.loginView(
 	streak: number,
 	loginDay: number,
 	today: number,
 	maxStreak: number,
-	bar: number,
 	mult: number?
 ): LoginView
-	bar *= if type(mult) == "number" and mult > 0 then mult else 1
 	local claimed = loginDay >= today -- relógio recuou: o Wind.login também não paga, então conta como pego
 	local day
 	if claimed then
@@ -291,14 +268,12 @@ function Retention.loginView(
 	else
 		day = 1
 	end
-	local tomorrow = math.min(day + 1, maxStreak)
 	return {
 		Day = day,
 		Max = maxStreak,
 		Claimed = claimed,
-		Pct = math.floor(day * bar * 100 + 0.5),
-		TomorrowDay = tomorrow,
-		TomorrowPct = math.floor(tomorrow * bar * 100 + 0.5),
+		TomorrowDay = math.min(day + 1, maxStreak),
+		Mult = if type(mult) == "number" and mult > 0 then mult else 1,
 	}
 end
 

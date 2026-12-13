@@ -3,6 +3,31 @@ local Rewards = require("../src/shared/Logic/Rewards")
 local Settings = require("../src/shared/Logic/Settings")
 
 return function(t)
+	t.test("quest de tempo: exibe minutos completos, resgate so aos cinco", function()
+		for _, pair in
+			{
+				{ 0, "0 min" },
+				{ 0.9, "0 min" },
+				{ 1, "1 min" },
+				{ 1.9, "1 min" },
+				{ 2, "2 min" },
+				{ 4.9, "4 min" },
+				{
+					5,
+					"5 min",
+				},
+			}
+		do
+			t.equal(Rewards.goalProgress("Minutes", pair[1], 5), pair[2])
+			t.equal(Rewards.goalDone({ Progress = pair[1], Target = 5, Claimed = false }), pair[1] >= 5)
+		end
+	end)
+	t.test("quest de orbs usa contagem, XP usa porcentagem", function()
+		t.equal(Rewards.goalProgress("Orbs", 7, 10), "7 / 10")
+		t.equal(Rewards.goalProgress("XpBar", 0.7, 1), "70%")
+		t.equal(Rewards.goalProgress("Pull", 18, 15), "15 / 15")
+	end)
+
 	t.test("clock: m:ss e nunca negativo", function()
 		t.equal(Rewards.clock(134), "2:14")
 		t.equal(Rewards.clock(600), "10:00")
@@ -77,6 +102,8 @@ return function(t)
 		t.equal(Rewards.prizeText(0.05, 100), "+5% XP +100 SCRAP")
 		t.equal(Rewards.prizeText(0.03, 0), "+3% XP")
 		t.equal(Rewards.prizeText(0, 50), "+50 SCRAP")
+		t.equal(Rewards.prizeText(0, 0, { Mult = 1.5, Seconds = 180 }), "1.5x XP 3 MIN")
+		t.equal(Rewards.prizeText(0, 2000, nil, "Airport"), "CRATE +2000 SCRAP")
 	end)
 
 	t.test("hasPrize: bônus das metas pronto acende a bolinha", function()

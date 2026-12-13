@@ -38,6 +38,37 @@ local icons = {
 	Arrows = "rbxassetid://79061394684804",
 	Skull = "rbxassetid://95028054454745",
 	Mouse = "rbxassetid://72288662794938",
+	-- já publicados: vaca, tubarão e a espada do POWER (UiConfig.PowerTag.Icon)
+	Cow = "rbxassetid://127890676211385",
+	Shark = "rbxassetid://102492331305763",
+	Power = "rbxassetid://117106869734513",
+	-- ícones novos de 12/12 (assets/ui/icons_novos e assets/ui/gifts)
+	Rewards = "rbxassetid://84140577824023",
+	FreeGifts = "rbxassetid://123305780723991",
+	DailyTab = "rbxassetid://116765877487670",
+	Gift1 = "rbxassetid://134622600911656",
+	Gift2 = "rbxassetid://103002833339699",
+	Gift3 = "rbxassetid://140735279602022",
+	Gift4 = "rbxassetid://85114299797018",
+	Gift5 = "rbxassetid://82538330269919",
+	Gift6 = "rbxassetid://79653264330054",
+	Gift8 = "rbxassetid://70378363780741",
+	ScrapSmall = "rbxassetid://114605168140347",
+	ScrapBig = "rbxassetid://113307607285521",
+	AirportCrate2 = "rbxassetid://95974613906981",
+	TurboWind = "rbxassetid://87919929212946",
+	QuickSkill = "rbxassetid://89341785145516",
+	LuckyDrops = "rbxassetid://85411128212639",
+	MeteorStorm = "rbxassetid://116454941602242",
+	Audio = "rbxassetid://72244954548002",
+	Settings = "rbxassetid://96421942102659",
+	Index = "rbxassetid://109565435871346",
+	Graphics = "rbxassetid://87822558081854",
+	Admin = "rbxassetid://74856166420236",
+	Passes = "rbxassetid://87070848736144",
+	NameTag = "rbxassetid://72837474536411",
+	SlotPlus = "rbxassetid://93668370952523",
+	StarterPack = "rbxassetid://75797803992213", -- assets/ui/hud/StarterPack.png
 }
 
 local bundles: { Bundle } = {
@@ -56,9 +87,9 @@ local bundles: { Bundle } = {
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+25% XP FOREVER" },
-			{ Icon = icons.Damage, Text = "+10% DAMAGE" },
+			{ Icon = icons.Power, Text = "+10% DAMAGE" },
 			{ Icon = icons.Scrap, Text = "+25% SCRAP FOREVER" },
-			{ Icon = icons.Crown, Text = 'NAME TAG "SWEET"' },
+			{ Icon = icons.NameTag, Text = 'NAME TAG "SWEET"' },
 		},
 	},
 	{
@@ -77,9 +108,9 @@ local bundles: { Bundle } = {
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+100% XP FOREVER" },
-			{ Icon = icons.Damage, Text = "+25% DAMAGE" },
+			{ Icon = icons.Power, Text = "+25% DAMAGE" },
 			{ Icon = icons.Scrap, Text = "+100% SCRAP FOREVER" },
-			{ Icon = icons.Crown, Text = 'ANIMATED TAG "DRAGON"' },
+			{ Icon = icons.NameTag, Text = 'ANIMATED TAG "DRAGON"' },
 		},
 	},
 }
@@ -107,7 +138,7 @@ local passes: { Pass } = {
 		PassId = 0,
 		Price = "299",
 		Name = "LUCKY DROPS",
-		Icon = icons.Gift,
+		Icon = icons.LuckyDrops,
 		Text = "+50% object drop chance",
 	},
 	{
@@ -115,17 +146,24 @@ local passes: { Pass } = {
 		PassId = 0,
 		Price = "349",
 		Name = "QUICK SKILL",
-		Icon = icons.Damage,
+		Icon = icons.QuickSkill,
 		Text = "-25% skill cooldown",
 	},
-	{ Key = "TurboWind", PassId = 0, Price = "199", Name = "TURBO WIND", Icon = icons.Blast, Text = "+15% move speed" },
+	{
+		Key = "TurboWind",
+		PassId = 0,
+		Price = "199",
+		Name = "TURBO WIND",
+		Icon = icons.TurboWind,
+		Text = "+15% move speed",
+	},
 	{
 		Key = "VIP",
 		PassId = 0,
 		Price = "399",
 		Name = "VIP",
 		Icon = icons.Crown,
-		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x login, +50% buff time",
+		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x daily Scrap, +50% buff time",
 	},
 }
 
@@ -187,6 +225,8 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminCow",
+			Gives = table.freeze({ "Cow" }), -- objetos que o evento pode dar (sorteio por jogador, uma vez por evento)
+			ObjectChance = 0.25, -- chance de cada objeto de Gives, por jogador
 			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca perto de um jogador; quem está no Radius leva Scrap
 			Mult = 1,
 			Seconds = 90,
@@ -195,11 +235,13 @@ return table.freeze({
 			Scrap = 250,
 			Price = "99",
 			Name = "COW PARTY",
-			Icon = icons.Star,
+			Icon = icons.Cow,
 			Text = "Cows rain on the whole city. Smash them for free Scrap!",
 		}),
 		table.freeze({
 			Key = "AdminShark",
+			Gives = table.freeze({ "Shark" }), -- objetos que o evento pode dar (sorteio por jogador, uma vez por evento)
+			ObjectChance = 0.25, -- chance de cada objeto de Gives, por jogador
 			Kind = "Shark", -- a cada Every s o tubarão cruza Length studs a Speed studs/s e derruba o que passa no Radius
 			Mult = 1,
 			Seconds = 60,
@@ -209,7 +251,7 @@ return table.freeze({
 			Radius = 22,
 			Price = "399",
 			Name = "SHARK ATTACK",
-			Icon = icons.Skull,
+			Icon = icons.Shark,
 			Text = "A giant shark tears through the city for everyone.",
 		}),
 		table.freeze({
@@ -223,18 +265,26 @@ return table.freeze({
 			Gears = 1,
 			Price = "299",
 			Name = "METEOR STORM",
-			Icon = icons.Blast,
+			Icon = icons.MeteorStorm,
 			Text = "Meteors fall on the city and drop Scrap and Gears.",
 		}),
 		table.freeze({
-			Key = "AdminGravity",
-			Kind = "Gravity", -- Mult = fração da gravidade dos destroços (menor = voam mais alto e demoram mais)
-			Mult = 0.35,
-			Seconds = 120,
-			Price = "49",
-			Name = "LOW GRAVITY",
-			Icon = icons.Arrows,
-			Text = "2 minutes of floaty debris: every building throws its pieces way higher!",
+			Key = "AdminParty",
+			Gives = table.freeze({ "Shark", "Cow" }), -- objetos que o evento pode dar (sorteio por jogador, uma vez por evento)
+			ObjectChance = 0.25, -- chance de cada objeto de Gives, por jogador
+			Kind = "Party", -- AdminShows: vacas (Every/Radius/Scrap) e, a cada SharkEvery rodadas, um tubarão (Length/Speed)
+			Mult = 1,
+			Seconds = 90,
+			Every = 3,
+			SharkEvery = 4,
+			Radius = 22,
+			Scrap = 250,
+			Length = 120,
+			Speed = 18,
+			Price = "449",
+			Name = "SHARK & COW PARTY",
+			Icon = icons.Shark,
+			Text = "Cows rain Scrap while a giant shark tears through the city. Everyone joins the party!",
 		}),
 	}),
 	-- OBJECT CRATE (Robux): chances mostradas na janela OBJECTS (regra do Roblox para itens sorteados)
@@ -261,7 +311,7 @@ return table.freeze({
 		OrbReach = 12, -- ímã: +studs no alcance de pegar orbs
 		BuffTime = 1.5, -- buffs de orb (chão e Storm) duram +50%
 		ExtraGoals = 1, -- 4ª meta do dia
-		LoginMult = 2, -- recompensa de login diário em dobro
+		LoginMult = 2, -- Scrap do login diário em dobro (buff e caixa não dobram)
 	}),
 	-- SKIP EVOLVE por nível (usuário 11/12: "entre 2 e 15, subindo aos poucos com o nível"). Faixa = a última com
 	-- MinLevel <= nível. Key = produto no ProductConfig (um por preço). Em ordem crescente de MinLevel.

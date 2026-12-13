@@ -1,5 +1,5 @@
 --!strict
--- Janela REWARDS com faixa de abas no topo: DAILY (login de 7 dias) e FREE GIFTS (presentes por tempo de jogo).
+-- Janela REWARDS com faixa de abas no topo: FREE GIFTS (presentes por tempo de jogo, aba padrão) e DAILY (login de 7 dias).
 -- Metas do dia ficam no HUD (BuffHud) e o Starter Pack no botão da StarterHud.
 -- Números vêm de RewardsData (retenção, servidor). Medidas em px do mockup da janela (mesma escala do INDEX).
 -- Texto: Menu.label já tem piso de 14 px na tela; por isso linhas curtas.
@@ -36,7 +36,8 @@ local function rarity(index: number, count: number): { Theme: string, Icon: numb
 end
 
 function RewardsMenu.build(_onOpenShop: () -> ()): Built
-	local window = Menu.window("REWARDS", icons.Chest, { { Name = "FREE", Icon = icons.Chest, Height = 400 } }, W, H)
+	local window =
+		Menu.window("REWARDS", icons.Rewards, { { Name = "FREE", Icon = icons.Rewards, Height = 400 } }, W, H, "purple")
 	local root = window.Root
 	local pane = window.Panes[1]
 	-- o menu padrão põe as abas na lateral; aqui a faixa fica no topo e o painel ocupa a largura toda
@@ -49,15 +50,15 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 	pane.Size = UDim2.fromOffset(W - 64, H - PANE_Y - 28)
 
 	local tabs = {
-		{ Name = "DAILY", Icon = icons.Star },
-		{ Name = "FREE GIFTS", Icon = icons.Chest },
+		{ Name = "FREE GIFTS", Icon = icons.FreeGifts },
+		{ Name = "DAILY", Icon = icons.DailyTab },
 	}
 	local current = 1
 	local tabButtons: { TextButton } = {}
 	local tabDots: { Frame } = {}
 	local giftTimes: { [number]: TextLabel } = {}
 	local counter: TextLabel? = nil
-	local pulsing: { ImageLabel } = {}
+	local pulsing: { { Icon: ImageLabel, Halo: Frame, Phase: number } } = {}
 	local shown = "" -- estados dos presentes desenhados (se mudar com o tempo, desenha de novo)
 
 	local function states(gifts: { Rewards.Gift }): string
@@ -86,13 +87,13 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			local x = (d - 1) * (cw + gap)
 			local done = d < login.Day or (d == login.Day and not login.Claimable)
 			local today = d == login.Day
-			local theme = if done then "green" elseif today then "orange" else "navy"
+			local theme = if done then "green" elseif today then "purple" else "navy"
 			local card = Menu.block(pane, theme, x, 2, cw, 104, 14, today)
 			local head = Menu.block(card, if today then "dark" else "navy", 5, 5, cw - 10, 24, 9)
 			Menu.label(head, (cw - 10) / 2, 12, `DAY {d}`, 13, "c", if today then YELLOW else LIGHT)
-			Menu.icon(card, icons.Xp, cw / 2, 46, 28)
-			local pct = if login.Day > 0 then math.floor(login.Pct * d / login.Day + 0.5) else 0
-			Menu.label(card, cw / 2, 68, `+{pct}%`, 13)
+			local prize = login.Cards[d]
+			Menu.icon(card, prize.Icon, cw / 2, 47, 34)
+			Menu.fitText(Menu.label(card, cw / 2, 71, prize.Short, 13), cw)
 			if done then
 				Menu.label(card, cw / 2, 90, "DONE", 13, "c", GREEN)
 			elseif today then
@@ -103,19 +104,14 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 		local trackW = PW - 12
 		local track = Menu.block(pane, "dark", 6, 114, trackW, 22, 11)
 		if streak > 0 then
-			Menu.block(track, "orange", 0, 0, math.max(22, math.floor(trackW * streak / login.Days)), 22, 11)
+			Menu.block(track, "purple", 0, 0, math.max(22, math.floor(trackW * streak / login.Days)), 22, 11)
 		end
 		Menu.label(track, trackW / 2, 11, `STREAK {streak} / {login.Days}`, 13)
 		-- o servidor paga o login sozinho ao entrar: o botão só confirma o estado (sem clique)
 		local button =
-			Menu.button(pane, if login.Claimable then "orange" else "gray", PW / 2 - 140, 144, 280, 44, 14, nil)
-		Menu.label(
-			button,
-			140,
-			21,
-			if login.Claimable then `CLAIM  {login.TodayText}` else `TOMORROW  {login.TomorrowText}`,
-			14
-		)
+			Menu.button(pane, if login.Claimable then "purple" else "gray", PW / 2 - 140, 144, 280, 44, 14, nil)
+		local text = if login.Claimable then `CLAIM  {login.TodayText}` else `TOMORROW  {login.TomorrowText}`
+		Menu.fitText(Menu.label(button, 140, 21, text, 14), 280)
 		pane.CanvasSize = UDim2.fromOffset(0, 192)
 	end
 
@@ -123,10 +119,12 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 		Menu.label(pane, PW / 2, 11, "Get FREE rewards for playing!", 14, "c", YELLOW)
 		counter = Menu.label(pane, PW / 2, 32, "", 13, "c", GREEN)
 		local total = #s.Gifts
-		local tw, th, gx, gy = 188, 66, 12, 8
-		local left = (PW - (3 * tw + 2 * gx)) / 2
+		local g = look.Gift
+		local cols = 4 -- 8 presentes em 2 linhas, sem rolagem
+		local tw, th, gx, gy = 144, 72, 8, 6
+		local left = (PW - (cols * tw + (cols - 1) * gx)) / 2
 		for i, gift in s.Gifts do
-			local col, row = (i - 1) % 3, (i - 1) // 3
+			local col, row = (i - 1) % cols, (i - 1) // cols
 			local x, y = left + col * (tw + gx), 48 + row * (th + gy)
 			local r = rarity(i, total)
 			local tile
@@ -137,36 +135,49 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			else
 				tile = Menu.block(pane, if gift.State == "claimed" then "gray" else r.Theme, x, y, tw, th, 14)
 			end
-			local icon = Menu.icon(tile, icons.Chest, 34, th / 2, r.Icon)
+			-- só a imagem do presente (nunca a recompensa): tamanho pela raridade; a arte do presente, não a da caixa
+			local size = math.min(r.Icon + g.Grow, th - 6)
+			local icon = Menu.icon(tile, (icons :: any)[`Gift{i}`] or icons.Gift, 38, th / 2, size)
 			icon.ZIndex = 4
-			icon:SetAttribute("Base", r.Icon)
+			icon:SetAttribute("Base", size)
 			if gift.State == "claimed" then
-				icon.ImageTransparency = 0.5
+				icon.ImageTransparency = g.Opened
 			elseif gift.State == "ready" then
-				table.insert(pulsing, icon) -- pronto para pegar: o ícone pulsa (laço em build)
-			end
-			-- prêmio em até 2 linhas na zona à direita do ícone (a frase inteira é mais larga que o cartão)
-			local prize = Menu.label(tile, 122, 19, s.GiftPrize[i] or `GIFT {i}`, 13, "c", LIGHT)
-			prize.AutomaticSize = Enum.AutomaticSize.None
-			prize.Size = UDim2.fromOffset(112, 36)
-			prize.TextWrapped = true
-			if gift.State == "ready" then
-				Menu.label(tile, 120, 46, "CLAIM", 15, "c", YELLOW)
-			elseif gift.State == "claimed" then
-				Menu.label(tile, 120, 46, "DONE", 15, "c", LIGHT)
+				-- pronto: halo atrás + pulso/balanço defasado por presente (laço em build)
+				local halo = Instance.new("Frame")
+				halo.Name = "Halo"
+				halo.AnchorPoint = Vector2.new(0.5, 0.5)
+				halo.Position = icon.Position
+				halo.Size = UDim2.fromOffset(size * g.HaloSize, size * g.HaloSize)
+				halo.BackgroundColor3 = Color3.fromRGB(g.HaloColor[1], g.HaloColor[2], g.HaloColor[3])
+				halo.BackgroundTransparency = g.HaloMax
+				halo.ZIndex = 3
+				halo.Parent = tile
+				local round = Instance.new("UICorner")
+				round.CornerRadius = UDim.new(1, 0)
+				round.Parent = halo
+				table.insert(pulsing, { Icon = icon, Halo = halo, Phase = i * g.Phase })
 			else
-				giftTimes[i] = Menu.label(tile, 120, 46, Rewards.clock(gift.Left), 15)
+				icon.ImageTransparency = g.Waiting -- ainda contando: parado e apagado
+			end
+			-- estado à direita da imagem: CLAIM / contagem / OPENED
+			if gift.State == "ready" then
+				Menu.label(tile, 100, th / 2, "CLAIM", 16, "c", YELLOW)
+			elseif gift.State == "claimed" then
+				Menu.label(tile, 100, th / 2, "OPENED", 14, "c", LIGHT)
+			else
+				giftTimes[i] = Menu.label(tile, 100, th / 2, Rewards.clock(gift.Left), 16)
 			end
 		end
-		pane.CanvasSize = UDim2.fromOffset(0, 48 + 2 * (th + gy))
+		pane.CanvasSize = UDim2.fromOffset(0, 48 + 2 * (th + gy) - gy)
 	end
 
 	local function updateTabs(s: RewardsData.Snapshot)
 		for i, button in tabButtons do
-			Menu.repaint(button, if i == current then "orange" else "navy", 13)
+			Menu.repaint(button, if i == current then "purple" else "navy", 13)
 		end
-		tabDots[1].Visible = s.Ready and s.Login.Claimable
-		tabDots[2].Visible = s.Ready and count(s.Gifts, "ready") > 0
+		tabDots[1].Visible = s.Ready and count(s.Gifts, "ready") > 0
+		tabDots[2].Visible = s.Ready and s.Login.Claimable
 	end
 
 	local function render()
@@ -183,9 +194,9 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			return
 		end
 		if current == 1 then
-			drawDaily(s)
-		else
 			drawGifts(s)
+		else
+			drawDaily(s)
 		end
 		if counter then
 			counter.Text = `{count(s.Gifts, "claimed")}/{#s.Gifts} Gifts Claimed`
@@ -209,7 +220,10 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 		tabDots[i] = dot
 	end
 
-	window.OnOpen = render
+	window.OnOpen = function()
+		current = 1 -- sempre abre em FREE GIFTS
+		render()
+	end
 	RewardsData.onChanged(function()
 		if window.IsOpen() then
 			render()
@@ -223,12 +237,18 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			local low = QualityTier.current().Name == "Low"
 			t += task.wait(if low then 1 / 15 else 1 / 30)
 			if root.Visible then
-				local beat = math.sin(t * 6)
-				for _, icon in pulsing do
+				local g = look.Gift
+				for _, item in pulsing do
+					local icon = item.Icon
 					if icon.Parent then
-						local size = (icon:GetAttribute("Base") :: number) * (1 + 0.1 * (beat + 1) / 2)
+						-- cada presente com a sua fase: não pulsam juntos
+						local beat = math.sin(t * g.Speed + item.Phase)
+						local up = (beat + 1) / 2
+						local size = (icon:GetAttribute("Base") :: number) * (1 + g.Pulse * up)
 						icon.Size = UDim2.fromOffset(size, size)
-						icon.Rotation = if low then 0 else beat * 8
+						icon.Rotation = if low then 0 else beat * g.Sway
+						item.Halo.Visible = not low
+						item.Halo.BackgroundTransparency = g.HaloMax - (g.HaloMax - g.HaloMin) * up
 					end
 				end
 			end

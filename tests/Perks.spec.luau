@@ -15,6 +15,13 @@ return function(t)
 		t.equal(r.Tag, "")
 	end)
 
+	t.test("Starter Pack: 0 rebirths vira 1; quem já tem 1+ não muda (nunca reduz)", function()
+		t.equal(Perks.starterRebirth(0), 1)
+		t.equal(Perks.starterRebirth(1), 1)
+		t.equal(Perks.starterRebirth(7), 7)
+		t.equal(Perks.starterRebirth(Perks.starterRebirth(0)), 1) -- idempotente
+	end)
+
 	t.test("XP: degrau x boost x soma dos fixos; boost acaba quando o tempo de jogo zera", function()
 		local data = Perks.new()
 		data.Forever = 2 -- 3x

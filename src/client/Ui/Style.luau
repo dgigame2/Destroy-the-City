@@ -12,6 +12,7 @@ local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfi
 
 local WindConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WindConfig)
 
+local Motion = require(script.Parent.Motion)
 local Options = require(script.Parent.Parent.Options)
 
 local Style = {}
@@ -508,20 +509,8 @@ function Style.artButton(
 	label.Size = UDim2.fromScale(1, 1)
 	label.ZIndex = 7
 	label.Parent = button
-	local scale = Instance.new("UIScale")
-	scale.Parent = button
 	Style.skin(button)
-	button.MouseEnter:Connect(function()
-		scale.Scale = 1.05
-	end)
-	button.MouseButton1Down:Connect(function()
-		scale.Scale = 0.92
-	end)
-	local function release()
-		scale.Scale = 1
-	end
-	button.MouseButton1Up:Connect(release)
-	button.MouseLeave:Connect(release)
+	Motion.button(button)
 	return button, label
 end
 

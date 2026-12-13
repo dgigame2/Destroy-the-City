@@ -43,6 +43,12 @@ type State = {
 
 local states: { [Player]: State } = {}
 
+-- Quem quer saber de cada PULL aceito (quests): (jogador).
+local pullListeners: { (Player) -> () } = {}
+function PvpService.onPull(callback: (Player) -> ())
+	table.insert(pullListeners, callback)
+end
+
 local function now(): number
 	return Workspace:GetServerTimeNow()
 end
@@ -144,6 +150,7 @@ local function kill(victim: Player, killer: Player)
 		Remotes.event(Remotes.Names.Events.Died)
 			:FireClient(victim, killer.DisplayName, level, lost, killerLevel, killer.UserId)
 		Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victim.DisplayName, gain)
+		Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killer.DisplayName, victim.DisplayName)
 	end
 	local humanoid = victim.Character and victim.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -271,6 +278,9 @@ local function onBurst(player: Player, dx: any, dz: any)
 		return
 	end
 	state.NextBurst = t + pcfg.Burst.Cooldown
+	for _, listener in pullListeners do
+		task.spawn(listener, player)
+	end
 	local root = rootOf(player) :: BasePart
 	local x, z = Pvp.direction(dx, dz)
 	if x == nil or z == nil then

@@ -27,6 +27,7 @@ export type Config = {
 		ImmuneSeconds: number,
 		MaxCharging: number,
 	},
+	TouchTap: { SlopPx: number, TapSeconds: number },
 	Shield: { Spawn: number },
 	Regen: { Delay: number, Share: number },
 	KillXpShare: number,
@@ -144,6 +145,11 @@ function Pvp.pullCharge(cfg: Config, held: any): number
 	end
 	local p = cfg.Pull
 	return math.clamp((held - p.TapSeconds) / (p.MaxHold - p.TapSeconds), 0, 1)
+end
+
+-- Toque na tela é um tap (e não arrasto de câmera / segurar)? Moveu pouco e soltou rápido.
+function Pvp.isTap(cfg: Config, movedPx: number, seconds: number): boolean
+	return movedPx <= cfg.TouchTap.SlopPx and seconds <= cfg.TouchTap.TapSeconds
 end
 
 -- Multiplicador de velocidade ao segurar: 1 até SlowAfter segundos (toque rápido não desacelera), HoldSpeed depois.

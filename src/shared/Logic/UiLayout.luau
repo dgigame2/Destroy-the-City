@@ -352,6 +352,61 @@ function UiLayout.touchZones(screenW: number, screenH: number, pad: number): { R
 	}
 end
 
+-- Geometria compartilhada por Objects, MenuButtons e Rewards.
+function UiLayout.hudDock(w: number, h: number, s: number, touch: boolean, c: any)
+	local cell, step = c.Cell, c.GridStep
+	if touch then
+		local k = math.min(
+			math.max(c.MobileScale, s),
+			(w - c.MobileGap * 2) / (step * 4 + cell),
+			math.max(c.MobileScale, h / 620)
+		)
+		local wallet = math.min(k * c.MobileWallet, (w - c.MobileGap * 2) / (c.MobileRow * 3))
+		local top = if w < h
+			then c.PortraitTop + c.PortraitGap + w * c.PortraitXp * 0.21
+			else math.clamp((h - 255) * 0.08, c.MobileGap, 24)
+		if w >= h and c.StickTop then
+			-- deitado: bloco de 2 colunas x 3 linhas, o mais perto possível do centro vertical, colado à esquerda, mas
+			-- SEM entrar na zona do analógico (StickTop = fração da altura da TELA onde ela começa; h é a altura da
+			-- ScreenGui, c.Inset a barra do Roblox) e sem tocar a carteira. Sem espaço para botões >= MobileScale
+			-- (celular curto): volta para a fileira única de cinco botões embaixo da carteira.
+			local startTop = top + c.WalletRow * wallet + c.MobileGap
+			local zoneTop = (h + c.Inset) * c.StickTop - c.Inset - c.MobileGap
+			local fit = (zoneTop - startTop) / (step * 2 + cell)
+			if fit >= c.MobileScale then
+				k = math.min(k, fit, (w - c.MobileGap * 2) / (step + cell))
+				wallet = math.min(k * c.MobileWallet, (w - c.MobileGap * 2) / (c.MobileRow * 3))
+				local blockH = (step * 2 + cell) * k
+				return {
+					Scale = k,
+					Wallet = wallet,
+					WalletY = top,
+					Y = math.clamp(h / 2 - blockH / 2, startTop, math.max(startTop, zoneTop - blockH)) + cell * k / 2,
+					Step = step,
+					Horizontal = false,
+					Cols = 2,
+				}
+			end
+		end
+		return {
+			Scale = k,
+			Wallet = wallet,
+			WalletY = top,
+			Y = top + c.WalletRow * wallet + c.MobileGap + cell * k / 2,
+			Step = step,
+			Horizontal = true,
+		}
+	end
+	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / (step * 2 + cell) * 0.64)
+	local wallet = math.min(s * c.WalletScale, w * 0.19 / c.WalletWidth, h * 0.29 / c.WalletHeight)
+	local top = math.max(10, h * 0.018)
+	-- bloco inteiro (2 colunas x 3 linhas) centrado na vertical, colado à esquerda; nunca sobe sobre a carteira
+	local blockH = (step * 2 + cell) * k
+	local y = math.max(h / 2 - blockH / 2, top + c.WalletHeight * wallet + 10) + cell * k / 2
+	y = math.min(y, h - 10 - (step * 2 + cell / 2) * k)
+	return { Scale = k, Wallet = wallet, WalletY = top, Y = y, Step = step, Horizontal = false, Cols = 2 }
+end
+
 function UiLayout.intersects(a: Rect, b: Rect, gap: number?): boolean
 	local g = gap or 0
 	return a.X0 < b.X1 + g and b.X0 < a.X1 + g and a.Y0 < b.Y1 + g and b.Y0 < a.Y1 + g

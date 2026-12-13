@@ -25,6 +25,8 @@ export type Tier = {
 	BurnFoci: number, -- construções pegando fogo com chama visível ao mesmo tempo
 	SwallowParts: number, -- partes de construções sendo engolidas ao mesmo tempo (ScaleTo+PivotTo por frame)
 	Shadows: boolean, -- sombras do Lighting (medido: 95% dos triângulos e ~40% das draw calls da cena)
+	Bloom: boolean, -- BloomEffect (passe de pós-processamento: cai no Low)
+	SunRays: boolean, -- SunRaysEffect (idem; só High)
 	-- fachada da caixa de longe, por distância da câmera (studs): completa até FacadeFull; some em FacadeFade studs
 	-- para uma textura simples de janelas, que vale até FacadeSimple e some em mais FacadeFade (parede lisa)
 	-- (High: math.huge = sempre completa)
@@ -49,6 +51,8 @@ local tiers: { [string]: Tier } = {
 		BurnFoci = 6,
 		SwallowParts = 60,
 		Shadows = false,
+		Bloom = false,
+		SunRays = false,
 		FacadeFull = 350,
 		FacadeFade = 100,
 		FacadeSimple = 650,
@@ -68,6 +72,8 @@ local tiers: { [string]: Tier } = {
 		BurnFoci = 16,
 		SwallowParts = 110,
 		Shadows = true,
+		Bloom = true,
+		SunRays = false,
 		FacadeFull = 600,
 		FacadeFade = 150,
 		FacadeSimple = 1100,
@@ -87,6 +93,8 @@ local tiers: { [string]: Tier } = {
 		BurnFoci = 32,
 		SwallowParts = 160,
 		Shadows = true,
+		Bloom = true,
+		SunRays = true,
 		FacadeFull = math.huge,
 		FacadeFade = 100,
 		FacadeSimple = math.huge,

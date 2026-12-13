@@ -20,11 +20,11 @@ local SettingsMenu = {}
 
 local KEY_ROWS = {
 	Skill = { "SKILL", icons.Damage },
-	Blast = { "PULL", icons.Blast },
+	Blast = { "PULL", UiConfig.QuestHud.Icons.Pull },
 	Rebirth = { "EVOLVE / REBIRTH", icons.Arrows },
 	Objects = { "OBJECTS", icons.Chest },
-	Shop = { "SHOP", icons.Gift },
-	Index = { "INDEX", icons.Star },
+	Shop = { "SHOP", icons.Basket },
+	Index = { "INDEX", icons.Index },
 }
 local MOUSE = { MouseButton1 = "MOUSE 1", MouseButton2 = "MOUSE 2", MouseButton3 = "MOUSE 3" }
 
@@ -68,8 +68,8 @@ local function slider(card: Frame, key: string)
 	track.ZIndex = 2
 	track.Parent = card
 	Menu.block(track, "dark", 0, 0, W, 30, 14)
-	local fill = Menu.block(track, "orange", 0, 0, W, 30, 14)
-	local knob = Menu.block(track, "gold", 0, -5, 40, 40, -1)
+	local fill = Menu.block(track, "cyan", 0, 0, W, 30, 14)
+	local knob = Menu.block(track, "cyan", 0, -5, 40, 40, -1)
 	knob.AnchorPoint = Vector2.new(0.5, 0)
 	knob.ZIndex = 3
 	local value = Menu.label(card, PW - 70, 34, "", 15, "l")
@@ -136,7 +136,7 @@ local function quality(card: Frame)
 		end
 		shown = chosen
 		for name, button in buttons do
-			Menu.repaint(button, if name == chosen then "orange" else "gray", 11)
+			Menu.repaint(button, if name == chosen then "cyan" else "gray", 11)
 		end
 	end
 	Options.onChanged(refresh)
@@ -188,7 +188,7 @@ local function keybinds(pane: ScrollingFrame)
 		local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 72, PW, 64, 14)
 		Menu.icon(card, info[2], 32, 32, 46)
 		Menu.label(card, 66, 32, info[1], 16, "l")
-		local button = Menu.button(card, "orange", PW - 190, 7, 176, 50, 12, function()
+		local button = Menu.button(card, "cyan", PW - 190, 7, 176, 50, 12, function()
 			capture(action)
 		end)
 		labels[action] = Menu.label(button, 88, 22, "", 15)
@@ -207,12 +207,12 @@ local function keybinds(pane: ScrollingFrame)
 end
 
 function SettingsMenu.build(): Menu.Window
-	local window = Menu.window("SETTINGS", "rbxassetid://136325606268517", {
-		{ Name = "GRAPHICS", Icon = icons.Star, Height = 392 },
-		{ Name = "AUDIO", Icon = icons.Blast, Height = 316 },
+	local window = Menu.window("SETTINGS", icons.Settings, {
+		{ Name = "GRAPHICS", Icon = icons.Graphics, Height = 392 },
+		{ Name = "AUDIO", Icon = icons.Audio, Height = 316 },
 		{ Name = "GAMEPLAY", Icon = UiConfig.FormIcons.Tornado, Height = 316 },
 		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
-	}, 760, 524)
+	}, 760, 524, "cyan")
 	local graphics = window.Panes[1]
 	quality(row(graphics, 1, "QUALITY", "Auto fits your device"))
 	slider(row(graphics, 2, "EFFECTS", "Particles and debris"), "Effects")

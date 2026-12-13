@@ -3,23 +3,24 @@
 -- mapas (diorama pastel, céu azul-claro, sombras macias e azuladas). Cores em RGB 0-255.
 
 return table.freeze({
-	ClockTime = 10.6,
-	Brightness = 2.6,
-	Ambient = { 124, 118, 128 },
-	OutdoorAmbient = { 158, 152, 160 },
+	ClockTime = 9.8,
+	Brightness = 2.3,
+	Ambient = { 104, 112, 140 },
+	OutdoorAmbient = { 128, 138, 166 },
+	SunColor = { 255, 236, 200 }, -- Lighting.ColorShift_Top
 	EnvironmentDiffuseScale = 1,
 	EnvironmentSpecularScale = 0.4,
-	ShadowSoftness = 0.35,
-	ExposureCompensation = -0.1,
+	ShadowSoftness = 0.28,
+	ExposureCompensation = -0.25, -- o chão claro da praça estourava em branco
 
-	ColorCorrection = { Saturation = 0.38, Contrast = 0.14, Brightness = 0.02, TintColor = { 255, 248, 236 } },
-	Bloom = { Intensity = 0.5, Size = 28, Threshold = 1.4 },
+	ColorCorrection = { Saturation = 0.36, Contrast = 0.2, Brightness = 0, TintColor = { 255, 246, 232 } },
+	Bloom = { Intensity = 0.35, Size = 24, Threshold = 1.8 },
 	Atmosphere = {
 		Density = 0.26,
 		Offset = 0.1,
-		Color = { 196, 220, 255 },
-		Decay = { 120, 156, 232 },
-		Glare = 0.35,
+		Color = { 200, 214, 240 },
+		Decay = { 255, 206, 160 },
+		Glare = 0.4,
 		Haze = 1.4,
 	},
 	SunRays = { Intensity = 0.1, Spread = 0.7 },

@@ -30,7 +30,7 @@ O público joga muito no **celular deitado**. Pense primeiro no polegar esquerdo
 |---|---|---|
 | Topo, centro | Painel de XP (forma atual, nível, barra, próxima forma), EVOLVE embaixo | Progresso é o que o jogador olha entre ações. O topo-centro é lido sem tirar o olho do tornado e não fica sob nenhum polegar. EVOLVE colado no XP: o botão aparece onde o olho já está quando a barra enche. |
 | Topo, esquerda do XP | SKIP EVOLVE (no céu) | Oferta paga perto do progresso que ela acelera, mas fora do centro para não parecer obrigatória. Precisa ficar à direita da barra do Roblox. |
-| Esquerda, meio | OBJECTS, SHOP, INDEX, SETTINGS (grade 2x2) | Menus são usados parado. Meio-esquerda fica acima do analógico e longe dos botões de combate: tocar num menu nunca acontece sem querer no meio da luta. |
+| Esquerda, meio | OBJECTS, SHOP, INDEX, SETTINGS, REWARDS (grade de 2 colunas; REWARDS embaixo do INDEX; altura em `UiLayout.menuGrid`) | Menus são usados parado. Meio-esquerda fica acima do analógico e longe dos botões de combate: tocar num menu nunca acontece sem querer no meio da luta. |
 | Direita, baixo | SKILL e ATTACK/BLAST | Polegar direito descansa ali. Ações de combate precisam de alcance sem esticar. |
 | Baixo, centro | Barra de HP | Em combate o jogador olha para baixo-centro (tornado e chão). HP fica na visão periférica, entre os dois polegares, sem cobrir nenhum. |
 | Esquerda, baixo | **Livre**: analógico do Roblox | Nada interativo e nada importante ali. O analógico aparece onde o polegar encosta. |
@@ -43,8 +43,8 @@ ScreenGuis e camadas (DisplayOrder):
 |---|---|---|
 | PvpHud (HP, SKILL, BLAST) | 0 | CoreUISafeInsets |
 | TornadoHud (XP, EVOLVE, SKIP, NEW LEVEL, janela REBIRTH) | 1 | CoreUISafeInsets |
-| MenuButtons, WindObjects | 2 | não definido (corrigir) |
-| Menus (SHOP, INDEX, SETTINGS) | 20 | não definido (corrigir) |
+| MenuButtons, WindObjects | 2 (já definido no código) | `ScreenInsets` ainda por conferir |
+| Menus (SHOP, INDEX, SETTINGS) | 20 (já definido no código) | `ScreenInsets` ainda por conferir |
 | DeathScreen | 40 | CoreUISafeInsets |
 | FeedbackNumbers | 50 | IgnoreGuiInset |
 
@@ -63,7 +63,8 @@ Regra: HUD < menus < telas de morte/recompensa < números de feedback. Gui nova 
 4. **Sem número "+1" em clique.** Clique e prêmio têm `Hidden = true` no `FeedbackConfig`. Número só para coisa que
    o jogador quer contar (XP, dano, dinheiro).
 5. **Barra do Roblox e entalhe:** toda ScreenGui define `ScreenInsets` (interativa: `CoreUISafeInsets`). Altura da
-   barra vem de `GuiService.TopbarInset` lido ao vivo; o `UiConfig.TopbarInset = 58` é só estimativa antiga.
+   barra: `Style.hudScale` ainda usa `UiConfig.TopbarInset = 58` fixo (igual ao valor real de hoje); só o painel de XP
+   (`TornadoClient.fitBar`) lê `GuiService.TopbarInset` ao vivo. Migrar o resto é pendência.
 6. **Servidor decide, cliente desenha.** Texto de preço, nível, XP vem do servidor/Config, nunca de chute local.
 7. **Números em Config.** Tamanhos, tempos e cores novos vão para `UiConfig` (ou o Config do sistema), não soltos no
    código.
@@ -86,9 +87,9 @@ Regra: HUD < menus < telas de morte/recompensa < números de feedback. Gui nova 
 | `Style.rainbow(target)` | Gradiente arco-íris (botões premium: REVIVE & EVOLVE, SKIP). Quem chama anima o `Offset`. |
 | `Style.heavy(name, text, size)` | Texto do jogo: Montserrat Heavy branca, contorno preto 3 px. Padrão para tudo sobre o mundo. |
 | `Style.label(name, text, size?)` | Texto com contorno da paleta; sem `size` vira TextScaled (14..96). |
-| `Style.artButton(name, id, text, size, textSize)` | Botão com a arte do usuário (hover 1.05, aperto 0.92). |
+| `Style.artButton(name, id, text, size, textSize)` | Botão com a arte do usuário (hover 1.04, aperto 0.93). |
 | `Style.hudScale(gui)` / `Style.onResize(gui, fn)` | Escala do HUD pela altura da tela e pelo UI SIZE do Settings. |
-| `Menu.window(title, icon, tabs, w, h)` | Janela padrão (SHOP, INDEX, SETTINGS): cabeçalho, abas, painel com rolagem, X. Toda janela nova usa esta. |
+| `Menu.window(title, icon, tabs, w, h, theme)` | Janela padrão: cabeçalho, abas, painel com rolagem, X. Cabeçalho e aba ativa na cor do botão do menu (SHOP laranja, INDEX e REWARDS roxo, SETTINGS e OBJECTS ciano). Toda janela nova usa esta. |
 | `Menu.button(parent, theme, x, y, w, h, radius?, onClick?)` | Botão dentro de janela (centro como âncora, hover 1.04, aperto 0.93). |
 | `Menu.block / label / paragraph / icon` | Peças de janela em coordenadas de design. |
 | `Menu.exclusive(window)` | Só uma janela aberta por vez. |
@@ -127,6 +128,8 @@ Não use emoji em texto (a fonte pode não ter o glifo).
 ---
 
 ## 5. Animação de UI
+
+Use `Ui/Motion` e `UiConfig.Motion` para os tempos e as escalas. `Menu.button` e `Style.artButton` ja incluem a resposta ao toque. `Motion.accent` anima o icone separadamente. Para janelas, `Motion.panel` controla a escala de ajuste e a transicao juntas. Para avisos, anime o selo sem deslocar o botao.
 
 ### 5.1 Para que serve
 

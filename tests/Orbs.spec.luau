@@ -174,7 +174,9 @@ return function(t)
 		t.equal(n.Until, 145)
 		local m = Orbs.addBuff(b, "Xp", 1.5, 30, 110, 90) -- mais fraco: mantém 2x
 		t.equal(m.Mult, 2)
-		t.equal(Orbs.addBuff(b, "Xp", 2, 60, 110, 90).Until, 200) -- teto 90 s a partir de agora
+		t.equal(Orbs.addBuff(b, "Xp", 2, 60, 110, 90).Until, 200)
+		Orbs.addBuff(b, "Build", 2, 600, 0, 1800)
+		t.equal(Orbs.addBuff(b, "Build", 2, 15, 0, 90).Until, 600) -- teto menor não encurta -- teto 90 s a partir de agora
 	end)
 
 	t.test("buff: acabou volta a 1x e começa de novo sem herdar a força", function()

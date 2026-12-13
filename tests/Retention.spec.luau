@@ -1,17 +1,19 @@
--- Retenção: presentes por tempo, metas do dia (sorteio, progresso, save), login, "fique no jogo".
+-- Retenção: presentes por tempo, quests rotativas (sorteio, progresso, CLAIM troca, save), login, "fique no jogo".
 local Retention = require("../src/shared/Logic/Retention")
 local Config = require("../src/shared/Config/RetentionConfig")
 
 local cfg = Config :: any
 
 return function(t)
-	t.test("6 presentes em ordem crescente de minutos (1/3/6/10/15/20)", function()
-		t.equal(#cfg.Gifts, 6)
+	t.test("8 presentes em ordem crescente de minutos (1/3/6/10/15/20/60/90)", function()
+		t.equal(#cfg.Gifts, 8)
 		for i = 2, #cfg.Gifts do
 			t.truthy(cfg.Gifts[i].Minutes > cfg.Gifts[i - 1].Minutes)
 		end
 		t.equal(cfg.Gifts[1].Minutes, 1)
-		t.equal(cfg.Gifts[6].Minutes, 20)
+		t.equal(cfg.Gifts[7].Minutes, 60)
+		t.equal(cfg.Gifts[7].Crate, "Airport")
+		t.equal(cfg.Gifts[8].Minutes, 90)
 	end)
 
 	t.test("presente só abre depois do tempo e só uma vez", function()
@@ -27,133 +29,197 @@ return function(t)
 	t.test("presente: índice lixo é recusado", function()
 		local claimed = {}
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 0), nil)
-		t.equal(Retention.claimGift(cfg, 9999, claimed, 7), nil)
+		t.equal(Retention.claimGift(cfg, 9999, claimed, 9), nil)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 1.5), nil)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, "1"), nil)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 0 / 0), nil)
 	end)
 
-	t.test("metas: 3 ids diferentes, de tipos diferentes, iguais para o mesmo jogador no mesmo dia", function()
-		local a, b = Retention.newGoals(), Retention.newGoals()
-		t.truthy(Retention.ensureDay(cfg, a, 20000, 123))
-		Retention.ensureDay(cfg, b, 20000, 123)
-		t.equal(#a.Ids, 3)
-		t.equal(table.concat(a.Ids, ","), table.concat(b.Ids, ","))
-		local kinds = {}
-		for _, id in a.Ids do
-			kinds[Retention.find(cfg, id).Kind] = true
-		end
-		local n = 0
-		for _ in kinds do
-			n += 1
-		end
-		t.equal(n, 3)
-		t.equal(Retention.ensureDay(cfg, a, 20000, 123), false) -- mesmo dia: não mexe
-	end)
+	-- quest ativa `i` completa (Progress = Target)
+	local function finish(g, i)
+		g.Progress[i] = Retention.find(cfg, g.Ids[i]).Target
+	end
 
-	t.test("metas renovam ao mudar de dia (progresso volta a 0)", function()
-		local g = Retention.newGoals()
-		Retention.ensureDay(cfg, g, 100, 7)
-		for _, k in { "Destroy", "Props", "Orbs", "Skills" } do
-			Retention.progress(cfg, g, k, 5)
+	-- nunca duas quests do mesmo tipo ativas
+	local function kindsUnique(g): boolean
+		local seen = {}
+		for _, id in g.Ids do
+			local kind = Retention.find(cfg, id).Kind
+			if seen[kind] then
+				return false
+			end
+			seen[kind] = true
 		end
-		t.truthy(Retention.ensureDay(cfg, g, 101, 7))
-		t.equal(g.Day, 101)
-		for i = 1, 3 do
+		return true
+	end
+
+	t.test("quests: 3 ids diferentes, de tipos diferentes; fill não mexe nas que já existem", function()
+		local g = Retention.newGoals()
+		t.truthy(Retention.fill(cfg, g, cfg.GoalCount, 123))
+		t.equal(#g.Ids, 3)
+		local kinds = {}
+		for i, id in g.Ids do
+			local q = Retention.find(cfg, id)
+			t.truthy(q ~= nil)
+			t.equal(kinds[q.Kind], nil)
+			kinds[q.Kind] = true
 			t.equal(g.Progress[i], 0)
 			t.equal(g.Claimed[i], false)
 		end
+		local before = table.clone(g.Ids)
+		t.equal(Retention.fill(cfg, g, cfg.GoalCount, 123), false)
+		t.equal(g.Ids[1], before[1])
 	end)
 
-	t.test("progresso só sobe e para no alvo; lixo é ignorado", function()
-		local g = Retention.newGoals()
-		Retention.ensureDay(cfg, g, 100, 7)
-		local kind = Retention.find(cfg, g.Ids[1]).Kind
-		local target = Retention.find(cfg, g.Ids[1]).Target
-		t.equal(Retention.progress(cfg, g, kind, -5), false)
-		t.equal(Retention.progress(cfg, g, kind, 0 / 0), false)
-		t.equal(g.Progress[1], 0)
-		Retention.progress(cfg, g, kind, 1)
-		t.equal(g.Progress[1], 1)
-		Retention.progress(cfg, g, kind, 1e9)
-		t.equal(g.Progress[1], target)
-		t.equal(Retention.progress(cfg, g, kind, 1), false)
+	t.test("progresso só sobe, aceita fração e para no alvo; lixo é ignorado", function()
+		local g = {
+			Ids = { "Play5", "Destroy30", "Orbs10" },
+			Progress = { 0, 0, 0 },
+			Claimed = { false, false, false },
+			Rolls = 0,
+			Rerolls = 0,
+		}
+		t.truthy(Retention.progress(cfg, g, "Minutes", 0.5))
+		t.equal(g.Progress[1], 0.5)
+		t.truthy(Retention.progress(cfg, g, "Destroy", 999))
+		t.equal(g.Progress[2], 30)
+		t.equal(Retention.progress(cfg, g, "Destroy", 1), false) -- já no alvo
+		t.equal(Retention.progress(cfg, g, "Orbs", -3), false)
+		t.equal(Retention.progress(cfg, g, "Orbs", 0 / 0), false)
+		t.equal(Retention.progress(cfg, g, "Nope", 1), false)
+		t.equal(g.Progress[3], 0)
 	end)
 
-	t.test("meta só paga completa e uma vez; prêmio das 3 só depois das 3", function()
+	t.test("CLAIM: só completa; paga e troca na hora por outra que não repete as ativas", function()
 		local g = Retention.newGoals()
-		Retention.ensureDay(cfg, g, 100, 7)
-		t.equal(Retention.claimGoal(cfg, g, 1), nil)
-		for _, k in { "Destroy", "Props", "Orbs", "Skills" } do
-			Retention.progress(cfg, g, k, 1e9)
+		Retention.fill(cfg, g, cfg.GoalCount, 7)
+		t.equal(Retention.claimGoal(cfg, g, 1, cfg.GoalCount, 7), nil) -- incompleta
+		for _, bad in { 0, 4, 1.5, "1", 0 / 0 } do
+			t.equal(Retention.claimGoal(cfg, g, bad, cfg.GoalCount, 7), nil)
 		end
-		t.truthy(Retention.claimGoal(cfg, g, 1))
-		t.equal(Retention.claimGoal(cfg, g, 1), nil)
-		t.equal(Retention.claimBonus(cfg, g), nil)
-		t.truthy(Retention.claimGoal(cfg, g, 2))
-		t.truthy(Retention.claimGoal(cfg, g, 3))
-		t.truthy(Retention.claimBonus(cfg, g))
-		t.equal(Retention.claimBonus(cfg, g), nil)
-		t.equal(Retention.claimGoal(cfg, g, 4), nil)
-		t.equal(Retention.claimGoal(cfg, g, "x"), nil)
+		for n = 1, 30 do -- várias trocas seguidas: sem limite por dia; tipo nunca repete
+			t.truthy(kindsUnique(g))
+			local old = table.clone(g.Ids)
+			finish(g, 2)
+			local prize = Retention.claimGoal(cfg, g, 2, cfg.GoalCount, 7)
+			t.truthy(prize ~= nil)
+			t.equal((prize :: any).Id, old[2])
+			t.equal(#g.Ids, 3)
+			t.truthy(g.Ids[2] ~= old[2])
+			t.equal(g.Ids[1], old[1])
+			t.equal(g.Ids[3], old[3])
+			t.truthy(g.Ids[2] ~= g.Ids[1] and g.Ids[2] ~= g.Ids[3])
+			t.equal(g.Progress[2], 0)
+			t.equal(g.Claimed[2], false)
+			t.equal(Retention.claimGoal(cfg, g, 2, cfg.GoalCount, 7), nil) -- a nova começa do 0: não paga de novo
+			t.truthy(kindsUnique(g))
+			finish(g, 1 + n % 3) -- troca as outras posições também
+			Retention.claimGoal(cfg, g, 1 + n % 3, cfg.GoalCount, 7)
+			t.truthy(kindsUnique(g))
+		end
+		for seed = 1, 200 do -- sorteio inicial (com VIP) nunca repete tipo
+			local v = Retention.newGoals()
+			Retention.fill(cfg, v, cfg.GoalCount + cfg.ExtraGoalsMax, seed)
+			t.equal(#v.Ids, cfg.GoalCount + cfg.ExtraGoalsMax)
+			t.truthy(kindsUnique(v))
+		end
 	end)
 
-	t.test("trocar meta: outra id, progresso 0, não repete as outras; meta pega não troca", function()
+	t.test("CLAIM com VIP acabado (4 quests, quer 3): paga e só tira a quest", function()
 		local g = Retention.newGoals()
-		Retention.ensureDay(cfg, g, 100, 7)
-		local old = g.Ids[2]
-		Retention.progress(cfg, g, Retention.find(cfg, old).Kind, 1)
+		Retention.fill(cfg, g, cfg.GoalCount + 1, 7)
+		t.equal(#g.Ids, 4)
+		local last = g.Ids[4]
+		finish(g, 1)
+		t.truthy(Retention.claimGoal(cfg, g, 1, cfg.GoalCount, 7))
+		t.equal(#g.Ids, 3)
+		t.equal(#g.Progress, 3)
+		t.equal(#g.Claimed, 3)
+		t.equal(g.Ids[3], last)
+	end)
+
+	t.test("troca paga: outra id, progresso 0, não repete as outras; índice ruim recusa", function()
+		local g = Retention.newGoals()
+		Retention.fill(cfg, g, cfg.GoalCount, 7)
+		g.Progress[2] = 3
+		local old = table.clone(g.Ids)
 		t.truthy(Retention.reroll(cfg, g, 2, 7))
-		t.truthy(g.Ids[2] ~= old)
+		t.truthy(kindsUnique(g))
+		t.truthy(g.Ids[2] ~= old[2] and g.Ids[2] ~= old[1] and g.Ids[2] ~= old[3])
 		t.equal(g.Progress[2], 0)
 		t.equal(g.Rerolls, 1)
-		t.truthy(g.Ids[1] ~= g.Ids[2] and g.Ids[3] ~= g.Ids[2])
-		Retention.progress(cfg, g, Retention.find(cfg, g.Ids[1]).Kind, 1e9)
-		Retention.claimGoal(cfg, g, 1)
-		t.equal(Retention.reroll(cfg, g, 1, 7), false)
 		t.equal(Retention.reroll(cfg, g, 9, 7), false)
+		t.equal(Retention.reroll(cfg, g, "1", 7), false)
 	end)
 
-	t.test(
-		"sanitize: save velho/lixo vira padrão; progresso limitado ao alvo; id que saiu da Config zera tudo",
-		function()
-			t.equal(Retention.sanitize(cfg, nil).Day, -1)
-			t.equal(Retention.sanitize(cfg, "x").Day, -1)
-			t.equal(Retention.sanitize(cfg, { Day = 5, Ids = { "Nope", "Nope2", "Nope3" } }).Day, -1)
-			local g = Retention.newGoals()
-			Retention.ensureDay(cfg, g, 100, 7)
-			g.Progress[1] = 999999
-			g.Claimed[1] = true
-			local back = Retention.sanitize(cfg, g)
-			t.equal(back.Day, 100)
-			t.equal(back.Progress[1], Retention.find(cfg, g.Ids[1]).Target)
-			t.equal(back.Claimed[1], true)
-			g.Progress[2] = -5
-			g.Claimed[2] = true -- pega sem ter completado: lixo, não vale
-			back = Retention.sanitize(cfg, g)
-			t.equal(back.Progress[2], 0)
-			t.equal(back.Claimed[2], false)
-		end
-	)
+	t.test('prêmio para a UI: só Scrap "+N"', function()
+		local text, kind = Retention.prize(Retention.find(cfg, "Destroy30") :: any)
+		t.equal(text, "+60")
+		t.equal(kind, "Scrap")
+		text, kind = Retention.prize(Retention.find(cfg, "Destroy80") :: any)
+		t.equal(text, "+150")
+		t.equal(kind, "Scrap")
+	end)
 
-	t.test("login: dia 3/7 +24%, prévia de amanhã, sequência quebrada volta ao dia 1", function()
-		local v = Retention.loginView(3, 500, 500, 7, 0.08)
+	t.test("sanitize: lixo vira vazio; progresso limitado; save antigo de metas do dia migra", function()
+		t.equal(#Retention.sanitize(cfg, nil).Ids, 0)
+		t.equal(#Retention.sanitize(cfg, "x").Ids, 0)
+		t.equal(#Retention.sanitize(cfg, { Ids = { "Nope", 5 } }).Ids, 0)
+		-- formato antigo: Day/Bonus, meta já pega (sai), id que saiu da Config (sai), progresso fora do alvo
+		local old = {
+			Day = 20000,
+			Ids = { "Destroy30", "Skills15", "Orbs10" },
+			Progress = { 999999, 3, -5 },
+			Claimed = { true, false, false },
+			Bonus = true,
+			Rerolls = 2,
+		}
+		local back = Retention.sanitize(cfg, old)
+		t.equal(#back.Ids, 1)
+		t.equal(back.Ids[1], "Orbs10")
+		t.equal(back.Progress[1], 0)
+		t.equal(back.Claimed[1], false)
+		t.equal(back.Rerolls, 2)
+		t.equal(back.Rolls, 0)
+		t.equal((back :: any).Day, nil)
+		t.truthy(Retention.fill(cfg, back, cfg.GoalCount, 7)) -- completa as que faltam
+		t.equal(#back.Ids, 3)
+		t.equal(back.Ids[1], "Orbs10")
+		-- formato novo volta igual (com fração)
+		back.Progress[1] = 2.5
+		local again = Retention.sanitize(cfg, back)
+		t.equal(again.Ids[2], back.Ids[2])
+		t.equal(again.Progress[1], 2.5)
+		t.equal(again.Rolls, back.Rolls)
+		-- save com 2 do mesmo tipo (Destroy30 + Destroy80): a 2ª sai e o fill sorteia outro tipo
+		local twin = Retention.sanitize(cfg, { Ids = { "Destroy30", "Destroy80", "Orbs10" }, Progress = { 5, 9, 2 } })
+		t.equal(#twin.Ids, 2)
+		t.equal(twin.Ids[1], "Destroy30")
+		t.equal(twin.Progress[1], 5)
+		t.equal(twin.Ids[2], "Orbs10")
+		Retention.fill(cfg, twin, cfg.GoalCount, 7)
+		t.equal(#twin.Ids, 3)
+		t.truthy(kindsUnique(twin))
+		-- repetido e acima do teto saem
+		local dup = { Ids = { "Orbs10", "Orbs10", "Buff1", "Pull5", "Play5", "Evolve1" } }
+		t.equal(#Retention.sanitize(cfg, dup).Ids, cfg.GoalCount + cfg.ExtraGoalsMax - 1)
+	end)
+
+	t.test("login: dia 3/7, prévia de amanhã, sequência quebrada volta ao dia 1", function()
+		local v = Retention.loginView(3, 500, 500, 7)
 		t.equal(v.Day, 3)
-		t.equal(v.Pct, 24)
 		t.equal(v.TomorrowDay, 4)
-		t.equal(v.TomorrowPct, 32)
 		t.truthy(v.Claimed)
-		v = Retention.loginView(3, 499, 500, 7, 0.08) -- ainda não pegou hoje: seria o dia 4
+		v = Retention.loginView(3, 499, 500, 7) -- ainda não pegou hoje: seria o dia 4
 		t.equal(v.Day, 4)
 		t.equal(v.Claimed, false)
-		v = Retention.loginView(3, 400, 500, 7, 0.08)
+		v = Retention.loginView(3, 400, 500, 7)
 		t.equal(v.Day, 1)
-		v = Retention.loginView(7, 500, 500, 7, 0.08)
+		v = Retention.loginView(7, 500, 500, 7)
 		t.equal(v.TomorrowDay, 7)
-		v = Retention.loginView(0, -1, 500, 7, 0.08) -- jogador novo
+		v = Retention.loginView(0, -1, 500, 7) -- jogador novo
 		t.equal(v.Day, 1)
-		t.equal(v.Pct, 8)
-		v = Retention.loginView(3, 501, 500, 7, 0.08) -- relógio recuou: o Wind.login não paga, então conta como pego
+		v = Retention.loginView(3, 501, 500, 7) -- relógio recuou: o Wind.login não paga, então conta como pego
 		t.truthy(v.Claimed)
 	end)
 
@@ -171,56 +237,56 @@ return function(t)
 		t.equal(Retention.xpOf(1000, 0), 0)
 	end)
 
-	t.test("Config: toda meta tem alvo e prêmio positivos; ids únicos", function()
+	t.test("Config: toda quest tem alvo, texto e só Scrap positivo; ids únicos; ~10 quests", function()
 		local seen = {}
 		for _, g in cfg.Goals do
-			t.truthy(g.Target > 0 and g.XpBar > 0 and g.Scrap >= 0)
+			t.truthy(g.Target > 0 and type(g.Text) == "string" and #g.Text > 0)
+			t.truthy(g.XpBar == 0 and g.Scrap > 0) -- quest dá só Scrap
 			t.equal(seen[g.Id], nil)
 			seen[g.Id] = true
 		end
-		t.truthy(cfg.GoalCount <= #cfg.Goals)
+		t.truthy(#cfg.Goals >= 10)
+		local kinds = 0
+		local seenKind = {}
+		for _, g in cfg.Goals do
+			if not seenKind[g.Kind] then
+				seenKind[g.Kind] = true
+				kinds += 1
+			end
+		end
+		-- troca depois do CLAIM precisa de um tipo livre além dos ativos
+		t.truthy(cfg.GoalCount + cfg.ExtraGoalsMax < kinds)
 	end)
 
 	t.test("pegar todos (produto pago): ignora o tempo, só os que faltam, uma vez", function()
 		local claimed = { [1] = true }
-		t.equal(#Retention.claimAllGifts(cfg, claimed), 5)
+		t.equal(#Retention.claimAllGifts(cfg, claimed), 7)
 		t.equal(#Retention.claimAllGifts(cfg, claimed), 0)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 6), nil)
 	end)
 
-	t.test("VIP: 4ª meta sorteada depois não refaz as 3; save com 4 volta igual; teto do extra", function()
+	t.test("VIP: 4ª quest sorteada depois não refaz as 3; teto do extra", function()
 		t.equal(Retention.goalCount(cfg, nil), cfg.GoalCount)
 		t.equal(Retention.goalCount(cfg, 1), cfg.GoalCount + 1)
 		t.equal(Retention.goalCount(cfg, 99), cfg.GoalCount + cfg.ExtraGoalsMax)
 		t.equal(Retention.goalCount(cfg, 0 / 0), cfg.GoalCount)
 		local g = Retention.newGoals()
-		Retention.ensureDay(cfg, g, 100, 7)
-		Retention.progress(cfg, g, "Destroy", 5)
+		Retention.fill(cfg, g, cfg.GoalCount, 7)
+		g.Progress[1] = 1
 		local first = table.clone(g.Ids)
-		local progress = table.clone(g.Progress)
-		t.truthy(Retention.ensureDay(cfg, g, 100, 7, cfg.GoalCount + 1))
+		t.truthy(Retention.fill(cfg, g, cfg.GoalCount + 1, 7))
 		t.equal(#g.Ids, cfg.GoalCount + 1)
 		for i = 1, cfg.GoalCount do
 			t.equal(g.Ids[i], first[i])
-			t.equal(g.Progress[i], progress[i])
 		end
+		t.equal(g.Progress[1], 1)
 		t.equal(table.find(first, g.Ids[cfg.GoalCount + 1]), nil)
-		t.equal(Retention.ensureDay(cfg, g, 100, 7), false) -- VIP acabou: não tira a meta de hoje
-		t.equal(#g.Ids, cfg.GoalCount + 1)
-		local back = Retention.sanitize(cfg, g)
-		t.equal(#back.Ids, cfg.GoalCount + 1)
-		local bad = table.clone(g)
-		bad.Ids = table.clone(g.Ids)
-		bad.Ids[cfg.GoalCount + 2] = cfg.Goals[1].Id
-		t.equal(#Retention.sanitize(cfg, bad).Ids, cfg.GoalCount + cfg.ExtraGoalsMax)
-		t.truthy(Retention.ensureDay(cfg, g, 101, 7, cfg.GoalCount)) -- dia novo sem VIP: 3
-		t.equal(#g.Ids, cfg.GoalCount)
+		t.equal(Retention.fill(cfg, g, cfg.GoalCount, 7), false) -- VIP acabou: fill não tira
+		t.equal(#Retention.sanitize(cfg, g).Ids, cfg.GoalCount + 1)
 	end)
 
-	t.test("login VIP: Pct mostra o dobro", function()
-		local v = Retention.loginView(3, 500, 500, 7, 0.08, 2)
-		t.equal(v.Pct, 48)
-		t.equal(v.TomorrowPct, 64)
-		t.equal(Retention.loginView(3, 500, 500, 7, 0.08, nil).Pct, 24)
+	t.test("login VIP: multiplicador vai para a UI", function()
+		t.equal(Retention.loginView(3, 500, 500, 7, 2).Mult, 2)
+		t.equal(Retention.loginView(3, 500, 500, 7, nil).Mult, 1)
 	end)
 end
