@@ -5,7 +5,7 @@
 
 return table.freeze({
 	Mesh = "M_TidalWaveV3", -- MeshPart em ReplicatedStorage.Assets (assets/malhas.luau). Sem ela, o SkillFx usa o visual antigo (Look "Tide")
-	Texture = "", -- PREENCHER: "rbxassetid://..." da Wave_v3_Palette.png (mesma constante TIDAL_WAVE_V3_PALETTE em assets/malhas.luau)
+	Texture = "rbxassetid://101149006740962", -- Wave_v3_Palette.png (mesma constante TIDAL_WAVE_V3_PALETTE em assets/malhas.luau)
 	SpanRadii = 2.4, -- largura da onda (X) = isto x o raio da zona; a altura e a profundidade acompanham (escala uniforme)
 	StartScale = 0.2, -- nasce com esta fração do tamanho
 	EndScale = 0.1, -- termina com esta fração (some)

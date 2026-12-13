@@ -29,12 +29,12 @@ return function(t)
 		near(TidalWave.scale(0, 1.75, 0.25, 0.3, 1, 1), 1)
 	end)
 
-	t.test("onda: yaw põe -Z (frente da malha) na direção pedida", function()
+	t.test("onda: yaw põe +Z (frente da malha no Studio) na direção pedida", function()
 		for _, d in { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 0.6, -0.8 } } do
 			local yaw = TidalWave.yaw(d[1], d[2])
-			-- Rotação em Y: -Z vira (-sin, -cos)
-			near(-math.sin(yaw), d[1])
-			near(-math.cos(yaw), d[2])
+			-- Rotação em Y: +Z vira (sin, cos)
+			near(math.sin(yaw), d[1])
+			near(math.cos(yaw), d[2])
 		end
 	end)
 end

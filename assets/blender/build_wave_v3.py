@@ -24,16 +24,16 @@ rnd = random.Random(11)
 
 # ---------------- paleta (cores chapadas) ----------------
 PAL = [
-    (10, 78, 158),    # 0 fundo do tunel
-    (16, 104, 182),   # 1 escuro
-    (24, 132, 202),   # 2 medio-escuro
-    (34, 158, 218),   # 3 medio
-    (52, 182, 230),   # 4 medio-claro
-    (82, 204, 240),   # 5 claro
-    (128, 223, 248),  # 6 bem claro
-    (178, 238, 252),  # 7 espuma azulada
-    (226, 248, 255),  # 8 espuma
-    (250, 253, 255),  # 9 branco
+    (3, 32, 48),      # 0 fundo do tunel (tons do tornado Typhoon, mais escuros)
+    (5, 52, 68),      # 1 escuro
+    (6, 74, 90),      # 2 medio-escuro
+    (7, 100, 112),    # 3 medio
+    (7, 128, 134),    # 4 medio-claro
+    (7, 156, 159),    # 5 claro
+    (30, 178, 176),   # 6 bem claro
+    (53, 201, 193),   # 7 espuma azulada
+    (110, 222, 212),  # 8 espuma
+    (190, 244, 236),  # 9 espuma clara
 ]
 PX = 4
 PW = len(PAL) * PX
@@ -234,20 +234,26 @@ rings = [[body_point(u, k) for k in range(NP)] for u in us]
 loft(mb, rings, lambda k, zc: region_col(k, zc), cap_end=("start", "end"))
 
 
-# laminas laterais (camadas curvas vistas de lado): menores e mais claras para fora
+# laminas laterais (camadas curvas vistas de lado): mesmas cores do corpo do meio
 def fin_cap_col(zc, t, sh):
-    """face lateral da lamina: borda da crista/labio em espuma, pe claro, resto azul."""
+    """face lateral da lamina: borda da crista/labio em espuma; resto = degrade por altura das costas do corpo."""
     nf = sum(1 for i in t if 8.0 <= KO[i] <= 15.0)
     if nf == 3:
         return 8
     if nf == 2:
         return 7
-    if all(KO[i] <= 2.0 or KO[i] >= 25.0 for i in t):
-        return 4
-    return clampc(3 + sh + (1 if zc > 8.0 else 0))
+    if zc > 11.0:
+        c = 6
+    elif zc > 8.0:
+        c = 5
+    elif zc > 4.0:
+        c = 4
+    else:
+        c = 3
+    return clampc(c + sh)
 
 
-FINS = [(0.84, 0.0, 1), (0.71, 1.25, 2), (0.57, 2.5, 3)]
+FINS = [(0.84, 0.0, 0), (0.71, 1.25, 0), (0.57, 2.5, 0)]
 FIN_T = 1.3  # espessura de cada lamina em X
 for side in (-1.0, 1.0):
     for sc, off, shift in FINS:

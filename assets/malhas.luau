@@ -9,6 +9,8 @@ local CITY = {
 	M_VortexSwirl = 139852818547297, -- redemoinho da Vortex Slam (assets/blender/build_swirl.py, asset 140144959187218)
 	M_VortexWave = 124204408384998, -- onda da Vortex Slam (assets/blender/build_gust.py, asset 82052782008346)
 	M_TidalWave = 139273606151551, -- onda do Tidal Surge v3, espuma em creme e crista enrolada (assets/blender/build_wave.py, asset 132662478955423; textura = TIDAL_WAVE_PALETTE)
+	M_CloudV4 = 105223149652364, -- nuvem do raio nível 12 (assets/blender/Cloud_v4.glb = Model 71048835767816; textura Cloud_v4_Palette = Image 112726398568713, em LightningFxConfig.Cloud.Texture)
+	M_CloudV4Bolts = 99948796436380, -- 6 raios finos Neon (Cloud_v4_Bolts.glb = Model 92589267087336)
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
 	M_BumpSign_Tire = 91560780646609,
@@ -931,8 +933,8 @@ local TYPHOON_PALETTE = "rbxassetid://126267819685303"
 local TIDAL_WAVE_PALETTE = "rbxassetid://98168855224893"
 -- onda v3 do Tidal Surge (assets/blender/Wave_v3.glb + Wave_v3_Palette.png). PREENCHER depois de importar no Studio:
 -- MeshId (número) da malha e "rbxassetid://..." da textura. Enquanto for 0 / "", a malha não é criada e o jogo usa o visual antigo.
-local TIDAL_WAVE_V3_MESH = 0
-local TIDAL_WAVE_V3_PALETTE = ""
+local TIDAL_WAVE_V3_MESH = 137674163927396 -- MeshId do Model 137813446225680 (Wave_v3.glb, laminas com cor do corpo)
+local TIDAL_WAVE_V3_PALETTE = "rbxassetid://101149006740962" -- Wave_v3_Palette.png com as cores do tornado Typhoon, tons mais escuros
 if TIDAL_WAVE_V3_MESH ~= 0 then
 	CITY.M_TidalWaveV3 = TIDAL_WAVE_V3_MESH
 end
@@ -1059,6 +1061,8 @@ for name, id in CITY do
 				part.TextureID = TIDAL_WAVE_PALETTE
 			elseif name == "M_TidalWaveV3" and TIDAL_WAVE_V3_PALETTE ~= "" then
 				part.TextureID = TIDAL_WAVE_V3_PALETTE
+			elseif name == "M_CloudV4" then
+				part.TextureID = "rbxassetid://112726398568713"
 			end
 			part.Parent = folder
 			made += 1

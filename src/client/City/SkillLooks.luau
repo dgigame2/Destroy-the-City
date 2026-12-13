@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local SkillMeshConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.SkillMeshConfig)
+local CrosswindFx = require(script.Parent.CrosswindFx)
 local FangMeshFx = require(script.Parent.FangMeshFx)
 local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
@@ -1113,7 +1114,39 @@ builders.Reef = function(parent)
 end
 
 -- 12. Crosswind Collapse: um funil turquesa por zona, deixando fita de vento curva atrás
+-- Cada funil é um dos dois tornados do modelo Twin_Vortex (client/City/CrosswindFx; zona 1 = A, 2 = B);
+-- sem o modelo no place usa o funil antigo de discos (oldCrosswind).
+local oldCrosswind: (Instance) -> Look
 builders.Crosswind = function(parent)
+	local model: CrosswindFx.Funnel? = nil
+	local old: Look? = nil
+	local tried = false
+	return {
+		Update = function(center, radius, t, index, progress)
+			if not tried then
+				tried = true
+				model = CrosswindFx.new(parent, index)
+				if model == nil then
+					old = oldCrosswind(parent)
+				end
+			end
+			if model then
+				CrosswindFx.update(model, center, radius, progress)
+			elseif old then
+				old.Update(center, radius, t, index, progress)
+			end
+		end,
+		Destroy = function()
+			if model then
+				CrosswindFx.destroy(model)
+			elseif old then
+				old.Destroy()
+			end
+		end,
+	}
+end
+
+oldCrosswind = function(parent: Instance): Look
 	local discs = funnel(parent, rgb(32, 178, 170), 7)
 	local swirl = ring(parent, rgb(128, 222, 234), Enum.Material.Neon)
 	local ribbons: { MeshPart } = {}

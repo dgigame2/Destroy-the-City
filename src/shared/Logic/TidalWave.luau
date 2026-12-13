@@ -13,9 +13,10 @@ function TidalWave.scale(t: number, duration: number, rise: number, sink: number
 	return up * (finish + (1 - finish) * out)
 end
 
--- giro em Y (radianos, CFrame.Angles(0, yaw, 0)) para a FRENTE da malha (-Z = LookVector no Roblox) apontar para (dx, dz)
+-- giro em Y (radianos, CFrame.Angles(0, yaw, 0)) para a FRENTE da malha apontar para (dx, dz).
+-- No Studio a frente (túnel) da malha ficou em +Z, ou seja, o oposto do LookVector (testado: com -Z ela andava de ré).
 function TidalWave.yaw(dx: number, dz: number): number
-	return -math.atan2(dz, dx) - math.pi / 2
+	return -math.atan2(dz, dx) + math.pi / 2
 end
 
 return TidalWave
