@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local GuiService = game:GetService("GuiService")
 local SkillMeshConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.SkillMeshConfig)
 local WhirlpoolConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WhirlpoolFxConfig)
+local AshfallConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.AshfallFxConfig)
 local WindBurstLook = require(ReplicatedStorage:WaitForChild("Shared").Config.WindBurstLookConfig)
 local CrosswindFx = require(script.Parent.CrosswindFx)
 local GroundHoleFx = require(script.Parent.GroundHoleFx)
@@ -125,7 +126,7 @@ local function smokeEmitter(
 	return e
 end
 
-local function dustPuff(parent: Instance, at: Vector3, size: number, seconds: number)
+local function dustPuff(parent: Instance, at: Vector3, size: number, seconds: number, color: Color3?)
 	local holder = Instance.new("Part")
 	holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow =
 		true, false, false, false, false
@@ -133,7 +134,7 @@ local function dustPuff(parent: Instance, at: Vector3, size: number, seconds: nu
 	holder.Size = Vector3.one
 	holder.Position = at
 	holder.Parent = parent
-	smokeEmitter(holder, Color3.fromRGB(205, 192, 168), seconds, size * 0.5, size * 1.8):Emit(
+	smokeEmitter(holder, color or Color3.fromRGB(205, 192, 168), seconds, size * 0.5, size * 1.8):Emit(
 		math.ceil(7 * Options.fxScale())
 	)
 	task.delay(seconds + 0.2, function()
@@ -881,8 +882,302 @@ builders.Hole = function(parent)
 	}
 end
 
--- 9. Ashfall: nuvem de cinza escura e fofa, fuligem no chão e cinzas caindo
+-- Ashfall: erupção de fumaça de partículas (textura de fumaça do engine, AshfallFxConfig): explosão no início para todos os lados,
+-- coluna central, saia rasteira, brasas/faíscas e depois fumaça mais fraca que acompanha a zona e some. Tudo em partículas, sem blocos.
+local function ashEmitter(
+	parent: Instance,
+	life: { number },
+	size0: number,
+	size1: number,
+	speed: { number },
+	drag: number
+): ParticleEmitter
+	local ac = AshfallConfig
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = SMOKE
+	local c0, c1 = ac.Color[1], ac.Color[2]
+	e.Color = ColorSequence.new(rgb(c0[1], c0[2], c0[3]), rgb(c1[1], c1[2], c1[3]))
+	e.Lifetime = NumberRange.new(life[1], life[2])
+	e.Size = NumberSequence.new(size0, size1)
+	local keys = {}
+	for _, k in ac.Transparency do
+		table.insert(keys, NumberSequenceKeypoint.new(k[1], k[2]))
+	end
+	e.Transparency = NumberSequence.new(keys)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-ac.RotSpeed, ac.RotSpeed)
+	e.Speed = NumberRange.new(speed[1], speed[2])
+	e.Drag = drag
+	e.LightEmission = 0
+	e.LightInfluence = 1
+	e.Orientation = Enum.ParticleOrientation.FacingCamera
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Rate = 0
+	e.Parent = parent
+	return e
+end
+
+local function ashfallSmoke(parent: Instance)
+	local ac = AshfallConfig
+	local reduced = GuiService.ReducedMotionEnabled
+	local lowQ = QualityTier.current().Name == "Low"
+	local n = Options.fxScale() * (if lowQ then ac.LowScale else 1) * (if reduced then ac.ReducedScale else 1)
+	local holders: { Part } = {}
+	local function smokeHolder(): Part
+		local h = Instance.new("Part")
+		h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
+		h.Transparency = 1
+		h.Size = Vector3.one
+		h.Parent = parent
+		table.insert(holders, h)
+		return h
+	end
+	local started = false
+	local stopped = false
+	local columnPart: Part, sustainPart: Part
+	local columnEm: ParticleEmitter, sustainEm: ParticleEmitter
+	local cloudPart: Part, cloudEm: ParticleEmitter
+	local skirts: { { part: Part, em: ParticleEmitter, a: number } } = {}
+	local emberPart: Part?
+	local emberEm: ParticleEmitter?
+	local nextPulse = 0
+	local spots: { { part: Part, em: ParticleEmitter, frac: number } } = {}
+	local spotOffsets: { Vector3 } = {} -- posição de cada ponto em relação ao centro da zona (re-sorteada a cada sopro)
+	local function rollSpots(radius: number)
+		local j = ac.Spots.Jitter
+		for i, s in spots do
+			local a = math.random() * math.pi * 2
+			local d = math.clamp(s.frac + (math.random() * 2 - 1) * j, 0.05, ac.Spots.MaxFrac) * radius
+			spotOffsets[i] = Vector3.new(math.cos(a) * d, radius * 0.1, math.sin(a) * d)
+		end
+	end
+	local sparkEm: ParticleEmitter?
+	-- uma onda da explosão inicial: frac = fração das partículas (a 1ª onda leva também as brasas e faíscas)
+	local function burstWave(frac: number, first: boolean)
+		local cl, co, sk = ac.Cloud, ac.Column, ac.Skirt
+		cloudEm:Emit(math.ceil(cl.Count * n * frac))
+		columnEm:Emit(math.ceil(co.Count * n * frac))
+		for _, s in skirts do
+			s.em:Emit(math.ceil(sk.PerHolder * n * frac))
+		end
+		if first and emberEm then
+			emberEm:Emit(math.ceil(ac.Embers.Count * n))
+		end
+		if first and sparkEm then
+			sparkEm:Emit(math.ceil(ac.Sparks.Count * n))
+		end
+	end
+	-- ponto do disco: olha para fora do centro (a fumaça deriva para fora)
+	local function placeSpot(part: Part, center: Vector3, offset: Vector3)
+		local at = center + offset
+		part.CFrame = CFrame.lookAt(at, at + Vector3.new(offset.X, 0, offset.Z))
+	end
+	local function start(center: Vector3, radius: number)
+		started = true
+		local r = radius
+		local cl, co, sk, su = ac.Cloud, ac.Column, ac.Skirt, ac.Sustain
+		-- clarão curto
+		local flash = make(
+			parent,
+			Vector3.one * r * ac.Flash.From,
+			rgb(ac.Flash.Color[1], ac.Flash.Color[2], ac.Flash.Color[3]),
+			Enum.Material.Neon,
+			ac.Flash.Transparency,
+			Enum.PartType.Ball
+		)
+		flash.Position = center + Vector3.new(0, r * 0.3, 0)
+		local tw = TweenService:Create(
+			flash,
+			TweenInfo.new(ac.Flash.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Size = Vector3.one * r * ac.Flash.To, Transparency = 1 }
+		)
+		tw.Completed:Once(function()
+			flash:Destroy()
+		end)
+		tw:Play()
+		if not reduced then
+			shakeAt(center, ac.Shake.Amount, ac.Shake.Seconds)
+		end
+		-- nuvem para todos os lados
+		cloudPart = smokeHolder()
+		cloudPart.Position = center + Vector3.new(0, r * 0.35, 0)
+		cloudEm = ashEmitter(
+			cloudPart,
+			cl.Life,
+			cl.SizeStart * r,
+			cl.SizeEnd * r,
+			{ cl.SpeedMin * r, cl.SpeedMax * r },
+			cl.Drag
+		)
+		cloudEm.Acceleration = Vector3.new(0, cl.Lift * r, 0)
+		-- coluna central (cogumelo)
+		columnPart = smokeHolder()
+		columnEm = ashEmitter(
+			columnPart,
+			co.Life,
+			co.SizeStart * r,
+			co.SizeEnd * r,
+			{ co.SpeedMin * r, co.SpeedMax * r },
+			co.Drag
+		)
+		columnEm.SpreadAngle = Vector2.new(co.Spread, co.Spread)
+		columnEm.Acceleration = Vector3.new(0, co.Lift * r, 0)
+		columnEm.Rate = co.Rate * n
+		-- saia rasteira: pequenos jatos horizontais em volta
+		for i = 1, sk.Holders do
+			local a = i / sk.Holders * math.pi * 2
+			local from = center + Vector3.new(0, r * sk.Height, 0)
+			local h = smokeHolder()
+			h.CFrame = CFrame.lookAt(from, from + Vector3.new(math.cos(a), 0, math.sin(a)))
+			local e =
+				ashEmitter(h, sk.Life, sk.SizeStart * r, sk.SizeEnd * r, { sk.SpeedMin * r, sk.SpeedMax * r }, sk.Drag)
+			e.EmissionDirection = Enum.NormalId.Front
+			e.SpreadAngle = Vector2.new(sk.SpreadV, sk.SpreadH)
+			e.Acceleration = Vector3.new(0, sk.Lift * r, 0) -- sobe devagar enquanto se espalha
+			table.insert(skirts, { part = h, em = e, a = a })
+		end
+		-- brasas escuras e faíscas fracas (nada disso no Low)
+		if not lowQ then
+			local eh = smokeHolder()
+			eh.Position = center + Vector3.new(0, r * 0.3, 0)
+			local em = ac.Embers
+			local be = ashEmitter(eh, em.Life, em.Size, em.Size * 0.4, { em.SpeedMin * r, em.SpeedMax * r }, em.Drag)
+			be.Color = ColorSequence.new(rgb(em.Color[1], em.Color[2], em.Color[3]))
+			be.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.7, 0.2),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			be.Acceleration = Vector3.new(0, -em.Gravity, 0)
+			emberPart, emberEm = eh, be
+			local sp = ac.Sparks
+			local se = ashEmitter(eh, sp.Life, sp.Size, sp.Size * 0.3, { sp.SpeedMin * r, sp.SpeedMax * r }, sp.Drag)
+			se.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			se.Color = ColorSequence.new(rgb(sp.Color[1], sp.Color[2], sp.Color[3]))
+			se.LightEmission = sp.LightEmission
+			se.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.6, 0.3),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			se.Acceleration = Vector3.new(0, -sp.Gravity, 0)
+			sparkEm = se
+		end
+		-- fumaça que continua saindo da zona
+		sustainPart = smokeHolder()
+		sustainEm = ashEmitter(
+			sustainPart,
+			su.Life,
+			su.SizeStart * r,
+			su.SizeEnd * r,
+			{ su.SpeedMin * r, su.SpeedMax * r },
+			su.Drag
+		)
+		sustainEm.Acceleration = Vector3.new(0, su.Lift * r, 0)
+		-- pontos de emissão espalhados no disco (anéis interno/médio/externo): fumaça no raio todo, não só no centro
+		local sp = ac.Spots
+		for _, spotRing in sp.Rings do
+			for _ = 1, spotRing[2] do
+				local h = smokeHolder()
+				local e = ashEmitter(
+					h,
+					sp.Life,
+					sp.SizeStart * r,
+					sp.SizeEnd * r,
+					{ sp.SpeedMin * r, sp.SpeedMax * r },
+					sp.Drag
+				)
+				e.Acceleration = Vector3.new(0, sp.Lift * r, 0)
+				e.EmissionDirection = Enum.NormalId.Front -- a peça olha para fora do centro: deriva radial
+				e.SpreadAngle = Vector2.new(sp.Spread, sp.Spread)
+				table.insert(spots, { part = h, em = e, frac = spotRing[1] })
+			end
+		end
+	end
+	return {
+		Update = function(center, radius, t, _, progress)
+			if not started then
+				start(center, radius)
+				rollSpots(radius)
+				nextPulse = t + ac.Pulse.Interval
+				-- explosão em ondas rápidas (0 s, 0,15 s, 0,35 s)
+				for i, w in ac.Waves do
+					if i == 1 then
+						burstWave(w[2], true)
+					else
+						task.delay(w[1], function()
+							if not stopped then
+								burstWave(w[2], false)
+							end
+						end)
+					end
+				end
+			end
+			local su = ac.Sustain
+			columnPart.Position = center + Vector3.new(0, radius * 0.2, 0)
+			if t > ac.Column.Seconds then
+				columnEm.Rate = 0
+			end
+			sustainPart.Position = center + Vector3.new(0, radius * 0.25, 0)
+			local fade = math.clamp((1 - progress) / (1 - su.FullUntil), 0, 1)
+			sustainEm.Rate = su.Rate * n * fade
+			-- mini erupções: a cada ~Interval s um sopro de fumaça em todos os lados + coluna subindo (reusa os emissores da explosão)
+			local pu = ac.Pulse
+			if t >= nextPulse and progress < pu.Until then
+				nextPulse = t + pu.Interval * (0.85 + math.random() * 0.3)
+				rollSpots(radius) -- pontos de emissão mudam de lugar a cada sopro
+				for _ = 1, math.min(pu.Spots, #spots) do -- mini erupções em pontos aleatórios do raio
+					local i = math.random(#spots)
+					placeSpot(spots[i].part, center, spotOffsets[i])
+					spots[i].em:Emit(math.ceil(pu.PerSpot * n))
+				end
+				local up = Vector3.new(0, radius * 0.2, 0)
+				cloudPart.Position = center + Vector3.new(0, radius * 0.35, 0)
+				cloudEm:Emit(math.ceil(pu.Cloud * n))
+				columnEm:Emit(math.ceil(pu.Column * n))
+				for _, s in skirts do
+					s.em:Emit(math.ceil(pu.PerHolder * n))
+				end
+				if emberEm and emberPart and math.random() < pu.EmberChance then
+					emberPart.Position = center + Vector3.new(0, radius * 0.3, 0)
+					emberEm:Emit(math.ceil(pu.Embers * n))
+				end
+				columnPart.Position = center + up
+			end
+			for i, s in spots do
+				placeSpot(s.part, center, spotOffsets[i])
+				s.em.Rate = ac.Spots.Rate * n * fade
+			end
+			local from = center + Vector3.new(0, radius * ac.Skirt.Height, 0)
+			for _, s in skirts do
+				s.part.CFrame = CFrame.lookAt(from, from + Vector3.new(math.cos(s.a), 0, math.sin(s.a)))
+			end
+		end,
+		Destroy = function()
+			stopped = true
+			-- para de soltar e deixa as partículas já no ar terminarem a vida antes de apagar
+			for _, h in holders do
+				for _, e in h:GetChildren() do
+					if e:IsA("ParticleEmitter") then
+						e.Rate = 0
+					end
+				end
+			end
+			task.delay(ac.CleanupSeconds, function()
+				for _, h in holders do
+					h:Destroy()
+				end
+			end)
+		end,
+	}
+end
+
+-- 9. Ashfall: erupção de fumaça de partículas (ashfallSmoke); o visual antigo (nuvem e fuligem) só se isso falhar
 builders.Ashfall = function(parent)
+	local ok, fx = pcall(ashfallSmoke, parent)
+	if ok then
+		return fx
+	end
 	local greys = { rgb(58, 58, 60), rgb(92, 92, 94), rgb(138, 138, 140), rgb(30, 30, 30) }
 	local clouds = {}
 	for i = 1, 9 do
@@ -1652,6 +1947,9 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 	if look == "Maelstrom" and SkillLooks.hasWhirlpool() then
 		return true -- redemoinho 3D: sem explosão no fim (tremida, chão estourando, poeira, anel); só o fade de tamanho
 	end
+	if look == "Ashfall" then
+		return true -- a erupção de fumaça é no início; no fim só some (sem pedaços escuros, poeira nem anel)
+	end
 	if
 		look == "Ashfall"
 		or look == "Maelstrom"
@@ -1669,10 +1967,7 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 			dustPuff(parent, center + Vector3.new(0, h * radius * 0.35, 0), radius * (1.1 - h * 0.1), 1 + h * 0.15)
 		end
 	end
-	if look == "Ashfall" then
-		shockRing(parent, center, radius, rgb(70, 70, 72), seconds)
-		chunks(parent, center, radius, rgb(40, 40, 42), 10, radius * 0.6, seconds)
-	elseif look == "Breeze" then
+	if look == "Breeze" then
 		radius = radius * 2.2 * SkillLooks.Scale -- impacto bem maior que a zona
 		if SkillLooks.Head and os.clock() - SkillLooks.HeadT < 1 and (SkillLooks.Head - center).Magnitude < 200 then
 			center = Vector3.new(SkillLooks.Head.X, center.Y, SkillLooks.Head.Z)

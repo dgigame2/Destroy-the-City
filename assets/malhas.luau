@@ -13,6 +13,13 @@ local CITY = {
 	M_CloudV4Bolts = 99948796436380, -- 6 raios finos Neon (Cloud_v4_Bolts.glb = Model 92589267087336)
 	M_WhirlpoolV2 = 116934621242503, -- redemoinho do Maelstrom (assets/blender/Whirlpool_v2.glb = Model 130179636967512; textura embutida = Image 97011524312756, em WhirlpoolFxConfig.Texture)
 	M_WhirlpoolV3 = 110829995555122, -- redemoinho raso do Maelstrom, v3b (assets/blender/Whirlpool_v3b.glb = Model 70906180908634, faixa branca do meio mais fina; era v3: Model 93206112385803, mesh 114886829296927); textura embutida = Image 73790697838327, em WhirlpoolFxConfig.Models
+	-- fumaça do Ashfall v3 (assets/blender/Ash_*_v3.glb; Models 106840934487994/110938582811369/107345727095805/97407610429782/89593824323518/127311218119871; textura Ash_Palette_v3 = Image 118706569075614, em AshfallFxConfig.Texture)
+	M_AshCore = 81850084226273,
+	M_AshRingA = 132159380454860,
+	M_AshRingB = 137090540351278,
+	M_AshRingC = 137921431982445,
+	M_AshPuffA = 108278177357148,
+	M_AshPuffB = 132449467354318,
 	M_BumpSign_Metal = 96867085144127,
 	M_BumpSign_Steel = 104465589338823,
 	M_BumpSign_Tire = 91560780646609,
@@ -1069,6 +1076,8 @@ for name, id in CITY do
 				part.TextureID = "rbxassetid://97011524312756"
 			elseif name == "M_CloudV4" then
 				part.TextureID = "rbxassetid://112726398568713"
+			elseif string.sub(name, 1, 5) == "M_Ash" and name ~= "M_AshCloud" then
+				part.TextureID = "rbxassetid://118706569075614"
 			end
 			part.Parent = folder
 			made += 1
