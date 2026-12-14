@@ -940,6 +940,7 @@ local MAGMA_PALETTE = "rbxassetid://125844364777239"
 local FIRENADO_PALETTE = "rbxassetid://84702970420621"
 local TYPHOON_PALETTE = "rbxassetid://126267819685303"
 local TIDAL_WAVE_PALETTE = "rbxassetid://98168855224893"
+-- Image 74654679673936 (assets/blender/rain_streak.png): risco de chuva feito em 14/12, SEM USO (a chuva do Hurricane usa o Wisp do tornado, ver RainFx)
 -- onda v3 do Tidal Surge (assets/blender/Wave_v3.glb + Wave_v3_Palette.png). PREENCHER depois de importar no Studio:
 -- MeshId (número) da malha e "rbxassetid://..." da textura. Enquanto for 0 / "", a malha não é criada e o jogo usa o visual antigo.
 local TIDAL_WAVE_V3_MESH = 137674163927396 -- MeshId do Model 137813446225680 (Wave_v3.glb, laminas com cor do corpo)
