@@ -115,6 +115,7 @@ local function makeMeshCloud(parent: Instance, base: Vector3, width: number, sec
 	light.Brightness = 0
 	light.Range = c.GlowRange
 	light.Shadows = false
+	light.Enabled = not low() -- Low (celular): sem luz por pixel
 	light.Parent = att
 	return { Center = base, Parts = { body }, Bolts = bolts, Light = light, Mesh = true }
 end
@@ -168,6 +169,7 @@ local function makeCloud(parent: Instance, center: Vector3, radius: number, seco
 	light.Brightness = 0
 	light.Range = math.min(width, 60)
 	light.Shadows = false
+	light.Enabled = not low()
 	light.Parent = parts[1]
 	return registerCloud({ Center = center, Parts = parts, Bolts = {}, Light = light, Mesh = false }, center, seconds)
 end
@@ -301,6 +303,7 @@ function LightningFx.strike(parent: Instance, center: Vector3, radius: number)
 	light.Brightness = Config.Light
 	light.Range = Config.LightRange
 	light.Shadows = false
+	light.Enabled = not low()
 	light.Parent = holder
 	TweenService:Create(light, TweenInfo.new(Config.Seconds), { Brightness = 0 }):Play()
 	local sparks = Instance.new("ParticleEmitter")

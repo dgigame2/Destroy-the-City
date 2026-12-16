@@ -19,8 +19,8 @@ local Rewards = require(Shared.Logic.Rewards)
 
 local Feedback = require(script.Parent.Parent.Feedback)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
-local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local MenuFx = require(script.Parent.Parent.Ui.MenuFx)
 local Options = require(script.Parent.Parent.Options)
 local Style = require(script.Parent.Parent.Ui.Style)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
@@ -137,15 +137,17 @@ function RewardsController.init()
 	holder.Name = "RewardsButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button = Hud.button(holder, "pink", 0, 0, UiConfig.LowPoly.Cell, UiConfig.LowPoly.Radius, function()
+	local button = Hud.button(holder, "orange", 0, 0, UiConfig.LowPoly.Cell, UiConfig.LowPoly.Radius, function()
 		if window.IsOpen() then
 			window.Close()
 		else
-			window.Open()
+			MenuFx.later(window.Open)
 		end
 	end)
 	button.Name = "Rewards"
-	Motion.accent(Hud.shortcut(button, MonetizationConfig.Icons.Rewards, "REWARDS"))
+	local gift = Hud.shortcut(button, MonetizationConfig.Icons.Rewards, "REWARDS")
+	MenuFx.mark(button, MonetizationConfig.Icons.Rewards)
+	MenuFx.wire(button, gift, "REWARDS", 4)
 
 	-- lugar: a casa RewardsSlot da grade da esquerda (MenuController), embaixo do INDEX
 	task.spawn(function()
@@ -178,9 +180,11 @@ function RewardsController.init()
 	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(syncTutorial)
 	syncTutorial()
 
-	-- selo "!" (Menu.badge) só com algo para pegar; a janela aberta atualiza junto
+	-- selo com o número de prêmios prontos e o presente dando pulinhos enquanto houver; a janela aberta atualiza junto
 	local function refresh()
-		Menu.badge(button, if RewardsData.snapshot().Prize then 1 else 0)
+		local prizes = RewardsData.snapshot().PrizeCount
+		MenuFx.badge(button, "count", prizes)
+		MenuFx.nudge(gift, prizes > 0)
 		built.Tick()
 	end
 	RewardsData.onChanged(refresh)

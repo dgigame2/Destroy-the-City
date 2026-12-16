@@ -38,12 +38,14 @@ export type Snapshot = {
 	Gifts: { Rewards.Gift },
 	GiftPrize: { string },
 	GiftIcon: { [number]: string }, -- só presente com caixa (arte dela)
+	GiftBand: { [number]: string }, -- "Base" | "Crate" | "Big" (cor do cartão)
 	Next: Rewards.Gift?,
 	Goals: { Goal },
 	Bonus: { Ready: boolean, Claimed: boolean, Prize: string }?,
 	StayPrize: string, -- prêmio de "fique no jogo" (ESC)
 	StayLeft: number, -- segundos até poder pegar de novo (estimativa; o servidor confere)
 	Prize: boolean, -- bolinha vermelha
+	PrizeCount: number, -- número do selo do REWARDS
 	FirstEvolved: boolean, -- depois do 1º EVOLVE a vitrine do Starter Pack aparece
 	StarterOwned: boolean,
 }
@@ -97,12 +99,14 @@ function RewardsData.snapshot(): Snapshot
 		Gifts = {},
 		GiftPrize = {},
 		GiftIcon = {},
+		GiftBand = {},
 		Next = nil,
 		Goals = {},
 		Bonus = nil,
 		StayPrize = "",
 		StayLeft = math.huge,
 		Prize = false,
+		PrizeCount = 0,
 		FirstEvolved = Tornado.form(tcfg, level()) > 1,
 		StarterOwned = perks ~= nil and perks.Starter == true,
 	}
@@ -115,6 +119,7 @@ function RewardsData.snapshot(): Snapshot
 		unlock[i] = gift.Minutes * 60
 		claimed[i] = gift.Claimed == true
 		snapshot.GiftPrize[i] = Rewards.prizeText(gift.XpBar, gift.Scrap, gift.Buff, gift.Crate)
+		snapshot.GiftBand[i] = if i == #s.Gifts then "Big" elseif gift.Crate then "Crate" else "Base"
 		for _, crate in WindConfig.Crates do
 			if crate.Id == gift.Crate then
 				snapshot.GiftIcon[i] = crate.Icon
@@ -165,12 +170,13 @@ function RewardsData.snapshot(): Snapshot
 			TomorrowText = tomorrowText,
 		}
 	end
-	snapshot.Prize = Rewards.hasPrize({
+	snapshot.PrizeCount = Rewards.prizeCount({
 		LoginClaimable = false, -- não há botão de pegar login: não acende a bolinha
 		Gifts = snapshot.Gifts,
 		Goals = {}, -- quest pronta se pega no painel QUESTS, não na REWARDS
 		BonusReady = snapshot.Bonus ~= nil and snapshot.Bonus.Ready,
 	})
+	snapshot.Prize = snapshot.PrizeCount > 0
 	return snapshot
 end
 
@@ -252,7 +258,7 @@ local function showGot(info: any)
 		text.BackgroundTransparency = 1
 		text.AutomaticSize = Enum.AutomaticSize.Y
 		text.Size = UDim2.fromScale(1, 0)
-		text.Font = Enum.Font.FredokaOne
+		text.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 		text.TextSize = look.Line
 		text.TextWrapped = true
 		text.RichText = true
@@ -281,13 +287,14 @@ local function showGot(info: any)
 	end)
 end
 
--- kind: "Gift" | "Goal" | "Bonus". O servidor confere e entrega; aqui só toca o som e mostra o prêmio.
+-- kind: "Gift" | "Goal" | "Bonus" | "Login". O servidor confere e entrega; aqui só toca o som e mostra o prêmio.
 -- onPaid (opcional): chamado só quando o servidor aceitou (antes do notify), para o efeito de recompensa de quem chamou.
 function RewardsData.claim(kind: string, index: number?, onPaid: ((info: any) -> ())?)
 	local action = if kind == "Gift"
 		then "gift"
 		elseif kind == "Goal" then "goal"
 		elseif kind == "Bonus" then "bonus"
+		elseif kind == "Login" then "login"
 		else nil
 	if action == nil then
 		return

@@ -29,7 +29,7 @@ local KEY_ROWS = {
 local MOUSE = { MouseButton1 = "MOUSE 1", MouseButton2 = "MOUSE 2", MouseButton3 = "MOUSE 3" }
 
 local function row(pane: ScrollingFrame, index: number, text: string, sub: string?): Frame
-	local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 76, PW, 68, 14)
+	local card = Menu.block(pane, "slate", 6, 6 + (index - 1) * 76, PW, 68, 14)
 	Menu.label(card, 18, if sub then 22 else 34, text, 16, "l")
 	if sub then
 		Menu.label(card, 18, 46, sub, 10.5, "l", LIGHT)
@@ -68,8 +68,8 @@ local function slider(card: Frame, key: string)
 	track.ZIndex = 2
 	track.Parent = card
 	Menu.block(track, "dark", 0, 0, W, 30, 14)
-	local fill = Menu.block(track, "cyan", 0, 0, W, 30, 14)
-	local knob = Menu.block(track, "cyan", 0, -5, 40, 40, -1)
+	local fill = Menu.block(track, "graphite", 0, 0, W, 30, 14)
+	local knob = Menu.block(track, "graphite", 0, -5, 40, 40, -1)
 	knob.AnchorPoint = Vector2.new(0.5, 0)
 	knob.ZIndex = 3
 	local value = Menu.label(card, PW - 70, 34, "", 15, "l")
@@ -136,7 +136,7 @@ local function quality(card: Frame)
 		end
 		shown = chosen
 		for name, button in buttons do
-			Menu.repaint(button, if name == chosen then "cyan" else "gray", 11)
+			Menu.repaint(button, if name == chosen then "graphite" else "dark", 11)
 		end
 	end
 	Options.onChanged(refresh)
@@ -185,10 +185,10 @@ local function keybinds(pane: ScrollingFrame)
 	end
 	for index, action in Settings.Actions do
 		local info = (KEY_ROWS :: any)[action]
-		local card = Menu.block(pane, "navy", 6, 6 + (index - 1) * 72, PW, 64, 14)
+		local card = Menu.block(pane, "slate", 6, 6 + (index - 1) * 72, PW, 64, 14)
 		Menu.icon(card, info[2], 32, 32, 46)
 		Menu.label(card, 66, 32, info[1], 16, "l")
-		local button = Menu.button(card, "cyan", PW - 190, 7, 176, 50, 12, function()
+		local button = Menu.button(card, "graphite", PW - 190, 7, 176, 50, 12, function()
 			capture(action)
 		end)
 		labels[action] = Menu.label(button, 88, 22, "", 15)
@@ -207,12 +207,12 @@ local function keybinds(pane: ScrollingFrame)
 end
 
 function SettingsMenu.build(): Menu.Window
-	local window = Menu.window("SETTINGS", icons.Settings, {
-		{ Name = "GRAPHICS", Icon = icons.Graphics, Height = 392 },
-		{ Name = "AUDIO", Icon = icons.Audio, Height = 316 },
-		{ Name = "GAMEPLAY", Icon = UiConfig.FormIcons.Tornado, Height = 316 },
+	local window = Menu.window("SETTINGS", icons.Gear, {
+		{ Name = "GRAPHICS", Icon = icons.SettingsGraphics, Height = 392 },
+		{ Name = "AUDIO", Icon = icons.SettingsAudio, Height = 316 },
+		{ Name = "GAMEPLAY", Icon = icons.SettingsGameplay, Height = 316 },
 		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
-	}, 760, 524, "cyan")
+	}, 760, 524, "graphite")
 	local graphics = window.Panes[1]
 	quality(row(graphics, 1, "QUALITY", "Auto fits your device"))
 	slider(row(graphics, 2, "EFFECTS", "Particles and debris"), "Effects")

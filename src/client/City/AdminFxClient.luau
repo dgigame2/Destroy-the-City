@@ -99,7 +99,7 @@ local function cow(x: number, z: number, seconds: number)
 	label.Size = UDim2.fromScale(1, 1)
 	label.Text = "MOO! +SCRAP"
 	label.TextScaled = true
-	label.Font = Enum.Font.GothamBlack
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.TextColor3 = Color3.fromRGB(255, 226, 90)
 	label.TextStrokeTransparency = 0
 	label.Parent = gui

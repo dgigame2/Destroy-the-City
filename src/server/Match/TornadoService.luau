@@ -214,13 +214,15 @@ end
 -- O XP do que cair é dividido pelo dano de cada um que ajudou (CityService + Logic/Assist), cada um com o
 -- próprio bônus de rebirth (também usado pela rajada do PvP e pelas skills).
 -- Devolve quantas construções caíram (as skills usam para a explosão final). `limit` = no máximo tantas (padrão MaxTargets).
+-- `cause` = (Black Hole) dono + início do Q: as construções que caírem aqui saem marcadas no CityCause (só aparência).
 function TornadoService.hitCity(
 	player: Player,
 	x: number,
 	z: number,
 	radius: number,
 	damage: number,
-	limit: number?
+	limit: number?,
+	cause: { Owner: number, Start: number }?
 ): number
 	local level = levelOf(player)
 	local form = Tornado.form(cfg, level)
@@ -233,6 +235,9 @@ function TornadoService.hitCity(
 			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel), player)
 		if killed then
 			count += 1
+			if cause then
+				CityService.cause(id, cause.Owner, cause.Start)
+			end
 			pay(gains, id, info, shares or { [player] = 1 })
 		end
 	end

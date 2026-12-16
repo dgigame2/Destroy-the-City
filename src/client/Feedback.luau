@@ -180,7 +180,7 @@ local function showNumber(kind: string, spec: FeedbackConfig.Number, target: Tar
 	label.AnchorPoint = Vector2.new(0.5, 1)
 	label.Size = UDim2.fromOffset(220, FeedbackConfig.NumberSize)
 	label.Position = UDim2.fromOffset(point.X + math.random(-12, 12), point.Y)
-	label.Font = Style.Font
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.TextScaled = true
 	label.Text = target.Text or format(spec, amount)
 	label.TextColor3 = rgb(spec.Color)

@@ -9,11 +9,16 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AtmosphereConfig = require(Shared.Config.AtmosphereConfig)
+local CityConfig = require(Shared.Config.CityConfig)
 local MapConfig = require(Shared.Config.MapConfig)
+local Builder = require(Shared.City.Builder)
+local Templates = require(Shared.Buildings.Templates)
 local Horizon = require(Shared.Logic.Horizon)
 
 local CityClient = require(script.Parent.CityClient)
 local QualityTier = require(script.Parent.QualityTier)
+
+local BATCH = 0.004 -- segundos por quadro montando os prédios de fora
 
 local HorizonClient = {}
 
@@ -32,6 +37,55 @@ local function currentMap(): MapConfig.MapInfo?
 		end
 	end
 	return nil
+end
+
+-- Prédios e casas da cidade de fora: o MESMO modelo da ilha (Builder + paleta do mapa), montado 1 vez por modelo e
+-- cor e clonado; sem colisão, consulta nem sombra. Em lotes por quadro para não travar ao montar.
+local function placeModels(root: Folder, models: { Horizon.Piece }, palette: any)
+	local protos: { [string]: Model } = {}
+	local function proto(name: string, variant: number): Model?
+		local key = `{name}#{variant}`
+		if protos[key] == nil then
+			local template = (Templates :: any)[name]
+			if template == nil then
+				return nil
+			end
+			local model = Builder.build(template, palette, variant, CFrame.new())
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.CastShadow = false
+				end
+			end
+			protos[key] = model
+		end
+		return protos[key]
+	end
+	local started = os.clock()
+	for _, piece in models do
+		if root.Parent == nil then
+			return -- refeito por outro tier
+		end
+		local base = proto(piece.Template :: string, piece.Variant :: number)
+		if base then
+			local model = base:Clone()
+			if piece.Scale then
+				model:ScaleTo(piece.Scale)
+			end
+			model:PivotTo(CFrame.new(piece.X, piece.Y, piece.Z) * CFrame.Angles(0, math.rad(piece.Rotation), 0))
+			model.Parent = root
+		end
+		if os.clock() - started > BATCH then
+			task.wait()
+			started = os.clock()
+		end
+	end
+	for _, model in protos do
+		model:Destroy()
+	end
 end
 
 local function apply()
@@ -78,7 +132,39 @@ local function apply()
 		AtmosphereConfig,
 		AtmosphereConfig.Counts[tier.Name]
 	)
+	-- cidade de fora: blocos, avenidas e rodovia continuando a metrópole além da borda
+	for _, piece in
+		Horizon.outerCity(
+			map.Seed,
+			layout.Size[1],
+			layout.Size[2],
+			map.Biome.Border,
+			AtmosphereConfig,
+			AtmosphereConfig.Counts[tier.Name],
+			Horizon.streetEnds(layout.Grid, CityConfig.CellSize, AtmosphereConfig.OuterCity.Ends)
+		)
+	do
+		table.insert(pieces, piece)
+	end
+	-- cidade de fora = linguagem visual da ilha: cores do bioma (chão, ruas, calçada) e os mesmos modelos da cidade
+	local biome = map.Biome :: any
+	local outer: { [string]: Color3 } = {
+		Ground = color(biome.Ground[1]),
+		Road = color(biome.Road[1]),
+		Walk = color(biome.Walk),
+		Highway = color(biome.Asphalt[1]),
+		Pillar = color(biome.Asphalt[1]),
+		GiantGround = color(biome.Ground[1]),
+		GiantWalk = color(biome.Walk),
+		GiantRoad = color(biome.Asphalt[1]),
+		GiantPad = color(biome.Plaza[2]),
+	}
+	local models: { Horizon.Piece } = {}
 	for _, piece in pieces do
+		if piece.Template then
+			table.insert(models, piece)
+			continue
+		end
 		local part = Instance.new("Part")
 		part.Name = piece.Kind
 		part.Anchored = true
@@ -87,10 +173,18 @@ local function apply()
 		part.CanTouch = false
 		part.CastShadow = false
 		part.Material = Enum.Material.SmoothPlastic
-		part.Color = near:Lerp(far, piece.Tone)
+		local base = outer[piece.Kind]
+		if base then
+			part.Color = base
+		else
+			part.Color = near:Lerp(far, piece.Tone)
+		end
 		part.Size = Vector3.new(piece.SX, piece.SY, piece.SZ)
 		part.CFrame = CFrame.new(piece.X, piece.Y, piece.Z) * CFrame.Angles(0, math.rad(piece.Rotation), 0)
 		part.Parent = root
+	end
+	if #models > 0 then
+		task.spawn(placeModels, root, models, map.Palette)
 	end
 end
 

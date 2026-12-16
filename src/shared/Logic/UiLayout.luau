@@ -352,15 +352,66 @@ function UiLayout.touchZones(screenW: number, screenH: number, pad: number): { R
 	}
 end
 
--- Geometria compartilhada por Objects, MenuButtons e Rewards.
+-- Menu da esquerda (prévia aprovada 13/12): SHOP largo em cima e grade 2x2 (OBJECTS/INDEX, SETTINGS/REWARDS);
+-- na fileira única (celular curto/retrato): SHOP, OBJECTS, INDEX, SETTINGS, REWARDS. Retângulos {X, Y, W, H}
+-- (canto de cima à esquerda) em px de desenho, antes da escala, a partir da origem da grade: x 0 = borda esquerda do
+-- bloco (a cesta do SHOP usa a folga MenuPad), y 0 = centro da 1ª fileira de células (o Y do hudDock).
+-- W/H = tamanho do bloco a partir da origem (sem a folga MenuTop de cima).
+function UiLayout.leftMenu(horizontal: boolean, c: any)
+	local cell, step, pad = c.Cell, c.GridStep, c.MenuPad
+	local top, gap = -cell / 2, step - cell
+	local function r(x: number, y: number, w: number, h: number)
+		return { X = x, Y = y, W = w, H = h }
+	end
+	local shop = r(pad, top, step + cell, c.ShopHeight)
+	if horizontal then
+		-- fileira única = só celular: vão próprio (MobileSlotGap x escala >= 8 px reais entre alvos de 48)
+		local slot = cell + (c.MobileSlotGap or gap)
+		local x0 = pad + step + cell + gap + c.ShopGap
+		return {
+			Shop = r(pad, top, step + cell, cell), -- altura de uma célula: alvo >= 48 px reais, alinhado aos outros
+			Objects = r(x0, top, cell, cell),
+			Index = r(x0 + slot, top, cell, cell),
+			Settings = r(x0 + 2 * slot, top, cell, cell),
+			Rewards = r(x0 + 3 * slot, top, cell, cell),
+			W = x0 + 3 * slot + cell,
+			H = cell,
+		}
+	end
+	local y1 = top + c.ShopHeight + gap
+	return {
+		Shop = shop,
+		Objects = r(pad, y1, cell, cell),
+		Index = r(pad + step, y1, cell, cell),
+		Settings = r(pad, y1 + step, cell, cell),
+		Rewards = r(pad + step, y1 + step, cell, cell),
+		W = pad + step + cell,
+		H = c.ShopHeight + gap + step + cell,
+	}
+end
+
+-- Ponto de saída de uma partícula do burst: onde o raio do centro, no ângulo `angle` (radianos), cruza a borda do
+-- botão tratado como RETÂNGULO w x h. Devolve (dx, dy) a partir do centro e a direção (ux, uy).
+function UiLayout.burstEdge(w: number, h: number, angle: number): (number, number, number, number)
+	local ux, uy = math.cos(angle), math.sin(angle)
+	local t = math.min(
+		if math.abs(ux) > 1e-6 then (w / 2) / math.abs(ux) else math.huge,
+		if math.abs(uy) > 1e-6 then (h / 2) / math.abs(uy) else math.huge
+	)
+	return ux * t, uy * t, ux, uy
+end
+
+-- Geometria compartilhada por Objects, MenuButtons e Rewards. Y = centro da 1ª fileira de células (origem do
+-- UiLayout.leftMenu); o bloco começa MenuTop * Scale acima do SHOP (folga do selo NEW).
 function UiLayout.hudDock(w: number, h: number, s: number, touch: boolean, c: any)
 	local cell, step = c.Cell, c.GridStep
+	local over = c.MenuTop
+	local columnH = step * 2 + cell + over -- bloco 2 colunas (SHOP + 2 fileiras cabem em 2 passos + 1 célula)
 	if touch then
-		local k = math.min(
-			math.max(c.MobileScale, s),
-			(w - c.MobileGap * 2) / (step * 4 + cell),
-			math.max(c.MobileScale, h / 620)
-		)
+		-- tela baixíssima (iPhone SE antigo, 320): 48 px de alvo não cabe acima do analógico; volta ao piso antigo
+		local floor = if h + c.Inset < c.TinyBelow then c.MobileScaleTiny else c.MobileScale
+		local k =
+			math.min(math.max(floor, s), (w - c.MobileGap * 2) / UiLayout.leftMenu(true, c).W, math.max(floor, h / 620))
 		local wallet = math.min(k * c.MobileWallet, (w - c.MobileGap * 2) / (c.MobileRow * 3))
 		local top = if w < h
 			then c.PortraitTop + c.PortraitGap + w * c.PortraitXp * 0.21
@@ -372,16 +423,17 @@ function UiLayout.hudDock(w: number, h: number, s: number, touch: boolean, c: an
 			-- (celular curto): volta para a fileira única de cinco botões embaixo da carteira.
 			local startTop = top + c.WalletRow * wallet + c.MobileGap
 			local zoneTop = (h + c.Inset) * c.StickTop - c.Inset - c.MobileGap
-			local fit = (zoneTop - startTop) / (step * 2 + cell)
-			if fit >= c.MobileScale then
-				k = math.min(k, fit, (w - c.MobileGap * 2) / (step + cell))
+			local fit = (zoneTop - startTop) / columnH
+			if fit >= floor then
+				k = math.min(k, fit, (w - c.MobileGap * 2) / UiLayout.leftMenu(false, c).W)
 				wallet = math.min(k * c.MobileWallet, (w - c.MobileGap * 2) / (c.MobileRow * 3))
-				local blockH = (step * 2 + cell) * k
+				local blockH = columnH * k
 				return {
 					Scale = k,
 					Wallet = wallet,
 					WalletY = top,
-					Y = math.clamp(h / 2 - blockH / 2, startTop, math.max(startTop, zoneTop - blockH)) + cell * k / 2,
+					Y = math.clamp(h / 2 - blockH / 2, startTop, math.max(startTop, zoneTop - blockH))
+						+ (over + cell / 2) * k,
 					Step = step,
 					Horizontal = false,
 					Cols = 2,
@@ -392,17 +444,17 @@ function UiLayout.hudDock(w: number, h: number, s: number, touch: boolean, c: an
 			Scale = k,
 			Wallet = wallet,
 			WalletY = top,
-			Y = top + c.WalletRow * wallet + c.MobileGap + cell * k / 2,
+			Y = top + c.WalletRow * wallet + c.MobileGap + (over + cell / 2) * k,
 			Step = step,
 			Horizontal = true,
 		}
 	end
-	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / (step * 2 + cell) * 0.64)
+	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / columnH * 0.64)
 	local wallet = math.min(s * c.WalletScale, w * 0.19 / c.WalletWidth, h * 0.29 / c.WalletHeight)
 	local top = math.max(10, h * 0.018)
 	-- bloco inteiro (2 colunas x 3 linhas) centrado na vertical, colado à esquerda; nunca sobe sobre a carteira
-	local blockH = (step * 2 + cell) * k
-	local y = math.max(h / 2 - blockH / 2, top + c.WalletHeight * wallet + 10) + cell * k / 2
+	local blockH = columnH * k
+	local y = math.max(h / 2 - blockH / 2, top + c.WalletHeight * wallet + 10) + (over + cell / 2) * k
 	y = math.min(y, h - 10 - (step * 2 + cell / 2) * k)
 	return { Scale = k, Wallet = wallet, WalletY = top, Y = y, Step = step, Horizontal = false, Cols = 2 }
 end

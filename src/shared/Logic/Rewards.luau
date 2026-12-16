@@ -96,21 +96,24 @@ function Rewards.prizeText(
 end
 
 -- Bolinha vermelha: login para pegar, presente pronto, meta cumprida ainda não coletada ou bônus das metas.
-function Rewards.hasPrize(snapshot: Snapshot): boolean
-	if snapshot.LoginClaimable or snapshot.BonusReady then
-		return true
-	end
+-- Quantos prêmios dá para pegar agora (número do selo do REWARDS).
+function Rewards.prizeCount(snapshot: Snapshot): number
+	local n = (if snapshot.LoginClaimable then 1 else 0) + (if snapshot.BonusReady then 1 else 0)
 	for _, gift in snapshot.Gifts do
 		if gift.State == "ready" then
-			return true
+			n += 1
 		end
 	end
 	for _, goal in snapshot.Goals do
 		if Rewards.goalDone(goal) and not goal.Claimed then
-			return true
+			n += 1
 		end
 	end
-	return false
+	return n
+end
+
+function Rewards.hasPrize(snapshot: Snapshot): boolean
+	return Rewards.prizeCount(snapshot) > 0
 end
 
 -- Botão ao lado direito do painel de XP. Sem lugar ao lado (tela estreita): vai para baixo do painel, encostado

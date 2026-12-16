@@ -14,12 +14,20 @@ return table.freeze({
 		WalletRow = 62,
 		WalletHeight = 192,
 		MobileRow = 181,
-		MobileScale = 0.43, -- botões do menu no celular: ~41 px (toque mínimo ~40)
+		MobileScale = 0.5, -- botões do menu no celular: 48 px reais (alvo mínimo do HUD; 16/12, antes 0,43 = 41 px)
+		MobileScaleTiny = 0.43, -- piso para tela com altura total < TinyBelow (antes de 16/12 era o único: 41 px)
+		TinyBelow = 340,
+		MobileSlotGap = 16, -- celular, fileira única: vão entre botões em px de desenho (x0,5 = 8 px reais)
 		MobileWallet = 0.82, -- carteira no celular: fração da escala do menu (mesmo canto, só encolhe)
 		PortraitXp = 0.79,
 		PortraitTop = 10,
 		PortraitGap = 18,
 		MobileGap = 5,
+		-- menu da esquerda (prévia aprovada mockups/menu-esquerdo.html, 13/12): SHOP largo em cima, grade 2x2 embaixo
+		ShopHeight = 84, -- SHOP: largura = 2 células + vão (Cell + GridStep - Cell)
+		MenuPad = 22, -- folga à esquerda do bloco: a cesta do SHOP passa ~20 px da borda do botão
+		MenuTop = 26, -- folga em cima do bloco: o selo NEW do SHOP passa ~25 px da borda de cima
+		ShopGap = 16, -- fileira única: vão extra depois do SHOP para o selo NEW não encostar no OBJECTS
 		-- menu da esquerda (celular deitado): bloco 2x3 perto do centro vertical, sem entrar na zona do analógico.
 		-- StickTop = onde a zona começa (fração da altura da tela, igual ao UiLayout.touchZones); Inset = TopbarInset.
 		-- Não cabendo com botões >= MobileScale (tela curta), vira a fileira única de antes.
@@ -38,6 +46,7 @@ return table.freeze({
 		-- Luz superior, cor, sombra, borda inferior.
 		Colors = table.freeze({
 			cyan = { "A5FDFF", "42DAFF", "008BFF", "0045AB" },
+			gray = { "F2F4FA", "B4BCCF", "6A738C", "3A4055" }, -- SETTINGS
 			orange = { "FFEC93", "FFB523", "FF6200", "C23400" },
 			purple = { "F3AEFF", "CE66FF", "872BFF", "5113B6" },
 			pink = { "FFB8FF", "FB53ED", "BF16D7", "7103AF" },
@@ -106,7 +115,7 @@ return table.freeze({
 		StudTile = "rbxassetid://119754732289586",
 		RebirthArrows = "rbxassetid://79061394684804",
 		Rebirth = "rbxassetid://71170200905559",
-		XpBoost = "rbxassetid://119333880129694",
+		XpBoost = "rbxassetid://135488142724228", -- igual ao BuffHud.Icons.Xp (XpBuff2)
 		AttackMouse = "rbxassetid://72288662794938",
 		Crown = "rbxassetid://122647533744052",
 		Skull = "rbxassetid://95028054454745",
@@ -276,8 +285,8 @@ return table.freeze({
 		TouchFade = 0.25, -- celular: fichas de buff 25% translúcidas (CanvasGroup)
 		-- ícones dos buffs (arte do usuário, 12/12)
 		Icons = table.freeze({
-			Xp = "rbxassetid://120448705994018", -- 2x ou mais
-			XpLow = "rbxassetid://115883132511018", -- abaixo de 2x (1,5x)
+			Xp = "rbxassetid://135488142724228", -- 2x ou mais (XpBuff2)
+			XpLow = "rbxassetid://102603430947784", -- abaixo de 2x (1,5x, XpBuff15)
 			Build = "rbxassetid://84544256517895",
 			Storm = "rbxassetid://107018803741457", -- ainda sem uso: o cliente não distingue a Storm de um buff 2x
 		}),
@@ -367,15 +376,11 @@ return table.freeze({
 	}),
 	-- janela REWARDS (Ui/RewardsMenu): raridade do presente pela posição na fila (cor do cartão + tamanho do ícone)
 	RewardsMenu = table.freeze({
-		Rarity = table.freeze({
-			table.freeze({ Theme = "cyan", Icon = 32 }),
-			table.freeze({ Theme = "purple", Icon = 36 }),
-			table.freeze({ Theme = "orange", Icon = 40 }),
-			table.freeze({ Theme = "red", Icon = 44 }),
-		}),
+		-- cor do cartão por faixa de prêmio: roxo (tema da janela) para tempo/XP/Scrap, laranja com caixa, dourado o maior
+		Band = table.freeze({ Base = "purple", Crate = "orange", Big = "gold" }),
 		-- FREE GIFTS (13/12): o cartão mostra só a imagem do presente (a recompensa vem no aviso ao pegar)
 		Gift = table.freeze({
-			Grow = 12, -- imagem = Rarity.Icon + Grow (px de design)
+			Icon = 52, -- imagem igual em todos, num quadrado th x th (margem igual); o texto fica no resto do cartão
 			Waiting = 0.35, -- transparência da imagem enquanto conta o tempo (apagado)
 			Opened = 0.6, -- transparência do presente já aberto
 			Phase = 0.9, -- defasagem (rad) entre presentes prontos, por posição
@@ -537,11 +542,132 @@ return table.freeze({
 	-- ícones dos botões da esquerda (botão de 96): as artes têm margens opacas diferentes; estes tamanhos deixam as
 	-- cinco com o mesmo tamanho na tela (~66 px de altura) e o mesmo centro, acima do nome
 	MenuIcon = table.freeze({
-		Size = 64,
-		Chest = 63,
-		Y = 35,
-		Text = 20,
-		LabelY = 74,
+		Size = 74,
+		Chest = 74,
+		Gear = 72, -- a engrenagem enche o quadro todo (98%); menor para parecer do tamanho dos outros
+		GearTilt = -12, -- graus
+		Y = 36,
+		Text = 18,
+		LabelY = 79,
+	}),
+	-- Menu da esquerda (SHOP, OBJECTS, INDEX, SETTINGS, REWARDS): enfeites e animações (Ui/MenuFx).
+	-- Números da prévia aprovada mockups/menu-esquerdo.html (gerador mockups/gerar_menu_esquerdo.py).
+	LeftMenu = table.freeze({
+		OpenDelay = 0.05, -- s: a janela abre depois do clique, para o burst (por trás do botão) aparecer antes do HUD esconder
+		Hover = 1.08, -- escala no mouse (Motion.button lê o atributo "Hover")
+		Press = 0.9, -- escala no clique (atributo "Press")
+		Mark = 123, -- marca d'água: o mesmo ícone atrás, grande, centrado na face
+		MarkTransparency = 0.85,
+		Shop = table.freeze({
+			Icon = 92, -- cesta nova (MonetizationConfig.Icons.Basket, sem contorno); centro 24 px da borda esquerda, subida 6 px, inclinada -18°
+			Pad = 12, -- folga transparente do PNG da placa (contorno preto passa da borda)
+			IconX = 24,
+			IconY = 34,
+			Tilt = -18,
+			TextX = 119, -- "SHOP" um pouco à direita do centro, por causa da cesta
+			TextY = 38,
+			Text = 36,
+			TextW = 110,
+			Stroke = 6,
+		}),
+		-- selos: vermelho, aro vermelho escuro fino e contorno preto fino; respiram bem de leve
+		Badge = table.freeze({
+			New = 48, -- SHOP: bolinha "NEW"
+			NewText = 14,
+			NewAt = table.freeze({ -14, 0 }), -- centro, a partir do canto de cima à direita do botão
+			Count = 28, -- REWARDS: número de prêmios prontos
+			CountText = 18,
+			CountAt = table.freeze({ -10, 6 }),
+			Dot = 18, -- OBJECTS/INDEX: bolinha sem texto
+			DotAt = table.freeze({ -8, 4 }),
+			Ring = 5, -- contorno preto (diâmetro a mais; ~2 px visíveis em volta do aro)
+			Rim = 2.5,
+			RimColor = "7A0612",
+			Top = "FF6A6A",
+			Bottom = "E0101C",
+			Breathe = 1.07,
+			BreatheTime = 2.4, -- ciclo inteiro (vai e volta)
+		}),
+		-- brilho que passa no texto: varredura, pausa, atraso por botão (ordem SHOP, OBJECTS, INDEX, SETTINGS, REWARDS)
+		Gleam = table.freeze({
+			Sweep = 1.8,
+			Pause = 2,
+			Delay = 0.4,
+			Angle = 15,
+			Color = table.freeze({ 255, 242, 168 }),
+		}),
+		-- clique: cópias do ícone saem pela borda do botão (retângulo), por trás dele, encolhendo até End e sumindo.
+		-- Tamanho da cópia i (0..Count-1) = Size + (i % 3) * (8 se Size > 25, senão 4). Ângulo = i * 360 / Count.
+		Burst = table.freeze({
+			SHOP = table.freeze({ Count = 8, Size = 30, Distance = 44, Time = 0.5 }),
+			OBJECTS = table.freeze({ Count = 6, Size = 20, Distance = 26, Time = 0.4 }),
+			INDEX = table.freeze({ Count = 6, Size = 20, Distance = 26, Time = 0.4 }),
+			SETTINGS = table.freeze({ Count = 6, Size = 20, Distance = 26, Time = 0.4 }),
+			REWARDS = table.freeze({ Count = 6, Size = 20, Distance = 26, Time = 0.4 }),
+			End = 0.2,
+		}),
+		-- animação do ícone ao passar o mouse/tocar. Quadros { tempo 0..1, sobe px (negativo = sobe), giro°,
+		-- escala X, escala Y }; o último quadro volta ao normal.
+		Anim = table.freeze({
+			SHOP = table.freeze({ -- cesta balança pendurada pela alça (pivô 38% acima do centro)
+				Time = 0.75,
+				Pivot = 0.38,
+				Frames = table.freeze({
+					table.freeze({ 0.2, 0, 13, 1, 1 }),
+					table.freeze({ 0.45, 0, -10, 1, 1 }),
+					table.freeze({ 0.7, 0, 5, 1, 1 }),
+					table.freeze({ 0.88, 0, -2, 1, 1 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			OBJECTS = table.freeze({ -- baú amassa e quica
+				Time = 0.55,
+				Frames = table.freeze({
+					table.freeze({ 0.2, 0, 0, 1.12, 0.88 }),
+					table.freeze({ 0.5, -8, -4, 0.94, 1.1 }),
+					table.freeze({ 0.75, 0, 2, 1.05, 0.96 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			INDEX = table.freeze({ -- só um pulinho
+				Time = 0.45,
+				Frames = table.freeze({
+					table.freeze({ 0.4, -10, 0, 1.08, 1.08 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			SETTINGS = table.freeze({ -- pulinho + balanço curto, sem girar
+				Time = 0.5,
+				Frames = table.freeze({
+					table.freeze({ 0.3, -6, -9, 1.05, 1.05 }),
+					table.freeze({ 0.6, -3, 6, 1.03, 1.03 }),
+					table.freeze({ 0.8, 0, -2, 1, 1 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			REWARDS = table.freeze({ -- presente sacode e pula
+				Time = 0.55,
+				Frames = table.freeze({
+					table.freeze({ 0.15, -6, -10, 1, 1 }),
+					table.freeze({ 0.3, -6, 10, 1, 1 }),
+					table.freeze({ 0.45, -3, -7, 1, 1 }),
+					table.freeze({ 0.6, 0, 6, 1, 1 }),
+					table.freeze({ 0.8, 0, -2, 1, 1 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			-- REWARDS com prêmio pronto: pulinho leve repetido (sobe 4, volta, micro-pulo 2, descansa)
+			Nudge = table.freeze({
+				Time = 2,
+				Frames = table.freeze({
+					table.freeze({ 0.7, 0, 0, 1, 1 }),
+					table.freeze({ 0.78, -4, 0, 1, 1 }),
+					table.freeze({ 0.86, 0, 0, 1, 1 }),
+					table.freeze({ 0.92, -2, 0, 1, 1 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+		}),
 	}),
 	Motion = table.freeze({
 		GlideTime = 0.3, -- Motion.glide: elemento do HUD que muda de lugar (STARTER, coluna de buffs)

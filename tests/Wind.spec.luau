@@ -14,6 +14,13 @@ return function(t)
 		t.equal(Wind.rollCrate(cfg, { { Rarity = "Nope", Weight = 1 } }, 0.5, 0.5), nil)
 	end)
 
+	t.test("abertura: toda caixa tem um gesto próprio (bandeira, rajadas ou faixa de vento)", function()
+		local known = { Flag = true, Puffs = true, Wind = true }
+		for _, crate in cfg.Crates do
+			t.truthy(known[cfg.Opening.Gestures[crate.Id]])
+		end
+	end)
+
 	t.test("só abre depois do rebirth 1", function()
 		t.falsy(Wind.unlocked(cfg, 0))
 		t.truthy(Wind.unlocked(cfg, 1))

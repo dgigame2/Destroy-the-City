@@ -2,10 +2,12 @@
 -- Janela SHOP: Bundles (skins), Starter Pack, Forever XP, Game Passes e Admin (esperando referência).
 -- Ofertas em Config/MonetizationConfig; quem entrega é o servidor. Id 0 no site = botão "SOON".
 
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
@@ -94,7 +96,7 @@ local function priceOf(key: string): string
 	return "?"
 end
 
-local function bundles(pane: ScrollingFrame, perks: any)
+local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
 	local y = 6
 	for _, bundle in MonetizationConfig.Bundles do
 		local extra = bundle.Object ~= nil
@@ -181,7 +183,7 @@ local function bundles(pane: ScrollingFrame, perks: any)
 			end
 			local name = Menu.label(box, 62, 19, "BABY DRAGON OBJECT", 14, "l")
 			local detail =
-				Menu.label(box, 62, 41, "Breathes fire on buildings · +25% XP", 10.5, "l", Color3.new(1, 1, 1))
+				Menu.label(box, 62, 41, "Breathes fire on buildings · +25% XP", 11, "l", Color3.new(1, 1, 1))
 			for _, label in { name, detail } do
 				label.TextXAlignment = Enum.TextXAlignment.Left
 				Menu.fitText(label, box.Size.X.Offset - label.Position.X.Offset)
@@ -207,7 +209,7 @@ local function bundles(pane: ScrollingFrame, perks: any)
 			)
 		end
 		if not owned and not soldOut then
-			ShopMotion.bind(pane, card, {
+			ShopMotion.bind(scroll, card, {
 				Title = title,
 				Hero = hero,
 				Icons = bonuses,
@@ -223,29 +225,28 @@ local function bundles(pane: ScrollingFrame, perks: any)
 	)
 end
 
-local function starter(pane: ScrollingFrame, perks: any)
+local function starter(pane: Instance, scroll: ScrollingFrame, perks: any): number
 	local pack = MonetizationConfig.Starter
 	local owned = perks.Starter == true
 	local sale = productOnSale(pack.Key)
-	StarterCard.draw(pane, owned, sale, function(card)
-		return priceButton(card, PW / 2 - 120, 312, 240, 50, pack.Price, owned, sale, function()
+	return StarterCard.strip(pane, scroll, 6, owned, sale, function(_card, x, y, w, h)
+		return priceButton(_card, x, y, w, h, pack.Price, owned, sale, function()
 			buyProduct(pack.Key)
 		end)
 	end)
 end
 
-local function forever(pane: ScrollingFrame, perks: any)
-	Menu.label(pane, PW / 2, 18, "FOREVER XP", 26)
-	Menu.label(pane, PW / 2, 44, "Buy in order · each step replaces the last one · never expires", 11, "c", LIGHT)
+local function forever(pane: Instance, scroll: ScrollingFrame, perks: any)
+	Menu.label(pane, PW / 2, 10, "Buy in order · each step replaces the last one · never expires", 11, "c", LIGHT)
 	local have = tonumber(perks.Forever) or 0
 	for step, def in MonetizationConfig.Forever do
 		local nextOne = step == have + 1
 		local theme = if step <= have then "green" elseif nextOne then "orange" else "gray"
 		local card =
-			Menu.block(pane, theme, 6 + ((step - 1) % 3) * 178, 62 + ((step - 1) // 3) * 158, 170, 148, 16, true)
+			Menu.block(pane, theme, 6 + ((step - 1) % 3) * 178, 28 + ((step - 1) // 3) * 158, 170, 148, 16, true)
 		local icon = Menu.icon(card, icons.Xp, 40, 48, 52)
 		if nextOne then
-			ShopMotion.bind(pane, card, { Icons = { icon }, Starter = true })
+			ShopMotion.bind(scroll, card, { Icons = { icon }, Starter = true })
 		end
 		Menu.label(card, 112, 48, `{def.Mult}x`, 34)
 		Menu.label(card, 85, 82, "XP FOREVER", 11)
@@ -262,35 +263,82 @@ local function forever(pane: ScrollingFrame, perks: any)
 	end
 end
 
-local function passes(pane: ScrollingFrame, owned: any)
+-- Cartão de passe no estilo V4: título no alto, disco claro com o ícone à esquerda, benefício à direita e o botão
+-- logo abaixo dele. Cor de fundo por passe (Config). Texto longo (VIP) mostra um resumo e DETAILS abre tudo.
+local PASS_W, PASS_H = 262, 150
+local function passes(pane: Instance, scroll: ScrollingFrame, owned: any)
 	for k, pass in MonetizationConfig.Passes do
-		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 2) * 268, 6 + ((k - 1) // 2) * 140, 260, 130, 16)
-		local icon = Menu.icon(card, pass.Icon, 40, 40, 62)
+		local card = Menu.block(
+			pane,
+			pass.Theme,
+			6 + ((k - 1) % 2) * (PASS_W + 6),
+			6 + ((k - 1) // 2) * (PASS_H + 8),
+			PASS_W,
+			PASS_H,
+			16,
+			true
+		)
+		Menu.label(card, 14, 20, pass.Name, 17, "l")
+		local disc = Menu.frame(card, 12, 40, 84, 84)
+		disc.BackgroundColor3 = LIGHT
+		disc.BackgroundTransparency = 0.72
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(1, 0)
+		round.Parent = disc
+		local icon = Menu.icon(card, pass.Icon, 54, 82, 74)
 		if owned[pass.Key] ~= true then
-			ShopMotion.bind(pane, card, { Icons = { icon } })
+			ShopMotion.bind(scroll, card, { Icons = { icon } })
 		end
-		Menu.label(card, 76, 20, pass.Name, 16, "l")
-		Menu.paragraph(card, 76, 36, 176, 34, pass.Text, 11)
-		priceButton(card, 70, 76, 180, 46, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
+		local text = Menu.paragraph(card, 104, 42, 150, 44, pass.Short or pass.Text, 12.5)
+		text.TextXAlignment = Enum.TextXAlignment.Center
+		priceButton(card, 104, 92, 150, 40, pass.Price, owned[pass.Key] == true, pass.PassId ~= 0, function()
 			if pass.PassId == 0 then
 				InterfaceController.toast("COMING SOON")
 			else
 				MarketplaceService:PromptGamePassPurchase(localPlayer, pass.PassId)
 			end
 		end)
+		if pass.Short then -- DETAILS: todos os benefícios antes de comprar (sem hover)
+			local sheet = Menu.block(card, "navy", 0, 0, PASS_W, PASS_H, 16, false)
+			sheet.ZIndex = 6
+			sheet.Visible = false
+			Menu.paragraph(sheet, 14, 14, PASS_W - 28, PASS_H - 70, pass.Text, 13)
+			local close = Menu.button(sheet, "red", PASS_W / 2 - 60, PASS_H - 52, 120, 38, 11, function()
+				sheet.Visible = false
+			end)
+			Menu.label(close, 60, 17, "BACK", 15)
+			local more = Menu.button(card, "navy", 150, 6, 100, 26, 8, function()
+				sheet.Visible = true
+			end)
+			Menu.label(more, 50, 11, "DETAILS", 12)
+		end
 	end
 end
 
-local function admin(pane: ScrollingFrame)
+-- Cartão de evento (2 colunas): ícone e nome em cima, texto em 11 (12 px depois da escala do celular) e o botão
+-- na largura toda. Vale para o servidor inteiro (por isso a etiqueta).
+local ADMIN_W, ADMIN_H = 264, 218
+local function admin(pane: Instance, scroll: ScrollingFrame)
 	for k, event in MonetizationConfig.Admin do
-		local card = Menu.block(pane, "navy", 6 + ((k - 1) % 3) * 180, 6 + ((k - 1) // 3) * 232, 172, 222, 16, true)
-		local tag = Menu.block(card, "red", 26, 8, 120, 24, 8)
-		Menu.label(tag, 60, 11, "ADMIN ABUSE", 11)
-		ShopMotion.bind(pane, card, { Icons = { Menu.icon(card, event.Icon, 86, 68, 58) } })
-		Menu.label(card, 86, 108, event.Name, 11.5)
-		local text = Menu.paragraph(card, 10, 122, 152, 44, event.Text, 10.5)
-		text.TextXAlignment = Enum.TextXAlignment.Center
-		priceButton(card, 11, 168, 150, 44, event.Price, false, productOnSale(event.Key), function()
+		local card = Menu.block(
+			pane,
+			"navy",
+			6 + ((k - 1) % 2) * (ADMIN_W + 8),
+			6 + ((k - 1) // 2) * (ADMIN_H + 8),
+			ADMIN_W,
+			ADMIN_H,
+			16,
+			true
+		)
+		local icon = Menu.icon(card, event.Icon, 48, 44, 62)
+		local name = Menu.label(card, 90, 28, event.Name, 13, "l")
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		Menu.fitText(name, ADMIN_W - 90 - 8)
+		local tag = Menu.block(card, "red", 90, 46, 124, 24, 8)
+		Menu.fitText(Menu.label(tag, 62, 10, "WHOLE SERVER", 11), tag.Size.X.Offset)
+		ShopMotion.bind(scroll, card, { Icons = { icon } })
+		Menu.paragraph(card, 12, 78, ADMIN_W - 24, 84, event.Text, 11)
+		priceButton(card, 12, 166, ADMIN_W - 24, 40, event.Price, false, productOnSale(event.Key), function()
 			buyProduct(event.Key)
 		end)
 	end
@@ -322,25 +370,101 @@ function ShopMenu.offers(): number
 	return n
 end
 
-function ShopMenu.build(): Menu.Window
-	local window = Menu.window("SHOP", icons.Basket, {
-		{ Name = "BUNDLES", Icon = UiConfig.FormIcons["Void Storm"], Height = 730 },
-		{ Name = "STARTER", Icon = icons.StarterPack, Height = 384 },
-		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 384 },
-		{ Name = "PASSES", Icon = icons.Passes, Height = 580 },
-		{ Name = "ADMIN", Icon = icons.Admin, Height = 480 },
-	}, 760, 500)
-	local function refresh()
-		for _, pane in window.Panes do
-			Menu.clear(pane)
-		end
-		local perks = decoded("Perks")
-		bundles(window.Panes[1], perks)
-		starter(window.Panes[2], perks)
-		forever(window.Panes[3], perks)
-		passes(window.Panes[4], decoded("Passes"))
-		admin(window.Panes[5])
+-- Capsula de secao: nome no centro entre duas linhas finas (V4). Devolve a altura usada.
+local HEADER_H = 40
+local function sectionHeader(parent: Instance, text: string): number
+	for _, side in { 0, 1 } do
+		local line = Menu.frame(parent, if side == 0 then 6 else PW / 2 + 110, 19, PW / 2 - 104, 2)
+		line.BackgroundColor3 = Color3.fromRGB(80, 110, 160)
+		line.BackgroundTransparency = 0.3
 	end
+	local capsule = Menu.block(parent, "dark", PW / 2 - 100, 4, 212, 30, 15, false)
+	Menu.label(capsule, 106, 13, text, 14)
+	return HEADER_H
+end
+
+function ShopMenu.build(): Menu.Window
+	local order = { "STARTER", "PASSES", "BUNDLES", "FOREVER XP", "ADMIN" }
+	local window = Menu.window("SHOP", icons.Basket, {
+		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0 },
+		{ Name = "PASSES", Icon = icons.Passes, Height = 0 },
+		{ Name = "BUNDLES", Icon = UiConfig.FormIcons["Void Storm"], Height = 0 },
+		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 0 },
+		{ Name = "ADMIN", Icon = icons.Admin, Height = 0 },
+	}, 760, 500, nil, true)
+	local scroll = window.Panes[1]
+	local tops: { number } = {} -- y de cada secao no painel unico (0 se a secao nao existe)
+	local function refresh()
+		local keep = scroll.CanvasPosition -- atualizar estoque/posse nao joga o jogador de volta ao topo
+		Menu.clear(scroll)
+		local perks, ownedPasses = decoded("Perks"), decoded("Passes")
+		local y = 0
+		local function section(index: number, title: string, draw: (Frame) -> number)
+			tops[index] = y
+			local holder = Menu.frame(scroll, 0, y, PW + 12, 10)
+			local used = sectionHeader(holder, title)
+			local body = Menu.frame(holder, 0, used, PW + 12, 10)
+			local height = draw(body)
+			holder.Size = UDim2.fromOffset(PW + 12, used + height)
+			y += used + height + 6
+		end
+		if perks.Starter ~= true then
+			section(1, "Starter Pack", function(body)
+				return starter(body, scroll, perks) + 12
+			end)
+		else
+			tops[1] = 0
+		end
+		section(2, "Gamepasses", function(body)
+			passes(body, scroll, ownedPasses)
+			return 6 + math.ceil(#MonetizationConfig.Passes / 2) * 158
+		end)
+		section(3, "Bundles", function(body)
+			bundles(body, scroll, perks)
+			return 6 + #MonetizationConfig.Bundles * 336 + 24
+		end)
+		section(4, "Forever XP", function(body)
+			forever(body, scroll, perks)
+			return 28 + math.ceil(#MonetizationConfig.Forever / 3) * 158
+		end)
+		section(5, "Admin Events", function(body)
+			admin(body, scroll)
+			return 6 + math.ceil(#MonetizationConfig.Admin / 2) * (ADMIN_H + 8)
+		end)
+		scroll.CanvasSize = UDim2.fromOffset(0, y)
+		scroll.CanvasPosition = keep
+	end
+	-- CanvasPosition vem em pixels da tela; os tops, em pixels do painel (UIScale da janela): converte.
+	local function factor(): number
+		return scroll.AbsoluteCanvasSize.Y / math.max(scroll.CanvasSize.Y.Offset, 1)
+	end
+	window.OnTab = function(index: number)
+		local k = factor()
+		local reach = math.max(scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y, 0)
+		local goal = Vector2.new(0, math.min((tops[index] or 0) * k, reach))
+		if GuiService.ReducedMotionEnabled then
+			scroll.CanvasPosition = goal
+		else
+			TweenService:Create(
+				scroll,
+				TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ CanvasPosition = goal }
+			):Play()
+		end
+	end
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function() -- aba ativa acompanha a rolagem
+		local current = 1
+		local at = scroll.CanvasPosition.Y / factor()
+		for index = 1, #order do
+			if (tops[index] or 0) <= at + 24 then
+				current = index
+			end
+		end
+		if scroll.CanvasPosition.Y >= scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y - 2 then
+			current = #order -- fim da lista: a ultima secao nunca alcanca o topo
+		end
+		window.Mark(current)
+	end)
 	-- pergunta o estoque ao servidor sem travar a abertura; só redesenha se mudou
 	local function fetchStock()
 		local ok, result = pcall(function()

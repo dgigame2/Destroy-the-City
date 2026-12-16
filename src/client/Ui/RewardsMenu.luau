@@ -30,11 +30,6 @@ local RewardsMenu = {}
 
 export type Built = { Window: Menu.Window, Tick: () -> () }
 
-local function rarity(index: number, count: number): { Theme: string, Icon: number }
-	local list = look.Rarity
-	return list[math.clamp(math.ceil(index * #list / math.max(count, 1)), 1, #list)]
-end
-
 function RewardsMenu.build(_onOpenShop: () -> ()): Built
 	local window =
 		Menu.window("REWARDS", icons.Rewards, { { Name = "FREE", Icon = icons.Rewards, Height = 400 } }, W, H, "purple")
@@ -88,56 +83,69 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			local done = d < login.Day or (d == login.Day and not login.Claimable)
 			local today = d == login.Day
 			local theme = if done then "green" elseif today then "purple" else "navy"
-			local card = Menu.block(pane, theme, x, 2, cw, 104, 14, today)
+			local card = Menu.block(pane, theme, x, 2, cw, 126, 14, today)
 			local head = Menu.block(card, if today then "dark" else "navy", 5, 5, cw - 10, 24, 9)
 			Menu.label(head, (cw - 10) / 2, 12, `DAY {d}`, 13, "c", if today then YELLOW else LIGHT)
 			local prize = login.Cards[d]
-			Menu.icon(card, prize.Icon, cw / 2, 47, 34)
-			Menu.fitText(Menu.label(card, cw / 2, 71, prize.Short, 13), cw)
+			Menu.icon(card, prize.Icon, cw / 2, if d == login.Days then 60 else 58, if d == login.Days then 72 else 66) -- ícone grande; o dia 7 (2 caixas na arte) ocupa a largura toda
+			Menu.fitText(Menu.label(card, cw / 2, 98, prize.Short, 13), cw)
 			if done then
-				Menu.label(card, cw / 2, 90, "DONE", 13, "c", GREEN)
+				Menu.label(card, cw / 2, 114, "DONE", 13, "c", GREEN)
 			elseif today then
-				Menu.label(card, cw / 2, 90, "TODAY", 13, "c", YELLOW)
+				Menu.label(card, cw / 2, 114, "TODAY", 13, "c", YELLOW)
 			end
 		end
 		-- sequência
 		local trackW = PW - 12
-		local track = Menu.block(pane, "dark", 6, 114, trackW, 22, 11)
+		local track = Menu.block(pane, "dark", 6, 130, trackW, 16, 8)
 		if streak > 0 then
-			Menu.block(track, "purple", 0, 0, math.max(22, math.floor(trackW * streak / login.Days)), 22, 11)
+			Menu.block(track, "purple", 0, 0, math.max(16, math.floor(trackW * streak / login.Days)), 16, 8)
 		end
-		Menu.label(track, trackW / 2, 11, `STREAK {streak} / {login.Days}`, 13)
-		-- o servidor paga o login sozinho ao entrar: o botão só confirma o estado (sem clique)
-		local button =
-			Menu.button(pane, if login.Claimable then "purple" else "gray", PW / 2 - 140, 144, 280, 44, 14, nil)
+		Menu.label(track, trackW / 2, 8, `STREAK {streak} / {login.Days}`, 12)
+		-- o servidor paga o login ao entrar; o clique cobre quem ainda não recebeu (servidor ignora se já pego)
+		local button = Menu.button(
+			pane,
+			if login.Claimable then "purple" else "gray",
+			PW / 2 - 140,
+			150,
+			280,
+			40,
+			14,
+			if login.Claimable
+				then function()
+					RewardsData.claim("Login")
+				end
+				else nil
+		)
 		local text = if login.Claimable then `CLAIM  {login.TodayText}` else `TOMORROW  {login.TomorrowText}`
-		Menu.fitText(Menu.label(button, 140, 21, text, 14), 280)
-		pane.CanvasSize = UDim2.fromOffset(0, 192)
+		Menu.fitText(Menu.label(button, 140, 20, text, 14), 280)
+		pane.CanvasSize = UDim2.fromOffset(0, 196)
 	end
 
 	local function drawGifts(s: RewardsData.Snapshot)
 		Menu.label(pane, PW / 2, 11, "Get FREE rewards for playing!", 14, "c", YELLOW)
 		counter = Menu.label(pane, PW / 2, 32, "", 13, "c", GREEN)
-		local total = #s.Gifts
 		local g = look.Gift
 		local cols = 4 -- 8 presentes em 2 linhas, sem rolagem
 		local tw, th, gx, gy = 144, 72, 8, 6
 		local left = (PW - (cols * tw + (cols - 1) * gx)) / 2
+		local textX = th + (tw - th) / 2 -- centro do resto do cartão, depois do quadrado da imagem
 		for i, gift in s.Gifts do
 			local col, row = (i - 1) % cols, (i - 1) // cols
 			local x, y = left + col * (tw + gx), 48 + row * (th + gy)
-			local r = rarity(i, total)
+			local band = (look.Band :: any)[s.GiftBand[i] or "Base"]
 			local tile
 			if gift.State == "ready" then
-				tile = Menu.button(pane, r.Theme, x, y, tw, th, 14, function()
+				tile = Menu.button(pane, band, x, y, tw, th, 14, function()
 					RewardsData.claim("Gift", gift.Index)
 				end)
 			else
-				tile = Menu.block(pane, if gift.State == "claimed" then "gray" else r.Theme, x, y, tw, th, 14)
+				tile = Menu.block(pane, if gift.State == "claimed" then "gray" else band, x, y, tw, th, 14)
 			end
-			-- só a imagem do presente (nunca a recompensa): tamanho pela raridade; a arte do presente, não a da caixa
-			local size = math.min(r.Icon + g.Grow, th - 6)
-			local icon = Menu.icon(tile, (icons :: any)[`Gift{i}`] or icons.Gift, 38, th / 2, size)
+			-- só a imagem (nunca a recompensa), centrada num quadrado th x th à esquerda; presente com caixa mostra a caixa
+			local size = g.Icon
+			local art = s.GiftIcon[i] or (icons :: any)[`Gift{i}`] or icons.Gift
+			local icon = Menu.icon(tile, art, th / 2, Menu.mid(th), size)
 			icon.ZIndex = 4
 			icon:SetAttribute("Base", size)
 			if gift.State == "claimed" then
@@ -162,11 +170,11 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			end
 			-- estado à direita da imagem: CLAIM / contagem / OPENED
 			if gift.State == "ready" then
-				Menu.label(tile, 100, th / 2, "CLAIM", 16, "c", YELLOW)
+				Menu.label(tile, textX, Menu.mid(th), "CLAIM", 16, "c", YELLOW)
 			elseif gift.State == "claimed" then
-				Menu.label(tile, 100, th / 2, "OPENED", 14, "c", LIGHT)
+				Menu.label(tile, textX, Menu.mid(th), "OPENED", 14, "c", LIGHT)
 			else
-				giftTimes[i] = Menu.label(tile, 100, th / 2, Rewards.clock(gift.Left), 16)
+				giftTimes[i] = Menu.label(tile, textX, Menu.mid(th), Rewards.clock(gift.Left), 16)
 			end
 		end
 		pane.CanvasSize = UDim2.fromOffset(0, 48 + 2 * (th + gy) - gy)
@@ -210,8 +218,8 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			current = i
 			render()
 		end)
-		Menu.icon(button, tab.Icon, 30, TAB_H / 2, 36)
-		Menu.label(button, 58, TAB_H / 2, tab.Name, 15, "l")
+		Menu.icon(button, tab.Icon, 30, Menu.mid(TAB_H), 36)
+		Menu.label(button, 58, Menu.mid(TAB_H), tab.Name, 15, "l")
 		local dot = Menu.block(button, "red", TAB_W - 20, -8, 26, 26, 13)
 		dot.ZIndex = 8
 		Menu.label(dot, 13, 13, "!", 14).ZIndex = 9

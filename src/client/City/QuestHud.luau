@@ -39,7 +39,7 @@ local localPlayer = Players.LocalPlayer
 -- texto com contorno fino (os textos daqui são pequenos)
 local function text(parent: Instance, name: string, size: number, color: Color3): TextLabel
 	local label = Style.heavy(name, "", size)
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.Size = UDim2.fromOffset(0, size + 2)
 	label.TextColor3 = color
 	label.ZIndex = 4

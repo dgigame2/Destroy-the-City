@@ -5,6 +5,9 @@ return table.freeze({
 	Events = table.freeze({
 		-- partida nova (AUDITORIA §8.2): só ids e buffers, nunca Instance
 		CityDelta = "CityDelta", -- servidor -> todos: (buffer Protocol.Delta) vida/destruição em lote
+		-- servidor -> todos: ({ Seq, Groups = { { Owner, Start, Ids } } }) quem derrubou as construções do lote Seq quando foi um
+		-- Black Hole (dono + hora de início do Q). Um por lote, sai ANTES do CityDelta do mesmo Seq; nada por fragmento.
+		CityCause = "CityCause",
 		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon)
 		Notice = "Notice", -- servidor -> cliente: (texto) aviso na tela
 		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) solta o PULL (clique); recarga, carga e alvo no servidor

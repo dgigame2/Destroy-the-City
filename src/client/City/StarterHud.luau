@@ -135,7 +135,7 @@ function StarterHud.init()
 	icon.ZIndex = 8
 	Hud.price(button, 124, H - 34, `{Style.Robux} {pack.Price}`)
 	local tag = Menu.label(button, W / 2, 9, "STARTER\nPACK", 19, nil, Color3.fromHex(UiConfig.LowPoly.Gold))
-	tag.Font = Enum.Font.FredokaOne
+	tag.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	tag.LineHeight = 0.89
 	tag.ZIndex = 10
 	-- animação (mesmo custo do SKIP: 1 laço leve só com o botão visível). Tier Low: sem balanço, arco-íris parado.

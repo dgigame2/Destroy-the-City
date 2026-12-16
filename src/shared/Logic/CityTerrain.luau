@@ -382,6 +382,72 @@ local function lines(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 			end
 		end
 	end
+	-- pátio do aeroporto: divisões de vaga (branco, ao longo de Z) e faixas de taxiway (amarelo, ao longo de X) a cada
+	-- Bay células; a linha corta onde há construção/avião (Occupied) e perto do mar. Poucas peças finas, só visual.
+	local apron = cfg.Apron
+	if apron then
+		local function isApron(x: number, z: number): boolean
+			return kindAt(x, z) == "Asphalt"
+				and grid.District[z * w + x + 1] == "Airport"
+				and not grid.Occupied[z * w + x + 1]
+				and not nearSea(x, z)
+		end
+		local asphaltTop, half = cfg.Heights.Asphalt, apron.Width / 2
+		-- run: segmentos contínuos de pátio ao longo de um eixo (a = fixo, b = corre)
+		local function runs(count: number, ok: (b: number) -> boolean, emit: (b0: number, b1: number) -> ())
+			local start: number? = nil
+			for b = 0, count do
+				local on = b < count and ok(b)
+				if on and start == nil then
+					start = b
+				elseif not on and start then
+					if b - start >= apron.MinRun then
+						emit(start, b)
+					end
+					start = nil
+				end
+			end
+		end
+		for x = apron.Bay, w - 1, apron.Bay do
+			local cx = (x - w / 2) * size
+			runs(d, function(z)
+				return isApron(x - 1, z) and isApron(x, z)
+			end, function(z0, z1)
+				-- a divisão branca para antes de cada faixa amarela (linhas de z múltiplo de Bay): nada se sobrepõe
+				local a = z0
+				for b = z0 + 1, z1 do
+					if b == z1 or b % apron.Bay == 0 then
+						local za = (a - d / 2) * size + (if a % apron.Bay == 0 then half else 0)
+						local zb = (b - d / 2) * size - (if b % apron.Bay == 0 then half else 0)
+						if zb > za then
+							table.insert(out, slab("Line", cx - half, asphaltTop, za, cx + half, top, zb, color))
+						end
+						a = b
+					end
+				end
+			end)
+		end
+		for z = apron.Bay, d - 1, apron.Bay do
+			local cz = (z - d / 2) * size
+			runs(w, function(x)
+				return isApron(x, z - 1) and isApron(x, z)
+			end, function(x0, x1)
+				table.insert(
+					out,
+					slab(
+						"Line",
+						(x0 - w / 2) * size,
+						asphaltTop,
+						cz - half,
+						(x1 - w / 2) * size,
+						top,
+						cz + half,
+						apron.Color
+					)
+				)
+			end)
+		end
+	end
 	-- vagas do estacionamento do estádio (Logic/StadiumGrounds): uma faixa em cada divisa entre vagas
 	local grounds = cfg.StadiumGrounds
 	local lot = grounds and StadiumGrounds.lot(grid)
