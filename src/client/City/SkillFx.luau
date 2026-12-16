@@ -31,6 +31,7 @@ local CoralMeshFx = require(script.Parent.CoralMeshFx)
 local MagmaCrackFx = require(script.Parent.MagmaCrackFx)
 local LightningFx = require(script.Parent.LightningFx)
 local LightningFxConfig = require(Shared.Config.LightningFxConfig)
+local RainFx = require(script.Parent.RainFx)
 local MagmaCracks = require(Shared.Logic.MagmaCracks)
 local MagmaCrackFxConfig = require(Shared.Config.MagmaCrackFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
@@ -73,6 +74,8 @@ type Running = {
 	Inferno: InfernoMiniFx.State?, -- mini Firenado (Def.Fx == "InfernoMini"), no lugar das zonas genéricas
 	InfernoFailed: boolean?, -- sem o modelo: usa o visual antigo (Look)
 	HoleEntry: BlackHoleTargets.Entry?, -- onde está o núcleo agora (destino das construções sugadas, BlackHoleTargets)
+	Rain: RainFx.State?, -- chuva do Hurricane (Def.Fx == "Rain"), no lugar das zonas genéricas
+	RainFailed: boolean?, -- RainFx deu erro: usa o visual antigo (Look)
 }
 
 local running: { Running } = {}
@@ -328,6 +331,9 @@ local function step()
 			if r.Twin then
 				TwinCyclonesFx.destroy(r.Twin)
 			end
+			if r.Rain then
+				RainFx.destroy(r.Rain)
+			end
 			if r.Inferno then
 				InfernoMiniFx.destroy(r.Inferno)
 			end
@@ -352,6 +358,21 @@ local function step()
 				continue -- sem as zonas genéricas e sem o rastro antigo (Trail do VisualModel)
 			end
 			r.InfernoFailed = true
+		end
+		if r.Def.Fx == "Rain" and not r.RainFailed and zones[1] then
+			local ok = pcall(function()
+				local rain = r.Rain or RainFx.new(container())
+				r.Rain = rain
+				RainFx.update(rain, Vector3.new(zones[1].X, ground, zones[1].Z), zones[1].R, math.max(t, 0), duration)
+			end)
+			if ok then
+				continue -- sem as zonas genéricas: só a nuvem e a chuva
+			end
+			r.RainFailed = true
+			if r.Rain then
+				RainFx.destroy(r.Rain)
+				r.Rain = nil
+			end
 		end
 		local twin = r.Def.Fx == "TwinCyclones"
 		local detach = if twin then TwinCyclonesFx.detach(math.max(t, 0)) else 1

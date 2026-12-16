@@ -82,20 +82,21 @@ return table.freeze({
 		Aim = table.freeze({ Range = 6, TapSeconds = 4 }),
 		Burst = { Size = 1.6, City = 25, Cap = 0, PerItem = 0 },
 	}),
-	-- 5. Hurricane — Eye of the Storm: área enorme parada, puxa para o centro e estoura em volta
+	-- 5. Hurricane — Eye of the Storm: CHUVA. Uma nuvem segue o tornado e a zona (mesma área de antes) vai dando
+	-- dano contínuo na cidade enquanto durar; sem puxão e sem explosão no fim.
+	-- Balanço (14/12): antes 5 s x 0,8 = 4,0 + estouro 1,9 x (1 a 2) = 5,9 a 7,8 dano-por-segundo-do-tornado no total, parada no lugar;
+	-- agora 7 s x 1,0 = 7,0 (a zona anda com o tornado, por isso sem o bônus de destruídos). Recarga igual.
 	skill({
 		Name = "Eye of the Storm",
-		Look = "Eye",
+		Fx = "Rain", -- client/City/RainFx (nuvem 3D que segue o tornado + chuva); sem a malha usa nuvem simples
+		Look = "Eye", -- só de reserva se o RainFx falhar
 		VisualModel = table.freeze({ Name = "Eye_Of_The_Storm", Impact = "Eye_Of_The_Storm_Impact", Spin = 3 }),
 		Color = { 70, 90, 150 },
 		Cooldown = 15,
-		Move = "Fixed",
-		Ahead = 0,
-		Duration = 5,
-		Size = 3.5,
-		CityRate = 0.8,
-		Pull = 25,
-		Burst = { Size = 3.5, City = 1.9, Cap = 50, PerItem = 0.02 },
+		Move = "Self",
+		Duration = 7,
+		Size = 2.8, -- 14/12: -20% (era 3,5); dano e chuva usam este mesmo raio
+		CityRate = 1.3, -- 14/12: era 1,0; subiu para compensar a área -20% e manter o poder acima do Thunder Strike (teste de balanceamento)
 	}),
 	-- 6. Typhoon — Tidal Surge: onda que avança arrastando e joga tudo para o alto no fim
 	skill({
