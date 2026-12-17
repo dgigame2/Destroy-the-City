@@ -604,8 +604,8 @@ local function onSkill(index: any, userId: any, start: any, ox: any, oy: any, oz
 			return
 		end
 	end
-	if def == nil or folder == nil then
-		return
+	if def == nil or folder == nil or not cfg.SkillsTakePeople then
+		return -- 16/12: pessoas não sofrem skills (as zonas do Q não engolem ninguém)
 	end
 	table.insert(skills, {
 		Def = def,

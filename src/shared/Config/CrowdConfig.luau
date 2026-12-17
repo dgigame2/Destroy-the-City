@@ -21,6 +21,8 @@ return table.freeze({
 	StraightChance = 0.75, -- no cruzamento: chance de seguir reto
 	WalkSpeed = 6,
 	RunSpeed = 16,
+	-- as zonas das skills (Q) engolem pessoas? false (16/12): nenhuma skill afeta as pessoas; o tornado e o PULL continuam
+	SkillsTakePeople = false,
 	-- pânico: tornado mais perto que isso = corre gritando com os braços pra cima
 	PanicRadius = 70,
 	PanicHold = 3, -- continua correndo um pouco depois que o tornado se afasta

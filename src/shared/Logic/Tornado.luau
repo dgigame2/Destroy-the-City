@@ -29,7 +29,13 @@ export type Config = {
 	Dps: { Base: number, Growth: number },
 	WalkSpeed: { Base: number, Step: number },
 	Friend: { XpPerFriend: number, MaxFriends: number },
-	Rebirth: { XpFactor: number, DamageBonus: number, WalkSpeedStep: number, WalkSpeedMax: number },
+	Rebirth: {
+		XpFactor: number,
+		XpBonus: { [number]: number }?,
+		DamageBonus: number,
+		WalkSpeedStep: number,
+		WalkSpeedMax: number,
+	},
 	Forms: { Form },
 }
 
@@ -60,15 +66,13 @@ end
 
 -- Multiplicador de XP com estes rebirths (1, 1,6, 2,56, 4,1...).
 function Tornado.xpBonus(cfg: Config, rebirths: number): number
-	return cfg.Rebirth.XpFactor ^ rebirths
+	local fixed = if cfg.Rebirth.XpBonus then cfg.Rebirth.XpBonus[rebirths] else nil
+	return fixed or cfg.Rebirth.XpFactor ^ rebirths
 end
 
--- Multiplicador para mostrar na tela: 1,6 / 2,6 / 4,1 ... 10 / 17 / 110 (sem 4.0960000000000005).
+-- Multiplicador para mostrar na tela: 1,6 / 2,6 / 4,1 ... 8,2 / 11,2 / 49,7 (sem 4.0960000000000005).
 function Tornado.xpBonusText(cfg: Config, rebirths: number): string
 	local bonus = Tornado.xpBonus(cfg, rebirths)
-	if bonus >= 10 then
-		return tostring(math.floor(bonus + 0.5))
-	end
 	return (string.gsub(string.format("%.1f", bonus), "%.0$", ""))
 end
 

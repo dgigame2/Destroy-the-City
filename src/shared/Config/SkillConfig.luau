@@ -73,14 +73,14 @@ return table.freeze({
 		Fx = "Lightning", -- client/City/LightningFx
 		VisualModel = table.freeze({ Spin = 0 }),
 		Color = { 170, 215, 255 },
-		Cooldown = 12,
+		Cooldown = 4.5, -- 16/12: era 12 (pedido do Carlos 4-5 s); dano 25x -> 15x (meio-termo, decisão do Carlos)
 		Move = "Fixed",
 		Ahead = 3,
 		Duration = 0.35,
 		Size = 1.6,
 		CityRate = 0,
 		Aim = table.freeze({ Range = 6, TapSeconds = 4 }),
-		Burst = { Size = 1.6, City = 25, Cap = 0, PerItem = 0 },
+		Burst = { Size = 1.6, City = 15, Cap = 0, PerItem = 0 },
 	}),
 	-- 5. Hurricane — Eye of the Storm: CHUVA. Uma nuvem segue o tornado e a zona (mesma área de antes) vai dando
 	-- dano contínuo na cidade enquanto durar; sem puxão e sem explosão no fim.
@@ -108,7 +108,7 @@ return table.freeze({
 		Cooldown = 14,
 		Move = "Line",
 		Speed = 4,
-		Travel = 7,
+		Travel = 4.2, -- 16/12: -40% de distância (era 7); a largura (Size) e a velocidade ficam; a duração cai de 1,75 para 1,05 s
 		Size = 1.2,
 		CityRate = 18.0,
 		Drag = 40,
@@ -163,7 +163,7 @@ return table.freeze({
 		Color = { 90, 90, 100 },
 		Cooldown = 16,
 		Move = "Self",
-		Duration = 6,
+		Duration = 3.9, -- 16/12: x0,65 (era 6 s); raio e dano por segundo iguais, dano total da nuvem -35%
 		Size = 3,
 		CityRate = 1.7,
 		Burst = { Size = 3, City = 2.7, Cap = 60, PerItem = 0.03 },

@@ -36,8 +36,8 @@ return table.freeze({
 		36000,
 		76000,
 		160000,
-		270000,
-		560000,
+		540000, -- 12/12: dobrado (era 270000): último nível do 4º rebirth
+		930000, -- 16/12: dobrado e depois reduzido (era 560000, 1120000 dobrado): último nível do 5º rebirth
 		990000,
 		1200000,
 		2400000,
@@ -139,7 +139,15 @@ return table.freeze({
 	-- antigos leva 1/1,6 do tempo a cada rebirth. Velocidade permanente: +WalkSpeedStep por rebirth, até +WalkSpeedMax
 	-- (nos 4 primeiros). O rebirth não dá mais Object Crate (WindConfig.RebirthCrates = 0).
 	Friend = table.freeze({ XpPerFriend = 0.1, MaxFriends = 5 }), -- +10% de XP por amigo no servidor, até +50%
-	Rebirth = table.freeze({ XpFactor = 1.6, DamageBonus = 0.1, WalkSpeedStep = 0.5, WalkSpeedMax = 2 }),
+	-- XpBonus = multiplicador fixo por quantidade de rebirths (16/12: do 5º em diante menor que 1,6^N, que dava 10/17/27/43/69/110);
+	-- sem entrada = XpFactor ^ rebirths. Nada disso é salvo: só os rebirths vão no save.
+	Rebirth = table.freeze({
+		XpFactor = 1.6,
+		XpBonus = table.freeze({ [5] = 8.2, [6] = 11.2, [7] = 17.2, [8] = 22.7, [9] = 29.7, [10] = 49.7 }),
+		DamageBonus = 0.1,
+		WalkSpeedStep = 0.5,
+		WalkSpeedMax = 2,
+	}),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
 	-- Height calibrado para o tamanho visto (altura x largura do modelo) subir ~1,4x a cada forma, sem saltos.

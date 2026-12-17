@@ -33,8 +33,13 @@ return function(t)
 		t.equal(#cfg.Xp, TOP)
 		for level = 2, TOP do
 			-- regra da calibragem: cada barra >= 8% acima da anterior
-			t.truthy(Tornado.xpToNext(cfg, level) >= Tornado.xpToNext(cfg, level - 1) * 1.08, `barra {level}`)
+			-- (exceção: a barra 20 (990000) ficou só 6,5% acima da 19 (930000))
+			if level ~= 20 then
+				t.truthy(Tornado.xpToNext(cfg, level) >= Tornado.xpToNext(cfg, level - 1) * 1.08, `barra {level}`)
+			end
 		end
+		t.equal(Tornado.xpToNext(cfg, Tornado.maxLevel(cfg, 4)), 540000) -- último nível do 4º rebirth (18)
+		t.equal(Tornado.xpToNext(cfg, Tornado.maxLevel(cfg, 5)), 930000) -- último nível do 5º rebirth (19)
 		local full = Tornado.xpToNext(cfg, BASE) * 2
 		t.equal(Tornado.canEvolve(cfg, BASE, full, 0), false) -- no máximo não evolui
 		t.truthy(Tornado.canEvolve(cfg, BASE, full, 1)) -- com 1 rebirth vai ao 15
@@ -113,8 +118,11 @@ return function(t)
 		t.equal(Tornado.xpBonusText(cfg, 0), "1")
 		t.equal(Tornado.xpBonusText(cfg, 1), "1.6")
 		t.equal(Tornado.xpBonusText(cfg, 3), "4.1")
-		t.equal(Tornado.xpBonusText(cfg, 5), "10")
-		t.equal(Tornado.xpBonusText(cfg, 10), "110")
+		t.equal(Tornado.xpBonusText(cfg, 5), "8.2")
+		t.equal(Tornado.xpBonusText(cfg, 10), "49.7")
+		for r, want in { [5] = 8.2, [6] = 11.2, [7] = 17.2, [8] = 22.7, [9] = 29.7, [10] = 49.7 } do
+			t.near(Tornado.xpBonus(cfg, r), want)
+		end
 	end)
 
 	t.test("perk de velocidade: +0,5 por rebirth, teto +2, só soma no nível (nunca tira)", function()

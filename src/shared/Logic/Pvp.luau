@@ -160,9 +160,18 @@ function Pvp.pullSpeed(cfg: Config, held: any): number
 	return cfg.Pull.HoldSpeed
 end
 
--- Zera a recarga das skills? Ao EVOLUIR (nível subiu) ou dar REBIRTH (rebirths subiu). Cair de nível (morte) não.
-function Pvp.cooldownReset(prevLevel: number, level: number, prevRebirths: number, rebirths: number): boolean
-	return level > prevLevel or rebirths > prevRebirths
+-- Zera a recarga das skills? Só quando o tornado muda para uma forma MAIOR que a maior já usada desde o último
+-- rebirth (best), ou ao dar REBIRTH (a forma volta à primeira). Subir de nível dentro da mesma forma não zera;
+-- cair de forma (morte) e voltar também não (trava contra "ir e voltar" para zerar a recarga).
+-- Devolve (zera?, nova maior forma).
+function Pvp.formReset(best: number, form: number, rebirthed: boolean): (boolean, number)
+	if rebirthed then
+		return true, form
+	end
+	if form > best then
+		return true, form
+	end
+	return false, best
 end
 
 -- Multiplicadores de alcance e de dano da explosão para a carga.

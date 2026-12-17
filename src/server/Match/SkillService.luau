@@ -259,16 +259,18 @@ function SkillService.resetCooldown(player: Player)
 	nextSkill[player] = nil
 end
 
--- Evoluir ou dar rebirth zera a recarga de tudo (Q e PULL). O atributo CooldownReset (contador) avisa o cliente
+-- Mudar para uma forma nova do tornado (maior que a maior já usada desde o rebirth) ou dar rebirth zera a recarga
+-- de tudo (Q e PULL); subir de nível na mesma forma não. O atributo CooldownReset (contador) avisa o cliente
 -- para limpar os contadores do HUD.
 local function watchCooldownReset(player: Player)
-	local level = PvpService.levelOf(player)
+	local best = Tornado.form(tcfg, PvpService.levelOf(player))
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 	local function check()
-		local newLevel = PvpService.levelOf(player)
+		local form = Tornado.form(tcfg, PvpService.levelOf(player))
 		local newRebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-		local reset = Pvp.cooldownReset(level, newLevel, rebirths, newRebirths)
-		level, rebirths = newLevel, newRebirths
+		local reset
+		reset, best = Pvp.formReset(best, form, newRebirths > rebirths)
+		rebirths = newRebirths
 		if reset then
 			SkillService.resetCooldown(player)
 			PvpService.resetCooldowns(player)

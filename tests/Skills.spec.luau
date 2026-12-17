@@ -16,7 +16,13 @@ return function(t)
 	t.test("balanceamento: o poder estimado por segundo de recarga sobe com a forma (09/12)", function()
 		-- estimativa: (CityRate x duração x área + burst) / recarga; o burst usa até 10 itens (aproximação)
 		local previous = 0
+		-- nerf/ajuste pedido pelo Carlos 16/12: fora da regra (nem checam nem entram no "maior até aqui"):
+		-- forma 4 (raio, recarga 4,5 s, dano 15x), forma 6 (onda -40% de distância) e forma 9 (cinzas -35% de duração)
+		local exempt = { [4] = true, [6] = true, [9] = true }
 		for index, s in skills do
+			if exempt[index] then
+				continue
+			end
 			local duration = Skills.duration(s)
 			local area = s.Size * s.Size * (if s.Move == "Orbit" then s.Count or 1 else 1)
 			local burst = 0

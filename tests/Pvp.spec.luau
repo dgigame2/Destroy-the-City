@@ -174,10 +174,22 @@ return function(t)
 		t.equal(Pvp.isTap(cfg, 0, c.TapSeconds + 0.01), false)
 	end)
 
-	t.test("evoluir ou rebirth zera a recarga; morte (cair de nível) não", function()
-		t.truthy(Pvp.cooldownReset(4, 5, 0, 0))
-		t.truthy(Pvp.cooldownReset(16, 1, 0, 1)) -- rebirth: nível volta a 1, rebirths sobe
-		t.equal(Pvp.cooldownReset(5, 4, 0, 0), false)
-		t.equal(Pvp.cooldownReset(5, 5, 2, 2), false)
+	t.test("a recarga só zera em forma nova (maior que a já usada) ou rebirth; ir e voltar não zera", function()
+		local reset, best = Pvp.formReset(4, 5, false) -- evoluiu para a forma 5
+		t.truthy(reset)
+		t.equal(best, 5)
+		reset, best = Pvp.formReset(5, 5, false) -- subiu de nível na mesma forma
+		t.equal(reset, false)
+		reset, best = Pvp.formReset(5, 4, false) -- morreu e caiu de forma
+		t.equal(reset, false)
+		t.equal(best, 5) -- a maior continua 5: voltar à 5 não zera
+		reset, best = Pvp.formReset(best, 5, false)
+		t.equal(reset, false)
+		reset, best = Pvp.formReset(24, 1, true) -- rebirth: forma volta a 1
+		t.truthy(reset)
+		t.equal(best, 1)
+		reset, best = Pvp.formReset(best, 2, false) -- e cada forma nova depois dele zera de novo
+		t.truthy(reset)
+		t.equal(best, 2)
 	end)
 end
