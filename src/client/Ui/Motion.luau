@@ -29,7 +29,9 @@ function Motion.button(button: GuiButton, visual: GuiObject?)
 	local function update()
 		local down = held ~= nil
 		local hot = hover or selected
-		local goal = if down then c.Press elseif hot then c.Hover else 1
+		-- atributos "Hover"/"Press" no botão trocam a escala padrão (menu da esquerda: UiConfig.LeftMenu)
+		local press = (button:GetAttribute("Press") :: number?) or c.Press
+		local goal = if down then press elseif hot then (button:GetAttribute("Hover") :: number?) or c.Hover else 1
 		local time = if down then c.DownTime elseif hot then c.HoverTime else c.ReleaseTime
 		local info = TweenInfo.new(
 			if GuiService.ReducedMotionEnabled then 0 else time,

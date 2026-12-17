@@ -186,6 +186,8 @@ local THEMES: { [string]: { string } } = {
 	green = { "9CFF3A", "16B53A", "EAFFC9", "0E8A28", "0A5A1E" },
 	purple = { "E45CFF", "8A18D8", "F8D0FF", "6410A8", "3E0868" },
 	gray = { "AAB3C8", "5A637C", "E4E8F2", "454C62", "2A2F40" },
+	graphite = { "9AA1B0", "4B5160", "DCDFE8", "373C49", "20232D" }, -- SETTINGS: cinza neutro, menos azul que gray
+	slate = { "454B59", "262A35", "8D93A3", "1B1E27", "0E1015" }, -- fundo e abas inativas da janela SETTINGS
 	dark = { "06102E", "14244F", "1D2F66", "1D2F66", "06102E" },
 }
 
@@ -267,6 +269,10 @@ function Style.studs(parent: GuiObject, radius: UDim, z: number): ImageLabel
 	return studs
 end
 
+-- Faixa escura de profundidade embaixo do bloco (px). A face de cima ocupa o resto: centralize ícone e texto
+-- na face, não no retângulo todo (Menu.mid).
+Style.Depth = 5
+
 -- camadas aninhadas: nas telas com ZIndexBehavior Global, filho do mesmo ZIndex desenha por cima do pai
 local function draw(target: GuiObject, s: Skin): Frame
 	local z = target.ZIndex
@@ -279,7 +285,7 @@ local function draw(target: GuiObject, s: Skin): Frame
 	lip.Position = UDim2.fromOffset(4, 4)
 	lip.Size = UDim2.new(1, -8, 1, -8)
 	local edge = layer(lip, "Edge", round(4), Color3.new(1, 1, 1), z)
-	edge.Size = UDim2.new(1, 0, 1, -5)
+	edge.Size = UDim2.new(1, 0, 1, -Style.Depth)
 	vertical(edge, s.EdgeTop, s.EdgeBottom)
 	local face = layer(edge, "Face", round(7), Color3.new(1, 1, 1), z)
 	face.Position = UDim2.fromOffset(3, 3)

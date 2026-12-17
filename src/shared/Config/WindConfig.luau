@@ -249,6 +249,27 @@ return table.freeze({
 	Objects = table.freeze(objects),
 	Crates = table.freeze(crates),
 	BuyMany = 3,
+	-- Abertura de caixa: tempos em segundos desde a resposta do servidor (alvo ~1,2 s até o resultado legível).
+	Opening = table.freeze({
+		BoxSize = 190, -- px; ~44% da altura útil da janela
+		LandAt = 0.14,
+		RockAt = 0.37,
+		OpenAt = 0.70,
+		RevealAt = 0.85,
+		Stagger = 0.09,
+		SettleTime = 0.35,
+		Gestures = table.freeze({ Neighborhood = "Flag", PublicWorks = "Puffs", Airport = "Wind" }), -- gesto de cada caixa
+		RequestTimeout = 15, -- s esperando o servidor; depois devolve o controle sem reenviar
+	}),
+	-- Tela estreita (celular baixo): a janela encolhe para a tela com escala fixa e as caixas viram vitrine horizontal.
+	Compact = table.freeze({
+		Below = 0.8, -- escala da janela cheia abaixo disso liga o modo compacto
+		Scale = 0.85, -- escala fixa no compacto (botao de 54 vira ~46 px)
+		Header = 56,
+		Tabs = 60, -- faixa das abas (aba de 52 + folgas)
+		CardW = 330,
+		BuyH = 54,
+	}),
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
 	UnlockRebirths = 1,
@@ -305,7 +326,7 @@ return table.freeze({
 		SlotLock = "rbxassetid://84918587332901", -- Cadeado.png
 		-- moedas no canto superior direito (assets/ui/currency, enviada em 28/11)
 		GearIcon = "rbxassetid://136325606268517",
-		ScrapIcon = "rbxassetid://74441349260596",
+		ScrapIcon = "rbxassetid://114605168140347", -- igual a MonetizationConfig.Icons.ScrapSmall
 	}),
 	RarityColor = table.freeze({
 		Common = table.freeze({ 235, 235, 240 }),

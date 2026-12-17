@@ -424,7 +424,7 @@ local function buildHud(): () -> ()
 		return block
 	end
 	local qHit, qText = Style.artButton("SpecialButton", "", "", keySize, 32)
-	qText.Font = Enum.Font.FredokaOne
+	qText.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	qHit.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(0.5, 0.5)
 	qHit.Position = if touch then UDim2.new(1, -130, 1, -112) else UDim2.fromOffset(41, 33)
 	qHit.Parent = if touch then gui else plate("SKILL", 0)

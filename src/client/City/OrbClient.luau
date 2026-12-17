@@ -240,7 +240,8 @@ end
 
 local function makeHighlights()
 	local h = vis.Highlight
-	for _ = 1, h.Count do
+	-- Low (celular): cada Highlight é um passe extra de contorno; só os 2 orbs mais perto.
+	for _ = 1, if QualityTier.current().Name == "Low" then math.min(2, h.Count) else h.Count do
 		local hl = Instance.new("Highlight")
 		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 		hl.FillTransparency = h.Fill

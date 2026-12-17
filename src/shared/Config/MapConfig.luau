@@ -233,14 +233,14 @@ local maps: { MapInfo } = {
 		Biome = biome({
 			Border = "Valley", -- cidade num vale: campo, árvores, colinas e serras em volta (sem mar)
 			Ground = { { 122, 204, 82 }, { 110, 194, 74 } },
-			Wild = { { 108, 192, 70 }, { 98, 182, 64 } },
+			Wild = { { 122, 204, 82 }, { 110, 194, 74 } }, -- igual ao chão da cidade: o campo é extensão do mapa
 			Road = { { 196, 174, 142 }, { 188, 166, 134 } },
 			RoadLine = { 250, 248, 240 },
 			Walk = { 236, 232, 222 },
 			Water = { 52, 112, 196 }, -- rio azul fundo (referência de rio de cidade)
 			Sand = { { 122, 204, 82 }, { 110, 194, 74 } }, -- sem praia: a grama vai até o mar
 			Plaza = { { 214, 206, 214 }, { 200, 192, 204 } },
-			Asphalt = { { 120, 122, 134 }, { 110, 112, 124 } },
+			Asphalt = { { 176, 170, 160 }, { 176, 170, 160 } }, -- concreto liso, da família das ruas bege (sem xadrez)
 			Runway = { { 84, 86, 96 }, { 78, 80, 90 } },
 			Base = { { 150, 98, 60 }, { 128, 82, 50 } },
 			SeaLevel = -1.2,
@@ -248,29 +248,30 @@ local maps: { MapInfo } = {
 			Foam = { 236, 248, 255 },
 			Mountain = { { 92, 182, 70 }, { 74, 160, 60 }, { 120, 124, 138 } },
 			MountainTop = { 246, 249, 252 },
-			Meadow = { { 92, 166, 66 } }, -- um pouco mais escuro que a cidade (o campo não brilha mais que as ruas)
+			Meadow = { { 122, 204, 82 } }, -- mesma cor do chão da cidade (extensão contínua do mapa)
 			Hill = { { 88, 174, 62 }, { 76, 160, 58 }, { 66, 146, 54 } },
 			Range = { { 70, 144, 62 }, { 84, 132, 84 }, { 120, 126, 132 }, { 140, 144, 152 }, { 156, 160, 168 } },
 			MarginDecor = { Tree = 1.5, Oak = 1.25, BentTree = 1.25, Pine = 2, Bush = 1, WideBush = 1 },
 			SeaDecor = { Boat = 3, Rock = 1, FlatRock = 0.5, TallRock = 0.5, Yacht = 1 },
 			-- manhã ensolarada de primavera: sol quente, sombras macias, céu com nuvens fofas
 			Lighting = {
-				Ambient = { 104, 112, 140 }, -- sombra azulada: contraste frio/quente com o sol
-				OutdoorAmbient = { 128, 138, 166 },
-				SunColor = { 255, 236, 200 },
+				-- 16/12 (PROPOSTA-ILUMINACAO, aprovada): sol mais baixo e quente, sombra mais fria, bloom só nas luzes/FX Neon
+				Ambient = { 92, 104, 148 }, -- sombra azulada: contraste frio/quente com o sol
+				OutdoorAmbient = { 118, 130, 172 },
+				SunColor = { 255, 226, 180 },
 				AtmosphereColor = { 200, 214, 240 },
 				AtmosphereDecay = { 255, 206, 160 }, -- horizonte dourado
 				AtmosphereDensity = 0.2, -- névoa leve: as serras somem no horizonte
-				Haze = 1.2,
+				Haze = 1.6, -- mais profundidade nos prédios do fundo (HorizonClient soma o HazeAdd do tier)
 				Glare = 0.4,
 				Saturation = 0.34, -- cores vivas mas macias (referências)
 				Contrast = 0.2,
 				TintColor = { 255, 246, 232 },
-				ClockTime = 9.8,
-				Brightness = 2.3,
+				ClockTime = 8.6, -- sombras mais longas
+				Brightness = 2.1, -- a praça clara não lava os FX (Exposure continua)
 				ShadowSoftness = 0.28,
-				Bloom = { Intensity = 0.35, Size = 24, Threshold = 1.8 },
-				SunRays = { Intensity = 0.1, Spread = 0.7 },
+				Bloom = { Intensity = 0.3, Size = 24, Threshold = 1.1 }, -- Low não liga o Bloom (QualityTier)
+				SunRays = { Intensity = 0.14, Spread = 0.7 }, -- só o tier High liga (QualityTier)
 				Clouds = { Cover = 0.35, Density = 0.5, Color = { 255, 255, 255 } }, -- poucas: as nuvens em bloco são o destaque
 			},
 		}),

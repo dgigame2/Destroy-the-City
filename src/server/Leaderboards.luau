@@ -99,7 +99,7 @@ local function makeBoard(parent: Instance, title: string, cframe: CFrame): TextL
 	local head = Instance.new("TextLabel")
 	head.Size = UDim2.fromScale(1, 0.12)
 	head.BackgroundColor3 = Color3.fromRGB(255, 160, 40)
-	head.Font = Enum.Font.GothamBlack
+	head.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	head.Text = title
 	head.TextColor3 = Color3.new(1, 1, 1)
 	head.TextScaled = true
@@ -108,7 +108,7 @@ local function makeBoard(parent: Instance, title: string, cframe: CFrame): TextL
 	list.Position = UDim2.fromScale(0, 0.13)
 	list.Size = UDim2.fromScale(1, 0.87)
 	list.BackgroundTransparency = 1
-	list.Font = Enum.Font.GothamBold
+	list.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	list.Text = "Loading..."
 	list.TextColor3 = Color3.new(1, 1, 1)
 	list.TextSize = 36

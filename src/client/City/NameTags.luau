@@ -51,10 +51,11 @@ end
 
 local function update()
 	local spin = (os.clock() * 0.6) % 1
+	local show = Options.get().NameTags
 	for _, player in Players:GetPlayers() do
 		local text = player:GetAttribute("NameTag")
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if type(text) ~= "string" or text == "" or not Options.get().NameTags then
+		if type(text) ~= "string" or text == "" or not show then
 			local old = tags[player]
 			if old then
 				old.Gui.Enabled = false

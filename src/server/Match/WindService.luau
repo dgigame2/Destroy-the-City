@@ -320,7 +320,8 @@ function WindService.give(player: Player, id: string, stars: number?): boolean
 end
 
 -- Recompensa de entrada (1x por dia): espera o save carregar. Devolve o dia da sequência ou nil (já pegou hoje).
-function WindService.claimLogin(player: Player): number?
+-- 2º retorno: o prêmio no formato do toast "YOU GOT" do cliente ({ Scrap, Buff, Got }); o clique no CLAIM usa.
+function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
 	local w = PlayerData.wind(player)
 	while w == nil and player.Parent do
 		task.wait(1)
@@ -348,12 +349,14 @@ function WindService.claimLogin(player: Player): number?
 	local mult = (player:GetAttribute("PerkLogin") :: number?) or 1 -- VIP: dobra só o Scrap
 	local prize = Wind.loginPrize(cfg, streak, mult)
 	local parts = {}
+	local crates = {}
 	if prize.Crate then -- grátis: não passa pela compra (sem cobrar, sem exigir Rebirth 1; fica guardado)
 		for _ = 1, prize.Count do
 			local got = Wind.freeCrate(cfg, w, prize.Crate, math.random())
 			if got then
 				local what = if got.Result == "new" then "NEW " else "+1 "
 				table.insert(parts, `{what}{string.upper(nameOf(got.Id))}`)
+				table.insert(crates, `{what}{string.upper(nameOf(got.Id))}`)
 			end
 		end
 	end
@@ -380,7 +383,12 @@ function WindService.claimLogin(player: Player): number?
 	end
 	task.spawn(PlayerData.save, player)
 	PlayerData.publishWind(player)
-	return streak
+	return streak,
+		{
+			Scrap = if prize.Scrap > 0 then prize.Scrap else nil,
+			Buff = buff,
+			Got = if #crates > 0 then table.concat(crates, " · ") else nil,
+		}
 end
 
 local function onPlayer(player: Player)

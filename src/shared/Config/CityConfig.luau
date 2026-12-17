@@ -51,7 +51,7 @@ return table.freeze({
 	HillRing = 4, -- largura de cada anel do morro (células)
 
 	-- Xadrez do chão: tamanho dos quadrados em células, por tipo
-	Checker = table.freeze({ Lot = 4, Wild = 4, Road = 8, Sand = 4, Plaza = 2, Asphalt = 6, Runway = 12 }),
+	Checker = table.freeze({ Lot = 4, Wild = 4, Road = 8, Sand = 4, Plaza = 2, Runway = 12 }), -- Asphalt liso (sem xadrez): pátios e estacionamentos de uma cor só
 	BigCheckerZone = 3, -- a partir desta zona os quadrados do xadrez dobram de tamanho
 	-- Xadrez como TEXTURA (Etapa 2, otimização): cada área de um tipo vira 1 placa da 1ª cor e o 2º tom vem de
 	-- uma imagem 2x2 branca semitransparente (icons/textures/Checker.png) no topo, tingida para dar a 2ª cor
@@ -67,6 +67,9 @@ return table.freeze({
 		SwapUV = false, -- U corre no Z (e V no X)
 	}),
 	LineDash = 10, -- comprimento de cada faixa branca
+	-- Pátio do aeroporto (Logic/CityTerrain.lines): linhas finas a cada Bay células (vaga em branco, taxiway em Color),
+	-- só em trechos retos de pelo menos MinRun células, sem passar por construção.
+	Apron = table.freeze({ Bay = 12, Width = 0.5, MinRun = 4, Color = { 236, 196, 70 } }),
 	LineEvery = 24, -- distância entre faixas
 
 	Gap = 2, -- espaço mínimo entre construções vizinhas (studs)
@@ -97,14 +100,14 @@ return table.freeze({
 	WildChance = 0.05, -- árvores/moitas na margem natural (por célula; destrutíveis, contam na área)
 	-- Vale (bioma Border = "Valley"): faixa de árvores -> colinas -> serras -> nuvens. Distâncias = da borda da grade.
 	Valley = table.freeze({
-		TreeGroups = 30, -- cada árvore são ~10 peças fixas (sem LOD): poucas e em grupos
+		TreeGroups = 10, -- cada árvore são ~10 peças fixas (sem LOD): poucas e em grupos
 		TreesPerGroup = { 3, 5 },
 		GroupRadius = 30,
-		TreeBand = { 6, 300 },
+		TreeBand = { 6, 120 }, -- só parques perto: a cidade de fora (AtmosphereConfig.OuterCity) ocupa o resto
 		Hills = table.freeze({
 			Count = 34,
 			Size = { 160, 360 },
-			Band = { 320, 900 },
+			Band = { 1500, 2100 },
 			Height = { 0.18, 0.34 },
 			Levels = { 3, 4 },
 			Taper = 0.5, -- base larga
@@ -113,7 +116,7 @@ return table.freeze({
 		Ranges = table.freeze({
 			Count = 40,
 			Size = { 380, 900 },
-			Band = { 1000, 2800 },
+			Band = { 2100, 2900 },
 			Height = { 0.35, 0.7 },
 			Levels = { 4, 6 },
 			Taper = 0.75,

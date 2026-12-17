@@ -34,6 +34,7 @@ local LodManager = require(script.Parent.LodManager)
 local MergedModels = require(script.Parent.MergedModels)
 local QualityTier = require(script.Parent.QualityTier)
 local NoDebrisZones = require(script.Parent.NoDebrisZones)
+local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
 local WreckPresenter = require(script.Parent.WreckPresenter)
 
 local CityClient = {}
@@ -367,7 +368,46 @@ local function lodAdd(id: number, revive: boolean)
 	end
 end
 
-local function destroyBuilding(id: number, animate: boolean)
+-- CityCause: por lote (Seq), id -> quem derrubou (Black Hole: dono + início do Q). Chega antes do CityDelta do mesmo Seq.
+local causes: { [number]: { [number]: { Owner: number, Start: number } } } = {}
+local causeCount = 0
+
+local function onCause(payload: unknown)
+	if type(payload) ~= "table" then
+		return
+	end
+	local p = payload :: any
+	if type(p.Seq) ~= "number" or type(p.Groups) ~= "table" then
+		return
+	end
+	local byId: { [number]: { Owner: number, Start: number } } = {}
+	for _, g in p.Groups do
+		if
+			type(g) == "table"
+			and type(g.Owner) == "number"
+			and type(g.Start) == "number"
+			and type(g.Ids) == "table"
+		then
+			for _, id in g.Ids do
+				if type(id) == "number" then
+					byId[id] = { Owner = g.Owner, Start = g.Start }
+				end
+			end
+		end
+	end
+	causes[p.Seq] = byId
+	causeCount += 1
+	if causeCount > 32 then -- lotes velhos já foram aplicados (ou perdidos): solta
+		for seq in causes do
+			if seq < p.Seq - 20 then
+				causes[seq] = nil
+				causeCount -= 1
+			end
+		end
+	end
+end
+
+local function destroyBuilding(id: number, animate: boolean, cause: { Owner: number, Start: number }?)
 	if LodManager.dead(id) then
 		return
 	end
@@ -385,7 +425,9 @@ local function destroyBuilding(id: number, animate: boolean)
 			info.Height,
 			animate,
 			info.Value > 0,
-			if animate then NoDebrisZones.at(placement.X, placement.Z) else nil -- Maelstrom: sugado para o centro, sem destroços
+			if animate then NoDebrisZones.at(placement.X, placement.Z) else nil, -- Maelstrom: sugado para o centro, sem destroços
+			-- Black Hole: só se o servidor confirmou que foi ele (CityCause) e eu conheço o buraco; senão cai normal
+			if animate and cause then BlackHoleTargets.get(cause.Owner, cause.Start) else nil
 		)
 	end
 	if animate then
@@ -403,13 +445,14 @@ local function restoreBuilding(id: number)
 	lodAdd(id, true)
 end
 
-local function applyEntries(entries: { Protocol.Entry }, animate: boolean)
+local function applyEntries(entries: { Protocol.Entry }, animate: boolean, seq: number?)
 	local s = state :: CityState.State
+	local byId = if animate and seq then causes[seq] else nil
 	for _, e in entries do
 		local before = s.Hp[e.Id]
 		local fell, revived = CityState.apply(s, e.Id, e.Hp, L)
 		if fell then
-			destroyBuilding(e.Id, animate)
+			destroyBuilding(e.Id, animate, if byId then byId[e.Id] else nil)
 		elseif revived then
 			restoreBuilding(e.Id)
 		-- vida igual também é dano: pouco demais para mudar o byte (prédio gigante)
@@ -458,7 +501,7 @@ local function resync()
 		end)
 		for _, delta in pending do
 			if delta.Seq > lastSeq then
-				applyEntries(delta.Entries, true)
+				applyEntries(delta.Entries, true, delta.Seq)
 				lastSeq = delta.Seq
 			end
 		end
@@ -487,7 +530,7 @@ local function onDelta(payload: unknown)
 		return
 	end
 	lastSeq = delta.Seq
-	applyEntries(delta.Entries, true)
+	applyEntries(delta.Entries, true, delta.Seq)
 end
 
 local HOLD_SECONDS = 60 -- cidade que não fica pronta nisso (montagem travada) solta o personagem do mesmo jeito
@@ -581,6 +624,7 @@ function CityClient.init()
 			refreshFacades()
 		end
 	end)
+	Remotes.event(Remotes.Names.Events.CityCause).OnClientEvent:Connect(onCause) -- antes do CityDelta (mesma ordem de chegada)
 	Remotes.event(Remotes.Names.Events.CityDelta).OnClientEvent:Connect(onDelta)
 	localPlayer.CharacterAdded:Connect(holdCharacter)
 	if localPlayer.Character then

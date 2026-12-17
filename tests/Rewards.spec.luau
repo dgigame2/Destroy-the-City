@@ -1,6 +1,9 @@
 -- Recompensas grátis: relógio, estado dos presentes, bolinha vermelha e lugar do botão.
 local Rewards = require("../src/shared/Logic/Rewards")
 local Settings = require("../src/shared/Logic/Settings")
+local Retention = require("../src/shared/Logic/Retention")
+local Wind = require("../src/shared/Logic/Wind")
+local WindConfig = require("../src/shared/Config/WindConfig")
 
 return function(t)
 	t.test("quest de tempo: exibe minutos completos, resgate so aos cinco", function()
@@ -82,6 +85,22 @@ return function(t)
 		)
 	end)
 
+	t.test("prizeCount: conta cada prêmio pronto (número do selo do REWARDS)", function()
+		local idle = Rewards.gifts({ 120 }, 10, {})
+		local ready = Rewards.gifts({ 120, 60 }, 200, {})
+		t.equal(Rewards.prizeCount({ LoginClaimable = false, Gifts = idle, Goals = {} }), 0)
+		t.equal(Rewards.prizeCount({ LoginClaimable = false, Gifts = ready, Goals = {} }), 2)
+		t.equal(
+			Rewards.prizeCount({
+				LoginClaimable = true,
+				BonusReady = true,
+				Gifts = ready,
+				Goals = { { Progress = 5, Target = 5, Claimed = false }, { Progress = 5, Target = 5, Claimed = true } },
+			}),
+			5
+		)
+	end)
+
 	t.test("hudPlace: ao lado do painel; sem lugar, embaixo dele na direita (nunca por cima)", function()
 		local x, y = Rewards.hudPlace(564, 10, 80, 68, 666, 12)
 		t.equal(x, 576)
@@ -116,5 +135,18 @@ return function(t)
 		t.equal(Settings.sanitize({ RewardsDay = "x" }).RewardsDay, 0)
 		t.equal(Settings.sanitize({ RewardsDay = -5 }).RewardsDay, 0)
 		t.equal(Settings.sanitize({ RewardsDay = 0 / 0 }).RewardsDay, 0)
+	end)
+
+	t.test("CLAIM do DAILY: botão só vale com Claimed=false; o clique paga 1x e depois a UI vira TOMORROW", function()
+		local data = Wind.new(WindConfig :: any)
+		local before = Retention.loginView(data.Streak, data.LoginDay, 500, 7)
+		t.equal(before.Claimed, false) -- jogador novo: botão CLAIM
+		t.equal(Wind.login(data, 500, 7), 1) -- o clique paga
+		t.equal(Wind.login(data, 500, 7), nil) -- segundo clique (ou o pagamento da entrada): servidor recusa
+		local after = Retention.loginView(data.Streak, data.LoginDay, 500, 7)
+		t.equal(after.Claimed, true) -- estado publicado depois do clique: botão vira TOMORROW
+		t.equal(after.Day, 1)
+		t.equal(Wind.login(data, 501, 7), 2) -- amanhã o dia 2 (2x XP) volta a ser pegável
+		t.equal(Retention.loginView(data.Streak, data.LoginDay, 503, 7).Day, 1) -- pulou um dia: reinicia no 1
 	end)
 end

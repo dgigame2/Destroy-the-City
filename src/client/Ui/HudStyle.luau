@@ -165,7 +165,7 @@ function Hud.caption(
 	thickness: number
 ): TextLabel
 	local label = Style.hudText(parent, name, x, y, w, size, thickness)
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.Text = content
 	Menu.fitText(label, w + UiConfig.LabelInset * 2)
 	label.TextScaled = true
@@ -178,8 +178,14 @@ function Hud.shortcut(hit: GuiButton, id: string, title: string): ImageLabel
 		id,
 		c.Cell / 2,
 		UiConfig.MenuIcon.Y,
-		if title == "OBJECTS" then UiConfig.MenuIcon.Chest else UiConfig.MenuIcon.Size
+		if title == "OBJECTS"
+			then UiConfig.MenuIcon.Chest
+			elseif title == "SETTINGS" then UiConfig.MenuIcon.Gear
+			else UiConfig.MenuIcon.Size
 	)
+	if title == "SETTINGS" then
+		icon.Rotation = UiConfig.MenuIcon.GearTilt
+	end
 	icon.ZIndex = 6
 	Hud.caption(hit, "Text", title, c.Cell / 2, UiConfig.MenuIcon.LabelY, c.Cell - 14, UiConfig.MenuIcon.Text, 3)
 	return icon

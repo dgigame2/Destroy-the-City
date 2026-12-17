@@ -27,6 +27,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local TornadoService = require(script.Parent.Match.TornadoService)
 local SkillService = require(script.Parent.Match.SkillService)
 local OrbService = require(script.Parent.Match.OrbService)
+local WindService = require(script.Parent.Match.WindService)
 local Wind = require(Shared.Logic.Wind)
 local PaidRandom = require(script.Parent.PaidRandom)
 local PvpService = require(script.Parent.Match.PvpService)
@@ -330,6 +331,7 @@ local ACTIONS: { [string]: number } = table.freeze({
 	goal = cfg.GoalCount,
 	bonus = 0,
 	stay = 0,
+	login = 0,
 	save = 0,
 	reroll = cfg.GoalCount,
 })
@@ -354,6 +356,15 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 		return claimGoal(player, arg)
 	elseif action == "stay" then
 		return claimStay(player)
+	elseif action == "login" then
+		-- o login também é pago ao entrar; o botão cobre quem ainda não recebeu (idempotente: nil = já pego)
+		local streak, got = WindService.claimLogin(player)
+		if streak == nil then
+			publish(player) -- já estava pego: reenvia o estado, o botão vira "TOMORROW" na hora
+			return false, "not ready"
+		end
+		publish(player) -- sem esperar o laço de 1 s: o CLAIM some no clique
+		return true, got or {}
 	elseif action == "save" then
 		return saveNow(player)
 	elseif action == "reroll" then

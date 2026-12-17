@@ -89,7 +89,7 @@ Regra: HUD < menus < telas de morte/recompensa < números de feedback. Gui nova 
 | `Style.label(name, text, size?)` | Texto com contorno da paleta; sem `size` vira TextScaled (14..96). |
 | `Style.artButton(name, id, text, size, textSize)` | Botão com a arte do usuário (hover 1.04, aperto 0.93). |
 | `Style.hudScale(gui)` / `Style.onResize(gui, fn)` | Escala do HUD pela altura da tela e pelo UI SIZE do Settings. |
-| `Menu.window(title, icon, tabs, w, h, theme)` | Janela padrão: cabeçalho, abas, painel com rolagem, X. Cabeçalho e aba ativa na cor do botão do menu (SHOP laranja, INDEX e REWARDS roxo, SETTINGS e OBJECTS ciano). Toda janela nova usa esta. |
+| `Menu.window(title, icon, tabs, w, h, theme)` | Janela padrão: cabeçalho, abas, painel com rolagem, X. Cabeçalho e aba ativa na cor do botão do menu (SHOP laranja, INDEX e REWARDS roxo, SETTINGS grafite (cinza), OBJECTS ciano). Toda janela nova usa esta. |
 | `Menu.button(parent, theme, x, y, w, h, radius?, onClick?)` | Botão dentro de janela (centro como âncora, hover 1.04, aperto 0.93). |
 | `Menu.block / label / paragraph / icon` | Peças de janela em coordenadas de design. |
 | `Menu.exclusive(window)` | Só uma janela aberta por vez. |
@@ -118,6 +118,14 @@ Não use emoji em texto (a fonte pode não ter o glifo).
 - **Escala por tela:** desenhe em coordenadas de design (HUD no mockup 958x191; janelas em px de design) e aplique
   **um** UIScale calculado (`Style.hudScale` ou o `fit` do `Menu.window`), com piso. Offset puro só dentro dessa
   caixa escalada. Nunca dois UIScale no mesmo objeto: pop e aperto vão num UIScale de um **filho**.
+- **Centralizar na face, não no retângulo:** botões e cards têm uma faixa escura de profundidade embaixo
+  (`Style.Depth`, 5 px). O centro vertical de ícone e texto é o da face elevada: use `Menu.mid(altura)`
+  (= (altura - Depth) / 2) no `y`, nunca `altura / 2`. `Menu.window`, REWARDS e FREE GIFTS já usam; os outros
+  botões ainda têm `y` fixo (migrar ao mexer neles).
+- **Trocar ícone = trocar em todo o jogo (regra do usuário):** ao trocar um ícone, procure o id e o nome em todo o
+  `src` (`MonetizationConfig.Icons`, `UiConfig.Icons/BuffHud/HudArt`, `WindConfig.Art`, janelas, HUD, avisos, compra)
+  e troque todos os usos; no relatório liste onde ele aparece. Ícone repetido em dois Configs com ids iguais
+  (Xp, Scrap, Gift, Chest, Gear) tem que mudar nos dois.
 - **Quadrado é quadrado:** ícones com `UIAspectRatioConstraint` ou tamanho em offset; nunca escala nos dois eixos.
 - **Texto sobre o jogo** sempre com contorno (`Style.heavy`). O contorno (UIStroke) **não** encolhe com UIScale:
   em telas pequenas um contorno 3-4 px fica pesado; prefira 2-3.

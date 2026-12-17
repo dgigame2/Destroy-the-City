@@ -1008,7 +1008,7 @@ local function buildHud()
 			local grid = menus and menus:FindFirstChild("Grid") :: GuiObject?
 			if menus and menus:IsA("ScreenGui") and grid then
 				floorY = grid.AbsolutePosition.Y -- a grade sobe no celular curto (UiLayout.menuGrid)
-					- 48 * Style.hudScale(menus) * UiConfig.LowPoly.GridScale
+					- (48 + UiConfig.LowPoly.MenuTop) * Style.hudScale(menus) * UiConfig.LowPoly.GridScale -- + selo NEW
 					- UiConfig.Gap
 			end
 			-- (a caixa começa 30*k abaixo do topo e tem SKIP + 18: total SKIP + 48)
@@ -1083,7 +1083,7 @@ local function buildHud()
 	local skipPrice =
 		Hud.price(skipHit, 134, SKIP - 35, `{Style.Robux} {if skipProduct then skipProduct.PriceLabel else "SOON"}`)
 	local tag = Menu.label(skipHit, SKIP / 2, 6, "SKIP EVOLVE", 18, nil, Color3.fromHex(UiConfig.LowPoly.Gold))
-	tag.Font = Enum.Font.FredokaOne
+	tag.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	tag.ZIndex = 9
 	skipTag = tag
 	placeSkip()

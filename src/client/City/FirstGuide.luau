@@ -62,7 +62,7 @@ function FirstGuide.init()
 		label.TextScaled = true
 		label.TextColor3 = COLOR
 		label.TextStrokeTransparency = 0
-		label.Font = Enum.Font.GothamBlack
+		label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 		label.Parent = gui
 		part.Parent = folder
 		return part

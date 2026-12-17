@@ -230,6 +230,7 @@ function MagmaCrackFx.new(parent: Instance, low: boolean): State?
 	light.Brightness = glow.LightBrightness
 	light.Range = glow.LightRange
 	light.Shadows = false
+	light.Enabled = not MagmaCrackFx.lowQuality() -- Low (celular): sem luz por pixel
 	light.Parent = holder
 	folder.Parent = parent
 	return { Folder = folder, Pieces = pieces, Holder = holder, Emitters = { embers, fume }, Light = light, Fit = 1 }
@@ -356,6 +357,7 @@ function MagmaCrackFx.erupt(parent: Instance, center: Vector3, zoneRadius: numbe
 	light.Brightness = e.Light
 	light.Range = e.LightRange
 	light.Shadows = false
+	light.Enabled = not MagmaCrackFx.lowQuality()
 	light.Parent = main
 	TweenService:Create(light, TweenInfo.new(e.LightSeconds), { Brightness = 0 }):Play()
 	-- pedras voando (poucas e pequenas)

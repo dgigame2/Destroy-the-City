@@ -19,18 +19,31 @@ export type Bundle = {
 	Limit: number, -- cópias à venda no total (todos os servidores)
 	Perks: { Perk },
 }
-export type Pass = { Key: string, PassId: number, Price: string, Name: string, Icon: string, Text: string }
+-- Theme = cor do cartão na loja; Short = resumo no cartão quando Text é longo (Text completo abre em DETAILS).
+export type Pass = {
+	Key: string,
+	PassId: number,
+	Price: string,
+	Name: string,
+	Icon: string,
+	Text: string,
+	Theme: string,
+	Short: string?,
+}
 
 local icons = {
 	Skin = "rbxassetid://109739443222651",
-	Xp = "rbxassetid://119333880129694",
+	Xp = "rbxassetid://135488142724228", -- mesmo ícone do buff de XP (UiConfig.BuffHud.Icons.Xp)
 	Damage = "rbxassetid://121826756323885",
-	Scrap = "rbxassetid://74441349260596",
+	Scrap = "rbxassetid://114605168140347", -- mesmo que ScrapSmall
 	Gear = "rbxassetid://136325606268517",
 	Crown = "rbxassetid://122647533744052",
 	Chest = "rbxassetid://126798031951064",
-	Basket = "rbxassetid://106642155108528", -- cesta do Shop
-	Gift = "rbxassetid://105164537150125",
+	Basket = "rbxassetid://106642155108528", -- cesta do Shop, sem contorno branco (janela SHOP e lista de atalhos)
+	ShopSlab = "rbxassetid://79404516875253", -- placa vermelha do botão SHOP, sem texto (assets/ui/icons_novos/shop_slab.png)
+	ShopText = "rbxassetid://75462619719165", -- "SHOP" com contorno, por cima da cesta (assets/ui/icons_novos/shop_text.png)
+	BasketShop = "rbxassetid://117014035694287", -- cesta do botão SHOP do HUD, com contorno branco e sombra preta já desenhados (assets/ui/icons_novos/basket_shop.png)
+	Gift = "rbxassetid://134622600911656", -- mesmo que Gift1
 	Star = "rbxassetid://91745480744623",
 	Lock = "rbxassetid://84918587332901",
 	Barrel = "rbxassetid://92510293613577",
@@ -47,14 +60,14 @@ local icons = {
 	FreeGifts = "rbxassetid://123305780723991",
 	DailyTab = "rbxassetid://116765877487670",
 	Gift1 = "rbxassetid://134622600911656",
-	Gift2 = "rbxassetid://103002833339699",
-	Gift3 = "rbxassetid://140735279602022",
+	Gift2 = "rbxassetid://138339511083200",
+	Gift3 = "rbxassetid://138100712131392",
 	Gift4 = "rbxassetid://85114299797018",
-	Gift5 = "rbxassetid://82538330269919",
-	Gift6 = "rbxassetid://79653264330054",
-	Gift8 = "rbxassetid://70378363780741",
+	Gift5 = "rbxassetid://73730474737372",
+	Gift6 = "rbxassetid://118890798445414",
+	Gift8 = "rbxassetid://133360409789460",
 	ScrapSmall = "rbxassetid://114605168140347",
-	ScrapBig = "rbxassetid://113307607285521",
+	ScrapBig = "rbxassetid://134264592322823",
 	AirportCrate2 = "rbxassetid://95974613906981",
 	TurboWind = "rbxassetid://87919929212946",
 	QuickSkill = "rbxassetid://89341785145516",
@@ -64,6 +77,9 @@ local icons = {
 	Settings = "rbxassetid://96421942102659",
 	Index = "rbxassetid://109565435871346",
 	Graphics = "rbxassetid://87822558081854",
+	SettingsGraphics = "rbxassetid://104191116628813",
+	SettingsAudio = "rbxassetid://130562898140513",
+	SettingsGameplay = "rbxassetid://78758307475215",
 	Admin = "rbxassetid://74856166420236",
 	Passes = "rbxassetid://87070848736144",
 	NameTag = "rbxassetid://72837474536411",
@@ -123,7 +139,8 @@ local passes: { Pass } = {
 		Price = "249",
 		Name = "2x SCRAP",
 		Icon = icons.Scrap,
-		Text = "Double Scrap from every building",
+		Text = "Double Scrap from buildings",
+		Theme = "orange",
 	},
 	{
 		Key = "DoubleGears",
@@ -131,7 +148,8 @@ local passes: { Pass } = {
 		Price = "249",
 		Name = "2x GEARS",
 		Icon = icons.Gear,
-		Text = "Double Gears on rebirth and drops",
+		Text = "Double Gears from rebirths and drops",
+		Theme = "slate",
 	},
 	{
 		Key = "LuckyDrops",
@@ -140,6 +158,7 @@ local passes: { Pass } = {
 		Name = "LUCKY DROPS",
 		Icon = icons.LuckyDrops,
 		Text = "+50% object drop chance",
+		Theme = "green",
 	},
 	{
 		Key = "QuickSkill",
@@ -147,7 +166,8 @@ local passes: { Pass } = {
 		Price = "349",
 		Name = "QUICK SKILL",
 		Icon = icons.QuickSkill,
-		Text = "-25% skill cooldown",
+		Text = "25% shorter skill cooldown",
+		Theme = "red",
 	},
 	{
 		Key = "TurboWind",
@@ -156,6 +176,7 @@ local passes: { Pass } = {
 		Name = "TURBO WIND",
 		Icon = icons.TurboWind,
 		Text = "+15% move speed",
+		Theme = "cyan",
 	},
 	{
 		Key = "VIP",
@@ -164,6 +185,8 @@ local passes: { Pass } = {
 		Name = "VIP",
 		Icon = icons.Crown,
 		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x daily Scrap, +50% buff time",
+		Short = "Gold tag, +10% XP and more perks",
+		Theme = "purple",
 	},
 }
 

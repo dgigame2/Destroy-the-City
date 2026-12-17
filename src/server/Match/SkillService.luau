@@ -73,10 +73,26 @@ local function victims(a: Active, x: number, z: number, r: number): { { Player: 
 	return list
 end
 
+-- Black Hole: marca o que ele derruba (CityCause) para o cliente sugar essas construções até o núcleo.
+local function causeOf(a: Active): { Owner: number, Start: number }?
+	if a.Def.Fx == "BlackHole" then
+		return { Owner = a.Player.UserId, Start = a.Start }
+	end
+	return nil
+end
+
 local function zoneTick(a: Active, zone: Skills.Zone, dt: number)
 	local def = a.Def
 	if def.CityRate > 0 then -- 0 = a zona só avisa (o raio bate inteiro no fim)
-		a.Collected += TornadoService.hitCity(a.Player, zone.X, zone.Z, zone.R, cityDps(a) * def.CityRate * dt)
+		a.Collected += TornadoService.hitCity(
+			a.Player,
+			zone.X,
+			zone.Z,
+			zone.R,
+			cityDps(a) * def.CityRate * dt,
+			nil,
+			causeOf(a)
+		)
 	end
 	if def.Orbs then
 		OrbService.collectAt(a.Player, zone.X, zone.Z, zone.R, def.Orbs.Cap) -- mesmo ganho de XP das orbs de sempre
@@ -108,7 +124,7 @@ local function finish(a: Active)
 	local x, z = Skills.burstAt(def, a.CX, a.CZ, a.OX, a.OZ, a.DX, a.DZ, a.Radius)
 	local mult = Skills.burstMult(def, a.Collected)
 	local r = burst.Size * a.Radius
-	TornadoService.hitCity(a.Player, x, z, r, cityDps(a) * burst.City * mult)
+	TornadoService.hitCity(a.Player, x, z, r, cityDps(a) * burst.City * mult, nil, causeOf(a))
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillEndFx)
 		:FireAllClients(a.Player.UserId, x, z, r, mult, a.Index, a.OY)
 end

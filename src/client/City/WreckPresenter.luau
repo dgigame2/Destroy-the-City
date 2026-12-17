@@ -19,6 +19,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ruins = require(Shared.Logic.Ruins)
 local Wreck = require(Shared.Logic.Wreck)
 local Swallow = require(Shared.Logic.Swallow)
+local HoleSwallow = require(Shared.Logic.HoleSwallow)
+local BlackHoleFxConfig = require(Shared.Config.BlackHoleFxConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
@@ -28,6 +30,7 @@ local Templates = require(Shared.Buildings.Templates)
 local Builder = require(Shared.City.Builder)
 
 local LodManager = require(script.Parent.LodManager)
+local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
 local QualityTier = require(script.Parent.QualityTier)
 local Options = require(script.Parent.Parent.Options)
 
@@ -73,6 +76,50 @@ type Flying = {
 
 export type Suck = { X: number, Z: number, Radius: number }
 
+-- Construção sugada pelo Black Hole (BlackHoleTargets/Logic/HoleSwallow): do lote ao centro REAL do núcleo, em arco.
+-- Antes de BreakAt vai inteira; depois parte em telhado e parede (cada um com a sua velocidade) e solta cacos novos.
+type HoleSuck = {
+	Id: number,
+	Entry: BlackHoleTargets.Entry,
+	Age: number,
+	Delay: number,
+	Seconds: number,
+	P: number, -- progresso atual 0..1 (os cacos leem daqui)
+	Anchor0: Vector3, -- centro do núcleo quando começou
+	D0: number,
+	A0: number,
+	Rel0: number,
+	Dir: number,
+	Tilt0: number,
+	Rotation: CFrame, -- rotação do pivô no começo
+	Model: Model?, -- inteira
+	Roof: Model?,
+	Wall: Model?,
+	RoofScale: number,
+	WallScale: number,
+	Scale: number,
+	Panel: BasePart?, -- versão leve (fachada de 1 peça) quando passa dos tetos
+	PanelSize: Vector3,
+	Frame: CFrame, -- último quadro do corpo inteiro (a quebra parte dele)
+	Parts: number,
+	Footprint: number,
+	Height: number,
+	Wall1: Color3,
+	Roof1: Color3,
+	Broken: boolean,
+	Loose: boolean,
+	Done: boolean,
+}
+type HoleShard = {
+	Part: BasePart,
+	Hole: HoleSuck,
+	Rel: CFrame, -- posição/rotação relativas ao quadro da construção
+	BreakAt: number,
+	Speed: number,
+	Size: Vector3,
+	Base: Color3,
+}
+
 local C = WreckConfig.Collapse
 local S = WreckConfig.Swallow
 -- sucção do redemoinho: a mesma animação (tempos, voltas, encolher), subida menor e sentido = o do giro do redemoinho
@@ -98,6 +145,8 @@ local ROLE_COLOR: { [string]: Color3 } = {
 local collapses: { Collapse } = {}
 local flying: { Flying } = {}
 local swallows: { Swallowing } = {}
+local holes: { HoleSuck } = {}
+local holeShards: { HoleShard } = {}
 local swallowParts = 0
 local piecePool: { BasePart } = {}
 local fxFolder: Folder? = nil
@@ -332,12 +381,322 @@ local function startSwallow(model: Model, placement: Placement, height: number, 
 	return true
 end
 
+-- ===== Black Hole: construção sugada até o núcleo =====
+local H = BlackHoleFxConfig.Suck
+
+local function smooth01(x: number): number
+	local k = math.clamp(x, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+-- Quadro (CFrame), escala e distância horizontal ao núcleo da construção no progresso gp.
+local function holeFrame(h: HoleSuck, gp: number): (CFrame, number, number)
+	local d, a, rel, tilt, scale = HoleSwallow.pose(gp, h.D0, h.A0, h.Rel0, h.Dir, h.Tilt0, H)
+	local anchor = h.Anchor0:Lerp(h.Entry.Pos, smooth01(gp))
+	local pos = anchor + Vector3.new(math.cos(a) * d, rel, math.sin(a) * d)
+	-- inclina a copa para o núcleo e acompanha o giro do arco
+	local axis = Vector3.new(-math.sin(a), 0, math.cos(a))
+	local rot = CFrame.fromAxisAngle(axis, math.rad(tilt)) * CFrame.Angles(0, -(a - h.A0) * 0.5, 0)
+	return CFrame.new(pos) * rot * h.Rotation, scale, d
+end
+
+local function roleColor(h: HoleSuck, role: string): Color3
+	if role == "Roof" then
+		return h.Roof1
+	elseif role == "Wall" then
+		return h.Wall1
+	elseif role == "Glass" then
+		return H.Glass
+	end
+	return H.Dark
+end
+
+local function holeBudget(): number
+	local tier = QualityTier.current()
+	return math.floor((H.MaxPieces :: any)[tier.Name] * Options.get().Effects / 100)
+end
+
+-- Solta cacos novos (telha, painel, viga, lasca, vidro). Nada de cubo; tamanho limitado pelo objeto e por um teto.
+local function spawnShards(h: HoleSuck, count: number, breakAt: number, speed: number, origin: CFrame)
+	local rng = Random.new(h.Id * 31 + count)
+	local limit = holeBudget()
+	local cap = HoleSwallow.pieceCap(h.Footprint, H.PieceFootprint, H.PieceMax)
+	for _ = 1, count do
+		if #holeShards >= limit then
+			return
+		end
+		local kind = H.Kinds[rng:NextInteger(1, #H.Kinds)]
+		local size = Vector3.new(kind.X, kind.Y, kind.Z)
+		local biggest = math.max(size.X, size.Y, size.Z)
+		if biggest > cap then
+			size *= cap / biggest
+		end
+		local part = takePiece()
+		local base = roleColor(h, kind.Role)
+		part.Size = size
+		part.Color = base
+		part.Transparency = 0
+		local reach = math.max(h.Footprint * 0.4, 0.5)
+		local offset = Vector3.new(
+			rng:NextNumber(-reach, reach),
+			rng:NextNumber(0.2, 0.9) * h.Height,
+			rng:NextNumber(-reach, reach)
+		)
+		local rel = CFrame.new(offset)
+			* CFrame.Angles(rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28))
+		part.CFrame = origin * rel
+		part.Parent = folder()
+		table.insert(
+			holeShards,
+			{ Part = part, Hole = h, Rel = rel, BreakAt = breakAt, Speed = speed, Size = size, Base = base }
+		)
+	end
+end
+
+local function pieceCount(): number
+	return (H.Pieces :: any)[QualityTier.current().Name] or 0
+end
+
+-- Parte o modelo em telhado e parede (partes acima de RoofSplit da altura = telhado), sem copiar nada.
+local function breakUp(h: HoleSuck)
+	local model = h.Model :: Model
+	local frame = h.Frame
+	local cf, size = model:GetBoundingBox()
+	local limit = cf.Position.Y - size.Y / 2 + size.Y * H.RoofSplit
+	local roof, wall = Instance.new("Model"), Instance.new("Model")
+	roof.Name, wall.Name = "HoleRoof" .. h.Id, "HoleWall" .. h.Id
+	local nRoof, nWall = 0, 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Position.Y > limit then
+				d.Parent = roof
+				nRoof += 1
+			else
+				d.Parent = wall
+				nWall += 1
+			end
+		end
+	end
+	local parent = model.Parent
+	model:Destroy()
+	h.Model = nil
+	for _, group in { roof, wall } do
+		if #group:GetChildren() > 0 then
+			group.WorldPivot = frame
+			group.Parent = parent
+		end
+	end
+	h.Roof = if nRoof > 0 then roof else nil
+	h.Wall = if nWall > 0 then wall else nil
+	if h.Roof == nil then
+		roof:Destroy()
+	end
+	if h.Wall == nil then
+		wall:Destroy()
+	end
+	h.Broken = true
+	spawnShards(h, pieceCount(), H.BreakAt, H.ShardSpeed, frame)
+end
+
+local function setScale(model: Model, current: number, scale: number): number
+	local stepped = math.max(math.round(scale / H.ScaleStep) * H.ScaleStep, H.EndScale)
+	if stepped ~= current then
+		model:ScaleTo(stepped)
+		return stepped
+	end
+	return current
+end
+
+local function endHole(h: HoleSuck)
+	h.Done = true
+	h.P = 1
+	if h.Model then
+		h.Model:Destroy()
+		h.Model = nil
+	end
+	if h.Roof then
+		h.Roof:Destroy()
+		h.Roof = nil
+	end
+	if h.Wall then
+		h.Wall:Destroy()
+		h.Wall = nil
+	end
+	if h.Panel then
+		givePiece(h.Panel)
+		h.Panel = nil
+	end
+	swallowParts -= h.Parts
+	h.Entry.InFlight = math.max(h.Entry.InFlight - 1, 0)
+end
+
+-- Tenta começar a sugar até o núcleo; false = sem lugar (quem chamou faz a queda normal sem destroço).
+local function startHole(
+	id: number,
+	model: Model,
+	placement: Placement,
+	height: number,
+	entry: BlackHoleTargets.Entry,
+	wall: Color3
+): boolean
+	local tier = QualityTier.current()
+	if #holes >= tier.Collapses * 3 then
+		return false
+	end
+	local template = Templates[placement.Template]
+	local footprint = if template and template.Footprint
+		then math.min(template.Footprint[1], template.Footprint[2])
+		else 6
+	local pivot = model:GetPivot()
+	local dx, dz = pivot.Position.X - entry.Pos.X, pivot.Position.Z - entry.Pos.Z
+	local d0 = math.sqrt(dx * dx + dz * dz)
+	local parts = countParts(model)
+	local light = swallowParts + parts > tier.SwallowParts -- passou do teto de partes: fachada de 1 peça em trajetória curta
+	local roofPart = model:FindFirstChild("Roof", true)
+	local noiseA, noiseB = Wreck.noise(id, 3), Wreck.noise(id, 5)
+	local late = entry.Ended
+	local h: HoleSuck = {
+		Id = id,
+		Entry = entry,
+		Age = 0,
+		Delay = if late then 0 else HoleSwallow.delay(noiseA, H.Stagger),
+		Seconds = HoleSwallow.seconds(height, d0, entry.CoreR, late, H) * (if light then 0.8 else 1),
+		P = 0,
+		Anchor0 = entry.Pos,
+		D0 = d0,
+		A0 = math.atan2(dz, dx),
+		Rel0 = pivot.Position.Y - entry.Pos.Y,
+		Dir = 1, -- sentido do arco: o do disco (o disco do buraco gira sempre para o mesmo lado)
+		Tilt0 = HoleSwallow.tilt(noiseB, H),
+		Rotation = pivot.Rotation,
+		Model = if light then nil else model,
+		Roof = nil,
+		Wall = nil,
+		RoofScale = 1,
+		WallScale = 1,
+		Scale = 1,
+		Panel = nil,
+		PanelSize = Vector3.new(math.min(footprint, 12), math.min(height * 0.7, 14), 0.4),
+		Frame = pivot,
+		Parts = if light then 0 else parts,
+		Footprint = footprint,
+		Height = height,
+		Wall1 = wall,
+		Roof1 = if roofPart and roofPart:IsA("BasePart")
+			then roofPart.Color
+			else wall:Lerp(Color3.new(0.5, 0.1, 0.1), 0.5),
+		Broken = false,
+		Loose = false,
+		Done = false,
+	}
+	if light then
+		model:Destroy()
+		local panel = takePiece()
+		panel.Size = h.PanelSize
+		panel.Color = wall
+		panel.Transparency = 0
+		panel.CFrame = pivot * CFrame.new(0, h.PanelSize.Y / 2, 0)
+		panel.Parent = folder()
+		h.Panel = panel
+	end
+	swallowParts += h.Parts
+	entry.InFlight += 1
+	table.insert(holes, h)
+	return true
+end
+
+local function stepHoles(dt: number)
+	local camera = Workspace.CurrentCamera
+	local camPos = if camera then camera.CFrame.Position else nil
+	for i = #holes, 1, -1 do
+		local h = holes[i]
+		h.Age += dt
+		local p = math.clamp((h.Age - h.Delay) / h.Seconds, 0, 1)
+		h.P = p
+		if h.Age >= h.Delay and not h.Done then
+			if not h.Loose then
+				h.Loose = true -- uma telha se solta primeiro e sobe na direção do núcleo
+				if pieceCount() > 0 and not h.Panel then
+					spawnShards(h, 1, 0, H.LooseLead, h.Frame)
+				end
+			end
+			local frame, scale, _ = holeFrame(h, p)
+			local near = camPos ~= nil and (frame.Position - camPos).Magnitude < H.CameraClear
+			if near then
+				p = 1 -- passou perto demais da câmera: acaba na hora (nada de peça grande contra a câmera)
+			elseif h.Panel then
+				h.Panel.Size = h.PanelSize * scale
+				h.Panel.CFrame = frame * CFrame.new(0, h.PanelSize.Y * scale / 2, 0)
+			elseif not h.Broken then
+				if p >= H.BreakAt then
+					breakUp(h)
+				else
+					h.Frame = frame;
+					(h.Model :: Model):PivotTo(frame)
+				end
+			end
+			if h.Broken and not near then
+				local roofP = HoleSwallow.progress(p, H.BreakAt, H.RoofSpeed)
+				local wallP = HoleSwallow.progress(p, H.BreakAt, H.WallSpeed)
+				if h.Roof then
+					if roofP >= 1 then
+						h.Roof:Destroy() -- só some ao cruzar o horizonte (o centro já está dentro da esfera preta)
+						h.Roof = nil
+					else
+						local f, sc = holeFrame(h, roofP)
+						h.RoofScale = setScale(h.Roof, h.RoofScale, sc)
+						h.Roof:PivotTo(f)
+					end
+				end
+				if h.Wall then
+					local f, sc = holeFrame(h, wallP)
+					h.WallScale = setScale(h.Wall, h.WallScale, sc)
+					h.Wall:PivotTo(f)
+				end
+			end
+			if p >= 1 then
+				endHole(h)
+			end
+		end
+		if h.Done then
+			holes[i] = holes[#holes]
+			holes[#holes] = nil
+		end
+	end
+	for i = #holeShards, 1, -1 do
+		local s = holeShards[i]
+		local h = s.Hole
+		local gp = HoleSwallow.progress(h.P, s.BreakAt, s.Speed)
+		local alive = not h.Done and gp < 1 and s.Part.Parent ~= nil
+		if alive then
+			local frame, scale = holeFrame(h, gp)
+			local pos = (frame * s.Rel).Position
+			if camPos and (pos - camPos).Magnitude < H.CameraClear then
+				alive = false
+			else
+				s.Part.Size = s.Size * scale
+				s.Part.CFrame = frame * s.Rel
+				-- a luz violeta chega nas bordas ao chegar perto do núcleo
+				s.Part.Color = s.Base:Lerp(H.Violet, smooth01((gp - H.VioletFrom) / (1 - H.VioletFrom)))
+			end
+		end
+		if not alive then
+			givePiece(s.Part)
+			holeShards[i] = holeShards[#holeShards]
+			holeShards[#holeShards] = nil
+		end
+	end
+end
+
 local function finishCollapse(c: Collapse)
 	c.Model:Destroy()
 	LodManager.reveal(c.Id)
 end
 
 local function step(dt: number)
+	if #holes > 0 or #holeShards > 0 then
+		stepHoles(dt)
+	end
 	for i = #swallows, 1, -1 do
 		local s = swallows[i]
 		s.Age += dt
@@ -408,9 +767,10 @@ function WreckPresenter.destroy(
 	height: number,
 	animate: boolean,
 	leavesWreck: boolean,
-	suck: Suck? -- caiu na zona do Maelstrom: sugado para o centro dela, sem pilha de blocos nem peças voando
+	suck: Suck?, -- caiu na zona do Maelstrom: sugado para o centro dela, sem pilha de blocos nem peças voando
+	hole: BlackHoleTargets.Entry? -- derrubada por um Black Hole (confirmado pelo servidor): vai até o núcleo dele
 )
-	local noDebris = suck ~= nil
+	local noDebris = suck ~= nil or hole ~= nil
 	local color = wallColor(model)
 	local pile, box, pick = nil, nil, nil
 	if leavesWreck and not noDebris then
@@ -421,9 +781,17 @@ function WreckPresenter.destroy(
 	local visible = model.Parent ~= nil and band ~= "Far"
 	-- redemoinho: sem a sucção no movimento reduzido (cai simples, sem destroço); Low já tem tetos menores no Tier
 	local simple = suck ~= nil and GuiService.ReducedMotionEnabled
+	if hole and animate and visible and not GuiService.ReducedMotionEnabled then
+		-- Black Hole: do lote até o núcleo, em arco; o lote fica limpo até o respawn (sem pilha, poeira nem peças padrão)
+		if startHole(id, model, placement, height, hole, color) then
+			LodManager.markDead(id, nil, nil, true)
+			return
+		end
+	end
 	local swallowed = animate
 		and visible
 		and not simple
+		and not hole
 		and startSwallow(model, placement, height, tier.Collapses, suck)
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
@@ -461,6 +829,8 @@ function WreckPresenter.stats(): { [string]: number }
 	return {
 		Collapses = #collapses,
 		Swallows = #swallows,
+		Holes = #holes,
+		HoleShards = #holeShards,
 		SwallowParts = swallowParts,
 		Flying = #flying,
 		Pool = #piecePool,
@@ -469,7 +839,7 @@ end
 
 function WreckPresenter.init()
 	RunService.Heartbeat:Connect(function(dt)
-		if #collapses > 0 or #flying > 0 or #swallows > 0 then
+		if #collapses > 0 or #flying > 0 or #swallows > 0 or #holes > 0 or #holeShards > 0 then
 			step(dt)
 		end
 	end)

@@ -16,6 +16,8 @@ local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfi
 
 local Menu = {}
 
+Menu.TabStep = 60 -- passo vertical das abas (botão de 52 + 8 de vão)
+
 export type Window = {
 	Root: GuiObject,
 	Panes: { ScrollingFrame },
@@ -23,6 +25,8 @@ export type Window = {
 	Close: () -> (),
 	IsOpen: () -> boolean,
 	OnOpen: (() -> ())?,
+	OnTab: ((number) -> ())?, -- janela "shared": as abas só rolam o painel único até a seção
+	Mark: (number) -> (), -- só pinta a aba ativa (sem trocar de painel)
 }
 
 local gui: ScreenGui? = nil
@@ -89,6 +93,11 @@ function Menu.block(
 	local frame = Menu.frame(parent, x, y, w, h)
 	paint(frame, theme, radius or 14, glint == true)
 	return frame
+end
+
+-- Centro vertical da face elevada de um bloco de altura h (sem a faixa de profundidade). Use no y de ícone e texto.
+function Menu.mid(h: number): number
+	return (h - Style.Depth) / 2
 end
 
 -- Troca a cor de um bloco/botão já pintado.
@@ -201,8 +210,19 @@ end
 export type Tab = { Name: string, Icon: string, Height: number }
 
 -- theme: cor do botão da janela no menu (cabeçalho e aba ativa)
-function Menu.window(title: string, icon: string, tabs: { Tab }, w: number, h: number, theme: string?): Window
+-- shared = um painel só (o da 1ª aba): clicar numa aba chama window.OnTab(i) em vez de trocar de painel.
+function Menu.window(
+	title: string,
+	icon: string,
+	tabs: { Tab },
+	w: number,
+	h: number,
+	theme: string?,
+	shared: boolean?
+): Window
 	local accent = theme or "orange"
+	local grey = accent == "graphite" -- janela cinza: fundo, abas inativas e barra sem azul
+	local body = if grey then "slate" else "navy"
 	-- fundo é um botão: o clique na janela não vaza para o jogo (não solta rajada)
 	local root = Instance.new("TextButton")
 	root.Name = title
@@ -216,59 +236,162 @@ function Menu.window(title: string, icon: string, tabs: { Tab }, w: number, h: n
 	root.Parent = screen()
 	local panel = Motion.panel(root)
 
-	local back = Menu.block(root, "navy", 14, 14, w - 28, h - 28, 26, true)
+	local back = Menu.block(root, body, 14, 14, w - 28, h - 28, 26, true)
 	back.ZIndex = 1
+	back.Size = UDim2.new(1, -28, 1, -28) -- acompanha a altura quando a janela encurta em tela baixa
 	local header = Menu.block(root, accent, 32, 30, w - 126, 56, 16, true)
-	Menu.icon(header, icon, 36, 27, 54)
-	Menu.label(header, 76, 27, title, 28, "l")
+	header.Size = UDim2.new(1, -126, 0, 56)
+	Menu.icon(header, icon, 36, Menu.mid(56), 54)
+	Menu.label(header, 76, Menu.mid(56), title, 28, "l")
 
 	local panes: { ScrollingFrame } = {}
 	local buttons: { TextButton } = {}
-	local function choose(index: number)
-		for i, pane in panes do
-			pane.Visible = i == index
-			Menu.repaint(buttons[i], if i == index then accent else "navy", 13)
+	local tabArt: { { Icon: ImageLabel?, Caption: TextLabel } } = {}
+	local window = {} :: Window
+	local marked = 0
+	local function mark(index: number)
+		if marked == index then
+			return
+		end
+		marked = index
+		for i, button in buttons do
+			Menu.repaint(button, if i == index then accent else body, 13)
 		end
 	end
+	local function choose(index: number)
+		mark(index)
+		if shared then
+			if window.OnTab then
+				window.OnTab(index)
+			end
+			return
+		end
+		for i, pane in panes do
+			pane.Visible = i == index
+		end
+	end
+	window.Mark = mark
 	for i, tab in tabs do
-		local button = Menu.button(root, "navy", 32, 100 + (i - 1) * 62, 140, 52, 13, function()
+		local button = Menu.button(root, body, 32, 100 + (i - 1) * Menu.TabStep, 140, 52, 13, function()
 			choose(i)
 		end)
-		Motion.accent(Menu.icon(button, tab.Icon, 24, 25, 34))
+		local flat = tab.Icon == "" -- sem arte: só o nome
+		local tabIcon: ImageLabel? = nil
+		if not flat then
+			tabIcon = Menu.icon(button, tab.Icon, 24, Menu.mid(52), 34)
+			Motion.accent(tabIcon :: ImageLabel)
+		end
 		-- nome comprido (FOREVER XP) encolhe para caber entre o ícone e a borda do botão (140 px)
-		local caption = Menu.label(button, 44, 26, tab.Name, 12, "l")
+		local caption = Menu.label(button, if flat then 14 else 44, Menu.mid(52), tab.Name, 12, "l")
 		caption.TextXAlignment = Enum.TextXAlignment.Left
 		Menu.fitText(caption, button.Size.X.Offset - caption.Position.X.Offset)
 		table.insert(buttons, button)
+		table.insert(tabArt, { Icon = tabIcon, Caption = caption })
+		if shared and i > 1 then
+			continue
+		end
 		local pane = Instance.new("ScrollingFrame")
 		pane.Name = tab.Name
 		pane.BackgroundTransparency = 1
 		pane.BorderSizePixel = 0
 		pane.Position = UDim2.fromOffset(184, 96)
-		pane.Size = UDim2.fromOffset(w - 208, h - 124)
+		pane.Size = UDim2.new(0, w - 208, 1, -124)
 		pane.CanvasSize = UDim2.fromOffset(0, tab.Height)
 		pane.ScrollingDirection = Enum.ScrollingDirection.Y
 		pane.ScrollBarThickness = 8
-		pane.ScrollBarImageColor3 = Color3.fromRGB(143, 196, 255)
+		pane.ScrollBarImageColor3 = if grey then Color3.fromRGB(190, 195, 208) else Color3.fromRGB(143, 196, 255)
 		pane.ZIndex = 2
 		pane.Parent = root
 		table.insert(panes, pane)
 	end
 	choose(1)
 
+	-- Tela estreita (celular): sem a coluna de 184 px as abas viram uma faixa no topo, o desenho perde 152 px de
+	-- largura (o painel mantém a largura) e a escala sobe. Escolhe o layout que dá a maior escala.
+	local STRIP = 60
+	local close: TextButton? = nil
+	local compactNow = false
+	local function layout(compact: boolean)
+		compactNow = compact
+		local strip = if compact and #tabs > 1 then STRIP else 0
+		local gap = 8
+		local tabW = if compact then (w - 208 - gap * (#tabs - 1)) / #tabs else 140
+		for i, button in buttons do
+			button.Size = UDim2.fromOffset(tabW, 52)
+			local art = tabArt[i]
+			if compact then
+				button.Visible = #tabs > 1
+				button.Position = UDim2.fromOffset(32 + tabW / 2 + (i - 1) * (tabW + gap), 98 + 26)
+				if art.Icon then
+					art.Icon.Position = UDim2.fromOffset(tabW / 2, 17)
+					art.Icon.Size = UDim2.fromOffset(26, 26)
+				end
+				art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
+				art.Caption.Position = UDim2.fromOffset(tabW / 2, if art.Icon then 41 else 26)
+				art.Caption.TextXAlignment = Enum.TextXAlignment.Center
+				Menu.fitText(art.Caption, tabW - 6)
+			else
+				button.Visible = true
+				button.Position = UDim2.fromOffset(32 + 70, 100 + (i - 1) * Menu.TabStep + 26)
+				if art.Icon then
+					art.Icon.Position = UDim2.fromOffset(24, Menu.mid(52))
+					art.Icon.Size = UDim2.fromOffset(34, 34)
+				end
+				art.Caption.AnchorPoint = Vector2.new(0, 0.5)
+				art.Caption.Position = UDim2.fromOffset(if art.Icon then 44 else 14, Menu.mid(52))
+				art.Caption.TextXAlignment = Enum.TextXAlignment.Left
+				Menu.fitText(art.Caption, 140 - art.Caption.Position.X.Offset)
+			end
+		end
+		for _, pane in panes do
+			pane.Position = UDim2.fromOffset(if compact then 32 else 184, 96 + strip)
+			pane.Size = UDim2.new(0, w - 208, 1, -(124 + strip))
+		end
+	end
+	local function minHeightOf(compact: boolean): number
+		if #tabs <= 1 then
+			return h -- painel único tem desenho fixo (REWARDS, STARTER): só a escala muda, nunca a altura
+		end
+		if compact then
+			-- vários painéis rolam: dá para deixar só ~170 de painel; janela de painel único tem desenho fixo
+			local floor = if #tabs > 1 then 156 + 170 + 24 else h * 0.8
+			return math.min(floor, h + STRIP)
+		end
+		return math.min(math.max(100 + (#tabs - 1) * Menu.TabStep + 52 + 24, h * 0.8), h)
+	end
 	local function fit()
 		local area = screen().AbsoluteSize
 		local ui = 0.8 + 0.4 * Options.get().UiSize / 100
-		-- nunca maior que a tela
-		-- a janela ocupa quase toda a tela (botões grandes); UI SIZE ajusta
-		local room = math.min((area.X - 16) / w, (area.Y - 16) / h)
-		panel.Fit(math.max(math.min(room, room * 0.97 * ui, 3), 0.3))
+		local k = math.min(1, 0.97 * ui)
+		-- a janela ocupa quase toda a largura; em tela baixa o desenho encurta (o painel rola) em vez de encolher tudo
+		local function plan(compact: boolean): (number, number, number)
+			local width = if compact then w - 152 else w
+			local maxH = if compact and #tabs > 1 then h + STRIP else h
+			local byWidth = math.min((area.X - 16) / width, 3) * k
+			local height = math.clamp((area.Y - 16) / math.max(byWidth, 0.3), minHeightOf(compact), maxH)
+			return width, height, math.max(math.min(byWidth, (area.Y - 16) / height, 3), 0.3)
+		end
+		local nw, nh, ns = plan(false)
+		local cw, ch, cs = plan(true)
+		-- janela de um painel só (REWARDS, STARTER) desenha o próprio painel: nunca troca de layout
+		local compact = #tabs > 1 and cs > ns * 1.05
+		if compact ~= compactNow then
+			layout(compact)
+		end
+		local width, height, scale = nw, nh, ns
+		if compact then
+			width, height, scale = cw, ch, cs
+		end
+		root.Size = UDim2.fromOffset(width, height)
+		if close then
+			close.Position = UDim2.new(1, -32 - 26, 0, 30 + 28)
+		end
+		panel.Fit(scale)
 	end
 	screen():GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Options.onChanged(fit)
 	fit()
 
-	local window = {} :: Window
 	window.Root = root
 	window.Panes = panes
 	function window.Open()
@@ -280,9 +403,11 @@ function Menu.window(title: string, icon: string, tabs: { Tab }, w: number, h: n
 	end
 	window.Close = panel.Hide
 	window.IsOpen = panel.IsOpen
-	local close = Menu.button(root, "red", w - 84, 30, 52, 56, 14, window.Close)
-	close.Name = "Close"
-	Motion.accent(Menu.label(close, 26, 27, "X", 25))
+	local closeButton = Menu.button(root, "red", w - 84, 30, 52, 56, 14, window.Close)
+	closeButton.Name = "Close"
+	Motion.accent(Menu.label(closeButton, 26, Menu.mid(56), "X", 25))
+	close = closeButton
+	fit() -- com o X criado: posição certa nos dois layouts
 	Menu.exclusive(root)
 	return window
 end
@@ -352,40 +477,6 @@ function Menu.focus()
 		end
 		table.clear(hidden)
 	end
-end
-
-type Badge = { Dot: Frame, Text: TextLabel, Count: number }
-local badges: { [GuiObject]: Badge } = setmetatable({}, { __mode = "k" }) :: any
-
--- So o selo reage ao ganho. O botao permanece no lugar mesmo durante um resize.
-function Menu.badge(target: GuiObject, count: number?)
-	local entry = badges[target]
-	if not entry then
-		local dot = Menu.block(target, "red", target.Size.X.Offset - 30, -6, 36, 36, 18)
-		dot.Name = "Badge"
-		dot.AnchorPoint = Vector2.new(0.5, 0.5)
-		dot.Position += UDim2.fromOffset(dot.Size.X.Offset / 2, dot.Size.Y.Offset / 2)
-		dot.ZIndex = 6
-		-- tela com ZIndexBehavior Global (WindObjects): a pintura fica em 1 e sumiria atrás do botão
-		for _, part in dot:GetDescendants() do
-			if part:IsA("GuiObject") then
-				part.ZIndex = 6
-			end
-		end
-		local text = Menu.label(dot, 18, 18, "!", 18)
-		text.ZIndex = 7
-		local made: Badge = { Dot = dot, Text = text, Count = 0 }
-		badges[target] = made
-		entry = made
-	end
-	assert(entry, "badge")
-	local n = count or 0
-	if n > entry.Count then
-		Motion.pop(entry.Dot)
-	end
-	entry.Count = n
-	entry.Dot.Visible = n > 0
-	entry.Text.Text = if n > 1 then tostring(math.min(n, 9)) else "!"
 end
 
 return Menu

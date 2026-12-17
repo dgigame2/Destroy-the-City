@@ -34,6 +34,97 @@ return function(t)
 		t.truthy(low <= 70)
 	end)
 
+	t.test("cidade de fora: só no Valley, fora da grade, determinística e barata no Low", function()
+		local function city(border: string, tier: string, seed: number)
+			return Horizon.outerCity(seed, 1400, 1200, border, AtmosphereConfig, AtmosphereConfig.Counts[tier])
+		end
+		t.equal(#city("Beach", "High", 1), 0)
+		local a, b = city("Valley", "Medium", 9), city("Valley", "Medium", 9)
+		t.equal(#a, #b)
+		t.truthy(#a > 0)
+		local blocks = 0
+		for i, p in a do
+			t.equal(p.X, b[i].X)
+			t.truthy(p.Tone >= 0 and p.Tone <= 1 and p.SY > 0)
+			if p.Kind == "Tower" or p.Kind == "Mid" or p.Kind == "House" then
+				blocks += 1
+				-- nenhum prédio em cima da grade da cidade
+				t.truthy(math.abs(p.X) > 700 or math.abs(p.Z) > 600)
+			end
+		end
+		t.truthy(blocks > 0 and blocks <= AtmosphereConfig.Counts.Medium.Blocks)
+		t.truthy(#city("Valley", "Low", 9) < #a and #city("Valley", "Low", 9) <= 400)
+	end)
+
+	-- grade 60 x 60 células de 3 studs (180 x 180): uma rua em x = 5..6 (largura 2 células) saindo do norte (z mínimo),
+	-- começando a 4 células da borda e indo 6 células para dentro (longe demais do sul para contar como ponta de lá)
+	local function gridWithNorthStreet()
+		local kind = {}
+		for i = 1, 3600 do
+			kind[i] = "Lot"
+		end
+		for z = 4, 9 do
+			for x = 5, 6 do
+				kind[z * 60 + x + 1] = "Road"
+			end
+		end
+		return { Width = 60, Depth = 60, Kind = kind }
+	end
+
+	t.test("pontas de rua: acha a rua que sai pelo norte, com posição, início e largura", function()
+		local ends = Horizon.streetEnds(gridWithNorthStreet(), 3, AtmosphereConfig.OuterCity.Ends)
+		t.equal(#ends, 1)
+		t.equal(ends[1].Side, "N")
+		t.equal(ends[1].Pos, (6 - 30) * 3) -- centro das colunas 5 e 6
+		t.equal(ends[1].From, (4 - 30) * 3)
+		t.equal(ends[1].Width, 6)
+	end)
+
+	t.test("cidade de fora: a rua da ilha continua para fora e nenhum terreno fica em cima dela", function()
+		local ends = Horizon.streetEnds(gridWithNorthStreet(), 3, AtmosphereConfig.OuterCity.Ends)
+		local pieces = Horizon.outerCity(5, 180, 180, "Valley", AtmosphereConfig, AtmosphereConfig.Counts.Medium, ends)
+		local found = false
+		for _, p in pieces do
+			if p.Kind == "Road" and math.abs(p.X - ends[1].Pos) < 0.01 and p.SX == 6 and p.Z < ends[1].From then
+				found = true
+			end
+			if p.Template and p.Kind ~= "Giant" and p.Z < ends[1].From then
+				t.truthy(math.abs(p.X - ends[1].Pos) >= 3 + AtmosphereConfig.OuterCity.WalkWidth + 1)
+			end
+		end
+		t.truthy(found)
+	end)
+
+	t.test("bairro dos gigantes: só torres grandes na faixa de fora, contadas por tier, sem sobrepor", function()
+		local gc = AtmosphereConfig.OuterCity.Giants
+		local function giants(tier: string)
+			local out, ground = {}, 0
+			for _, p in Horizon.outerCity(5, 1400, 1200, "Valley", AtmosphereConfig, AtmosphereConfig.Counts[tier]) do
+				if p.Kind == "Giant" then
+					table.insert(out, p)
+				elseif p.Kind == "GiantGround" then
+					ground += 1
+				end
+			end
+			return out, ground
+		end
+		local low, lowGround = giants("Low")
+		local high, highGround = giants("High")
+		t.truthy(#low > 0 and #low <= AtmosphereConfig.Counts.Low.Giants)
+		t.truthy(#high >= #low and #high <= AtmosphereConfig.Counts.High.Giants)
+		t.equal(lowGround, 4)
+		t.equal(highGround, 4)
+		for i, p in high do
+			t.truthy(p.Scale >= gc.Scale[1] and p.Scale <= gc.Scale[2] and p.Template ~= nil)
+			t.truthy(math.max(math.abs(p.X) - 700, math.abs(p.Z) - 600) <= gc.MaxFromEdge)
+			for j = i + 1, #high do
+				local q = high[j]
+				local minDist = (p.Scale + q.Scale) * gc.Footprint / 2 * gc.Spacing
+				t.truthy((p.X - q.X) ^ 2 + (p.Z - q.Z) ^ 2 >= minDist ^ 2 - 1e-6)
+			end
+		end
+	end)
+
 	t.test("horizonte: bioma desconhecido usa a faixa padrão", function()
 		t.truthy(#gen("Nada", "Low", 1) > 0)
 	end)

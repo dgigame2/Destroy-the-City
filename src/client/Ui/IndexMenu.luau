@@ -2,7 +2,10 @@
 -- Janela INDEX: formas (vida, dano, velocidade, tamanho, skill), rebirths, skills e objetos.
 -- Todos os números saem das configs do jogo (mudou o balanceamento, o Index muda junto).
 
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
@@ -11,6 +14,9 @@ local PvpConfig = require(Shared.Config.PvpConfig)
 local SkillConfig = require(Shared.Config.SkillConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local IndexConfig = require(Shared.Config.IndexConfig)
+local IndexLayout = require(Shared.Logic.IndexLayout)
+local UiLayout = require(Shared.Logic.UiLayout)
 local Tornado = require(Shared.Logic.Tornado)
 local Pvp = require(Shared.Logic.Pvp)
 local Skills = require(Shared.Logic.Skills)
@@ -21,6 +27,7 @@ local Menu = require(script.Parent.Menu)
 local icons = MonetizationConfig.Icons
 local tcfg = TornadoConfig :: Tornado.Config
 local PW = 536
+local localPlayer = Players.LocalPlayer
 local LIGHT = Color3.fromRGB(228, 244, 255)
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
@@ -223,35 +230,270 @@ local function skills(pane: ScrollingFrame)
 	text.TextColor3 = Color3.new(1, 1, 1)
 end
 
-local function objects(pane: ScrollingFrame)
-	for index, object in WindConfig.Objects do
-		local how = if object.Source == "City"
-			then "Drops in the city"
-			elseif object.Source == "Robux" then "Robux"
-			elseif object.Source == "Bundle" then "Galaxy Dragon bundle"
-			elseif object.Source == "Event" then (if object.Id == "Shark"
-				then "Only from the SHARK ATTACK and SHARK & COW PARTY events"
-				elseif object.Id == "Cow" then "Only from the COW PARTY and SHARK & COW PARTY events"
-				else "Only from ADMIN events")
-			else object.Source
-		local x, y = 6 + ((index - 1) % 2) * 268, 6 + ((index - 1) // 2) * 108
-		local card = Menu.block(pane, if object.Source == "City" then "navy" else "purple", x, y, 260, 100, 14)
-		Menu.icon(card, object.Icon, 38, 40, 60)
-		Menu.label(card, 76, 18, string.upper(object.Name), 15, "l")
-		local text = Menu.paragraph(card, 76, 34, 176, 38, object.Text, 11.5)
-		text.TextColor3 = Color3.new(1, 1, 1)
-		Menu.label(card, 76, 74, string.upper(how), 11, "l", YELLOW)
+local function sourceText(object: WindConfig.Object): string
+	return if object.Source == "City"
+		then "Drops in the city"
+		elseif object.Source == "Robux" then "Robux"
+		elseif object.Source == "Bundle" then "Galaxy Dragon bundle"
+		elseif object.Source == "Event" then (if object.Id == "Shark"
+			then "Only from the SHARK ATTACK and SHARK & COW PARTY events"
+			elseif object.Id == "Cow" then "Only from the COW PARTY and SHARK & COW PARTY events"
+			else "Only from ADMIN events")
+		else object.Source
+end
+
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+-- objetos que o jogador já tem (atributo "Wind" do save); o resto aparece em silhueta
+local function ownedObjects(): { [string]: any }
+	local raw = localPlayer:GetAttribute("Wind")
+	if type(raw) ~= "string" then
+		return {}
 	end
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+	return if ok and type(data) == "table" and type(data.Owned) == "table" then data.Owned else {}
+end
+
+-- texto que quebra linha: altura estimada pela largura do texto (o painel rola se passar)
+local function paragraph(parent: Instance, y: number, w: number, text: string, size: number, color: Color3): number
+	local px = math.floor(size * 1.3 + 0.5)
+	local lines = math.max(1, math.ceil(UiLayout.textWidth(text, px) / (w * 0.88)))
+	local h = lines * (px + 4)
+	Menu.paragraph(parent, 0, y, w, h, text, size).TextColor3 = color
+	return y + h
+end
+
+-- INDEX > OBJECTS: catálogo (72%) + detalhe persistente (28%); no celular estreito, lista e detalhe em etapas.
+local function objects(pane: ScrollingFrame)
+	local lc = IndexConfig :: any
+	pane.CanvasSize = UDim2.fromScale(0, 1) -- a janela não rola: o catálogo e o detalhe rolam por dentro
+	pane.ScrollingEnabled = false
+	local list = WindConfig.Objects
+	local ids = {}
+	for _, object in list do
+		table.insert(ids, object.Id)
+	end
+	local selected = 1
+	local detailStage = false -- só no estreito: true = mostrando o detalhe
+	local scroll = Vector2.zero -- posição da lista, para voltar ao mesmo ponto
+	local render: () -> ()
+
+	-- conteúdo do detalhe de um objeto dentro de `body` (largura w); `big` = texto grande do celular
+	local function fill(body: GuiObject, w: number, object: WindConfig.Object, found: boolean, big: boolean): number
+		local theme = (lc.Rarity :: any)[object.Rarity] or "gray"
+		local art = if big then 140 else 96
+		local frame = Menu.block(body, theme, (w - art) / 2, 0, art, art, 18)
+		local icon = Menu.icon(frame, object.Icon, art / 2, Menu.mid(art), art - 16)
+		if not found then
+			icon.ImageColor3 = rgb(lc.Silhouette)
+		end
+		local y = art + 12
+		local nameSize = if big then lc.Narrow.Text else 12
+		local name = Menu.label(body, w / 2, y + 12, if found then string.upper(object.Name) else "???", nameSize)
+		Menu.fitText(name, w)
+		y += (if big then 36 else 26)
+		local chipH = if big then 40 else 28
+		local chip = Menu.block(body, theme, 0, y, w, chipH, 10)
+		local chipText = Menu.label(chip, w / 2, Menu.mid(chipH), string.upper(object.Rarity), if big then 15 else 10.5)
+		Menu.fitText(chipText, w)
+		y += chipH + 8
+		local size = if big then lc.Narrow.Text else 11
+		y = paragraph(body, y, w, if found then object.Text else "Not found yet", size, Color3.new(1, 1, 1)) + 6
+		y = paragraph(body, y, w, string.upper(sourceText(object)), size - 1, YELLOW)
+		return y + 8
+	end
+
+	render = function()
+		-- guarda a rolagem atual e refaz tudo (mudou o save, a tela ou a etapa)
+		local old = pane:FindFirstChild("Catalog")
+		if old and old:IsA("ScrollingFrame") then
+			scroll = old.CanvasPosition
+		end
+		Menu.clear(pane)
+		local owned = ownedObjects()
+		local viewport = (Workspace.CurrentCamera :: Camera).ViewportSize
+		local narrow = IndexLayout.isNarrow(viewport.X, lc)
+		local mode = if narrow then lc.Narrow else lc.Wide
+		local progressH = mode.ProgressH
+		-- progresso fixo no alto: continua visível enquanto o catálogo rola
+		local found = IndexLayout.found(ids, owned)
+		local strip = Menu.block(pane, "dark", 6, 0, PW, progressH - 6, 12)
+		local stripSize = if narrow then lc.Narrow.Text else 12
+		Menu.label(strip, 14, Menu.mid(progressH - 6), `COLLECTED {found}/{#ids}`, stripSize, "l")
+		local barW = if narrow then 150 else 130
+		local barH = if narrow then 22 else 16
+		local track = Menu.block(strip, "navy", PW - barW - 14, (progressH - 6 - barH) / 2, barW, barH, 8)
+		if found > 0 then
+			Menu.block(track, "green", 0, 0, math.max(barH, math.floor(barW * found / #ids)), barH, 8)
+		end
+		-- etapa 2 (detalhe no estreito): sem faixa de progresso, o detalhe ganha a altura toda
+		local detailOnly = narrow and detailStage
+		strip.Visible = not detailOnly
+		local top = if detailOnly then 0 else progressH + 4
+		local rings: { Frame } = {}
+
+		local function ring(parent: GuiObject): Frame
+			local r = Instance.new("Frame")
+			r.Name = "Ring"
+			r.BackgroundTransparency = 1
+			r.Size = UDim2.fromScale(1, 1)
+			r.ZIndex = 6
+			r.Visible = false
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 14)
+			corner.Parent = r
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = rgb(lc.Select)
+			stroke.Thickness = 4
+			stroke.Parent = r
+			r.Parent = parent
+			return r
+		end
+
+		local function scrollBox(x: number, w: number, canvasH: number): ScrollingFrame
+			local box = Instance.new("ScrollingFrame")
+			box.Name = "Catalog"
+			box.BackgroundTransparency = 1
+			box.BorderSizePixel = 0
+			box.Position = UDim2.fromOffset(x, top)
+			box.Size = UDim2.new(0, w, 1, -top)
+			box.CanvasSize = UDim2.fromOffset(0, canvasH)
+			box.ScrollBarThickness = 8
+			box.ScrollingDirection = Enum.ScrollingDirection.Y
+			box.ZIndex = 2
+			box.Parent = pane
+			return box
+		end
+
+		if narrow and detailStage then
+			-- etapa 2: detalhe sozinho, VOLTAR leva à lista na mesma posição
+			local back = Menu.button(pane, "purple", 6, top, 200, mode.BackH, 14, function()
+				detailStage = false
+				render()
+			end)
+			Menu.label(back, 100, Menu.mid(mode.BackH), "BACK", mode.Text)
+			-- VOLTAR fica numa coluna à esquerda e o detalhe usa a altura toda ao lado (celular deitado é baixo)
+			local sideW = 216
+			local box = scrollBox(6 + sideW, PW + 6 - sideW, 0)
+			box.Name = "Detail"
+			local body = Menu.frame(box, 14, 6, PW - sideW - 32, 10)
+			local used = fill(body, PW - sideW - 32, list[selected], owned[list[selected].Id] ~= nil, true)
+			box.CanvasSize = UDim2.fromOffset(0, used + 12)
+			return
+		end
+
+		local function pick(i: number)
+			selected = i
+			for j, r in rings do
+				r.Visible = j == i
+			end
+		end
+
+		if narrow then
+			local cells, height = IndexLayout.list(PW - mode.Scroll, #list, mode.RowH, mode.Gap)
+			local box = scrollBox(6, PW + 6, height + 4)
+			for i, object in list do
+				local c = cells[i]
+				local have = owned[object.Id] ~= nil
+				local row = Menu.button(box, "navy", c.X, c.Y, c.W, c.H, 14, function()
+					scroll = box.CanvasPosition
+					pick(i)
+					detailStage = true
+					render()
+				end)
+				local icon = Menu.icon(row, object.Icon, 46, Menu.mid(c.H), 64)
+				if not have then
+					icon.ImageColor3 = rgb(lc.Silhouette)
+				end
+				local name = Menu.label(row, 90, 28, if have then string.upper(object.Name) else "???", mode.Text, "l")
+				Menu.fitText(name, c.W - 100)
+				name.AnchorPoint = Vector2.new(0, 0.5)
+				name.Position = UDim2.fromOffset(90, 28)
+				local sub = Menu.label(
+					row,
+					90,
+					60,
+					if have then string.upper(object.Rarity) else "NOT FOUND YET",
+					mode.Text,
+					"l",
+					YELLOW
+				)
+				Menu.fitText(sub, c.W - 100)
+				sub.AnchorPoint = Vector2.new(0, 0.5)
+				sub.Position = UDim2.fromOffset(90, 60)
+				table.insert(rings, ring(row))
+			end
+			pick(selected)
+			box.CanvasPosition = scroll
+			return
+		end
+
+		-- tela larga: catálogo 72% à esquerda, detalhe 28% à direita (fica parado enquanto o catálogo rola)
+		local catalog, detail = IndexLayout.split(PW, 100, lc)
+		local cells, height = IndexLayout.grid(catalog.W - mode.Scroll, #list, mode.Columns, mode.TileH, mode.Gap)
+		local box = scrollBox(6, catalog.W, height + 4)
+		local panel = Menu.block(pane, "navy", 6 + detail.X, top, detail.W, 10, 16)
+		panel.Size = UDim2.new(0, detail.W, 1, -top)
+		local body = Instance.new("ScrollingFrame")
+		body.Name = "Body"
+		body.BackgroundTransparency = 1
+		body.BorderSizePixel = 0
+		body.Position = UDim2.fromOffset(8, 10)
+		body.Size = UDim2.new(1, -16, 1, -20)
+		body.ScrollBarThickness = 4
+		body.ZIndex = 3
+		body.Parent = panel
+		local function showDetail()
+			for _, child in body:GetChildren() do
+				child:Destroy()
+			end
+			local content = Menu.frame(body, 6, 0, detail.W - 28, 10)
+			local used = fill(content, detail.W - 28, list[selected], owned[list[selected].Id] ~= nil, false)
+			body.CanvasSize = UDim2.fromOffset(0, used + 4)
+		end
+		for i, object in list do
+			local c = cells[i]
+			local have = owned[object.Id] ~= nil
+			local tile = Menu.button(box, "navy", c.X, c.Y, c.W, c.H, 14, function()
+				pick(i)
+				showDetail()
+			end)
+			local icon = Menu.icon(tile, object.Icon, c.W / 2, 38, 56)
+			if not have then
+				icon.ImageColor3 = rgb(lc.Silhouette)
+			end
+			local name = Menu.label(tile, c.W / 2, 82, if have then string.upper(object.Name) else "???", 10.5)
+			Menu.fitText(name, c.W)
+			table.insert(rings, ring(tile))
+		end
+		pick(selected)
+		showDetail()
+		box.CanvasPosition = scroll
+	end
+
+	render()
+	localPlayer:GetAttributeChangedSignal("Wind"):Connect(render)
+	local camera = Workspace.CurrentCamera :: Camera
+	local wasNarrow = IndexLayout.isNarrow(camera.ViewportSize.X, IndexConfig :: any)
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		local now = IndexLayout.isNarrow(camera.ViewportSize.X, IndexConfig :: any)
+		if now ~= wasNarrow then
+			wasNarrow = now
+			detailStage = false
+			render()
+		end
+	end)
 end
 
 function IndexMenu.build(): Menu.Window
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
-	local objectsHeight = math.ceil(#WindConfig.Objects / 2) * 108 + 12
 	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = GRID_Y + FORM_ROWS * 112 + 40 },
 		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
-		{ Name = "OBJECTS", Icon = icons.Chest, Height = objectsHeight },
+		{ Name = "OBJECTS", Icon = icons.Chest, Height = 400 },
 	}, 760, 584, "purple")
 	forms(window.Panes[1])
 	rebirths(window.Panes[2])

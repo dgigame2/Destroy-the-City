@@ -56,6 +56,8 @@ export type StreetGrid = {
 	Offset: { number }?,
 	Skip: number?,
 	Holes: { Rect }?,
+	Jitter: number?, -- cada rua da grade sai do lugar até tantas unidades (quarteirões de tamanhos diferentes)
+	Wobble: number?, -- cada trecho entre cruzamentos entorta até tantas unidades (rua curva de subúrbio)
 }
 
 export type Plan = {
@@ -2086,6 +2088,26 @@ local function expandStreets(plan: Plan, rng: Rng): { Line }
 			z += grid.Every[2]
 		end
 		table.insert(zs, r[4])
+		local jitter, wobble = grid.Jitter or 0, grid.Wobble or 0
+		if jitter > 0 then
+			for i = 2, #xs - 1 do
+				xs[i] += (rng:next() * 2 - 1) * jitter
+			end
+			for i = 2, #zs - 1 do
+				zs[i] += (rng:next() * 2 - 1) * jitter
+			end
+		end
+		-- trecho entre dois cruzamentos: reto, ou com um ponto no meio fora da linha (curva)
+		local function segment(x0: number, z0: number, x1: number, z1: number): { { number } }
+			if wobble <= 0 then
+				return { { x0, z0 }, { x1, z1 } }
+			end
+			local off = (rng:next() * 2 - 1) * wobble
+			if x0 == x1 then
+				return { { x0, z0 }, { x0 + off, (z0 + z1) / 2 }, { x1, z1 } }
+			end
+			return { { x0, z0 }, { (x0 + x1) / 2, z0 + off }, { x1, z1 } }
+		end
 		local skip = grid.Skip or 0
 		local w = grid.Width / 2
 		-- a faixa da rua (com a largura) entra no buraco? (só encostar na borda não conta)
@@ -2108,7 +2130,7 @@ local function expandStreets(plan: Plan, rng: Rng): { Line }
 			for zi = 1, #zs - 1 do
 				local lx, z0, z1 = xs[xi], zs[zi], zs[zi + 1]
 				if rng:next() >= skip and not blocked(lx, z0, lx, z1) then
-					table.insert(roads, { Width = grid.Width, Points = { { lx, z0 }, { lx, z1 } } })
+					table.insert(roads, { Width = grid.Width, Points = segment(lx, z0, lx, z1) })
 				end
 			end
 		end
@@ -2116,7 +2138,7 @@ local function expandStreets(plan: Plan, rng: Rng): { Line }
 			for xi = 1, #xs - 1 do
 				local lz, x0, x1 = zs[zi], xs[xi], xs[xi + 1]
 				if rng:next() >= skip and not blocked(x0, lz, x1, lz) then
-					table.insert(roads, { Width = grid.Width, Points = { { x0, lz }, { x1, lz } } })
+					table.insert(roads, { Width = grid.Width, Points = segment(x0, lz, x1, lz) })
 				end
 			end
 		end

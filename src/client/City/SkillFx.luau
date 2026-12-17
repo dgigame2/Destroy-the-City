@@ -24,6 +24,8 @@ local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
 local TidalWaveFx = require(script.Parent.TidalWaveFx)
 local InfernoMiniFx = require(script.Parent.InfernoMiniFx)
 local BlackHoleFx = require(script.Parent.BlackHoleFx)
+local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
+local BlackHoleFxConfig = require(Shared.Config.BlackHoleFxConfig)
 local ReefCoralFx = require(script.Parent.ReefCoralFx)
 local CoralMeshFx = require(script.Parent.CoralMeshFx)
 local MagmaCrackFx = require(script.Parent.MagmaCrackFx)
@@ -71,6 +73,7 @@ type Running = {
 	Twin: TwinCyclonesFx.State?, -- extras dos Twin Cyclones, por cima das zonas
 	Inferno: InfernoMiniFx.State?, -- mini Firenado (Def.Fx == "InfernoMini"), no lugar das zonas genéricas
 	InfernoFailed: boolean?, -- sem o modelo: usa o visual antigo (Look)
+	HoleEntry: BlackHoleTargets.Entry?, -- onde está o núcleo agora (destino das construções sugadas, BlackHoleTargets)
 	Rain: RainFx.State?, -- chuva do Hurricane (Def.Fx == "Rain"), no lugar das zonas genéricas
 	RainFailed: boolean?, -- RainFx deu erro: usa o visual antigo (Look)
 }
@@ -315,6 +318,13 @@ local function step()
 			for _, z in r.Zones do
 				destroyZone(z)
 			end
+			local entry = r.HoleEntry
+			if entry then
+				-- fim: o último centro fica guardado (confirmações atrasadas) e fecha com ponto escuro + anel fino
+				BlackHoleTargets.finish(entry)
+				BlackHoleFx.residual(container(), entry.Pos)
+				BlackHoleTargets.sweep()
+			end
 			if r.Suction then
 				r.Suction.Folder:Destroy()
 			end
@@ -382,7 +392,20 @@ local function step()
 				continue
 			end
 			if fx.Hole then
-				BlackHoleFx.update(fx.Hole, center, zone.R, math.max(t, 0), duration)
+				local entry = r.HoleEntry
+				local pos, coreR = BlackHoleFx.update(
+					fx.Hole,
+					center,
+					zone.R,
+					math.max(t, 0),
+					duration,
+					if entry then entry.InFlight else 0
+				)
+				if entry then
+					BlackHoleTargets.update(entry, pos, coreR)
+				else
+					r.HoleEntry = BlackHoleTargets.register(r.UserId, r.Start, pos, coreR)
+				end
 				continue
 			end
 			if fx.CoralMesh then
@@ -577,6 +600,16 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 		VortexSlamFx.slam(container(), Vector3.new(x, ground, z), radius)
 		if nearCamera(Vector3.new(x, ground, z)) then
 			Feedback.play("VortexSlam", { NoNumber = true })
+		end
+		return
+	end
+	if def and def.Fx == "BlackHole" then
+		-- saída própria: a implosão e o fechamento (BlackHoleFx.residual) já são o fim. Sem blocos arremessados, poeira,
+		-- riscos para fora nem clarão duplicado (SkillLooks.burst "Hole" fica só para quem não tem a malha). Dano é do servidor.
+		local at = Vector3.new(x, ground, z)
+		if nearCamera(at) then
+			local s = BlackHoleFxConfig.Suck.Sound
+			Feedback.play("SkillBurst", { NoNumber = true, Pitch = s.Pitch, Volume = s.Volume, Strength = 0 })
 		end
 		return
 	end

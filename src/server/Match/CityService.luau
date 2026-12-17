@@ -39,6 +39,8 @@ local nextHeal = 0
 -- dano que entrou de cada jogador em cada construção viva: o XP é dividido entre quem ajudou (Logic/Assist).
 -- Zera quando a construção cai ou cura inteira.
 local credit: { [number]: { [Player]: number } } = {}
+-- construção que caiu por um Black Hole: dono e hora de início do Q (o cliente sabe qual buraco a sugou). Vai no lote seguinte.
+local causes: { [number]: { Owner: number, Start: number } } = {}
 
 function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	layout = CityWorld.layout(map, mapScale)
@@ -54,6 +56,7 @@ function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	table.clear(regen)
 	table.clear(damagedAt)
 	table.clear(credit)
+	table.clear(causes)
 	regenHead = 1
 end
 
@@ -120,6 +123,11 @@ local function apply(id: number, damage: number, parts: { [Player]: number }?): 
 	return dealt, killed, nil
 end
 
+-- Marca a construção `id` (que acabou de cair) como derrubada pelo Q `start` de `owner`. Só aparência no cliente.
+function CityService.cause(id: number, owner: number, start: number)
+	causes[id] = { Owner = owner, Start = start }
+end
+
 -- Vários jogadores no mesmo tick: entra a soma, e quem bateu junto não perde a parte no golpe que mata.
 function CityService.hitShared(id: number, parts: { [Player]: number }): (number, boolean, { [Player]: number }?)
 	local damage = 0
@@ -146,6 +154,26 @@ local function flush()
 	for start = 1, #ids, 4000 do
 		seq += 1
 		local chunk = table.move(ids, start, math.min(start + 3999, #ids), 1, {})
+		local groups: { [string]: { Owner: number, Start: number, Ids: { number } } } = {}
+		local any = false
+		for _, id in chunk do
+			local c = causes[id]
+			if c then
+				causes[id] = nil
+				local key = c.Owner .. ":" .. c.Start
+				local g = groups[key] or { Owner = c.Owner, Start = c.Start, Ids = {} }
+				groups[key] = g
+				table.insert(g.Ids, id)
+				any = true
+			end
+		end
+		if any then -- uma mensagem por lote, antes do CityDelta do mesmo Seq
+			local list = {}
+			for _, g in groups do
+				table.insert(list, g)
+			end
+			Remotes.event(Remotes.Names.Events.CityCause):FireAllClients({ Seq = seq, Groups = list })
+		end
 		Remotes.event(Remotes.Names.Events.CityDelta)
 			:FireAllClients(Protocol.encodeDelta(seq, s, chunk, MatchConfig.HpLevels))
 	end

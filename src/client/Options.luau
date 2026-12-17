@@ -133,9 +133,9 @@ function Options.fxScale(): number
 	return QualityTier.current().Particles * (data.Effects / 100)
 end
 
--- Trilhas (Trail) só somem quando o jogador baixa o slider EFFECTS bem (o desenho da skill depende delas).
+-- Trilhas (Trail) só somem quando o jogador baixa o slider EFFECTS bem (o desenho da skill depende delas) ou no nível Low (celular).
 function Options.trails(): boolean
-	return data.Effects >= QualityConfig.TrailMinEffects
+	return data.Effects >= QualityConfig.TrailMinEffects and QualityTier.current().Name ~= "Low"
 end
 
 -- Multiplicador de volume (1 = o padrão do jogo).
