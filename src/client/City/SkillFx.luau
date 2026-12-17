@@ -341,7 +341,7 @@ local function step()
 			continue
 		end
 		local cx, cz = casterPosition(r)
-		local zones = Skills.zones(r.Def, math.max(t, 0), cx, cz, r.OX, r.OZ, r.DX, r.DZ, r.Radius)
+		local zones = Skills.zones(Skills.drawn(r.Def), math.max(t, 0), cx, cz, r.OX, r.OZ, r.DX, r.DZ, r.Radius)
 		local ground = r.OY - TornadoConfig.RootToGround
 		if r.Def.Fx == "VortexSlam" then
 			local zone = zones[1]
@@ -580,6 +580,9 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	local strength = if type(mult) == "number" then math.clamp(mult, 1, 4) else 1
 	local ground = (originY or lastY[userId] or 0) - TornadoConfig.RootToGround
 	local def = SkillConfig[index]
+	if def and def.NoEndFx then
+		return -- a skill só some: sem explosão, som nem tremida no fim
+	end
 	if def and def.Fx == "Lightning" then
 		local at = Vector3.new(x, ground, z)
 		LightningFx.strike(container(), at, radius)

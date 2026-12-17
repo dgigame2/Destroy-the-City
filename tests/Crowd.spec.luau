@@ -105,4 +105,82 @@ return function(t)
 		t.equal(Crowd.crowdVolume(floored, {}), 0) -- ninguém gritando: sem fundo
 		t.equal(Crowd.screamVolume(SCREAM, 5000), 0) -- sem Floor: igual a antes
 	end)
+
+	t.test("queda por skill: cai, fica deitada, some e acaba", function()
+		local fall = { Seconds = 0.4, Lie = 1.6, Fade = 0.8, Bounce = { Amount = 0, Damp = 6, Freq = 13 } }
+		local pitch, alpha, done = Crowd.fall(fall, 0, false)
+		t.near(pitch, 0)
+		t.near(alpha, 0)
+		t.equal(done, false)
+		pitch = Crowd.fall(fall, 0.2, false)
+		t.near(pitch, math.pi / 2 * 0.25) -- t²: a queda acelera
+		pitch, alpha, done = Crowd.fall(fall, 1.5, false) -- deitada e ainda visível
+		t.near(pitch, math.pi / 2)
+		t.near(alpha, 0)
+		t.equal(done, false)
+		_, alpha, done = Crowd.fall(fall, 2.4, false) -- metade do sumiço
+		t.near(alpha, 0.5)
+		t.equal(done, false)
+		_, alpha, done = Crowd.fall(fall, 2.8, false)
+		t.near(alpha, 1)
+		t.truthy(done)
+		t.near(Crowd.fall(fall, 0, true), math.pi / 2) -- movimento reduzido: já deitada
+	end)
+
+	t.test("tombo quica no chão, amortece e deita; movimento reduzido não quica", function()
+		local fall = { Seconds = 0.4, Lie = 1.6, Fade = 0.8, Bounce = { Amount = 0.4, Damp = 6, Freq = 13 } }
+		local pitch = Crowd.fall(fall, 0.4 + (math.pi / 2) / 13, false) -- pico do quique
+		t.truthy(pitch < math.pi / 2 - 0.1) -- levantou do chão
+		t.truthy(pitch <= math.pi / 2)
+		pitch = Crowd.fall(fall, 1.9, false) -- já amorteceu
+		t.truthy(math.abs(pitch - math.pi / 2) < 0.01)
+		t.near(Crowd.fall(fall, 0.6, true), math.pi / 2)
+	end)
+
+	t.test("membro mole: balança, amortece e acomoda no repouso; reduzido já nasce no repouso", function()
+		local limp = { Damp = 2.6, Freq = 11, Swing = 0.9, Rest = { 0.4, 0, 0.5 } }
+		local x0, _, z0 = Crowd.limp(limp, 0, 0, 1, false)
+		t.near(x0, 0)
+		t.near(z0, 0)
+		local x, y, z = Crowd.limp(limp, 30, 0.5, 1, false) -- muito depois: parado no repouso
+		t.truthy(math.abs(x - 0.4) < 0.001)
+		t.truthy(math.abs(y) < 0.001)
+		t.truthy(math.abs(z - 0.5) < 0.001)
+		local _, _, zl = Crowd.limp(limp, 30, 0.5, -1, false) -- o outro lado espelha o z
+		t.truthy(math.abs(zl + 0.5) < 0.001)
+		local mid = 0
+		for i = 1, 20 do -- no meio do caminho ele se mexe de verdade
+			local a = Crowd.limp(limp, i * 0.05, 0.3, 1, false)
+			mid = math.max(mid, math.abs(a - 0.4 * (1 - math.exp(-2.6 * i * 0.05))))
+		end
+		t.truthy(mid > 0.05)
+		local xr, yr, zr = Crowd.limp(limp, 0, 0.3, 1, true) -- reduzido: sem balanço, já no repouso
+		t.near(xr, 0.4)
+		t.near(yr, 0)
+		t.near(zr, 0.5)
+	end)
+
+	t.test("amostragem do trajeto: passos curtos, limite, sem pular o fim", function()
+		local s = Crowd.sampleTimes(0, 0.5, 0.05, 8)
+		t.equal(#s, 8) -- limitado a 8 pontos
+		t.near(s[1], 0)
+		t.near(s[#s], 0.5) -- o fim sempre entra
+		s = Crowd.sampleTimes(0, 0.1, 0.05, 8)
+		t.equal(#s, 3)
+		t.near(s[2], 0.05)
+		s = Crowd.sampleTimes(1, 1, 0.05, 8) -- nada novo: só o ponto atual
+		t.equal(#s, 1)
+		t.equal(#Crowd.sampleTimes(2, 1, 0.05, 8), 0) -- tempo voltou: nada
+		t.equal(#Crowd.sampleTimes(0, 0.01, 0.05, 8), 2) -- passo maior que o intervalo: início e fim
+	end)
+
+	t.test("tomba para longe do centro da zona; no centro, no sorteio", function()
+		local dx, dz = Crowd.fallDirection(13, 4, 10, 0, 0.3)
+		t.near(dx, 0.6)
+		t.near(dz, 0.8)
+		dx, dz = Crowd.fallDirection(5, 5, 5, 5, 0.25)
+		t.near(dx * dx + dz * dz, 1)
+		t.near(dx, 0) -- 0,25 volta = 90 graus
+		t.near(dz, 1)
+	end)
 end

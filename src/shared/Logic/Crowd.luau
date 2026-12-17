@@ -172,4 +172,75 @@ function Crowd.swallow(cfg: SwallowConfig, t: number, startAngle: number, startR
 		cfg.Spin * 2 * math.pi * t
 end
 
+export type FallConfig = {
+	Seconds: number,
+	Lie: number,
+	Fade: number,
+	Bounce: { Amount: number, Damp: number, Freq: number },
+}
+
+-- Queda de quem foi atingido por uma skill: t = segundos desde o início. Retorna (inclinação do corpo em rad, de 0 em pé
+-- a pi/2 deitado; transparência de 0 a 1; acabou?). Cai (t²), bate no chão e quica de volta (Bounce: amplitude em rad
+-- que some em Damp, Freq rad/s), fica deitada Lie segundos e some em Fade.
+-- reduced (movimento reduzido): já nasce deitada, sem a queda nem o quique.
+function Crowd.fall(cfg: FallConfig, t: number, reduced: boolean): (number, number, boolean)
+	local u = math.clamp(t / cfg.Seconds, 0, 1)
+	local pitch = math.pi / 2
+	if not reduced then
+		pitch = math.pi / 2 * u * u
+		local landed = t - cfg.Seconds
+		if landed > 0 then
+			local b = cfg.Bounce
+			pitch -= b.Amount * math.exp(-b.Damp * landed) * math.abs(math.sin(b.Freq * landed))
+		end
+	end
+	local fadeStart = cfg.Seconds + cfg.Lie
+	local alpha = math.clamp((t - fadeStart) / cfg.Fade, 0, 1)
+	return pitch, alpha, t >= fadeStart + cfg.Fade
+end
+
+export type LimpConfig = { Damp: number, Freq: number, Swing: number, Rest: { number } }
+
+-- Membro mole depois do golpe: ângulos (x, y, z em rad) de um Motor6D, t segundos desde a queda. Balança com Swing
+-- (rad), amortece em Damp e acomoda em Rest (x, y, z). phase (0..1, por membro) muda a frequência para os membros
+-- não balançarem juntos; side (+1/-1) espelha o z do repouso. reduced: sem balanço, já no repouso.
+function Crowd.limp(cfg: LimpConfig, t: number, phase: number, side: number, reduced: boolean): (number, number, number)
+	local env = if reduced then 0 else math.exp(-cfg.Damp * math.max(t, 0))
+	local settle = 1 - env
+	local swing = if reduced then 0 else cfg.Swing * env * math.sin(cfg.Freq * (1 + 0.5 * phase) * t)
+	return cfg.Rest[1] * settle + swing,
+		cfg.Rest[2] * settle + swing * 0.5,
+		cfg.Rest[3] * side * settle + swing * (0.5 + phase)
+end
+
+-- Instantes (em segundos da skill) a conferir entre from e to: do começo ao fim em passos de no máximo step e no
+-- máximo maxCount pontos. Assim uma zona rápida (ou um frame longo, ou um evento que chegou atrasado) não pula
+-- ninguém. to < from = nada; to == from = só to.
+function Crowd.sampleTimes(from: number, to: number, step: number, maxCount: number): { number }
+	if to < from then
+		return {}
+	end
+	if to == from then
+		return { to }
+	end
+	local n = math.clamp(math.ceil((to - from) / step), 1, math.max(maxCount - 1, 1))
+	local times = {}
+	for i = 0, n do
+		table.insert(times, from + (to - from) * i / n)
+	end
+	return times
+end
+
+-- Para onde a pessoa tomba (direção horizontal unitária): para longe do centro da zona; no centro exato vale o
+-- sorteio (random em [0,1)).
+function Crowd.fallDirection(x: number, z: number, centerX: number, centerZ: number, random: number): (number, number)
+	local dx, dz = x - centerX, z - centerZ
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length < 1e-3 then
+		local a = random * math.pi * 2
+		return math.cos(a), math.sin(a)
+	end
+	return dx / length, dz / length
+end
+
 return Crowd

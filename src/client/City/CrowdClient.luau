@@ -5,6 +5,7 @@
 -- Pegas pelo tornado: são engolidas (espiral até o eixo, sobem, encolhem e somem dentro dele).
 -- Avatares: o servidor monta (Match/CrowdAvatars: amigos ou Bacon Hair R15); nada chegou = Bacon Hair R6 local.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,6 +36,20 @@ local cfg = CrowdConfig
 local localPlayer = Players.LocalPlayer
 local CELL = CityConfig.CellSize
 
+-- atingida por skill: tomba para (Dx, Dz), fica deitada e some (pé em Feet, olhando para Look; Alpha = transparência aplicada)
+type FallState = {
+	Start: number,
+	Dx: number,
+	Dz: number,
+	Feet: Vector3,
+	Look: Vector3,
+	Parts: { BasePart },
+	Decals: { { Decal: Decal, Alpha: number } },
+	Joints: { { Joint: Motor6D, Kind: string, Phase: number, Side: number } }, -- membros moles (vazio no Low)
+	Fade: boolean,
+	Alpha: number,
+}
+
 type Person = {
 	Model: Model,
 	Root: BasePart,
@@ -60,6 +75,8 @@ type Person = {
 	-- sendo engolida: começo, de onde (ângulo/raio em volta do eixo), centro (tornado ou zona de skill; nil = acabou)
 	-- e altura do chão
 	Swallow: { Start: number, Angle: number, Radius: number, Center: () -> Vector3?, GroundY: number }?,
+	Fall: FallState?,
+	Hp: number?, -- vida que resta (nil = cheia, Fall.Health); cada acerto de skill tira 1
 }
 
 -- skill (Q) rodando: o mesmo SkillFx que o servidor manda pro SkillFx.luau; aqui só pra pegar gente nas zonas
@@ -73,6 +90,7 @@ type Skill = {
 	DX: number,
 	DZ: number,
 	Radius: number,
+	Checked: number, -- até que segundo da skill as zonas já foram conferidas (amostragem do trajeto)
 }
 
 local people: { Person } = {}
@@ -85,6 +103,8 @@ local lastBubble = 0
 local frame = 0
 local swallowing = 0 -- animações de engolir rodando agora (limite: Swallow.MaxAtOnce da qualidade)
 local maxSwallow = cfg.Swallow.MaxAtOnce.Low
+local falling = 0 -- quedas por skill rodando agora (limite: Fall.MaxAtOnce da qualidade)
+local maxFall = cfg.Fall.MaxAtOnce.Low
 local skills: { Skill } = {}
 
 local function rand(a: number, b: number): number
@@ -361,8 +381,9 @@ local function talk(p: Person, now: number, panic: boolean)
 	pcall(TextChatService.DisplayBubble, TextChatService, p.Head, lines[math.random(#lines)])
 end
 
--- zonas atuais de uma skill (a mesma conta do servidor e do SkillFx); caster = onde o tornado está agora
-local function skillZones(s: Skill, serverNow: number): { Skills.Zone }
+-- zonas de uma skill no instante `elapsed` (segundos desde o começo; a mesma conta do servidor e do SkillFx);
+-- caster = onde o tornado está agora. Depois da duração vale a explosão final: um círculo de Burst.Size raios.
+local function skillZonesAt(s: Skill, elapsed: number): { Skills.Zone }
 	local player = Players:GetPlayerByUserId(s.UserId)
 	local character = player and player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -370,7 +391,11 @@ local function skillZones(s: Skill, serverNow: number): { Skills.Zone }
 	if root and root:IsA("BasePart") then
 		cx, cz = root.Position.X, root.Position.Z
 	end
-	return Skills.zones(s.Def, math.max(serverNow - s.Start, 0), cx, cz, s.OX, s.OZ, s.DX, s.DZ, s.Radius)
+	if elapsed > Skills.duration(s.Def) and s.Def.Burst then
+		local x, z = Skills.burstAt(s.Def, cx, cz, s.OX, s.OZ, s.DX, s.DZ, s.Radius)
+		return { { X = x, Z = z, R = s.Def.Burst.Size * s.Radius } }
+	end
+	return Skills.zones(s.Def, math.max(elapsed, 0), cx, cz, s.OX, s.OZ, s.DX, s.DZ, s.Radius)
 end
 
 -- pega a pessoa: espiral em volta de (cx, cz) até o centro; muitas ao mesmo tempo (celular): só some
@@ -393,17 +418,101 @@ local function startSwallow(p: Person, now: number, cx: number, cz: number, dist
 	end
 end
 
+-- atingida por uma zona de skill: tomba para longe do centro, fica imóvel e some (sem dano nem XP: é só visual).
+-- Muitas ao mesmo tempo (celular): só some.
+local function startFall(p: Person, now: number, cx: number, cz: number)
+	if falling >= maxFall then
+		p.BackAt = now + cfg.RespawnDelay
+		p.Visible = false
+		p.Model.Parent = nil
+		return
+	end
+	falling += 1
+	local dx, dz = Crowd.fallDirection(p.Pos.X, p.Pos.Z, cx, cz, math.random())
+	local parts: { BasePart } = {}
+	local decals: { { Decal: Decal, Alpha: number } } = {}
+	for _, d in p.Model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		elseif d:IsA("Decal") then
+			table.insert(decals, { Decal = d, Alpha = d.Transparency })
+		end
+	end
+	local low = QualityTier.current().Name == "Low"
+	local joints: { { Joint: Motor6D, Kind: string, Phase: number, Side: number } } = {}
+	if not low then -- celular: queda simples, sem membros soltos
+		for _, d in p.Model:GetDescendants() do
+			local kind = if d:IsA("Motor6D") then (cfg.Fall.Limp.Joints :: any)[d.Name] else nil
+			if kind then
+				table.insert(joints, {
+					Joint = d :: Motor6D,
+					Kind = kind,
+					Phase = math.random(),
+					Side = if string.find(d.Name, "Left") then 1 else -1,
+				})
+			end
+		end
+	end
+	local look = p.Root.CFrame.LookVector
+	p.Fall = {
+		Start = now,
+		Dx = dx,
+		Dz = dz,
+		Feet = p.Pos - Vector3.new(0, p.HipY, 0),
+		Look = Vector3.new(look.X, 0, look.Z),
+		Parts = parts,
+		Decals = decals,
+		Joints = joints,
+		Fade = not low, -- celular: sem fade, só some no fim
+		Alpha = 0,
+	}
+	p.PanicUntil = 0
+	p.Running = false
+	p.Walk:Stop(0) -- na hora: a animação não briga com os membros soltos
+	p.Run:Stop(0)
+end
+
+-- um tipo de junta (Head/Arm/Leg) -> config do Crowd.limp
+local limpKinds: { [string]: Crowd.LimpConfig } = {}
+for kind, rest in cfg.Fall.Limp.Rest do
+	limpKinds[kind] = {
+		Damp = cfg.Fall.Limp.Damp,
+		Freq = cfg.Fall.Limp.Freq,
+		Swing = cfg.Fall.Limp.Swing,
+		Rest = rest,
+	}
+end
+
+local function setFade(fall: FallState, alpha: number)
+	fall.Alpha = alpha
+	for _, part in fall.Parts do
+		part.LocalTransparencyModifier = alpha
+	end
+	for _, entry in fall.Decals do
+		entry.Decal.Transparency = entry.Alpha + (1 - entry.Alpha) * alpha
+	end
+end
+
 local function update(dt: number)
 	local now = os.clock()
-	-- zonas das skills ativas neste frame (lista vazia quando ninguém usou Q: custo zero)
+	-- zonas das skills ativas neste frame (lista vazia quando ninguém usou Q: custo zero). O trajeto desde o último
+	-- frame é AMOSTRADO (zona rápida, frame longo ou evento atrasado não pulam ninguém) e, depois da duração, vale a
+	-- explosão final (Burst) por BurstSeconds: a área que a skill mostra e que dá dano.
 	local fields = {}
-	local serverNow = if #skills > 0 then Workspace:GetServerTimeNow() else 0
-	for i = #skills, 1, -1 do
-		local s = skills[i]
-		if serverNow - s.Start >= Skills.duration(s.Def) then
-			table.remove(skills, i)
-		elseif serverNow >= s.Start then
-			table.insert(fields, { Skill = s, Zones = skillZones(s, serverNow), Y = s.OY - TornadoConfig.RootToGround })
+	if #skills > 0 then
+		local serverNow = Workspace:GetServerTimeNow()
+		local fc = cfg.Fall
+		for i = #skills, 1, -1 do
+			local s = skills[i]
+			local last = Skills.duration(s.Def) + (if s.Def.Burst then fc.BurstSeconds else 0)
+			local to = math.min(serverNow - s.Start, last)
+			for _, e in Crowd.sampleTimes(s.Checked, to, fc.SampleStep, fc.MaxSamples) do
+				table.insert(fields, { Zones = skillZonesAt(s, e) })
+			end
+			s.Checked = math.max(s.Checked, to)
+			if serverNow - s.Start >= last then
+				table.remove(skills, i)
+			end
 		end
 	end
 	local camPos = cameraPos()
@@ -424,6 +533,42 @@ local function update(dt: number)
 				continue
 			end
 			p.BackAt = 0
+		end
+
+		-- atingida por skill: tomba, fica deitada e imóvel e some (sem colisão: a pessoa é só visual)
+		local fall = p.Fall
+		if fall then
+			local reduced = GuiService.ReducedMotionEnabled
+			local pitch, alpha, done = Crowd.fall(cfg.Fall, now - fall.Start, reduced)
+			if done then
+				setFade(fall, 0)
+				for _, j in fall.Joints do
+					j.Joint.Transform = CFrame.identity
+				end
+				p.Fall = nil
+				falling -= 1
+				p.BackAt = now + cfg.RespawnDelay
+				p.Visible = false
+				p.Model.Parent = nil
+				continue
+			end
+			local dir = Vector3.new(fall.Dx, 0, fall.Dz)
+			local tilt = CFrame.fromAxisAngle(Vector3.new(0, 1, 0):Cross(dir), pitch)
+			local up = tilt * Vector3.yAxis
+			local center = fall.Feet + up * p.HipY
+			p.Pos = Vector3.new(center.X, math.max(center.Y, fall.Feet.Y + cfg.Fall.LieHeight), center.Z)
+			local base = if fall.Look.Magnitude > 0.01 then CFrame.lookAt(Vector3.zero, fall.Look) else CFrame.identity
+			p.Root.CFrame = CFrame.new(p.Pos) * tilt.Rotation * base.Rotation
+			-- membros moles: balançam, amortecem e acomodam (Motor6D.Transform; a animação já parou)
+			local since = now - fall.Start
+			for _, j in fall.Joints do
+				local x, y, z = Crowd.limp(limpKinds[j.Kind], since, j.Phase, j.Side, reduced)
+				j.Joint.Transform = CFrame.Angles(x, y, z)
+			end
+			if fall.Fade and alpha ~= fall.Alpha then
+				setFade(fall, alpha)
+			end
+			continue
 		end
 
 		-- sendo engolida: espiral em volta do eixo do tornado, sobe, encolhe e some dentro dele
@@ -480,6 +625,7 @@ local function update(dt: number)
 		local dtp = dt + p.Idle
 		if
 			not p.Running
+			and #fields == 0 -- skill rodando: todo mundo é conferido todo frame (ninguém escapa da zona)
 			and (toPerson.Magnitude > cfg.FarDist or toPerson:Dot(camLook) < 0)
 			and (frame + index) % cfg.FarEvery ~= 0
 		then
@@ -507,21 +653,23 @@ local function update(dt: number)
 			continue
 		end
 		-- zona de skill (Q) em cima dela
-		local hitField, hitK, hitDist = nil, nil, 0
+		local hitField, hitK = nil, nil
 		for _, f in fields do
-			local k, d = Crowd.inZone(f.Zones, p.Pos.X, p.Pos.Z)
-			if k and d then
-				hitField, hitK, hitDist = f, k, d
+			local k = Crowd.inZone(f.Zones, p.Pos.X, p.Pos.Z)
+			if k then
+				hitField, hitK = f, k
 				break
 			end
 		end
 		if hitField and hitK then
-			local f, k = hitField, hitK
-			local zone = f.Zones[k]
-			startSwallow(p, now, zone.X, zone.Z, hitDist, function()
-				local z = skillZones(f.Skill, Workspace:GetServerTimeNow())[k]
-				return if z then Vector3.new(z.X, f.Y, z.Z) else nil
-			end)
+			local zone = hitField.Zones[hitK]
+			local hp = (p.Hp or cfg.Fall.Health) - 1 -- Health = 1: qualquer acerto derruba na hora
+			if hp <= 0 then
+				p.Hp = nil
+				startFall(p, now, zone.X, zone.Z) -- skill não engole: a pessoa cai, fica imóvel e some
+			else
+				p.Hp = hp
+			end
 			continue
 		end
 		if nearestDist <= cfg.PanicRadius then
@@ -597,15 +745,29 @@ local function makeScream()
 end
 
 -- skill (Q) de qualquer jogador começou (mesmo evento do SkillFx): a partir de agora as zonas pegam gente
-local function onSkill(index: any, userId: any, start: any, ox: any, oy: any, oz: any, dx: any, dz: any, radius: any)
+local function onSkill(
+	index: any,
+	userId: any,
+	start: any,
+	ox: any,
+	oy: any,
+	oz: any,
+	dx: any,
+	dz: any,
+	radius: any,
+	aimed: any
+)
 	local def = if type(index) == "number" then (SkillConfig :: any)[index] else nil
+	if def and aimed == true then
+		def = Skills.aimed(def) -- mirada: a zona fica parada no ponto (ox, oz), como no servidor
+	end
 	for _, v in { userId, start, ox, oy, oz, dx, dz, radius } do
 		if type(v) ~= "number" then
 			return
 		end
 	end
-	if def == nil or folder == nil or not cfg.SkillsTakePeople then
-		return -- 16/12: pessoas não sofrem skills (as zonas do Q não engolem ninguém)
+	if def == nil or folder == nil then
+		return
 	end
 	table.insert(skills, {
 		Def = def,
@@ -617,6 +779,7 @@ local function onSkill(index: any, userId: any, start: any, ox: any, oy: any, oz
 		DX = dx,
 		DZ = dz,
 		Radius = radius,
+		Checked = 0,
 	})
 end
 
@@ -636,7 +799,7 @@ local function onPull(userId: any, dx: any, dz: any, charge: any)
 	local now = os.clock()
 	local c = root.Position
 	for _, p in people do
-		if p.Visible and p.BackAt == 0 and p.Swallow == nil then
+		if p.Visible and p.BackAt == 0 and p.Swallow == nil and p.Fall == nil then
 			local d = Crowd.inPull(c.X, c.Z, x, z, reach, pcfg.Burst.MinDot, p.Pos.X, p.Pos.Z)
 			if d then
 				startSwallow(p, now, c.X, c.Z, d, function()
@@ -670,6 +833,7 @@ function CrowdClient.init()
 			end
 		end
 		maxSwallow = (cfg.Swallow.MaxAtOnce :: any)[QualityTier.current().Name] or cfg.Swallow.MaxAtOnce.Low
+		maxFall = (cfg.Fall.MaxAtOnce :: any)[QualityTier.current().Name] or cfg.Fall.MaxAtOnce.Low
 		Remotes.unreliable(Remotes.Names.Unreliable.SkillFx).OnClientEvent:Connect(onSkill)
 		Remotes.unreliable(Remotes.Names.Unreliable.BurstFx).OnClientEvent:Connect(onPull)
 		RunService.Heartbeat:Connect(update)
