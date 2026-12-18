@@ -50,6 +50,7 @@ return table.freeze({
 		FloorTop = -0.55,
 		-- rua 0.3 acima da calçada: com menos (0.03) a rua e a calçada de ruas que se cruzam brigam de longe
 		RoadTop = 0.6,
+		DetailNear = table.freeze({ Low = 34, Medium = 80, High = 135 }), -- detalhe apenas nos primeiros quarteiroes
 		EmptyLot = 0.1, -- fração de terrenos sem prédio
 		Downtowns = 3, -- centros de torres
 		DowntownAt = { 60, 260 }, -- distância da borda da grade até cada centro
@@ -63,6 +64,8 @@ return table.freeze({
 		-- para valer como rua, MaxInside = quão fundo da borda a rua pode começar, MaxWidth = mais largo que isso é
 		-- rua paralela à borda (não continua). EndClear = folga (studs) entre a rua e um terreno de fora.
 		EndClear = 14,
+		EndBend = 10,
+		EndCurveSteps = 4,
 		-- Bairro dos Gigantes (Horizon.outerCity): faixa além do fim da cidade de fora com chão, avenida em anel, pátios e as
 		-- torres maiores da cidade em escala enorme; só visual e só aqui (a costa invisível, CityGen.Walls/ColliderHeight,
 		-- impede o jogador de chegar). Gap = folga depois do último terreno; MaxFromEdge = borda de fora (colinas ~1500);

@@ -13,6 +13,7 @@
 local Voxel = if script then require(script.Parent.Voxel) else require("./Voxel")
 local CityBuildings = if script then require(script.Parent.CityBuildings) else require("./CityBuildings")
 local CityProps = if script then require(script.Parent.CityProps) else require("./CityProps")
+local MegaBuildings = if script then require(script.Parent.MegaBuildings) else require("./MegaBuildings")
 
 export type Box = Voxel.Box
 
@@ -1243,6 +1244,13 @@ for name, build in CityBuildings do
 	end
 end
 for name, build in CityProps do
+	assert(builders[name] == nil, `modelo repetido: {name}`)
+	builders[name] = function()
+		return build(Voxel)
+	end
+end
+
+for name, build in MegaBuildings do
 	assert(builders[name] == nil, `modelo repetido: {name}`)
 	builders[name] = function()
 		return build(Voxel)

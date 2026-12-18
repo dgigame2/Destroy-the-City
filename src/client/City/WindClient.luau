@@ -6,6 +6,7 @@
 --   * botão OBJECTS + janela: coleção, estrelas, peças, equipar e caixas (Scrap) com animação de abrir.
 -- shortcut: janela simples (Style.window/button), sem ícone 3D por objeto; refinar com a arte do HUD depois.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -106,7 +107,7 @@ end
 -- Miniatura do objeto: modelo da cidade (mesmo nome) ou bola colorida.
 local function buildModel(id: string): PVInstance
 	local object = objectOf(id)
-	local template = (Templates :: any)[id]
+	local template = (Templates :: any)[(object and object.Template) or id]
 	local pal = palette()
 	if template and pal then
 		local ok, model = pcall(Builder.build, template, pal, 1, CFrame.identity)
@@ -319,6 +320,7 @@ local function buildUi()
 	gui.Name = "WindObjects"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 2
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
 	-- botão OBJECTS: base quadrada azul com studs + baú + nome embaixo (arte do usuário 28/11)
@@ -327,7 +329,6 @@ local function buildUi()
 	openHit.BackgroundTransparency = 1
 	openHit.Image = ""
 	openHit.AnchorPoint = Vector2.new(0, 0.5)
-	openHit.Position = UDim2.new(0, if UserInputService.TouchEnabled then 6 else 10, 0.42, 0)
 	openHit.Size = UDim2.fromOffset(96, 96)
 	openHit.ZIndex = 5
 	openHit.Parent = gui
@@ -351,16 +352,10 @@ local function buildUi()
 	wallet.Name = "Currencies"
 	wallet.BackgroundTransparency = 1
 	local dock = UiConfig.LowPoly
-	local touch = UserInputService.TouchEnabled
-	local rowWidth = if touch then dock.MobileRow else dock.WalletWidth
-	wallet.Size = if touch
-		then UDim2.fromOffset(rowWidth * 3, dock.WalletRow)
-		else UDim2.fromOffset(rowWidth, dock.WalletHeight)
+	local rowWidth = dock.WalletWidth
 	wallet.ZIndex = 5
 	wallet.Parent = gui
 	local walletList = Instance.new("UIListLayout")
-	walletList.FillDirection = if touch then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
-	walletList.Padding = UDim.new(0, if touch then 0 else 6)
 	walletList.SortOrder = Enum.SortOrder.LayoutOrder
 	walletList.Parent = wallet
 	local walletScale = Instance.new("UIScale")
@@ -652,7 +647,10 @@ local function buildUi()
 			crateOf[item.Id] = crateDef.Id
 		end
 	end
-	local crateButtons: { { Button: ImageButton, Cost: number } } = {}
+	local crateButtons: { { Button: ImageButton, Cost: number, Open: boolean } } = {}
+	local shownNewest = 0
+	local focusNewest: () -> () = function() end
+	local cardStep = 0 -- largura de um cartão + espaço (applyLayout): quanto rolar para chegar na caixa nova
 
 	local cratesPane = Instance.new("ScrollingFrame")
 	cratesPane.Name = "Crates"
@@ -677,6 +675,9 @@ local function buildUi()
 	local function setTab(name: string)
 		list.Visible = name == "inventory"
 		cratesPane.Visible = name == "crates"
+		if name == "crates" then
+			task.defer(focusNewest)
+		end
 		for tabName, tab in tabButtons do
 			tab.Button.Image = if tabName == name then art.ButtonBase else art.Other
 		end
@@ -710,11 +711,19 @@ local function buildUi()
 	local opening = false
 	local animating = false -- true entre o pedido e o resumo: só aí um toque vira PULAR
 	local gen = 0 -- geração da apresentação; fechar a janela invalida a que estava rodando
-	local RESULT_TEXT = { new = "NEW!", star = "STAR UP!", piece = "+1 PIECE" }
-	local RESULT_COLOR = { new = "#7CFF6B", star = "#FFD23C", piece = "#FFFFFF" }
+	local RESULT_TEXT = { new = "NEW!", star = "STAR UP!", piece = "+1 PIECE", scrap = "MAX", max = "MAX" }
+	local RESULT_COLOR = { new = "#7CFF6B", star = "#FFD23C", piece = "#FFFFFF", scrap = "#9FE8FF", max = "#9FE8FF" }
+	-- "scrap" = já no 5★ e o servidor creditou Scrap (mostra o valor creditado); "max" = no 5★ sem crédito (nunca "+1 PIECE").
+	local function resultText(result: any): string
+		if result.Result == "scrap" then
+			return `MAX +{result.Scrap} SCRAP`
+		end
+		return RESULT_TEXT[result.Result] or "MAX"
+	end
 
 	-- Tier da raridade: quanto maior, mais raios, confete e tremida na revelação.
-	local RARITY_TIER = { Common = 1, Uncommon = 1, Rare = 2, Epic = 3, Legendary = 4, Event = 4, Exclusive = 4 }
+	local RARITY_TIER =
+		{ Common = 1, Uncommon = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5, Event = 4, Exclusive = 4 }
 	local skipped = false -- PULAR: cancela o resto da cena e mostra o resumo
 	local skipButton = Instance.new("TextButton")
 	skipButton.Name = "Skip"
@@ -980,7 +989,7 @@ local function buildUi()
 		name.Parent = card
 		local tag = Style.heavy(
 			"Tag",
-			`<font color="{RESULT_COLOR[result.Result]}">{RESULT_TEXT[result.Result]}</font>`,
+			`<font color="{RESULT_COLOR[result.Result] or "#9FE8FF"}">{resultText(result)}</font>`,
 			if rows then 22 else 26
 		)
 		tag.RichText = true
@@ -1281,7 +1290,8 @@ local function buildUi()
 		Name: TextLabel,
 		Icon: ImageLabel,
 		Odds: TextLabel,
-		Chips: { { Chip: Frame, Icon: ImageLabel, Text: TextLabel } },
+		Lock: TextLabel,
+		Chips: { { Chip: Frame, Icon: ImageLabel, Text: TextLabel, Rarity: TextLabel } },
 		Buys: { ImageButton },
 	}
 	local crateViews: { CrateView } = {}
@@ -1291,7 +1301,7 @@ local function buildUi()
 		local card = Instance.new("Frame")
 		card.Name = crateDef.Id
 		card.LayoutOrder = index
-		card.Size = UDim2.new(1 / #cfg.Crates, -7, 1, 0)
+		card.Size = UDim2.new(0, WindConfig.Compact.CardWide, 1, 0)
 		card.ZIndex = 24
 		Style.paint(card, "navy", 18)
 		card.Parent = cratesPane
@@ -1333,9 +1343,18 @@ local function buildUi()
 			chip.ZIndex = 25
 			Style.paint(chip, "dark", 10)
 			chip.Parent = card
-			local chipIcon = image("Icon", object.Icon, UDim2.fromOffset(46, 46), 26)
+			-- raridade (cor e nome) fica separada da chance: a % de baixo é a chance NESTA caixa, não a raridade
+			local rarityText = Style.heavy("Rarity", string.upper(object.Rarity), 11)
+			rarityText.AnchorPoint = Vector2.new(0.5, 0)
+			rarityText.Position = UDim2.new(0.5, 0, 0, 1)
+			rarityText.Size = UDim2.new(1, 0, 0, 13)
+			rarityText.TextScaled = true
+			rarityText.TextColor3 = rgb(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
+			rarityText.ZIndex = 26
+			rarityText.Parent = chip
+			local chipIcon = image("Icon", object.Icon, UDim2.fromOffset(40, 40), 26)
 			chipIcon.AnchorPoint = Vector2.new(0.5, 0)
-			chipIcon.Position = UDim2.new(0.5, 0, 0, 4)
+			chipIcon.Position = UDim2.new(0.5, 0, 0, 14)
 			chipIcon.Parent = chip
 			local pct = percents[item.Id] or 0
 			local pctText = if pct == math.floor(pct) then tostring(pct) else string.format("%.1f", pct)
@@ -1345,8 +1364,18 @@ local function buildUi()
 			chipText.Size = UDim2.new(1, 0, 0, 26)
 			chipText.ZIndex = 26
 			chipText.Parent = chip
-			table.insert(view.Chips, { Chip = chip, Icon = chipIcon, Text = chipText })
+			table.insert(view.Chips, { Chip = chip, Icon = chipIcon, Text = chipText, Rarity = rarityText })
 		end
+		local lockText = Style.heavy("Lock", `UNLOCKS AT REBIRTH {crateDef.Rebirth}`, 20)
+		lockText.AnchorPoint = Vector2.new(0.5, 1)
+		lockText.Position = UDim2.new(0.5, 0, 1, -12)
+		lockText.Size = UDim2.new(1, -16, 0, 40)
+		lockText.TextScaled = true
+		lockText.TextColor3 = Color3.fromRGB(255, 214, 120)
+		lockText.Visible = false
+		lockText.ZIndex = 26
+		lockText.Parent = card
+		view.Lock = lockText
 		for i, amount in { 1, cfg.BuyMany } do
 			local cost = crateDef.Price * amount
 			local buy, buyText =
@@ -1358,7 +1387,7 @@ local function buildUi()
 			buyText.TextScaled = true
 			buy.Parent = card
 			table.insert(view.Buys, buy)
-			table.insert(crateButtons, { Button = buy, Cost = cost })
+			table.insert(crateButtons, { Button = buy, Cost = cost, Open = false })
 			buy.Activated:Connect(function()
 				openCrate(crateDef.Id, amount)
 			end)
@@ -1404,8 +1433,9 @@ local function buildUi()
 		list.Size = UDim2.new(1, -18, 1, -top - 10)
 		cratesPane.Position = UDim2.fromOffset(10, top)
 		cratesPane.Size = UDim2.new(1, -20, 1, -top - 10)
-		cratesPane.ScrollBarThickness = if c then 4 else 0
-		cratesPane.CanvasSize = if c then UDim2.fromOffset(#crateViews * (K.CardW + 10) - 10, 0) else UDim2.new()
+		cratesPane.ScrollBarThickness = 6
+		cardStep = (if c then K.CardW else K.CardWide) + 10
+		cratesPane.CanvasSize = UDim2.fromOffset(#crateViews * cardStep - 10, 0)
 		for i, hit in tabHits do
 			local w = if c then 200 else 230
 			hit.Size = UDim2.fromOffset(w, if c then 52 else 46)
@@ -1414,7 +1444,7 @@ local function buildUi()
 		skipButton.Size = UDim2.fromOffset(120, if c then K.BuyH else 44)
 		skipButton.Position = UDim2.new(1, if c then -10 else -16, 1, if c then -8 else -16)
 		for _, v in crateViews do
-			v.Card.Size = if c then UDim2.new(0, K.CardW, 1, 0) else UDim2.new(1 / #cfg.Crates, -7, 1, 0)
+			v.Card.Size = UDim2.new(0, if c then K.CardW else K.CardWide, 1, 0)
 			v.Name.AnchorPoint = Vector2.new(0.5, 0)
 			v.Name.Position = UDim2.new(0.5, 0, 0, if c then 2 else 8)
 			v.Name.Size = UDim2.new(1, -16, 0, if c then 28 else 34)
@@ -1431,7 +1461,7 @@ local function buildUi()
 					then UDim2.fromOffset(112 + (i - 1) * 72, 50)
 					else UDim2.new(0.5, (i - 2) * 68, 0, 184)
 				entry.Chip.Size = if c then UDim2.fromOffset(66, 76) else UDim2.fromOffset(62, 82)
-				local iconSize = if c then 38 else 46
+				local iconSize = if c then 34 else 40
 				entry.Icon.Size = UDim2.fromOffset(iconSize, iconSize)
 				entry.Text.TextSize = if c then 18 else 22
 			end
@@ -1442,6 +1472,11 @@ local function buildUi()
 		end
 	end
 	setTab("inventory")
+	-- a caixa mais nova que o jogador pode comprar fica à vista; as anteriores ficam à esquerda (rola) e as próximas,
+	-- travadas, à direita
+	focusNewest = function()
+		cratesPane.CanvasPosition = Vector2.new(math.max(0, (shownNewest - 1) * cardStep), 0)
+	end
 
 	local rows: { [string]: Row } = {}
 	for index, object in WindConfig.Objects do
@@ -1595,7 +1630,7 @@ local function buildUi()
 		count += seenObjects.count(lastOwned)
 		if localPlayer:GetAttribute("PaidRandomRestricted") ~= true then
 			for _, buy in crateButtons do
-				if scrap >= buy.Cost then
+				if buy.Open and scrap >= buy.Cost then
 					count += 1
 					break
 				end
@@ -1645,9 +1680,28 @@ local function buildUi()
 		end
 		-- sem permissão para caixa paga (PolicyService, servidor): o BUY some (as ODDS continuam à vista)
 		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
-		for _, buy in crateButtons do
-			buy.Button.Image = if scrap >= buy.Cost then art.Buy else art.Other
-			buy.Button.Visible = not restricted
+		local rebirthsNow = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+		local access = { Legacy = data.Legacy == true }
+		for index, view in crateViews do
+			local def = cfg.Crates[index]
+			local open = Wind.canBuy(cfg, access :: any, def, rebirthsNow)
+			view.Lock.Visible = not open
+			view.Icon.ImageColor3 = if open then Color3.new(1, 1, 1) else Color3.fromRGB(120, 120, 130)
+			for _, buy in view.Buys do
+				buy.Visible = open and not restricted
+			end
+			for _, entry in crateButtons do
+				if entry.Button.Parent == view.Card then
+					entry.Open = open
+					entry.Button.Image = if scrap >= entry.Cost then art.Buy else art.Other
+				end
+			end
+		end
+		local newest = Wind.newestCrate(cfg, access :: any, rebirthsNow)
+		local newestIndex = if newest then table.find(cfg.Crates, newest) or 1 else 1
+		if newestIndex ~= shownNewest then
+			shownNewest = newestIndex
+			focusNewest()
 		end
 		for _, object in WindConfig.Objects do
 			local row = rows[object.Id]
@@ -1663,7 +1717,7 @@ local function buildUi()
 				row.Label.Text = `{object.Name} {rarity}`
 				setButton(row, art.Locked, "LOCKED")
 			elseif mine then
-				local nextCost = cfg.StarCost[mine.Stars]
+				local nextCost = if mine.Stars < cfg.MaxStars then Wind.starCost(cfg, object.Id, mine.Stars) else nil
 				row.Label.Text = `{object.Name} <font color="#FFD23C">{stars(mine.Stars)}</font>`
 				row.Sub.Text = object.Text
 					.. (if nextCost then `  ·  pieces {mine.Pieces}/{nextCost}` else "  ·  MAX")
@@ -1696,21 +1750,45 @@ local function buildUi()
 		attention()
 	end
 
-	local function resize()
+	local function fitDock()
 		local area = gui.AbsoluteSize
-		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
-		local c = full < WindConfig.Compact.Below
-		applyLayout(c, area)
-		panel.Fit(if c then WindConfig.Compact.Scale else full)
-		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, dock)
+		if area.X <= 0 or area.Y <= 0 then
+			return
+		end
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, dock, -screen.Min.Y, screen.Height)
+		local width = if touch then dock.MobileRow else dock.WalletWidth
+		wallet.Size = if touch
+			then UDim2.fromOffset(width * 3, dock.WalletRow)
+			else UDim2.fromOffset(width, dock.WalletHeight)
+		walletList.FillDirection = if touch then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+		walletList.Padding = UDim.new(0, if touch then 0 else 6)
+		regionLine.Size = UDim2.fromOffset(width, regionLook.H)
+		regionName.Size = UDim2.fromOffset(width - regionLook.H - 8, regionLook.Name + 4)
+		scrapLine.Size = UDim2.fromOffset(width, dock.WalletRow)
+		gearLine.Size = UDim2.fromOffset(width, dock.WalletRow)
 		openScale.Scale = d.Scale
-		-- casa do OBJECTS no menu da esquerda (mesma origem da grade do MenuController; âncora no meio da esquerda)
-		local r = UiLayout.leftMenu(d.Horizontal, dock).Objects
+		local r = UiLayout.leftMenu(d.Horizontal, dock, touch).Objects
 		openHit.Position = UDim2.fromOffset((if touch then 6 else 10) + r.X * d.Scale, d.Y + (r.Y + r.H / 2) * d.Scale)
 		wallet.Position = UDim2.fromOffset(if touch then 6 else 14, d.WalletY)
 		walletScale.Scale = d.Wallet
 	end
+
+	local function resize()
+		local area = gui.AbsoluteSize
+		if area.X <= 0 or area.Y <= 0 then
+			return
+		end
+		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
+		local c = full < WindConfig.Compact.Below
+		applyLayout(c, area)
+		panel.Fit(if c then WindConfig.Compact.Scale else full)
+		fitDock()
+	end
 	Style.onResize(gui, resize)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fitDock)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitDock)
 	resize()
 
 	local function toggleWindow(delayed: boolean?)

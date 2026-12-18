@@ -562,6 +562,10 @@ local function build()
 	folder.Name = "City"
 	folder.Parent = Workspace
 	CityWorld.terrain(map, layout, folder, true)
+	-- memória: depois do terreno o cliente só usa Kind/Height da grade (pessoas e horizonte); o resto era da geração
+	-- (~85 MB com 640 mil células). O servidor mantém tudo (MatchCity.groundAt usa Zone).
+	local grid = layout.Grid
+	grid.Zone, grid.Step, grid.District, grid.Edge, grid.Occupied, grid.Finish = nil, nil, nil, nil, nil, nil
 	-- aviso ao entrar/sair da SAFE ZONE (no lugar da placa)
 	local wasSafe = false
 	RunService.Heartbeat:Connect(function()

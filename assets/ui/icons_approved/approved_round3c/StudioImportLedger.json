@@ -1,0 +1,10 @@
+{
+  "QuestProps": {
+    "sha256": "a1c0281adeb5432c9712feb4020cc8e3412da28703ea5d32ecbd495c687887f8",
+    "status": "ready",
+    "operation": "operations/8823efdb-2d90-45a6-a317-f0cf64d9e863",
+    "asset": "105829126141987",
+    "moderation": "Approved",
+    "load": "Success"
+  }
+}

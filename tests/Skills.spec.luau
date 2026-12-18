@@ -16,9 +16,16 @@ return function(t)
 	t.test("balanceamento: o poder estimado por segundo de recarga sobe com a forma (09/12)", function()
 		-- estimativa: (CityRate x duração x área + burst) / recarga; o burst usa até 10 itens (aproximação)
 		local previous = 0
+		-- nerf/ajuste pedido pelo Carlos 16/12: fora da regra (nem checam nem entram no "maior até aqui"):
+		-- forma 4 (raio, recarga 4,5 s, dano 15x), forma 6 (onda -40% de distância) e forma 9 (cinzas -35% de duração)
+		local exempt = { [4] = true, [6] = true, [9] = true }
 		for index, s in skills do
+			if exempt[index] then
+				continue
+			end
 			local duration = Skills.duration(s)
-			local area = s.Size * s.Size * (if s.Move == "Orbit" then s.Count or 1 else 1)
+			local hitSize = if s.Hit then s.Hit.Size else s.Size -- o que dá dano é a hitbox, não o desenho
+			local area = hitSize * hitSize * (if s.Move == "Orbit" then s.Count or 1 else 1)
 			local burst = 0
 			if s.Burst then
 				burst = s.Burst.Size * s.Burst.Size * s.Burst.City * (1 + math.min(10, s.Burst.Cap) * s.Burst.PerItem)
@@ -44,12 +51,27 @@ return function(t)
 	end)
 
 	t.test("Line anda na direção e para no fim do caminho", function()
-		local s = find("Wind Burst")
+		local s = Skills.drawn(find("Wind Burst")) -- o desenho (sem Hit)
 		local z0 = Skills.zones(s, 0, 0, 0, 10, 0, 1, 0, 2)[1]
 		t.near(z0.X, 10)
 		local z1 = Skills.zones(s, 999, 0, 0, 10, 0, 1, 0, 2)[1]
 		t.near(z1.X, 10 + s.Travel * 2)
 		t.near(z1.Z, 0)
+	end)
+
+	t.test("Hit: a hitbox cobre o desenho todo (adiantada e maior), o desenho não muda", function()
+		local def = find("Wind Burst")
+		t.truthy(def.Hit ~= nil)
+		t.equal(Skills.drawn(def).Hit, nil)
+		t.near(Skills.drawn(def).Size, def.Size)
+		local first = Skills.zones(def, 0, 0, 0, 10, 0, 1, 0, 2)[1]
+		t.near(first.X, 10 + def.Hit.From * 2)
+		t.near(first.R, def.Hit.Size * 2)
+		local last = Skills.zones(def, Skills.duration(def), 0, 0, 10, 0, 1, 0, 2)[1]
+		t.near(last.X, 10 + (def.Travel + def.Hit.To) * 2) -- fim: caminho todo + adiantamento
+		local bx, bz = Skills.burstAt(def, 0, 0, 10, 0, 1, 0, 2)
+		t.near(bx, last.X) -- a explosão final sai onde a hitbox termina
+		t.near(bz, last.Z)
 	end)
 
 	t.test("Self segue o tornado; Fixed fica onde foi usada", function()
@@ -139,7 +161,7 @@ return function(t)
 		t.near(Skills.burstMult(s, 0), 1)
 		t.near(Skills.burstMult(s, 10), 1 + 10 * s.Burst.PerItem)
 		t.near(Skills.burstMult(s, 1e6), 1 + s.Burst.Cap * s.Burst.PerItem)
-		t.equal(Skills.burstMult(find("Wind Burst"), 50), 0) -- sem explosão
+		t.near(Skills.burstMult(find("Wind Burst"), 50), 0) -- Wind Burst: sem explosão no fim
 
 		t.test("cada forma tem skill própria (nomes diferentes, zonas e duração válidas)", function()
 			local seen = {}

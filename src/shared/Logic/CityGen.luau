@@ -24,9 +24,12 @@ local RngModule = if script then require(script.Parent.Rng) else require("./Rng"
 local CityGen = {}
 
 export type Rect = { number } -- {x0, z0, x1, z1} em células; x1/z1 são exclusivos
-export type Line = { Width: number, Points: { { number } } }
-export type Area = { Kind: string, Rect: Rect, Levels: number?, District: string? }
+export type Line = { Width: number, Points: { { number } }, Smooth: boolean? }
+export type Area = { Kind: string, Rect: Rect, Levels: number?, District: string?, Yard: Rect?, Harbor: boolean? }
 export type District = { Kind: string, Rect: Rect }
+export type RoadLink = { Axis: string, First: number, Last: number, Edge: number, Width: number }
+export type PocketTerrain = { X: number, Z: number, Radius: number, Step: number, Top: number?, Round: boolean? }
+export type ServiceApron = { X: number, Z: number, Kind: string, Cells: number }
 -- Etapa: Rects = região da etapa dentro da zona (sem Rects = o resto da zona)
 export type StepDef = { Cap: number, Rects: { Rect }? }
 export type ZoneDef = { Name: string, Rects: { Rect }, Steps: { StepDef } }
@@ -70,6 +73,9 @@ export type Plan = {
 	Roads: { Line },
 	Rivers: { Line },
 	Streets: { StreetGrid }?,
+	PocketTerrain: { [number]: { PocketTerrain } }?,
+	ServiceAprons: { [number]: { ServiceApron } }?,
+	Links: { [number]: { RoadLink } }?, -- conexoes verificadas por largura da malha, aplicadas depois dos modelos
 	Areas: { Area },
 	Districts: { District },
 	Zones: { ZoneDef },
@@ -103,11 +109,17 @@ export type Grid = {
 	District: { string },
 	Edge: { boolean }, -- encosta numa célula de outra zona (ou no mar)
 	Occupied: { boolean },
+	Finish: { [number]: boolean }?, -- só estas células cedem a pintura à avenida contínua
+	Harbor: Rect?,
 }
 
 export type Layout = {
 	SafeZone: Rect?, -- limites X/Z em studs
 	SafeZoneY: number?,
+	SmoothAvenues: { Line }?, -- linhas em celulas; apenas para acabamento visual
+	ConnectedRoadLinks: number?,
+	RaisedGroundCells: number?,
+	ServiceApronCells: number?,
 	Size: { number }, -- tamanho da grade em studs (X, Z)
 	Grid: Grid,
 	Placements: { Placement },
@@ -245,6 +257,123 @@ local function index(grid: Grid, x: number, z: number): number?
 	return z * grid.Width + x + 1
 end
 
+-- Fecha um vao entre duas ruas apenas se todo o corredor estiver unicamente em solo livre.
+-- Rodar depois dos objetos preserva os spawns, marcos, XP e as sementes de cada bairro.
+function CityGen.connectRoad(layout: Layout, link: RoadLink, roadY: number, walkY: number): boolean
+	local grid = layout.Grid
+	local dry = { Road = true, Lot = true, Walk = true, Asphalt = true, Plaza = true }
+	local function at(long: number, lat: number): number?
+		return if link.Axis == "Z" then index(grid, lat, long) else index(grid, long, lat)
+	end
+	for lon = link.First, link.Last do
+		for lat = link.Edge, link.Edge + link.Width - 1 do
+			local i = at(lon, lat)
+			if not i or grid.Occupied[i] or not dry[grid.Kind[i]] then
+				return false
+			end
+			if (lon == link.First or lon == link.Last) and grid.Kind[i] ~= "Road" then
+				return false
+			end
+		end
+	end
+	for lon = link.First + 1, link.Last - 1 do
+		for lat = link.Edge, link.Edge + link.Width - 1 do
+			local i = at(lon, lat) :: number
+			grid.Kind[i], grid.Height[i] = "Road", roadY
+		end
+		for _, edge in { link.Edge - 1, link.Edge + link.Width } do
+			local i = at(lon, edge)
+			if i and not grid.Occupied[i] and grid.Kind[i] == "Lot" then
+				grid.Kind[i], grid.Height[i] = "Walk", walkY
+			end
+		end
+	end
+	return true
+end
+
+-- Converte só os ramais medidos como componentes isolados, depois da distribuição de alvos.
+local function restoreServiceApron(layout: Layout, spec: ServiceApron, heights: { [string]: number }): number
+	local grid = layout.Grid
+	local seed = index(grid, spec.X, spec.Z)
+	if seed == nil or grid.Kind[seed] ~= "Road" then
+		return 0
+	end
+	local list, seen = { seed }, { [seed] = true }
+	local near = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
+	local k = 1
+	while k <= #list do
+		local i = list[k]
+		k += 1
+		if grid.Occupied[i] or #list > spec.Cells then
+			return 0 -- a malha mudou: nao descaracterizar uma rua que possa estar em uso
+		end
+		local x, z = (i - 1) % grid.Width, math.floor((i - 1) / grid.Width)
+		for _, delta in near do
+			local j = index(grid, x + delta[1], z + delta[2])
+			if j and not seen[j] and grid.Kind[j] == "Road" then
+				table.insert(list, j)
+				seen[j] = true
+			end
+		end
+	end
+	if #list ~= spec.Cells then
+		return 0
+	end
+	for _, i in list do
+		grid.Kind[i], grid.Height[i] = spec.Kind, heights[spec.Kind]
+	end
+	return #list
+end
+
+-- A grade original ainda orienta o sorteio. Só então devolvemos as faixas ao concreto/gramado.
+-- Postes e caixas de correio conservam a altura do apoio, mesmo quando muda a cor do piso.
+local function restoreYard(grid: Grid, area: Area, heights: { [string]: number })
+	local r, yard = area.Rect, area.Yard :: Rect
+	for z = yard[2], yard[4] - 1 do
+		for x = yard[1], yard[3] - 1 do
+			local i = z * grid.Width + x + 1
+			if grid.Kind[i] == "Road" or grid.Kind[i] == "Walk" then
+				local kind = if x >= r[1] and x < r[3] and z >= r[2] and z < r[4] then area.Kind else "Lot"
+				grid.Kind[i] = kind
+				if not grid.Occupied[i] then
+					grid.Height[i] = heights[kind]
+				end
+			end
+		end
+	end
+end
+
+-- Eleva somente um gramado com um anel de folga, mantendo todos os alvos e sinais viarios.
+function CityGen.raisePocket(layout: Layout, config: PocketTerrain, ground: number): number
+	local grid = layout.Grid
+	local radius, safe = config.Radius, config.Radius + 1
+	for dz = -safe, safe do
+		for dx = -safe, safe do
+			if not config.Round or dx * dx + dz * dz <= safe * safe then
+				local i = index(grid, config.X + dx, config.Z + dz)
+				if not i or grid.Occupied[i] or grid.Kind[i] ~= "Lot" or grid.Height[i] ~= ground then
+					return 0
+				end
+			end
+		end
+	end
+	local count = 0
+	for dz = -radius, radius do
+		for dx = -radius, radius do
+			local distance = if config.Round
+				then math.ceil(math.sqrt(dx * dx + dz * dz))
+				else math.max(math.abs(dx), math.abs(dz))
+			local band = radius - math.max(distance, config.Top or 0)
+			if band > 0 then
+				local i = index(grid, config.X + dx, config.Z + dz) :: number
+				grid.Height[i] = ground + band * config.Step
+				count += 1
+			end
+		end
+	end
+	return count
+end
+
 -- Centro de uma célula (ou de um retângulo de células) em studs.
 function CityGen.cellToWorld(grid: Grid, cellSize: number, x: number, z: number): (number, number)
 	return (x - grid.Width / 2) * cellSize, (z - grid.Depth / 2) * cellSize
@@ -264,6 +393,13 @@ local function paintLine(grid: Grid, line: Line, kind: string, heights: { [strin
 					local i = index(grid, cx, cz)
 					-- nada é pintado no mar
 					if i and grid.Kind[i] ~= "Sea" and (bridge or grid.Kind[i] ~= "Road") then
+						-- Cruzamentos conservam a pintura e o acesso da transversal.
+						if line.Smooth and grid.Kind[i] ~= "Road" then
+							grid.Finish = grid.Finish or {}
+							grid.Finish[i] = true
+						elseif not line.Smooth and grid.Finish then
+							grid.Finish[i] = nil
+						end
 						grid.Kind[i] = kind
 						grid.Height[i] = heights[kind]
 					end
@@ -459,16 +595,18 @@ local function nearAny(w: number, d: number, r: number, hit: { boolean }): { boo
 end
 
 local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
+	-- table.create: capacidade exata (preenchida em ordem, uma lista {} dobra até 2x o espaço: 7 listas x 640 mil células)
+	local gridCells = plan.Width * plan.Depth
 	local grid: Grid = {
 		Width = plan.Width,
 		Depth = plan.Depth,
-		Kind = {},
-		Height = {},
-		Zone = {},
-		Step = {},
-		District = {},
-		Edge = {},
-		Occupied = {},
+		Kind = table.create(gridCells),
+		Height = table.create(gridCells),
+		Zone = table.create(gridCells),
+		Step = table.create(gridCells),
+		District = table.create(gridCells),
+		Edge = table.create(gridCells),
+		Occupied = table.create(gridCells),
 	}
 	local land = landMask(plan.Width, plan.Depth, plan.Coast)
 	for i = 1, plan.Width * plan.Depth do
@@ -500,6 +638,9 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 	-- 1. áreas especiais (o morro sobe em anéis)
 	for _, area in plan.Areas do
 		local r = area.Rect
+		if area.Harbor then
+			grid.Harbor = r
+		end
 		for x = r[1], r[3] - 1 do
 			for z = r[2], r[4] - 1 do
 				local i = index(grid, x, z)
@@ -534,6 +675,24 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 		if nearRoad[i] and grid.Kind[i] == "Lot" and grid.Height[i] == cfg.Heights.Lot then
 			grid.Kind[i] = "Walk"
 			grid.Height[i] = cfg.Heights.Walk
+		end
+	end
+	-- Inclui o passeio serrilhado do pincel, mantendo as calçadas das transversais.
+	local finish = grid.Finish
+	if finish then
+		local walks = {}
+		for i in finish do
+			for dz = -cfg.WalkCells, cfg.WalkCells do
+				for dx = -cfg.WalkCells, cfg.WalkCells do
+					local j = i + dz * grid.Width + dx
+					if grid.Kind[j] == "Walk" then
+						walks[j] = true
+					end
+				end
+			end
+		end
+		for i in walks do
+			finish[i] = true
 		end
 	end
 	-- 3a. margem de pedra (cais) em volta de rios, lagos e portos: o rio fica mais baixo que o chão
@@ -2162,7 +2321,7 @@ local function toCells(plan: Plan, cfg: Config): Plan
 		for _, p in line.Points do
 			table.insert(points, { p[1] * f, p[2] * f })
 		end
-		return { Width = line.Width * f, Points = points }
+		return { Width = line.Width * f, Points = points, Smooth = line.Smooth }
 	end
 	local result = table.clone(plan)
 	result.Width, result.Depth = plan.Width * f, plan.Depth * f
@@ -2190,6 +2349,9 @@ local function toCells(plan: Plan, cfg: Config): Plan
 	for _, area in plan.Areas do
 		local copy = table.clone(area)
 		copy.Rect = rectCells(area.Rect)
+		if area.Yard then
+			copy.Yard = rectCells(area.Yard)
+		end
 		table.insert(result.Areas, copy)
 	end
 	for _, district in plan.Districts do
@@ -2237,7 +2399,7 @@ local function scalePlan(plan: Plan, k: number): Plan
 		for _, p in l.Points do
 			table.insert(points, { p[1] * k, p[2] * k })
 		end
-		return { Width = l.Width, Points = points }
+		return { Width = l.Width, Points = points, Smooth = l.Smooth }
 	end
 	local result = table.clone(plan)
 	result.Width, result.Depth = math.floor(plan.Width * k + 0.5), math.floor(plan.Depth * k + 0.5)
@@ -2265,6 +2427,9 @@ local function scalePlan(plan: Plan, k: number): Plan
 	for _, area in plan.Areas do
 		local copy = table.clone(area)
 		copy.Rect = r(area.Rect)
+		if area.Yard then
+			copy.Yard = r(area.Yard)
+		end
 		table.insert(result.Areas, copy)
 	end
 	for _, d in plan.Districts do
@@ -2350,6 +2515,16 @@ function CityGen.generate(
 		Steps = steps,
 		Problems = {},
 	}
+	for _, line in plan.Roads do
+		if line.Smooth then
+			local avenues = layout.SmoothAvenues
+			if avenues == nil then
+				avenues = {}
+				layout.SmoothAvenues = avenues
+			end
+			table.insert(avenues, line)
+		end
+	end
 	for _, zone in plan.Zones do
 		table.insert(layout.ZoneNames, zone.Name)
 	end
@@ -2421,6 +2596,37 @@ function CityGen.generate(
 			table.insert(list, { spot.X, cfg.Heights.Plaza, spot.Z })
 		end
 		layout.Spawns[1] = list
+	end
+	local links = if plan.Links then plan.Links[grid.Width] else nil
+	if links then
+		local connected = 0
+		for _, link in links do
+			if CityGen.connectRoad(layout, link, cfg.Heights.Road, cfg.Heights.Walk) then
+				connected += 1
+			end
+		end
+		layout.ConnectedRoadLinks = connected
+	end
+	local aprons = if plan.ServiceAprons then plan.ServiceAprons[grid.Width] else nil
+	if aprons then
+		local converted = 0
+		for _, spec in aprons do
+			converted += restoreServiceApron(layout, spec, cfg.Heights)
+		end
+		layout.ServiceApronCells = converted
+	end
+	for _, area in plan.Areas do
+		if area.Yard then
+			restoreYard(grid, area, cfg.Heights)
+		end
+	end
+	local pockets = if plan.PocketTerrain then plan.PocketTerrain[grid.Width] else nil
+	if pockets then
+		local raised = 0
+		for _, pocket in pockets do
+			raised += CityGen.raisePocket(layout, pocket, cfg.Heights.Lot)
+		end
+		layout.RaisedGroundCells = raised
 	end
 	return layout
 end

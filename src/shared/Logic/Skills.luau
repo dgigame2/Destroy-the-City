@@ -42,6 +42,23 @@ function Skills.aimed(def: any): any
 	return copy
 end
 
+local drawnDefs: { [any]: any } = {}
+
+-- A skill como o DESENHO a conta: sem Hit (a hitbox maior/adiantada que cobre o desenho todo). Só o visual usa isto;
+-- servidor e pessoas usam a def inteira.
+function Skills.drawn(def: any): any
+	if def.Hit == nil then
+		return def
+	end
+	local copy = drawnDefs[def]
+	if copy == nil then
+		copy = table.clone(def)
+		copy.Hit = nil
+		drawnDefs[def] = copy
+	end
+	return copy
+end
+
 -- Quanto tempo a skill dura (Line: até chegar no fim do caminho).
 function Skills.duration(def: any): number
 	if def.Move == "Line" then
@@ -67,13 +84,21 @@ function Skills.zones(
 	local progress = if duration > 0 then math.clamp(t / duration, 0, 1) else 1
 	local size = def.Size * radius * (1 + (def.Grow or 0) * progress)
 	local move = def.Move
+	-- Hit (Line): hitbox que cobre o desenho todo: o centro vai à frente do ponto do desenho (Lead raios, de From a To
+	-- ao longo da duração) e o raio é Hit.Size em vez de Size
+	local lead = 0
+	local hit = def.Hit
+	if hit then
+		lead = (hit.From + (hit.To - hit.From) * progress) * radius
+		size = hit.Size * radius * (1 + (def.Grow or 0) * progress)
+	end
 	if move == "Self" then
 		return { { X = casterX, Z = casterZ, R = size } }
 	elseif move == "Fixed" then
 		local ahead = (def.Ahead or 0) * radius
 		return { { X = originX + dirX * ahead, Z = originZ + dirZ * ahead, R = size } }
 	elseif move == "Line" then
-		local along = math.min(def.Speed * t, def.Travel) * radius
+		local along = math.min(def.Speed * t, def.Travel) * radius + lead
 		local side = 0
 		if def.Wobble then
 			side = math.sin(t * def.Wobble) * radius * 0.8 -- zigue-zague

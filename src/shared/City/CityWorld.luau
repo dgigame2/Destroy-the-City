@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CityGen = require(Shared.Logic.CityGen)
 local CityTerrain = require(Shared.Logic.CityTerrain)
 local SafePlaza = require(Shared.Logic.SafePlaza)
+local RoadGeometry = require(Shared.Logic.RoadGeometry)
 local Rng = require(Shared.Logic.Rng)
 local Templates = require(Shared.Buildings.Templates)
 local CityConfig = require(Shared.Config.CityConfig)
@@ -150,28 +151,89 @@ local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instan
 	end
 end
 
--- Chão, faixas, terra, mar e paredes invisíveis da costa; cenário fora da cidade (não é comível).
+local function visual(part: BasePart)
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+end
+
+local function drawAvenues(map: MapInfo, layout: CityGen.Layout, ground: Folder)
+	if not layout.SmoothAvenues then
+		return
+	end
+	local style = CityConfig.AvenueArt
+	local overlays = Instance.new("Folder")
+	overlays.Name = "AvenueFinish"
+	overlays.Parent = ground
+	local base = CityConfig.Heights.Walk + style.BaseLift
+	local surface = base + style.SurfaceLift
+	for _, strip in RoadGeometry.finish(layout, CityConfig) do
+		local curb, line = strip.Name == "Curb", strip.Name == "TwoWayDivider"
+		local top = if curb then base elseif line then surface + style.SurfaceLift else surface
+		local thickness = if line then style.Thickness else top
+		local y = top - thickness / 2
+		local start = Vector3.new(strip.A[1], y, strip.A[2])
+		local goal = Vector3.new(strip.B[1], y, strip.B[2])
+		local part = Instance.new("Part")
+		part.Name = strip.Name
+		part.Anchored = true
+		visual(part)
+		Builder.studify(part, true)
+		part.Color = rgb(if curb then map.Biome.Walk elseif line then map.Biome.RoadLine else map.Biome.Road[1])
+		if strip.Name == "AvenueJoin" then
+			part.Shape = Enum.PartType.Cylinder
+			part.Size = Vector3.new(thickness, strip.Width, strip.Width)
+			part.CFrame = CFrame.new(start) * CFrame.Angles(0, 0, math.pi / 2)
+		else
+			part.Size = Vector3.new(strip.Width, thickness, (goal - start).Magnitude)
+			part.CFrame = CFrame.lookAt((start + goal) / 2, goal)
+		end
+		part.Parent = overlays
+	end
+end
+
 function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instance, shouldYield: boolean)
+	local pockets = CityPlans[map.Id].PocketTerrain
 	local terrain = CityTerrain.generate(
 		layout.Grid,
 		map.Biome,
 		Rng.new(map.Seed + 77),
 		CityConfig,
 		Templates,
-		if shouldYield then CityWorld.pause else nil
+		if shouldYield then CityWorld.pause else nil,
+		if pockets then pockets[layout.Grid.Width] else nil
 	)
 	local ground = Instance.new("Folder")
 	ground.Name = "Ground"
 	ground.Parent = parent
 	drawSafeZone(map, layout, ground)
+	drawAvenues(map, layout, ground)
 	for index, data in terrain.Slabs do
-		local part = Instance.new("Part")
+		local yaw = data.WedgeYaw
+		local part: BasePart = if yaw then Instance.new("WedgePart") else Instance.new("Part")
 		part.Name = data.Name
 		part.Anchored = true
-		part.Size = Vector3.new(data.Size[1], data.Size[2], data.Size[3])
-		part.Position = Vector3.new(data.Pos[1], data.Pos[2], data.Pos[3])
+		local x, y, z = data.Size[1], data.Size[2], data.Size[3]
+		if data.Roll then
+			x, y = y, x
+		elseif yaw and yaw % 180 ~= 0 then
+			x, z = z, x
+		end
+		part.Size = Vector3.new(x, y, z)
+		part.CFrame = CFrame.new(data.Pos[1], data.Pos[2], data.Pos[3])
+		if yaw then
+			part.CFrame *= CFrame.Angles(0, math.rad(yaw), math.rad(data.Roll or 0))
+		end
 		part.Color = rgb(data.Color)
-		if data.Invisible then
+		if data.Ghost then
+			visual(part)
+		end
+		if yaw or data.Name == "Bay" then
+			part.Material = Enum.Material.SmoothPlastic
+			part.CastShadow = false
+			part.CanTouch = false
+		elseif data.Invisible then
 			part.Transparency = 1
 			part.CastShadow = false
 			part.CanQuery = false
@@ -184,6 +246,8 @@ function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instanc
 		elseif data.Material == "Ice" then
 			Builder.studify(part, true)
 			part.Material = Enum.Material.Ice
+		elseif data.Name == "Quay" then
+			Builder.studify(part, true)
 		elseif data.Name == "Foam" then
 			Builder.studify(part, true)
 			part.Transparency = 0.25
@@ -196,9 +260,15 @@ function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instanc
 			part.CastShadow = false
 			part.CanCollide = false
 			part.CanQuery = false
+			part.CanTouch = false
 		elseif data.Name == "Mountain" or data.Name == "Islet" or data.Name == "Meadow" then
 			Builder.studify(part)
 			part.CanQuery = false
+			if data.Ghost or (map.Biome.Border == "Valley" and (data.Name == "Mountain" or data.Name == "Meadow")) then
+				part.CanCollide = false
+				part.CanTouch = false
+				part.CastShadow = false
+			end
 		else
 			Builder.studify(part)
 			-- placa plana (rua, calçada, faixa, lote, base): sombra dela não aparece e custava 65% dos triângulos
@@ -245,6 +315,11 @@ function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instanc
 		local model = Builder.build(Templates[item.Template], map.Palette, item.Variant, cframe)
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
+				if map.Biome.Border == "Valley" then
+					part.CanCollide = false
+					part.CanTouch = false
+					part.CastShadow = false
+				end
 				part.CanQuery = false -- decoração não é comível nem bloqueia a mordida
 			end
 		end

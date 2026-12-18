@@ -30,6 +30,7 @@ local ACTIONS = {
 	"SkillCast",
 	"SkillBurst",
 	"MagmaErupt",
+	"BlackHoleBlast",
 	"Thunder",
 	"WindFx",
 	"LevelUpSlam",

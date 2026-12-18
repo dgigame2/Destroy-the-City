@@ -81,6 +81,23 @@ return table.freeze({
 		Sink = 0.7,
 		MaxTilt = 14,
 	}),
+	-- megaconstruções mais fortes (etapa 03, 17/12): em vez de engolidas viram um desabamento próprio, lento, que
+	-- tomba para o lado OPOSTO ao tornado que as derrubou (sem tornado perto: lado sorteado pelo id), soltando
+	-- placas grandes (Pieces x PieceMult, tamanho x PlateSize). Mesma regra para todo cliente (seed = id).
+	Landmarks = table.freeze({
+		Templates = table.freeze({
+			SuperSkyscraper = true,
+			MegaStadium = true,
+			SpaceCenter = true,
+			MegaTower = true,
+			GrandSpire = true,
+		}),
+		Seconds = 1.8,
+		MaxTilt = 26,
+		Sink = 0.85,
+		PieceMult = 2,
+		PlateSize = 2.2,
+	}),
 	-- pedaços voando (pool, CFrame por frame, sem física); quantidade pelo tamanho, cortada pelo teto do Tier
 	Pieces = table.freeze({
 		PerSize = table.freeze({ P = 2, M = 4, G = 6, GG = 8 }),

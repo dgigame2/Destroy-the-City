@@ -1,0 +1,1660 @@
+
+[1/4] Rojo build
+Building project 'disaster-evolution'
+Built project to build.rbxl
+
+[2/4] Testes
+Ambient.spec.luau
+  ok    todo ├íudio de ambiente tem id rbxassetid e ids n├úo se repetem
+  ok    toda regi├úo com som ├® um Id da RegionConfig e aponta para um loop que existe
+  ok    ambiente fica baixo (n├úo cobre os sons de a├º├úo)
+  ok    Low tem menos camadas e menos tornados tocando que High
+Analytics.spec.luau
+  ok    funil: cada passo sai uma vez por jogador e nome desconhecido ├® ignorado
+  ok    economia: a 1┬¬ leitura s├│ marca o saldo; subida ├® ganho, queda ├® gasto, sempre positivos
+  ok    config: todo passo de n├¡vel aponta para um passo do funil
+Assist.spec.luau
+  ok    divide pelo dano: 300 + 100 = 75% e 25%
+  ok    quem quebrou sozinho fica com tudo
+  ok    a soma das partes ├® sempre o XP inteiro (o XP n├úo some nem duplica)
+  ok    golpe junto que mata: quem bateu no mesmo tick fica com a sua parte
+  ok    cr├®dito soma entre ticks e ignora dano que n├úo entrou
+  ok    cura desfaz o cr├®dito: A tira 80 de 100, cura 70, B tira 90 -> A fica com 10%
+  ok    dano zero, negativo ou inv├ílido n├úo recebe parte
+BlackHole.spec.luau
+  ok    buraco negro: nasce pequeno, chega ao cheio e implode at├® sumir
+  ok    buraco negro: implos├úo come├ºa devagar e fecha cada vez mais r├ípido
+  ok    buraco negro: movimento reduzido (start 1) j├í nasce cheio
+  ok    buraco negro: giro normal antes do fim e acelera at├® 1 + extra
+  ok    buraco negro: fit d├í a largura pedida
+  ok    buraco negro: fases 0-0.6 forma, suc├º├úo, 1 s de sobrecarga, 0.5 s de implos├úo
+  ok    buraco negro: energia sobe at├® a sobrecarga e cai a 0 no fim, sempre em 0..1
+  ok    buraco negro: flash 0 fora da implos├úo, 1 no pico, 0 no fim
+  ok    buraco negro: espiral fecha o raio e acelera o giro perto do centro
+  ok    buraco negro: peso da c├ómera cai com a dist├óncia e v├írios buracos n├úo passam de 1
+  ok    buraco negro: centro 3D e raio da esfera seguem a mesma escala do desenho
+CheckerTexture.spec.luau
+  ok    tinta: A coberto pela tinta com a opacidade d├í B
+  ok    GardenVillage: xadrez em textura = mesmas cores e bem menos pe├ºas de ch├úo
+  ok    xadrez em textura: cores certas em qualquer orienta├º├úo dos eixos (FlipU/FlipV/SwapUV)
+  ok    tinta dentro de 0..255 em todos os biomas (sem cor cortada)
+Cities.spec.luau
+  ok    GardenVillage EASY: pra├ºa segura central, livre de alvos e com spawn protegido
+  ok    GardenVillage EASY: planta sem problemas (marcos cabem, zonas limitam o tamanho)
+  ok    GardenVillage EASY: gera├º├úo ├® determin├¡stica
+  ok    GardenVillage EASY: nenhuma pe├ºa dentro de outra (cidade montada inteira)
+  ok    GardenVillage EASY: toda constru├º├úo apoiada no ch├úo (nada flutuando, nada afundado)
+  ok    GardenVillage EASY: sem pulo d├í para andar por tudo (degraus menores que 1)
+  ok    GardenVillage EASY: cada zona tem lugar para nascer na rua e encosta na pr├│xima
+  ok    GardenVillage EASY: nenhuma faixa da rua embaixo de uma barreira (n├úo pisca)
+  ok    GardenVillage EASY: a placa de cada ├írea fica dentro da pr├│pria ├írea
+  ok    GardenVillage EASY: nenhuma pe├ºa passa de 2048 studs (limite do Roblox) e o mar vai at├® o horizonte
+  ok    GardenVillage EASY: a terra nunca encosta na borda da grade (mar em volta)
+  ok    GardenVillage EASY: paredes invis├¡veis em toda a costa, mais altas que o maior jogador (SHOULDN'T REACH)
+  ok    GardenVillage MEDIUM: pra├ºa segura central, livre de alvos e com spawn protegido
+  ok    GardenVillage MEDIUM: planta sem problemas (marcos cabem, zonas limitam o tamanho)
+  ok    GardenVillage MEDIUM: gera├º├úo ├® determin├¡stica
+  ok    GardenVillage MEDIUM: nenhuma pe├ºa dentro de outra (cidade montada inteira)
+  ok    GardenVillage MEDIUM: toda constru├º├úo apoiada no ch├úo (nada flutuando, nada afundado)
+  ok    GardenVillage MEDIUM: sem pulo d├í para andar por tudo (degraus menores que 1)
+  ok    GardenVillage MEDIUM: cada zona tem lugar para nascer na rua e encosta na pr├│xima
+  ok    GardenVillage MEDIUM: nenhuma faixa da rua embaixo de uma barreira (n├úo pisca)
+  ok    GardenVillage MEDIUM: a placa de cada ├írea fica dentro da pr├│pria ├írea
+  ok    GardenVillage MEDIUM: nenhuma pe├ºa passa de 2048 studs (limite do Roblox) e o mar vai at├® o horizonte
+  ok    GardenVillage MEDIUM: a terra nunca encosta na borda da grade (mar em volta)
+  ok    GardenVillage MEDIUM: paredes invis├¡veis em toda a costa, mais altas que o maior jogador (SHOULDN'T REACH)
+  ok    GardenVillage HARD: pra├ºa segura central, livre de alvos e com spawn protegido
+  ok    GardenVillage HARD: planta sem problemas (marcos cabem, zonas limitam o tamanho)
+  ok    GardenVillage HARD: gera├º├úo ├® determin├¡stica
+  ok    GardenVillage HARD: nenhuma pe├ºa dentro de outra (cidade montada inteira)
+  ok    GardenVillage HARD: toda constru├º├úo apoiada no ch├úo (nada flutuando, nada afundado)
+  ok    GardenVillage HARD: sem pulo d├í para andar por tudo (degraus menores que 1)
+  ok    GardenVillage HARD: cada zona tem lugar para nascer na rua e encosta na pr├│xima
+  ok    GardenVillage HARD: nenhuma faixa da rua embaixo de uma barreira (n├úo pisca)
+  ok    GardenVillage HARD: a placa de cada ├írea fica dentro da pr├│pria ├írea
+  ok    GardenVillage HARD: nenhuma pe├ºa passa de 2048 studs (limite do Roblox) e o mar vai at├® o horizonte
+  ok    GardenVillage HARD: a terra nunca encosta na borda da grade (mar em volta)
+  ok    GardenVillage HARD: paredes invis├¡veis em toda a costa, mais altas que o maior jogador (SHOULDN'T REACH)
+CityRules.spec.luau
+  ok    placement: ├¡ndice acha vizinho do mesmo grupo dentro do raio e ignora outros grupos
+  ok    placement: guarda-sol s├│ na areia, hangar s├│ no aeroporto
+  ok    placement: grupos com tamanho dentro do limite e itens fora do centro
+  ok    cat├ílogo: todo modelo listado existe
+  ok    GardenVillage: cada objeto s├│ no ch├úo/bairro permitido (guarda-sol na areia, avi├úo no aeroporto)
+  ok    GardenVillage: carro s├│ na rua, estacionamento, p├ítio ou entrada de casa
+  ok    GardenVillage: dist├óncia m├¡nima entre objetos iguais (sem fileira de banco, vaso ou poste)
+  ok    GardenVillage: hangar de costas para a rua (a frente dele n├úo olha para a cal├ºada)
+  ok    GardenVillage: poste da cal├ºada com o bra├ºo (frente) por cima da rua
+  ok    GardenVillage: nada em cima da cal├ºada na frente das portas
+  ok    GardenVillage: toda constru├º├úo tem acesso (cal├ºada, pra├ºa ou p├ítio a at├® BlockReach c├®lulas)
+  ok    GardenVillage: decora├º├úo variada (nenhum modelo passa de 30% da decora├º├úo)
+  ok    GardenVillage: microambientes completos (nenhum kit com pe├ºa solta)
+  ok    GardenVillage: cerca e port├úo sempre fechando um quintal (perto de uma casa)
+  ok    GardenVillage: avi├Áes na pista
+ClassLayout.spec.luau
+  ok    classes 6 a 13: quantidade e classe de cada modelo
+  ok    HP e XP ficam na faixa da classe (1 a MaxScale vezes a base)
+  ok    dano: 20% por classe acima da forma, classe 14 aceita
+  ok    modelos de classe 0 a 5 mant├¬m o c├ílculo antigo
+CoralMesh.spec.luau
+  ok    coral malha: pe├ºa nasce em 0, passa um pouco (back) e assenta em 1
+  ok    coral malha: escala = raio da zona / raio do modelo (n├¡vel 21 ~x4,2)
+  ok    coral malha: no fim encolhe at├® 1 - shrink, come├ºando devagar
+  ok    coral malha: movimento reduzido j├í nasce cheio
+  ok    coral malha: fases em ordem e o coral fica completo antes de afundar
+Crowd.spec.luau
+  ok    passeio: segue reto quando d├í e o roll deixa
+  ok    passeio: vira sem voltar; beco faz voltar
+  ok    fuga: escolhe o vizinho mais longe do tornado; nenhum melhor = nil
+  ok    volume: perto = m├íximo, longe = m├¡nimo, al├®m = 0
+  ok    v├írias gritando: a mais perta manda, extras somam com teto
+  ok    engolida: come├ºa onde foi pega, termina no eixo, em cima e pequena
+  ok    zona: acha a primeira que cont├®m o ponto
+  ok    pull: alcance e cone da frente
+  ok    grito de fundo: piso fixo em vez de sil├¬ncio
+  ok    queda por skill: cai, fica deitada, some e acaba
+  ok    tombo quica no ch├úo, amortece e deita; movimento reduzido n├úo quica
+  ok    membro mole: balan├ºa, amortece e acomoda no repouso; reduzido j├í nasce no repouso
+  ok    amostragem do trajeto: passos curtos, limite, sem pular o fim
+  ok    tomba para longe do centro da zona; no centro, no sorteio
+Destruction.spec.luau
+  ok    tier: celular (toque sem teclado) = Low; PC = padr├úo; FPS baixo = Low; escolha do menu vence
+  ok    tiers: or├ºamentos crescem de Low para High (AUDITORIA ┬º8.4)
+  ok    chunk: posi├º├úo -> chunk e chave ├║nicas, inclusive negativas
+  ok    LOD: perto = Near, m├®dio = Mid, longe = Far
+  ok    LOD: histerese ÔÇö afastar um pouco da borda n├úo troca; aproximar troca na hora
+  ok    detalhe: pe├ºa pequena some no Mid, grande fica
+  ok    destro├ºo: mesma constru├º├úo = mesmo destro├ºo (todo cliente igual), variantes 1..3, giro de 90┬░
+  ok    destro├ºo: as variantes, giros e espelhos aparecem todos (sorteio espalhado)
+  ok    destro├ºo: tamanho pelo footprint e fam├¡lia pelo nome
+  ok    destro├ºo: as 3 fam├¡lias e os 4 tamanhos aparecem nas constru├º├Áes do jogo
+  ok    desabamento: come├ºa parado, termina afundado e inclinado, nunca passa do fim
+  ok    peda├ºos: sobem, caem e param no ch├úo; teto do Tier respeitado
+  ok    destro├ºo do avi├úo: pe├ºas do casco e da cauda, dentro do terreno e sempre iguais para a mesma semente
+ElementFx.spec.luau
+  ok    efeitos: todo elemento tem config de efeito
+  ok    efeitos: toda explos├úo dura menos de 1 s
+  ok    qualidade: autom├ítica = meio; 1 = m├¡nimo; 10 = tudo; sempre 0..1
+  ok    part├¡culas: menos para os outros, nunca 0, 0 se a base ├® 0
+  ok    raio: come├ºa no alto, termina no impacto, desce sempre e respeita o desvio
+  ok    arco do raio (cadeia): come├ºa e termina nos pontos certos
+  ok    galho do raio: sai do ponto de origem e desce
+  ok    bola de fogo: sai do alto e chega exatamente no impacto
+  ok    redemoinho: abre e sobe com o tempo; fios espalhados em volta
+  ok    fade: 0 nas pontas, 1 no pico
+FangMesh.spec.luau
+  ok    presa malha: escala = comprimento da presa / comprimento do modelo
+  ok    presa malha: estilha├ºos balan├ºam dentro da amplitude e param com movimento reduzido
+  ok    presa malha: Corpo e Arestas obrigat├│rios, resto opcional; config coerente
+  ok    presa malha: escala por eixo positiva
+  ok    presa malha: Roll deita a l├ómina (espessura na vertical, curva horizontal)
+Feedback.spec.luau
+  ok    feedback "Cast": tem som, shake e n├║mero
+  ok    feedback "Contract": tem som, shake e n├║mero
+  ok    feedback "Perk": tem som, shake e n├║mero
+  ok    feedback "Chain": tem som, shake e n├║mero
+  ok    feedback "Level": tem som, shake e n├║mero
+  ok    feedback "Eat": tem som, shake e n├║mero
+  ok    feedback "Click": tem som, shake e n├║mero
+  ok    feedback "Buy": tem som, shake e n├║mero
+  ok    feedback "Fail": tem som, shake e n├║mero
+  ok    feedback "Coins": tem som, shake e n├║mero
+  ok    feedback "Gems": tem som, shake e n├║mero
+  ok    feedback "Reward": tem som, shake e n├║mero
+  ok    feedback "Spin": tem som, shake e n├║mero
+  ok    feedback "TierUp": tem som, shake e n├║mero
+  ok    feedback "ZoneClear": tem som, shake e n├║mero
+  ok    feedback "Burst": tem som, shake e n├║mero
+  ok    feedback "Smash": tem som, shake e n├║mero
+  ok    feedback "Crash": tem som, shake e n├║mero
+  ok    feedback "Xp": tem som, shake e n├║mero
+  ok    feedback "Evolve": tem som, shake e n├║mero
+  ok    feedback "Rebirth": tem som, shake e n├║mero
+  ok    feedback "Hurt": tem som, shake e n├║mero
+  ok    feedback "Kill": tem som, shake e n├║mero
+  ok    feedback "SkillCast": tem som, shake e n├║mero
+  ok    feedback "SkillBurst": tem som, shake e n├║mero
+  ok    feedback "MagmaErupt": tem som, shake e n├║mero
+  ok    feedback "BlackHoleBlast": tem som, shake e n├║mero
+  ok    feedback "Thunder": tem som, shake e n├║mero
+  ok    feedback "WindFx": tem som, shake e n├║mero
+  ok    feedback "LevelUpSlam": tem som, shake e n├║mero
+  ok    feedback "LevelUpRow": tem som, shake e n├║mero
+  ok    todo tipo do FeedbackConfig est├í na lista de a├º├Áes testadas
+  ok    clique e pr├¬mio n├úo mostram n├║mero (pedido do usu├írio: polu├¡a a tela)
+  ok    golpes em sequ├¬ncia: tom sobe at├® o teto e recome├ºa fora da janela
+  ok    n├║mero some em menos de 1 segundo
+  ok    a├º├Áes frequentes: som baixo e com intervalo m├¡nimo (comer e dinheiro)
+  ok    shake: tremores seguidos n├úo passam do teto
+  ok    shake: decai at├® zero no tempo certo
+  ok    balan├ºo da UI come├ºa e termina parado
+  ok    n├║meros seguidos se somam dentro da janela
+Foundation.spec.luau
+  ok    cidade: destru├¡da uma vez s├│, dano somado nunca passa da vida
+  ok    cidade: progresso pelo VALOR, n├úo pela contagem
+  ok    cidade: entradas falsas n├úo fazem nada
+  ok    marcos 25/50/75/100: cada um sai uma vez, v├írios de uma vez quando pula
+  ok    vida em 1 byte: viva nunca vira 0, destru├¡da ├® 0
+  ok    dirty: lista ordenada e limpa depois de tirar
+  ok    grade: acha s├│ quem cruza o c├¡rculo, uma vez cada, o mais perto primeiro
+  ok    grade: tirar e p├┤r de volta n├úo duplica o id nas c├®lulas
+  ok    grade: canto da caixa fora do c├¡rculo n├úo conta
+  ok    limite de frequ├¬ncia: rajada at├® Burst, depois s├│ na velocidade Rate
+  ok    protocolo: delta vai e volta igual e ├® pequeno
+  ok    protocolo: snapshot para quem entra no meio
+  ok    protocolo: mensagem mal formada vira nil
+GardenRegions.spec.luau
+  ok    garden: as quatro regi├Áes novas existem e os IDs antigos continuam
+  ok    garden: regi├úo nova n├úo invade regi├úo antiga nem sai da planta
+  ok    garden: pra├ºa segura e caminhos iniciais n├úo mudaram de lugar na planta
+  ok    garden: recomenda├º├Áes crescem com a regi├úo e o som das regi├Áes est├í ligado
+  ok    garden: cada regi├úo nova tem muitos alvos pequenos al├®m dos marcos (alvo secund├írio)
+  ok    garden: classes de cada regi├úo batem com o n├¡vel recomendado (C7-9, C10-12)
+  ok    garden: planta nova sem problemas e gerada duas vezes d├í as mesmas posi├º├Áes
+  ok    garden: nenhuma constru├º├úo dentro da ├ígua do porto nem da pra├ºa
+GroundFx.spec.luau
+  ok    ch├úo: toda forma do jogo tem efeito de ch├úo e todo modelo em pe├ºas tem forma
+  ok    ch├úo: a ├írea ├® a mesma em qualquer cliente e respeita os buracos
+  ok    ch├úo: com menos pe├ºas a mancha continua cobrindo (perto e longe da ponta)
+  ok    ch├úo: o lado de ac├║mulo (Bias) puxa o centro da mancha
+  ok    ch├úo: rajada nasce e some transparente, e enrola no sentido do giro
+  ok    ch├úo: o material sai do ch├úo e entra na volta do funil, subindo
+  ok    ch├úo: a ├írea segue a largura do corpo (alto e fino < baixo e largo)
+GuidePath.spec.luau
+  ok    passagem: ponto mais perto da barreira mais perto
+  ok    setas: espa├ºadas igual, na dire├º├úo do caminho
+  ok    setas andam para frente com a fase e viram na curva
+  ok    setas somem ao atravessar a barreira para dentro da ├írea nova
+HoleSwallow.spec.luau
+  ok    suc├º├úo do buraco: dura├º├úo entre 0,65 e 1,05 s, curta perto do n├║cleo e curt├¡ssima no fim
+  ok    suc├º├úo do buraco: come├ºa no lote sem salto e termina no centro do n├║cleo
+  ok    suc├º├úo do buraco: a dist├óncia ao n├║cleo s├│ diminui e o arco fecha cada vez mais r├ípido
+  ok    suc├º├úo do buraco: mant├®m a silhueta quase at├® o fim e inclina 6 a 12 graus
+  ok    suc├º├úo do buraco: telhado chega antes da parede, cont├¡nuo na quebra
+  ok    suc├º├úo do buraco: atraso curto por constru├º├úo e caco limitado pelo objeto e pelo teto
+Horizon.spec.luau
+  ok    horizonte: mesmo seed = mesmas pe├ºas; seed outra = outras
+  ok    horizonte: tudo fora da grade (borda escondida) e dentro da faixa
+  ok    horizonte: Low tem menos pe├ºas que Medium e High (custo baixo)
+  ok    cidade de fora: s├│ no Valley, fora da grade, determin├¡stica e barata no Low
+  ok    pontas de rua: acha a rua que sai pelo norte, com posi├º├úo, in├¡cio e largura
+  ok    cidade de fora: a rua da ilha continua para fora e nenhum terreno fica em cima dela
+  ok    rua visual encontra a primeira transversal fora da grade sem reta ate o horizonte
+  ok    fachada de fundo: so dois blocos no volume, sem alterar base, altura ou rotacao
+  ok    bairro dos gigantes: s├│ torres grandes na faixa de fora, contadas por tier, sem sobrepor
+  ok    horizonte: bioma desconhecido usa a faixa padr├úo
+  ok    neblina: mais densa no Low que no High, com teto
+Icons.spec.luau
+  ok    ├¡cones: todo id ├® um asset do Roblox
+  ok    ├¡cones: atalhos do HUD t├¬m imagem
+  ok    ├¡cones: todo elemento da hotbar tem imagem
+Lease.spec.luau
+  ok    save sem trava pode ser carregado
+  ok    trava v├ílida de outro servidor bloqueia; vencida libera
+  ok    s├│ grava quem tem o token da trava
+LevelUp.spec.luau
+  ok    format: sem .0 sobrando, K e M
+  ok    rows: s├│ DAMAGE e HP, do antes para o depois
+  ok    place: centralizado, a maior escala que n├úo encosta em nada
+  ok    maior forma: save velho = forma atual; lixo n├úo vale; s├│ sobe; limitada ├ás formas
+  ok    NEW LEVEL s├│ na 1┬¬ vez de cada forma, mesmo depois de rebirth
+Lightning.spec.luau
+  ok    zigue-zague vai do c├®u ao ponto de impacto, sem passar do desvio
+  ok    forma 4: um golpe no fim, ├írea 2x a do antigo mini tornado, cai no ponto ou ├á frente
+MagmaCracks.spec.luau
+  ok    rachaduras: escala = raio da zona x Span / raio do modelo (n├¡vel 24: 171 => ~1,71)
+  ok    rachaduras: pe├ºas High e Low separadas; Low sem Brasa_1/2; nome -> anel e tipo
+  ok    rachaduras: abrem do centro para fora e terminam antes do fim da skill
+  ok    rachaduras: sumi├ºo espera o hold e chega em 1
+  ok    rachaduras: yaw leva -Z para a dire├º├úo do Q e rotate bate com CFrame.Angles
+  ok    rachaduras: jatos dentro do disco, atraso cresce com a dist├óncia
+  ok    rachaduras: raio da zona vem do raio da explos├úo (Burst.Size x Size)
+  ok    rachaduras: contagem pela qualidade e tremida pela dist├óncia
+  ok    rachaduras: fuma├ºa da erup├º├úo nunca passa do teto (n├úo tampa a tela)
+MatchCity.spec.luau
+  ok    caixa no mundo: girar 90┬░ troca largura e fundo, 180┬░ mant├®m
+  ok    cidade real: todo objeto tem vida > 0; s├│ constru├º├Áes contam no progresso
+  ok    valor: pr├®dio maior vale mais que casa pequena, mas n├úo a cidade inteira
+  ok    servidor e cliente geram os mesmos dados (mesma semente)
+  ok    ch├úo: dentro da cidade tem altura, fora n├úo
+  ok    elementos: dano cresce por n├¡vel, n├¡vel fora da faixa ├® cortado, cooldown e alcance valem
+Megas.spec.luau
+  ok    megas: classe, vida e XP de cada modelo batem com a tabela
+  ok    megas: GrandSpire ├® 1,4x a MegaTower sem reaplicar o volume (mesmo com valor enorme)
+  ok    megas: sem Scale cadastrado a escala por volume continua valendo (Stadium)
+  ok    megas: cada lote ├® UM alvo (um Info por coloca├º├úo, uma classe, um XP)
+  ok    megas: planta sem problemas e nenhum mega fora da etapa (Tier 7 cabe)
+  ok    megas: Industrial Complex e Mega Port ganham desafio de classe alta; Grand Spire na Upper City
+  ok    megas: XP de nenhum modelo passa de 30% da cidade sozinho (nenhum lote domina)
+  ok    ponte: a faixa central do piso fica livre de ponta a ponta (travessia sem a superestrutura)
+  ok    destro├ºos: megas fortes tombam (Landmarks), os comuns n├úo
+  ok    destro├ºos: fallAxis faz o topo andar para o lado pedido
+MeshKit.spec.luau
+  ok    kit: parede comum vira bloco chanfrado
+  ok    kit: folhagem grande vira copa low-poly; pequena fica bloco
+  ok    kit: cilindro e bola usam as meshes deles; cunha e inclinado ficam pe├ºa normal
+  ok    kit: luz e ├ígua continuam pe├ºa normal (neon e vidro)
+  ok    kit: blocos finos ou compridos demais ficam pe├ºa normal (chanfro n├úo estica)
+  ok    kit: desligado = tudo pe├ºa normal
+  ok    kit: todos os modelos do jogo t├¬m a maioria dos blocos com mesh do Blender
+MeshModels.spec.luau
+  ok    Lamp: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Lamp: todo papel de cor existe na paleta de todos os mapas
+  ok    IceCreamStand: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    IceCreamStand: todo papel de cor existe na paleta de todos os mapas
+  ok    PowerBox: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    PowerBox: todo papel de cor existe na paleta de todos os mapas
+  ok    GlassTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    GlassTower: todo papel de cor existe na paleta de todos os mapas
+  ok    OfficeTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    OfficeTower: todo papel de cor existe na paleta de todos os mapas
+  ok    RedTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    RedTower: todo papel de cor existe na paleta de todos os mapas
+  ok    ShoppingCart: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    ShoppingCart: todo papel de cor existe na paleta de todos os mapas
+  ok    Cooler: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Cooler: todo papel de cor existe na paleta de todos os mapas
+  ok    Skyscraper: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Skyscraper: todo papel de cor existe na paleta de todos os mapas
+  ok    GasStation: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    GasStation: todo papel de cor existe na paleta de todos os mapas
+  ok    Hotel: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Hotel: todo papel de cor existe na paleta de todos os mapas
+  ok    House: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    House: todo papel de cor existe na paleta de todos os mapas
+  ok    ShopFlowers: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    ShopFlowers: todo papel de cor existe na paleta de todos os mapas
+  ok    ClockTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    ClockTower: todo papel de cor existe na paleta de todos os mapas
+  ok    BeachChair: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    BeachChair: todo papel de cor existe na paleta de todos os mapas
+  ok    Stadium: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Stadium: todo papel de cor existe na paleta de todos os mapas
+  ok    CoolingTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    CoolingTower: todo papel de cor existe na paleta de todos os mapas
+  ok    Bicycle: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Bicycle: todo papel de cor existe na paleta de todos os mapas
+  ok    Church: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Church: todo papel de cor existe na paleta de todos os mapas
+  ok    IceSculpture: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    IceSculpture: todo papel de cor existe na paleta de todos os mapas
+  ok    Shop: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Shop: todo papel de cor existe na paleta de todos os mapas
+  ok    Bungalow: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Bungalow: todo papel de cor existe na paleta de todos os mapas
+  ok    BigHouse: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    BigHouse: todo papel de cor existe na paleta de todos os mapas
+  ok    Lounger: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Lounger: todo papel de cor existe na paleta de todos os mapas
+  ok    Office: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Office: todo papel de cor existe na paleta de todos os mapas
+  ok    Townhouse: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Townhouse: todo papel de cor existe na paleta de todos os mapas
+  ok    ApartmentTall: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    ApartmentTall: todo papel de cor existe na paleta de todos os mapas
+  ok    Plane: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Plane: todo papel de cor existe na paleta de todos os mapas
+  ok    Cafe: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Cafe: todo papel de cor existe na paleta de todos os mapas
+  ok    IceBlock: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    IceBlock: todo papel de cor existe na paleta de todos os mapas
+  ok    SnowCabin: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SnowCabin: todo papel de cor existe na paleta de todos os mapas
+  ok    OilTank: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    OilTank: todo papel de cor existe na paleta de todos os mapas
+  ok    Barrier: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Barrier: todo papel de cor existe na paleta de todos os mapas
+  ok    Warehouse: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Warehouse: todo papel de cor existe na paleta de todos os mapas
+  ok    ShopBakery: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    ShopBakery: todo papel de cor existe na paleta de todos os mapas
+  ok    Cottage: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Cottage: todo papel de cor existe na paleta de todos os mapas
+  ok    CafeGrocery: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    CafeGrocery: todo papel de cor existe na paleta de todos os mapas
+  ok    Doghouse: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Doghouse: todo papel de cor existe na paleta de todos os mapas
+  ok    Villa: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Villa: todo papel de cor existe na paleta de todos os mapas
+  ok    VolleyNet: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    VolleyNet: todo papel de cor existe na paleta de todos os mapas
+  ok    ControlTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    ControlTower: todo papel de cor existe na paleta de todos os mapas
+  ok    WaterTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    WaterTower: todo papel de cor existe na paleta de todos os mapas
+  ok    SpireTower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SpireTower: todo papel de cor existe na paleta de todos os mapas
+  ok    FoodCart: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    FoodCart: todo papel de cor existe na paleta de todos os mapas
+  ok    Hangar: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Hangar: todo papel de cor existe na paleta de todos os mapas
+  ok    BikeRack: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    BikeRack: todo papel de cor existe na paleta de todos os mapas
+  ok    SpeedSign: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SpeedSign: todo papel de cor existe na paleta de todos os mapas
+  ok    CafeFlowers: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    CafeFlowers: todo papel de cor existe na paleta de todos os mapas
+  ok    WarningSign: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    WarningSign: todo papel de cor existe na paleta de todos os mapas
+  ok    Buoy: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Buoy: todo papel de cor existe na paleta de todos os mapas
+  ok    SkateRink: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SkateRink: todo papel de cor existe na paleta de todos os mapas
+  ok    Clothesline: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Clothesline: todo papel de cor existe na paleta de todos os mapas
+  ok    FactoryHall: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    FactoryHall: todo papel de cor existe na paleta de todos os mapas
+  ok    SurfRack: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SurfRack: todo papel de cor existe na paleta de todos os mapas
+  ok    SnowPile: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SnowPile: todo papel de cor existe na paleta de todos os mapas
+  ok    SnowFence: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    SnowFence: todo papel de cor existe na paleta de todos os mapas
+  ok    Kiosk: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Kiosk: todo papel de cor existe na paleta de todos os mapas
+  ok    CornerStore: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    CornerStore: todo papel de cor existe na paleta de todos os mapas
+  ok    Pallet: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Pallet: todo papel de cor existe na paleta de todos os mapas
+  ok    Museum: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Museum: todo papel de cor existe na paleta de todos os mapas
+  ok    Supermarket: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Supermarket: todo papel de cor existe na paleta de todos os mapas
+  ok    Barrel: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Barrel: todo papel de cor existe na paleta de todos os mapas
+  ok    Fence: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Fence: todo papel de cor existe na paleta de todos os mapas
+  ok    Gate: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Gate: todo papel de cor existe na paleta de todos os mapas
+  ok    Tower: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Tower: todo papel de cor existe na paleta de todos os mapas
+  ok    Apartment: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Apartment: todo papel de cor existe na paleta de todos os mapas
+  ok    Crane: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    Crane: todo papel de cor existe na paleta de todos os mapas
+  ok    StopSign: modelo do Blender existe nos Templates e cabe no footprint dele
+  ok    StopSign: todo papel de cor existe na paleta de todos os mapas
+Meta.spec.luau
+  ok    chaves ├║nicas entre produtos
+  ok    ├¡cones usam s├│ emojis que o Roblox mostra (nada do bloco novo U+1FA70 em diante)
+ObjectsR10.spec.luau
+  ok    s├úo 21 objetos novos, 3 por caixa nova, todos nas caixas
+  ok    todo objeto novo tem miniatura: modelo de cidade (Template) ou OrbitModels
+  ok    OrbitModels: blocos v├ílidos, base no ch├úo, sem tamanho zero
+  ok    objeto s├│-de-caixa n├úo duplica modelo de cidade e nenhum ID de ├│rbita ├® de objeto inexistente
+  ok    ├¡cone vazio s├│ nos itens novos e caixas novas (pend├¬ncia da arte); os 12 originais t├¬m ├¡cone
+  ok    raridade do objeto est├í na escala de caixa e tem cor
+  ok    dois objetos nunca t├¬m exatamente o mesmo efeito (Kind + From/To ou ritmo)
+  ok    5Ôÿà de cada objeto novo passa o 1Ôÿà e respeita a escala do item atual da mesma fun├º├úo
+  ok    teto: tr├¬s itens de velocidade/PULL no 5Ôÿà n├úo passam do BonusCap
+  ok    teto n├úo mexe em quem est├í abaixo dele (1 item)
+Orbs.spec.luau
+  ok    pega s├│ as orbs dentro do alcance, uma vez s├│
+  ok    takeUpTo: pega s├│ as de dentro e no m├íximo o teto; o resto fica para o pr├│ximo tick
+  ok    tira as que ficaram longe e mant├®m as perto
+  ok    clear tira todas, at├® a que est├í no centro
+  ok    ids nunca se repetem depois de pegar
+  ok    ponto do anel fica entre o raio de dentro e o de fora
+  ok    XP: fra├º├úo da barra com m├¡nimo; a barra sempre anda e a orb nunca passa de 10% dela
+  ok    tipos: mais rara d├í mais XP, ├® maior e tem mais chance de ser a comum
+  ok    sorteio do tipo segue os pesos
+  ok    pegar devolve o tipo; orb maior ├® pega de mais longe
+  ok    sequ├¬ncia do som sobe at├® o teto e recome├ºa depois da pausa
+  ok    grupinho: espalhado ao acaso, dentro do raio, sem encavalar e quase nunca em linha reta
+  ok    som em sequ├¬ncia: cada orb toca separada (Stagger maior que MinGap)
+  ok    destaque: cabe no limite de 31 Highlights do Roblox
+  ok    anel cabe dentro do raio de sumir (orb nova n├úo some logo)
+  ok    remove tira uma orb s├│ e avisa se j├í tinha ido
+  ok    buff: mesmo tipo vale o mais forte e o tempo soma at├® o teto
+  ok    buff: acabou volta a 1x e come├ºa de novo sem herdar a for├ºa
+  ok    buff: amostra gr├ítis, produto e oferta sem spam
+  ok    buff no ch├úo: 4 tipos do pedido (15 s 2x, 30 s 1,5x, 30 s 2x, 30 s 2x dano) e a Storm d├í 2x por 60 s
+  ok    Storm: 1┬¬ sai antes do ciclo, nova tentativa r├ípida quando n├úo acha lugar
+  ok    config: tipos de buff e Storm Orb coerentes
+Palette.spec.luau
+  ok    paleta: todo tema usado existe com Top, Bottom e Outline v├ílidos
+  ok    paleta: cores de texto, lobby, desastres e confete s├úo RGB v├ílidos
+  ok    paleta: contorno azul-ard├│sia, nunca preto puro (vibe dos mapas)
+  ok    paleta: gradiente dos temas vai do claro (Top) para o escuro (Bottom)
+Perks.spec.luau
+  ok    sem compra nada muda
+  ok    Starter Pack: 0 rebirths vira 1; quem j├í tem 1+ n├úo muda (nunca reduz)
+  ok    XP: degrau x boost x soma dos fixos; boost acaba quando o tempo de jogo zera
+  ok    boost do starter conta tempo de jogo: tickBoost nunca fica negativo e limita engasgo
+  ok    save antigo com BoostUntil (rel├│gio) vira tempo de jogo restante
+  ok    Boost x2 XP pago multiplica por cima de tudo e soma tempo at├® o teto
+  ok    VIP ampliado: ├¡m├ú, buffs +50%, 4┬¬ meta, login 2x; sem VIP nada
+  ok    passes AutoRebirth e AllSlots foram removidos
+  ok    slots de objeto s├úo vendidos por 2 dev products (1 slot e pacote)
+  ok    bundles somam e a tag melhor vence
+  ok    save estragado vira padr├úo
+  ok    toda oferta por produto tem produto e todo objeto de bundle existe
+  ok    settings: lixo vira padr├úo, n├║meros presos em 0..100
+  ok    settings: save com tecla repetida nunca deixa duas a├º├Áes iguais
+  ok    keybind: repetir tecla troca as duas
+Physics.spec.luau
+  ok    velocidade de decolagem atinge a altura configurada
+  ok    queda de 0 studs dura 0s
+  ok    pulo no mesmo n├¡vel dura 2 * v / g
+  ok    plataforma no topo exato do pulo ├® alcan├º├ível
+  ok    plataforma acima da altura do pulo ├® inalcan├º├ível
+  ok    v├úo alcan├º├ível cresce quando o destino ├® mais baixo
+  ok    valores negativos s├úo rejeitados
+  ok    pulo s├│ no lobby
+  ok    os arquivos do Rojo usam o mesmo pulo do MovementConfig em cada lugar
+Prices.spec.luau
+  ok    formata milhares e escolhe o pre├ºo real ou o texto reserva
+  ok    SKIP EVOLVE: pre├ºo sobe aos poucos com o n├¡vel, de 2 a 15, e cada faixa tem produto
+  ok    SKIP EVOLVE: servidor aceita a faixa certa ou 1 abaixo; produto mais barato for├ºado n├úo pula
+  ok    compensa├º├úo em Scrap proporcional ao Robux gasto; sem valor usa a reserva
+PullCycle.spec.luau
+  ok    pux├úo: some nas duas pontas do ciclo e aparece inteiro no meio
+Pvp.spec.luau
+  ok    vida cresce com o n├¡vel
+  ok    s├│ luta at├® 3 n├¡veis de diferen├ºa (inclusive, nos dois sentidos); briga em andamento continua
+  ok    mesmo n├¡vel mas rebirths muito distantes n├úo luta (nos dois sentidos)
+  ok    derrota em PvP: regras de config
+  ok    morte SEM jogador (/kill, reset): barra vazia perde exatamente um n├¡vel e nunca cai abaixo de 1
+  ok    morte com qualquer XP acumulado mant├®m o n├¡vel
+  ok    derrota por jogador: perde 25% do XP da barra, arredondado, nunca negativo
+  ok    regenera s├│ depois do atraso, sem passar do m├íximo, e morto n├úo regenera
+  ok    vida mant├®m a porcentagem ao mudar o m├íximo
+  ok    dire├º├úo do cliente: lixo ├® recusado, v├ílida ├® normalizada
+  ok    cone da rajada: na frente e perto acerta; atr├ís ou longe n├úo
+  ok    rajada: tornados do mesmo n├¡vel encostados se acertam em qualquer n├¡vel
+  ok    rajada: dentro do funil acerta de qualquer lado; fora, atr├ís ou longe, n├úo
+  ok    PvP equilibrado: mesmo n├¡vel = mesma vida e mesmo dano; 1 n├¡vel de diferen├ºa n├úo decide sozinho
+  ok    PULL: carga pelo tempo segurado (toque = 0, cheia no m├íximo, lixo = 0)
+  ok    PULL: segurar n├úo d├í mais dano por segundo que tocar sem parar
+  ok    PULL: alcance maior segurando acerta mais longe
+  ok    PULL em tornado: s├│ iguais ou menores, com imunidade, no m├íximo PlayerStuds
+  ok    tela de morte: % da barra (inteiro, at├® 100) e se j├í dava para evoluir
+  ok    lentid├úo do PULL s├│ depois de SlowAfter segurando; toque n├úo desacelera
+  ok    tap na tela: pouco movimento e r├ípido; arrasto ou toque longo n├úo ├® tap
+  ok    a recarga s├│ zera em forma nova (maior que a j├í usada) ou rebirth; ir e voltar n├úo zera
+PvpReward.spec.luau
+  ok    dupla: mesma chave nos dois sentidos
+  ok    primeira derrota rende; a mesma dupla nos dois sentidos espera PairCooldown
+  ok    outra dupla n├úo ├® afetada (terceiro jogador interferindo)
+  ok    mesma derrota (id) chamada de novo nunca paga duas vezes, nem depois do intervalo
+  ok    ningu├®m ganha de si mesmo
+  ok    prune apaga s├│ o expirado
+  ok    b├┤nus: +15% por 30 s, sem renovar nem acumular enquanto ativo
+  ok    no teto absoluto n├úo promete b├┤nus
+  ok    rota de XP: trocar elimina├º├Áes rende no m├íximo um b├┤nus por 120 s por dupla
+RainCloud.spec.luau
+  ok    chuva: a nuvem anda atr├ís do alvo sem passar dele
+  ok    chuva: dois passos de meio tempo = um passo inteiro (n├úo depende do FPS)
+  ok    chuva: gotas por segundo seguem a ├írea e param no teto
+  ok    chuva: largura da nuvem fica entre os limites
+  ok    forma 15: Eye of the Storm ├® chuva que segue o tornado, com dano cont├¡nuo e sem explos├úo
+ReefCoral.spec.luau
+  ok    coral: peda├ºo nasce em 0, termina em 1 e passa um pouco no meio (back)
+  ok    coral: galhos crescem do tronco para as pontas
+  ok    coral: tudo cresce antes do fim da skill do Reefbreaker
+Regen.spec.luau
+  ok    revive: volta com vida cheia, desconta o progresso e pode cair de novo
+  ok    revive: viva ou id inv├ílido n├úo muda nada
+  ok    espelho do cliente: o lote da volta reconstr├│i a constru├º├úo
+Regions.spec.luau
+  ok    regi├Áes: ponto cai na regi├úo certa (planta -> studs centrados)
+  ok    regi├Áes: escala da dificuldade n├úo muda a regi├úo (fra├º├Áes)
+  ok    regi├Áes: histerese - na borda n├úo pisca
+  ok    regi├Áes: sem regi├úo atual ou no padr├úo entra direto
+  ok    regi├Áes: config de todos os mapas ├® v├ílida e sem ids repetidos
+  ok    regi├Áes: Garden Village - centro ├® a pra├ºa e o canto ├® o padr├úo
+  ok    regi├Áes: toda chave de AmbientConfig.Regions ├® id de regi├úo de algum mapa
+Resistance.spec.luau
+  ok    uma classe por forma; cada uma mais cara e mais valiosa
+  ok    no n├¡vel em que a classe abre, a constru├º├úo b├ísica cai em 4 a 6 s (classes 1 a 5)
+  ok    classes 6 a 13: 6,5 a 9 s de contato na estreia da forma
+  ok    escala por Ref ├® separada dos limites autom├íticos (Min crescente, Ref livre)
+  ok    dano: inteiro at├® a pr├│pria classe, cai por classe acima
+  ok    n├¡vel m├¡nimo: carro 2, ├írvore 3, casa 4; abaixo disso entra s├│ PerClass do dano
+  ok    nunca compensa: classe acima paga menos da metade por segundo que a sua, at├® com rajada e skill
+  ok    arranha-c├®u no n├¡vel 1 leva mais de 10 horas; casa cai em menos de 8 s
+  ok    objeto pequeno: classe 0, XP inteiro de 2 a 8 (nunca parece 0) e cai r├ípido no n├¡vel 1
+  ok    modelo com classe fixa e vida limitada dentro da classe
+  ok    cura: devolve vida aos poucos, para no m├íximo e n├úo ressuscita
+Retention.spec.luau
+  ok    8 presentes em ordem crescente de minutos (1/3/6/10/15/20/60/90)
+  ok    presente s├│ abre depois do tempo e s├│ uma vez
+  ok    presente: ├¡ndice lixo ├® recusado
+  ok    quests: 3 ids diferentes, de tipos diferentes; fill n├úo mexe nas que j├í existem
+  ok    progresso s├│ sobe, aceita fra├º├úo e para no alvo; lixo ├® ignorado
+  ok    CLAIM: s├│ completa; paga e troca na hora por outra que n├úo repete as ativas
+  ok    CLAIM com VIP acabado (4 quests, quer 3): paga e s├│ tira a quest
+  ok    troca paga: outra id, progresso 0, n├úo repete as outras; ├¡ndice ruim recusa
+  ok    pr├¬mio para a UI: s├│ Scrap "+N"
+  ok    sanitize: lixo vira vazio; progresso limitado; save antigo de metas do dia migra
+  ok    login: dia 3/7, pr├®via de amanh├ú, sequ├¬ncia quebrada volta ao dia 1
+  ok    fique no jogo: espera o m├¡nimo jogado e a recarga
+  ok    XP do pr├¬mio: fra├º├úo da barra, nunca 0
+  ok    Config: toda quest tem alvo, texto e s├│ Scrap positivo; ids ├║nicos; ~10 quests
+  ok    pegar todos (produto pago): ignora o tempo, s├│ os que faltam, uma vez
+  ok    VIP: 4┬¬ quest sorteada depois n├úo refaz as 3; teto do extra
+  ok    login VIP: multiplicador vai para a UI
+Revive.spec.luau
+  ok    compra normal: volta o n├¡vel e o XP da hora da morte
+  ok    compra atrasada: j├í fez rebirth depois de morrer, nada ├® desfeito
+  ok    compra atrasada: j├í passou do n├¡vel/XP da morte, fica o atual
+ReviveState.spec.luau
+  ok    sem morte registrada: n├úo entrega nada
+  ok    com registro: entrega uma vez; recibo repetido vira NOTHING
+  ok    handler que falha (save n├úo carregou) devolve vazio e mant├®m o registro para tentar de novo
+Rewards.spec.luau
+  ok    quest de tempo: exibe minutos completos, resgate so aos cinco
+  ok    quest de orbs usa contagem, XP usa porcentagem
+  ok    clock: m:ss e nunca negativo
+  ok    gifts: pronto, travado e j├í pego
+  ok    nextGift: o travado mais perto; nil quando n├úo sobra nenhum
+  ok    hasPrize: login, presente pronto ou meta cumprida e n├úo coletada
+  ok    prizeCount: conta cada pr├¬mio pronto (n├║mero do selo do REWARDS)
+  ok    hudPlace: ao lado do painel; sem lugar, embaixo dele na direita (nunca por cima)
+  ok    played: soma o tempo desde o envio s├│ enquanto conta
+  ok    prizeText: XP em % da barra e scrap; partes zeradas somem
+  ok    hasPrize: b├┤nus das metas pronto acende a bolinha
+  ok    Settings.RewardsDay: padr├úo 0, guarda o dia e recusa lixo (abre sozinha 1x por dia)
+  ok    CLAIM do DAILY: bot├úo s├│ vale com Claimed=false; o clique paga 1x e depois a UI vira TOMORROW
+Rng.spec.luau
+  ok    mesma semente gera a mesma sequ├¬ncia
+  ok    next fica em [0, 1)
+  ok    int fica dentro do intervalo e cobre os extremos
+  ok    weighted respeita pesos (peso 0 nunca sai)
+RoadGeometry.spec.luau
+  ok    relevo em gramado livre conserva a borda e aborta antes de elevar um alvo
+  ok    ligacao pos-geracao conecta asfalto e preserva cal├ºada, sem mover alvos
+  ok    eixo continuo conserva as duas pontas e arredonda o canto em tangencia
+  ok    canto curto preserva espaco para o proximo segmento
+Runs.spec.luau
+  ok    primeiro cap├¡tulo e Normal sempre liberados; cap├¡tulos pedem vit├│rias crescentes
+SafePlaza.spec.luau
+  ok    pra├ºa segura: nascimentos em anel, dentro da prote├º├úo e afastados entre si
+  ok    pra├ºa segura: decora├º├úo s├│ nas laterais (miolo e entradas livres)
+  ok    pra├ºa segura: uma entrada em cada ponta da elipse
+SaveRetry.spec.luau
+  ok    save final tenta de novo enquanto houver tempo at├® o prazo
+  ok    save final nunca agenda tentativa depois do prazo
+  ok    autosave: no m├íximo maxAttempts tentativas
+  ok    autosave desiste na hora se o save final foi pedido
+  ok    espera dobra at├® o teto
+Sfx.spec.luau
+  ok    todo som novo: id rbxassetid, volume e intervalo v├ílidos
+  ok    cada som novo tem um id pr├│prio
+  ok    sons que tocam muito ficam baixos; os do jogador dominam a UI
+  ok    PULL (toca a cada 0,6 s): baixo e com tom variando 8-12%
+  ok    teto global de sons ├® razo├ível
+Skills.spec.luau
+  ok    balanceamento: o poder estimado por segundo de recarga sobe com a forma (09/12)
+  ok    uma skill por forma, todas com nome, cor, recarga e movimento v├ílido
+  ok    Line anda na dire├º├úo e para no fim do caminho
+  ok    Hit: a hitbox cobre o desenho todo (adiantada e maior), o desenho n├úo muda
+  ok    Self segue o tornado; Fixed fica onde foi usada
+  ok    mira: ponto limitado ao alcance, lixo ignorado, skill fica parada no ponto
+  ok    mira: Coral Crush (Reefbreaker) mira como as outras e sem ponto fica ├á frente
+  ok    mira: Maelstrom mira como as outras e sem ponto fica ├á frente
+  ok    Orbit: Count zonas em volta, voltando ao centro no fim
+  ok    buraco negro cresce at├® Size * (1 + Grow)
+  ok    cada forma tem skill pr├│pria (nomes diferentes, zonas e dura├º├úo v├ílidas)
+  ok    explos├úo final cresce com o destru├¡do, at├® o limite
+StadiumGrounds.spec.luau
+  ok    vagas: duas fileiras, corredor at├® a borda leste, giros opostos
+  ok    quadra sint├®tica: cal├ºadas, port├úo largo, cerca, 1 guarita e 1 cancela, plantas no gramado
+  ok    cidade real em todas as escalas: quadra decorada, cal├ºadas ligadas, sem pr├®dio comum
+Stride.spec.luau
+  ok    tamanho normal na velocidade padr├úo: ritmo 1 (s├│ correr, velocidade 1)
+  ok    gigante: o ritmo cai na mesma propor├º├úo do tamanho (passo maior, perna mais lenta)
+  ok    mistura andar/correr sem pesos zerados e cont├¡nua
+  ok    parado ou escala inv├ílida: ritmo 0
+Swallow.spec.luau
+  ok    come├ºa parado no lugar e termina no eixo, alto e pequeno
+  ok    a dist├óncia s├│ diminui e a altura s├│ sobe
+  ok    t fora de 0..1 fica preso nas pontas
+  ok    objeto alto engole mais r├ípido
+Templates.spec.luau
+  ok    Dumpster: nenhum bloco flutuando
+  ok    Dumpster: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Dumpster: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Dumpster: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Dumpster: tier v├ílido e cores existentes em todas as paletas
+  ok    SmokeStack: nenhum bloco flutuando
+  ok    SmokeStack: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SmokeStack: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SmokeStack: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SmokeStack: tier v├ílido e cores existentes em todas as paletas
+  ok    SnowPine: nenhum bloco flutuando
+  ok    SnowPine: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SnowPine: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SnowPine: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SnowPine: tier v├ílido e cores existentes em todas as paletas
+  ok    PowerBox: nenhum bloco flutuando
+  ok    PowerBox: nenhum bloco dentro de outro (s├│ encostam)
+  ok    PowerBox: s├│ blocos alinhados (teste de encaixe exato)
+  ok    PowerBox: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    PowerBox: tier v├ílido e cores existentes em todas as paletas
+  ok    SuspensionBridge: nenhum bloco flutuando
+  ok    SuspensionBridge: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SuspensionBridge: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SuspensionBridge: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SuspensionBridge: tier v├ílido e cores existentes em todas as paletas
+  ok    Cooler: nenhum bloco flutuando
+  ok    Cooler: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Cooler: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Cooler: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Cooler: tier v├ílido e cores existentes em todas as paletas
+  ok    Playground: nenhum bloco flutuando
+  ok    Playground: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Playground: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Playground: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Playground: tier v├ílido e cores existentes em todas as paletas
+  ok    Grill: nenhum bloco flutuando
+  ok    Grill: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Grill: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Grill: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Grill: tier v├ílido e cores existentes em todas as paletas
+  ok    Hotel: nenhum bloco flutuando
+  ok    Hotel: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Hotel: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Hotel: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Hotel: tier v├ílido e cores existentes em todas as paletas
+  ok    CargoShip: nenhum bloco flutuando
+  ok    CargoShip: nenhum bloco dentro de outro (s├│ encostam)
+  ok    CargoShip: s├│ blocos alinhados (teste de encaixe exato)
+  ok    CargoShip: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    CargoShip: tier v├ílido e cores existentes em todas as paletas
+  ok    PatioSet: nenhum bloco flutuando
+  ok    PatioSet: nenhum bloco dentro de outro (s├│ encostam)
+  ok    PatioSet: s├│ blocos alinhados (teste de encaixe exato)
+  ok    PatioSet: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    PatioSet: tier v├ílido e cores existentes em todas as paletas
+  ok    SuperSkyscraper: nenhum bloco flutuando
+  ok    SuperSkyscraper: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SuperSkyscraper: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SuperSkyscraper: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SuperSkyscraper: tier v├ílido e cores existentes em todas as paletas
+  ok    BeachChair: nenhum bloco flutuando
+  ok    BeachChair: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BeachChair: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BeachChair: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BeachChair: tier v├ílido e cores existentes em todas as paletas
+  ok    Stadium: nenhum bloco flutuando
+  ok    Stadium: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Stadium: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Stadium: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Stadium: tier v├ílido e cores existentes em todas as paletas
+  ok    Shrub: nenhum bloco flutuando
+  ok    Shrub: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Shrub: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Shrub: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Shrub: tier v├ílido e cores existentes em todas as paletas
+  ok    Rock: nenhum bloco flutuando
+  ok    Rock: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Rock: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Rock: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Rock: tier v├ílido e cores existentes em todas as paletas
+  ok    MegaTower: nenhum bloco flutuando
+  ok    MegaTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    MegaTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    MegaTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    MegaTower: tier v├ílido e cores existentes em todas as paletas
+  ok    TwinTowers: nenhum bloco flutuando
+  ok    TwinTowers: nenhum bloco dentro de outro (s├│ encostam)
+  ok    TwinTowers: s├│ blocos alinhados (teste de encaixe exato)
+  ok    TwinTowers: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    TwinTowers: tier v├ílido e cores existentes em todas as paletas
+  ok    GrandSpire: nenhum bloco flutuando
+  ok    GrandSpire: nenhum bloco dentro de outro (s├│ encostam)
+  ok    GrandSpire: s├│ blocos alinhados (teste de encaixe exato)
+  ok    GrandSpire: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    GrandSpire: tier v├ílido e cores existentes em todas as paletas
+  ok    Bungalow: nenhum bloco flutuando
+  ok    Bungalow: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bungalow: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bungalow: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bungalow: tier v├ílido e cores existentes em todas as paletas
+  ok    MegaStadium: nenhum bloco flutuando
+  ok    MegaStadium: nenhum bloco dentro de outro (s├│ encostam)
+  ok    MegaStadium: s├│ blocos alinhados (teste de encaixe exato)
+  ok    MegaStadium: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    MegaStadium: tier v├ílido e cores existentes em todas as paletas
+  ok    Lounger: nenhum bloco flutuando
+  ok    Lounger: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Lounger: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Lounger: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Lounger: tier v├ílido e cores existentes em todas as paletas
+  ok    Office: nenhum bloco flutuando
+  ok    Office: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Office: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Office: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Office: tier v├ílido e cores existentes em todas as paletas
+  ok    RockPillar: nenhum bloco flutuando
+  ok    RockPillar: nenhum bloco dentro de outro (s├│ encostam)
+  ok    RockPillar: s├│ blocos alinhados (teste de encaixe exato)
+  ok    RockPillar: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    RockPillar: tier v├ílido e cores existentes em todas as paletas
+  ok    Townhouse: nenhum bloco flutuando
+  ok    Townhouse: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Townhouse: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Townhouse: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Townhouse: tier v├ílido e cores existentes em todas as paletas
+  ok    ApartmentTall: nenhum bloco flutuando
+  ok    ApartmentTall: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ApartmentTall: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ApartmentTall: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ApartmentTall: tier v├ílido e cores existentes em todas as paletas
+  ok    SpaceCenter: nenhum bloco flutuando
+  ok    SpaceCenter: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SpaceCenter: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SpaceCenter: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SpaceCenter: tier v├ílido e cores existentes em todas as paletas
+  ok    FlatRock: nenhum bloco flutuando
+  ok    FlatRock: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FlatRock: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FlatRock: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FlatRock: tier v├ílido e cores existentes em todas as paletas
+  ok    TallRock: nenhum bloco flutuando
+  ok    TallRock: nenhum bloco dentro de outro (s├│ encostam)
+  ok    TallRock: s├│ blocos alinhados (teste de encaixe exato)
+  ok    TallRock: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    TallRock: tier v├ílido e cores existentes em todas as paletas
+  ok    IceBlock: nenhum bloco flutuando
+  ok    IceBlock: nenhum bloco dentro de outro (s├│ encostam)
+  ok    IceBlock: s├│ blocos alinhados (teste de encaixe exato)
+  ok    IceBlock: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    IceBlock: tier v├ílido e cores existentes em todas as paletas
+  ok    Fence: nenhum bloco flutuando
+  ok    Fence: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Fence: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Fence: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Fence: tier v├ílido e cores existentes em todas as paletas
+  ok    Warehouse: nenhum bloco flutuando
+  ok    Warehouse: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Warehouse: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Warehouse: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Warehouse: tier v├ílido e cores existentes em todas as paletas
+  ok    ContainerStack: nenhum bloco flutuando
+  ok    ContainerStack: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ContainerStack: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ContainerStack: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ContainerStack: tier v├ílido e cores existentes em todas as paletas
+  ok    Acacia: nenhum bloco flutuando
+  ok    Acacia: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Acacia: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Acacia: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Acacia: tier v├ílido e cores existentes em todas as paletas
+  ok    Cottage: nenhum bloco flutuando
+  ok    Cottage: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Cottage: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Cottage: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Cottage: tier v├ílido e cores existentes em todas as paletas
+  ok    CruiseShip: nenhum bloco flutuando
+  ok    CruiseShip: nenhum bloco dentro de outro (s├│ encostam)
+  ok    CruiseShip: s├│ blocos alinhados (teste de encaixe exato)
+  ok    CruiseShip: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    CruiseShip: tier v├ílido e cores existentes em todas as paletas
+  ok    Truck: nenhum bloco flutuando
+  ok    Truck: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Truck: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Truck: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Truck: tier v├ílido e cores existentes em todas as paletas
+  ok    FuelPump: nenhum bloco flutuando
+  ok    FuelPump: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FuelPump: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FuelPump: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FuelPump: tier v├ílido e cores existentes em todas as paletas
+  ok    Fountain: nenhum bloco flutuando
+  ok    Fountain: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Fountain: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Fountain: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Fountain: tier v├ílido e cores existentes em todas as paletas
+  ok    ControlTower: nenhum bloco flutuando
+  ok    ControlTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ControlTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ControlTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ControlTower: tier v├ílido e cores existentes em todas as paletas
+  ok    ShoppingMall: nenhum bloco flutuando
+  ok    ShoppingMall: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ShoppingMall: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ShoppingMall: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ShoppingMall: tier v├ílido e cores existentes em todas as paletas
+  ok    BeachHouse: nenhum bloco flutuando
+  ok    BeachHouse: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BeachHouse: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BeachHouse: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BeachHouse: tier v├ílido e cores existentes em todas as paletas
+  ok    SpireTower: nenhum bloco flutuando
+  ok    SpireTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SpireTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SpireTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SpireTower: tier v├ílido e cores existentes em todas as paletas
+  ok    FoodCart: nenhum bloco flutuando
+  ok    FoodCart: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FoodCart: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FoodCart: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FoodCart: tier v├ílido e cores existentes em todas as paletas
+  ok    Hangar: nenhum bloco flutuando
+  ok    Hangar: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Hangar: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Hangar: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Hangar: tier v├ílido e cores existentes em todas as paletas
+  ok    GatePillar: nenhum bloco flutuando
+  ok    GatePillar: nenhum bloco dentro de outro (s├│ encostam)
+  ok    GatePillar: s├│ blocos alinhados (teste de encaixe exato)
+  ok    GatePillar: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    GatePillar: tier v├ílido e cores existentes em todas as paletas
+  ok    GateArm: nenhum bloco flutuando
+  ok    GateArm: nenhum bloco dentro de outro (s├│ encostam)
+  ok    GateArm: s├│ blocos alinhados (teste de encaixe exato)
+  ok    GateArm: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    GateArm: tier v├ílido e cores existentes em todas as paletas
+  ok    Bench: nenhum bloco flutuando
+  ok    Bench: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bench: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bench: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bench: tier v├ílido e cores existentes em todas as paletas
+  ok    BallFountain: nenhum bloco flutuando
+  ok    BallFountain: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BallFountain: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BallFountain: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BallFountain: tier v├ílido e cores existentes em todas as paletas
+  ok    Yacht: nenhum bloco flutuando
+  ok    Yacht: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Yacht: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Yacht: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Yacht: tier v├ílido e cores existentes em todas as paletas
+  ok    Palm: nenhum bloco flutuando
+  ok    Palm: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Palm: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Palm: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Palm: tier v├ílido e cores existentes em todas as paletas
+  ok    CornerStore: nenhum bloco flutuando
+  ok    CornerStore: nenhum bloco dentro de outro (s├│ encostam)
+  ok    CornerStore: s├│ blocos alinhados (teste de encaixe exato)
+  ok    CornerStore: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    CornerStore: tier v├ílido e cores existentes em todas as paletas
+  ok    Pallet: nenhum bloco flutuando
+  ok    Pallet: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Pallet: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Pallet: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Pallet: tier v├ílido e cores existentes em todas as paletas
+  ok    Museum: nenhum bloco flutuando
+  ok    Museum: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Museum: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Museum: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Museum: tier v├ílido e cores existentes em todas as paletas
+  ok    StadiumFencePost: nenhum bloco flutuando
+  ok    StadiumFencePost: nenhum bloco dentro de outro (s├│ encostam)
+  ok    StadiumFencePost: s├│ blocos alinhados (teste de encaixe exato)
+  ok    StadiumFencePost: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    StadiumFencePost: tier v├ílido e cores existentes em todas as paletas
+  ok    Bus: nenhum bloco flutuando
+  ok    Bus: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bus: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bus: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bus: tier v├ílido e cores existentes em todas as paletas
+  ok    GuardBooth: nenhum bloco flutuando
+  ok    GuardBooth: nenhum bloco dentro de outro (s├│ encostam)
+  ok    GuardBooth: s├│ blocos alinhados (teste de encaixe exato)
+  ok    GuardBooth: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    GuardBooth: tier v├ílido e cores existentes em todas as paletas
+  ok    StopSign: nenhum bloco flutuando
+  ok    StopSign: nenhum bloco dentro de outro (s├│ encostam)
+  ok    StopSign: s├│ blocos alinhados (teste de encaixe exato)
+  ok    StopSign: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    StopSign: tier v├ílido e cores existentes em todas as paletas
+  ok    Lifeguard: nenhum bloco flutuando
+  ok    Lifeguard: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Lifeguard: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Lifeguard: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Lifeguard: tier v├ílido e cores existentes em todas as paletas
+  ok    IceCreamStand: nenhum bloco flutuando
+  ok    IceCreamStand: nenhum bloco dentro de outro (s├│ encostam)
+  ok    IceCreamStand: s├│ blocos alinhados (teste de encaixe exato)
+  ok    IceCreamStand: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    IceCreamStand: tier v├ílido e cores existentes em todas as paletas
+  ok    Snowman: nenhum bloco flutuando
+  ok    Snowman: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Snowman: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Snowman: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Snowman: tier v├ílido e cores existentes em todas as paletas
+  ok    Pier: nenhum bloco flutuando
+  ok    Pier: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Pier: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Pier: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Pier: tier v├ílido e cores existentes em todas as paletas
+  ok    GlassTower: nenhum bloco flutuando
+  ok    GlassTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    GlassTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    GlassTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    GlassTower: tier v├ílido e cores existentes em todas as paletas
+  ok    OfficeTower: nenhum bloco flutuando
+  ok    OfficeTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    OfficeTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    OfficeTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    OfficeTower: tier v├ílido e cores existentes em todas as paletas
+  ok    RedTower: nenhum bloco flutuando
+  ok    RedTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    RedTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    RedTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    RedTower: tier v├ílido e cores existentes em todas as paletas
+  ok    ShoppingCart: nenhum bloco flutuando
+  ok    ShoppingCart: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ShoppingCart: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ShoppingCart: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ShoppingCart: tier v├ílido e cores existentes em todas as paletas
+  ok    Skyscraper: nenhum bloco flutuando
+  ok    Skyscraper: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Skyscraper: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Skyscraper: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Skyscraper: tier v├ílido e cores existentes em todas as paletas
+  ok    GasStation: nenhum bloco flutuando
+  ok    GasStation: nenhum bloco dentro de outro (s├│ encostam)
+  ok    GasStation: s├│ blocos alinhados (teste de encaixe exato)
+  ok    GasStation: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    GasStation: tier v├ílido e cores existentes em todas as paletas
+  ok    FerrisWheel: nenhum bloco flutuando
+  ok    FerrisWheel: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FerrisWheel: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FerrisWheel: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FerrisWheel: tier v├ílido e cores existentes em todas as paletas
+  ok    Towel: nenhum bloco flutuando
+  ok    Towel: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Towel: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Towel: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Towel: tier v├ílido e cores existentes em todas as paletas
+  ok    Hydrant: nenhum bloco flutuando
+  ok    Hydrant: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Hydrant: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Hydrant: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Hydrant: tier v├ílido e cores existentes em todas as paletas
+  ok    House: nenhum bloco flutuando
+  ok    House: nenhum bloco dentro de outro (s├│ encostam)
+  ok    House: s├│ blocos alinhados (teste de encaixe exato)
+  ok    House: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    House: tier v├ílido e cores existentes em todas as paletas
+  ok    ShopFlowers: nenhum bloco flutuando
+  ok    ShopFlowers: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ShopFlowers: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ShopFlowers: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ShopFlowers: tier v├ílido e cores existentes em todas as paletas
+  ok    FactoryHall: nenhum bloco flutuando
+  ok    FactoryHall: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FactoryHall: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FactoryHall: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FactoryHall: tier v├ílido e cores existentes em todas as paletas
+  ok    CoolingTower: nenhum bloco flutuando
+  ok    CoolingTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    CoolingTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    CoolingTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    CoolingTower: tier v├ílido e cores existentes em todas as paletas
+  ok    TVTower: nenhum bloco flutuando
+  ok    TVTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    TVTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    TVTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    TVTower: tier v├ílido e cores existentes em todas as paletas
+  ok    Flag: nenhum bloco flutuando
+  ok    Flag: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Flag: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Flag: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Flag: tier v├ílido e cores existentes em todas as paletas
+  ok    Flowers: nenhum bloco flutuando
+  ok    Flowers: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Flowers: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Flowers: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Flowers: tier v├ílido e cores existentes em todas as paletas
+  ok    Church: nenhum bloco flutuando
+  ok    Church: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Church: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Church: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Church: tier v├ílido e cores existentes em todas as paletas
+  ok    IceSculpture: nenhum bloco flutuando
+  ok    IceSculpture: nenhum bloco dentro de outro (s├│ encostam)
+  ok    IceSculpture: s├│ blocos alinhados (teste de encaixe exato)
+  ok    IceSculpture: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    IceSculpture: tier v├ílido e cores existentes em todas as paletas
+  ok    SkiLodge: nenhum bloco flutuando
+  ok    SkiLodge: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SkiLodge: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SkiLodge: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SkiLodge: tier v├ílido e cores existentes em todas as paletas
+  ok    BigHouse: nenhum bloco flutuando
+  ok    BigHouse: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BigHouse: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BigHouse: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BigHouse: tier v├ílido e cores existentes em todas as paletas
+  ok    NuclearPlant: nenhum bloco flutuando
+  ok    NuclearPlant: nenhum bloco dentro de outro (s├│ encostam)
+  ok    NuclearPlant: s├│ blocos alinhados (teste de encaixe exato)
+  ok    NuclearPlant: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    NuclearPlant: tier v├ílido e cores existentes em todas as paletas
+  ok    Tree: nenhum bloco flutuando
+  ok    Tree: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Tree: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Tree: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Tree: tier v├ílido e cores existentes em todas as paletas
+  ok    Plane: nenhum bloco flutuando
+  ok    Plane: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Plane: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Plane: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Plane: tier v├ílido e cores existentes em todas as paletas
+  ok    Cafe: nenhum bloco flutuando
+  ok    Cafe: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Cafe: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Cafe: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Cafe: tier v├ílido e cores existentes em todas as paletas
+  ok    SnowCabin: nenhum bloco flutuando
+  ok    SnowCabin: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SnowCabin: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SnowCabin: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SnowCabin: tier v├ílido e cores existentes em todas as paletas
+  ok    OilTank: nenhum bloco flutuando
+  ok    OilTank: nenhum bloco dentro de outro (s├│ encostam)
+  ok    OilTank: s├│ blocos alinhados (teste de encaixe exato)
+  ok    OilTank: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    OilTank: tier v├ílido e cores existentes em todas as paletas
+  ok    FlowerPot: nenhum bloco flutuando
+  ok    FlowerPot: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FlowerPot: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FlowerPot: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FlowerPot: tier v├ílido e cores existentes em todas as paletas
+  ok    Barrier: nenhum bloco flutuando
+  ok    Barrier: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Barrier: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Barrier: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Barrier: tier v├ílido e cores existentes em todas as paletas
+  ok    ShopBakery: nenhum bloco flutuando
+  ok    ShopBakery: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ShopBakery: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ShopBakery: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ShopBakery: tier v├ílido e cores existentes em todas as paletas
+  ok    FireStation: nenhum bloco flutuando
+  ok    FireStation: nenhum bloco dentro de outro (s├│ encostam)
+  ok    FireStation: s├│ blocos alinhados (teste de encaixe exato)
+  ok    FireStation: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    FireStation: tier v├ílido e cores existentes em todas as paletas
+  ok    Seesaw: nenhum bloco flutuando
+  ok    Seesaw: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Seesaw: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Seesaw: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Seesaw: tier v├ílido e cores existentes em todas as paletas
+  ok    Slide: nenhum bloco flutuando
+  ok    Slide: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Slide: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Slide: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Slide: tier v├ílido e cores existentes em todas as paletas
+  ok    Gazebo: nenhum bloco flutuando
+  ok    Gazebo: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Gazebo: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Gazebo: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Gazebo: tier v├ílido e cores existentes em todas as paletas
+  ok    CafeGrocery: nenhum bloco flutuando
+  ok    CafeGrocery: nenhum bloco dentro de outro (s├│ encostam)
+  ok    CafeGrocery: s├│ blocos alinhados (teste de encaixe exato)
+  ok    CafeGrocery: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    CafeGrocery: tier v├ílido e cores existentes em todas as paletas
+  ok    Doghouse: nenhum bloco flutuando
+  ok    Doghouse: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Doghouse: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Doghouse: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Doghouse: tier v├ílido e cores existentes em todas as paletas
+  ok    Bush: nenhum bloco flutuando
+  ok    Bush: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bush: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bush: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bush: tier v├ílido e cores existentes em todas as paletas
+  ok    Barrel: nenhum bloco flutuando
+  ok    Barrel: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Barrel: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Barrel: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Barrel: tier v├ílido e cores existentes em todas as paletas
+  ok    Villa: nenhum bloco flutuando
+  ok    Villa: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Villa: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Villa: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Villa: tier v├ílido e cores existentes em todas as paletas
+  ok    Mushroom: nenhum bloco flutuando
+  ok    Mushroom: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Mushroom: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Mushroom: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Mushroom: tier v├ílido e cores existentes em todas as paletas
+  ok    Car: nenhum bloco flutuando
+  ok    Car: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Car: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Car: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Car: tier v├ílido e cores existentes em todas as paletas
+  ok    VolleyNet: nenhum bloco flutuando
+  ok    VolleyNet: nenhum bloco dentro de outro (s├│ encostam)
+  ok    VolleyNet: s├│ blocos alinhados (teste de encaixe exato)
+  ok    VolleyNet: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    VolleyNet: tier v├ílido e cores existentes em todas as paletas
+  ok    Terminal: nenhum bloco flutuando
+  ok    Terminal: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Terminal: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Terminal: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Terminal: tier v├ílido e cores existentes em todas as paletas
+  ok    Umbrella: nenhum bloco flutuando
+  ok    Umbrella: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Umbrella: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Umbrella: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Umbrella: tier v├ílido e cores existentes em todas as paletas
+  ok    Iceberg: nenhum bloco flutuando
+  ok    Iceberg: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Iceberg: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Iceberg: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Iceberg: tier v├ílido e cores existentes em todas as paletas
+  ok    Oak: nenhum bloco flutuando
+  ok    Oak: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Oak: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Oak: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Oak: tier v├ílido e cores existentes em todas as paletas
+  ok    StadiumFence: nenhum bloco flutuando
+  ok    StadiumFence: nenhum bloco dentro de outro (s├│ encostam)
+  ok    StadiumFence: s├│ blocos alinhados (teste de encaixe exato)
+  ok    StadiumFence: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    StadiumFence: tier v├ílido e cores existentes em todas as paletas
+  ok    Bank: nenhum bloco flutuando
+  ok    Bank: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bank: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bank: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bank: tier v├ílido e cores existentes em todas as paletas
+  ok    SurfShop: nenhum bloco flutuando
+  ok    SurfShop: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SurfShop: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SurfShop: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SurfShop: tier v├ílido e cores existentes em todas as paletas
+  ok    Supermarket: nenhum bloco flutuando
+  ok    Supermarket: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Supermarket: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Supermarket: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Supermarket: tier v├ílido e cores existentes em todas as paletas
+  ok    Tower: nenhum bloco flutuando
+  ok    Tower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Tower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Tower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Tower: tier v├ílido e cores existentes em todas as paletas
+  ok    IceCrystal: nenhum bloco flutuando
+  ok    IceCrystal: nenhum bloco dentro de outro (s├│ encostam)
+  ok    IceCrystal: s├│ blocos alinhados (teste de encaixe exato)
+  ok    IceCrystal: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    IceCrystal: tier v├ílido e cores existentes em todas as paletas
+  ok    WaterTower: nenhum bloco flutuando
+  ok    WaterTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    WaterTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    WaterTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    WaterTower: tier v├ílido e cores existentes em todas as paletas
+  ok    SnowFence: nenhum bloco flutuando
+  ok    SnowFence: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SnowFence: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SnowFence: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SnowFence: tier v├ílido e cores existentes em todas as paletas
+  ok    Mailbox: nenhum bloco flutuando
+  ok    Mailbox: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Mailbox: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Mailbox: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Mailbox: tier v├ílido e cores existentes em todas as paletas
+  ok    School: nenhum bloco flutuando
+  ok    School: nenhum bloco dentro de outro (s├│ encostam)
+  ok    School: s├│ blocos alinhados (teste de encaixe exato)
+  ok    School: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    School: tier v├ílido e cores existentes em todas as paletas
+  ok    BikeRack: nenhum bloco flutuando
+  ok    BikeRack: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BikeRack: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BikeRack: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BikeRack: tier v├ílido e cores existentes em todas as paletas
+  ok    Clothesline: nenhum bloco flutuando
+  ok    Clothesline: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Clothesline: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Clothesline: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Clothesline: tier v├ílido e cores existentes em todas as paletas
+  ok    BusStop: nenhum bloco flutuando
+  ok    BusStop: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BusStop: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BusStop: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BusStop: tier v├ílido e cores existentes em todas as paletas
+  ok    WideBush: nenhum bloco flutuando
+  ok    WideBush: nenhum bloco dentro de outro (s├│ encostam)
+  ok    WideBush: s├│ blocos alinhados (teste de encaixe exato)
+  ok    WideBush: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    WideBush: tier v├ílido e cores existentes em todas as paletas
+  ok    SpeedSign: nenhum bloco flutuando
+  ok    SpeedSign: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SpeedSign: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SpeedSign: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SpeedSign: tier v├ílido e cores existentes em todas as paletas
+  ok    Cone: nenhum bloco flutuando
+  ok    Cone: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Cone: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Cone: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Cone: tier v├ílido e cores existentes em todas as paletas
+  ok    PicnicTable: nenhum bloco flutuando
+  ok    PicnicTable: nenhum bloco dentro de outro (s├│ encostam)
+  ok    PicnicTable: s├│ blocos alinhados (teste de encaixe exato)
+  ok    PicnicTable: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    PicnicTable: tier v├ílido e cores existentes em todas as paletas
+  ok    Bin: nenhum bloco flutuando
+  ok    Bin: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bin: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bin: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bin: tier v├ílido e cores existentes em todas as paletas
+  ok    Pine: nenhum bloco flutuando
+  ok    Pine: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Pine: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Pine: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Pine: tier v├ílido e cores existentes em todas as paletas
+  ok    Lighthouse: nenhum bloco flutuando
+  ok    Lighthouse: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Lighthouse: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Lighthouse: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Lighthouse: tier v├ílido e cores existentes em todas as paletas
+  ok    Lamp: nenhum bloco flutuando
+  ok    Lamp: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Lamp: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Lamp: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Lamp: tier v├ílido e cores existentes em todas as paletas
+  ok    BentTree: nenhum bloco flutuando
+  ok    BentTree: nenhum bloco dentro de outro (s├│ encostam)
+  ok    BentTree: s├│ blocos alinhados (teste de encaixe exato)
+  ok    BentTree: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    BentTree: tier v├ílido e cores existentes em todas as paletas
+  ok    Crane: nenhum bloco flutuando
+  ok    Crane: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Crane: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Crane: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Crane: tier v├ílido e cores existentes em todas as paletas
+  ok    CafeFlowers: nenhum bloco flutuando
+  ok    CafeFlowers: nenhum bloco dentro de outro (s├│ encostam)
+  ok    CafeFlowers: s├│ blocos alinhados (teste de encaixe exato)
+  ok    CafeFlowers: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    CafeFlowers: tier v├ílido e cores existentes em todas as paletas
+  ok    Shop: nenhum bloco flutuando
+  ok    Shop: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Shop: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Shop: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Shop: tier v├ílido e cores existentes em todas as paletas
+  ok    Kiosk: nenhum bloco flutuando
+  ok    Kiosk: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Kiosk: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Kiosk: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Kiosk: tier v├ílido e cores existentes em todas as paletas
+  ok    Buoy: nenhum bloco flutuando
+  ok    Buoy: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Buoy: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Buoy: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Buoy: tier v├ílido e cores existentes em todas as paletas
+  ok    SkateRink: nenhum bloco flutuando
+  ok    SkateRink: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SkateRink: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SkateRink: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SkateRink: tier v├ílido e cores existentes em todas as paletas
+  ok    SnowPile: nenhum bloco flutuando
+  ok    SnowPile: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SnowPile: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SnowPile: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SnowPile: tier v├ílido e cores existentes em todas as paletas
+  ok    Igloo: nenhum bloco flutuando
+  ok    Igloo: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Igloo: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Igloo: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Igloo: tier v├ílido e cores existentes em todas as paletas
+  ok    Hospital: nenhum bloco flutuando
+  ok    Hospital: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Hospital: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Hospital: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Hospital: tier v├ílido e cores existentes em todas as paletas
+  ok    ConventionCenter: nenhum bloco flutuando
+  ok    ConventionCenter: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ConventionCenter: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ConventionCenter: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ConventionCenter: tier v├ílido e cores existentes em todas as paletas
+  ok    Crate: nenhum bloco flutuando
+  ok    Crate: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Crate: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Crate: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Crate: tier v├ílido e cores existentes em todas as paletas
+  ok    SurfRack: nenhum bloco flutuando
+  ok    SurfRack: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SurfRack: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SurfRack: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SurfRack: tier v├ílido e cores existentes em todas as paletas
+  ok    Hedge: nenhum bloco flutuando
+  ok    Hedge: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Hedge: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Hedge: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Hedge: tier v├ílido e cores existentes em todas as paletas
+  ok    ClockTower: nenhum bloco flutuando
+  ok    ClockTower: nenhum bloco dentro de outro (s├│ encostam)
+  ok    ClockTower: s├│ blocos alinhados (teste de encaixe exato)
+  ok    ClockTower: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    ClockTower: tier v├ílido e cores existentes em todas as paletas
+  ok    Bicycle: nenhum bloco flutuando
+  ok    Bicycle: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Bicycle: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Bicycle: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Bicycle: tier v├ílido e cores existentes em todas as paletas
+  ok    SoccerField: nenhum bloco flutuando
+  ok    SoccerField: nenhum bloco dentro de outro (s├│ encostam)
+  ok    SoccerField: s├│ blocos alinhados (teste de encaixe exato)
+  ok    SoccerField: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    SoccerField: tier v├ílido e cores existentes em todas as paletas
+  ok    DeadTree: nenhum bloco flutuando
+  ok    DeadTree: nenhum bloco dentro de outro (s├│ encostam)
+  ok    DeadTree: s├│ blocos alinhados (teste de encaixe exato)
+  ok    DeadTree: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    DeadTree: tier v├ílido e cores existentes em todas as paletas
+  ok    Cactus: nenhum bloco flutuando
+  ok    Cactus: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Cactus: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Cactus: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Cactus: tier v├ílido e cores existentes em todas as paletas
+  ok    Gate: nenhum bloco flutuando
+  ok    Gate: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Gate: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Gate: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Gate: tier v├ílido e cores existentes em todas as paletas
+  ok    Boat: nenhum bloco flutuando
+  ok    Boat: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Boat: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Boat: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Boat: tier v├ílido e cores existentes em todas as paletas
+  ok    Apartment: nenhum bloco flutuando
+  ok    Apartment: nenhum bloco dentro de outro (s├│ encostam)
+  ok    Apartment: s├│ blocos alinhados (teste de encaixe exato)
+  ok    Apartment: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    Apartment: tier v├ílido e cores existentes em todas as paletas
+  ok    PowerPylon: nenhum bloco flutuando
+  ok    PowerPylon: nenhum bloco dentro de outro (s├│ encostam)
+  ok    PowerPylon: s├│ blocos alinhados (teste de encaixe exato)
+  ok    PowerPylon: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    PowerPylon: tier v├ílido e cores existentes em todas as paletas
+  ok    WarningSign: nenhum bloco flutuando
+  ok    WarningSign: nenhum bloco dentro de outro (s├│ encostam)
+  ok    WarningSign: s├│ blocos alinhados (teste de encaixe exato)
+  ok    WarningSign: nada abaixo do ch├úo e tudo dentro do footprint
+  ok    WarningSign: tier v├ílido e cores existentes em todas as paletas
+  ok    todo tier tem pelo menos um modelo
+  ok    modelo maior = tier maior (pela ├írea do footprint, em m├®dia)
+TidalWave.spec.luau
+  ok    onda: nasce pequena, chega ao cheio e some no fim
+  ok    onda: cresce sem voltar atr├ís e fica sempre entre o fim e 1
+  ok    onda: movimento reduzido (start 1) j├í nasce do tamanho cheio
+  ok    onda: yaw p├Áe +Z (frente da malha no Studio) na dire├º├úo pedida
+Tornado.spec.luau
+  ok    XP junta al├®m da barra; o n├¡vel s├│ sobe com EVOLVE (todos os pagos de uma vez)
+  ok    n├¡vel m├íximo: 14 + rebirths (at├® 24); toda barra tem XP e s├│ cresce
+  ok    cada rebirth sobe 1 n├¡vel; os 10 primeiros trazem forma nova e depois repete o Magma Titan
+  ok    rebirth: s├│ no m├íximo, com a barra cheia e com rebirth sobrando
+  ok    fim de tudo (n├¡vel 24 sem rebirth sobrando): a barra para cheia
+  ok    skip evolve: pula para o 1┬║ n├¡vel da pr├│xima forma, s├│ se o rebirth j├í libera
+  ok    b├┤nus de amigo: +10% por amigo, teto em 5
+  ok    o rebirth acelera o XP (1,6x cada) e o texto mostra n├║meros limpos
+  ok    perk de velocidade: +0,5 por rebirth, teto +2, s├│ soma no n├¡vel (nunca tira)
+  ok    tamanho, dano e velocidade s├│ crescem com o n├¡vel
+  ok    c├ómera: enquadra a altura e largura do funil em qualquer ├óngulo
+  ok    c├ómera: tela estreita ou FOV menor precisam de mais dist├óncia
+  ok    formas: 1┬¬ no n├¡vel 1, ├║ltima no m├íximo, em ordem
+  ok    save limpo: lixo, NaN e fora do limite viram valores v├ílidos
+  ok    forma: Breeze volta leve e estreito ao descer do Void Storm para o n├¡vel 1
+  ok    forma: largura interpola entre a base e o topo em cada perfil
+  ok    rebirth: dois rebirths selecionam o azul sem alterar a forma do n├¡vel 13
+  ok    coroa: maior n├¡vel, desempate por rebirth, ningu├®m se empatar ou estiver sozinho
+  ok    skipPlan: evolui, enche a barra ou avisa que n├úo h├í o que entregar
+TornadoSway.spec.luau
+  ok    balan├ºo do tornado: parado, o p├® n├úo sai do lugar e a onda se compensa do p├® ao topo
+  ok    balan├ºo do tornado: andando o topo fica para tr├ís; parado volta ao centro; travada n├úo explode
+Tutorial.spec.luau
+  ok    stage: destroy -> fill -> evolve
+  ok    stage: quem j├í fez nunca v├¬ de novo; resumo uma vez depois do EVOLVE
+  ok    unlocked: libera uma a uma, na ordem do Config
+  ok    shouldHint: s├│ parado, nos primeiros n├¡veis, sem menu; no tutorial s├│ no fill
+  ok    moved: ru├¡do pequeno n├úo conta
+  ok    hintKind: orb perto ganha; sen├úo constru├º├úo; nada = none
+  ok    edgeArrow: fica dentro da ├írea e o ├óngulo aponta para o alvo
+  ok    place: banner n├úo cobre anal├│gico nem pulo em 667x375 e 1920x1080
+  ok    place: sem lugar = nil
+UiLayout.spec.luau
+  ok    HUD low poly: grade e carteira separadas no PC
+  ok    HUD low poly: os cinco atalhos ficam acima do analogico
+  ok    HUD celular curto: 5 atalhos com alvo >= 48 px, v├úo >= 8 px, fora das zonas do polegar e da carteira
+  ok    HUD usa ├írea segura real e alvos de toque tamb├®m na grade
+  ok    menu da esquerda: SHOP largo em cima, grade 2x2 embaixo, nada encostando
+  ok    burst: part├¡cula sai da borda do RET├éNGULO, n├úo de um c├¡rculo
+  ok    todos os bot├Áes t├¬m >= 88 de altura/largura no layout de refer├¬ncia
+  ok    celulares deitados usam 2 colunas de atalhos; tablet e PC usam 1
+  ok    Android pequeno 640x360: menor bot├úo >= 44px
+  ok    Android pequeno 640x360: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    Android pequeno 640x360: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    Android pequeno 640x360: nada encosta (HUD, atalhos e barra da run)
+  ok    Android pequeno 640x360: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    Android pequeno 640x360: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    Android pequeno 640x360: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    Android pequeno 640x360: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    Android pequeno 640x360: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    Android pequeno 640x360: CREATE PARTY: textos cabem na escala da janela
+  ok    Android pequeno 640x360: nenhum bot├úo na ├írea do pulo
+  ok    iPhone SE 667x375: menor bot├úo >= 44px
+  ok    iPhone SE 667x375: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    iPhone SE 667x375: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    iPhone SE 667x375: nada encosta (HUD, atalhos e barra da run)
+  ok    iPhone SE 667x375: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    iPhone SE 667x375: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    iPhone SE 667x375: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    iPhone SE 667x375: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    iPhone SE 667x375: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    iPhone SE 667x375: CREATE PARTY: textos cabem na escala da janela
+  ok    iPhone SE 667x375: nenhum bot├úo na ├írea do pulo
+  ok    Galaxy S8/A curto 740x360: menor bot├úo >= 44px
+  ok    Galaxy S8/A curto 740x360: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    Galaxy S8/A curto 740x360: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    Galaxy S8/A curto 740x360: nada encosta (HUD, atalhos e barra da run)
+  ok    Galaxy S8/A curto 740x360: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    Galaxy S8/A curto 740x360: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    Galaxy S8/A curto 740x360: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    Galaxy S8/A curto 740x360: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    Galaxy S8/A curto 740x360: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    Galaxy S8/A curto 740x360: CREATE PARTY: textos cabem na escala da janela
+  ok    Galaxy S8/A curto 740x360: nenhum bot├úo na ├írea do pulo
+  ok    Android 800x360 (tela 20:9): menor bot├úo >= 44px
+  ok    Android 800x360 (tela 20:9): HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    Android 800x360 (tela 20:9): progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    Android 800x360 (tela 20:9): nada encosta (HUD, atalhos e barra da run)
+  ok    Android 800x360 (tela 20:9): hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    Android 800x360 (tela 20:9): mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    Android 800x360 (tela 20:9): janelas cabem na tela (com o ajuste autom├ítico)
+  ok    Android 800x360 (tela 20:9): textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    Android 800x360 (tela 20:9): ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    Android 800x360 (tela 20:9): CREATE PARTY: textos cabem na escala da janela
+  ok    Android 800x360 (tela 20:9): nenhum bot├úo na ├írea do pulo
+  ok    iPhone 14 844x390 (entalhe): menor bot├úo >= 44px
+  ok    iPhone 14 844x390 (entalhe): HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    iPhone 14 844x390 (entalhe): progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    iPhone 14 844x390 (entalhe): nada encosta (HUD, atalhos e barra da run)
+  ok    iPhone 14 844x390 (entalhe): hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    iPhone 14 844x390 (entalhe): mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    iPhone 14 844x390 (entalhe): janelas cabem na tela (com o ajuste autom├ítico)
+  ok    iPhone 14 844x390 (entalhe): textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    iPhone 14 844x390 (entalhe): ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    iPhone 14 844x390 (entalhe): CREATE PARTY: textos cabem na escala da janela
+  ok    iPhone 14 844x390 (entalhe): nenhum bot├úo na ├írea do pulo
+  ok    iPhone 15 Pro Max 932x430: menor bot├úo >= 44px
+  ok    iPhone 15 Pro Max 932x430: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    iPhone 15 Pro Max 932x430: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    iPhone 15 Pro Max 932x430: nada encosta (HUD, atalhos e barra da run)
+  ok    iPhone 15 Pro Max 932x430: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    iPhone 15 Pro Max 932x430: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    iPhone 15 Pro Max 932x430: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    iPhone 15 Pro Max 932x430: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    iPhone 15 Pro Max 932x430: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    iPhone 15 Pro Max 932x430: CREATE PARTY: textos cabem na escala da janela
+  ok    iPhone 15 Pro Max 932x430: nenhum bot├úo na ├írea do pulo
+  ok    iPad mini 1133x744: menor bot├úo >= 44px
+  ok    iPad mini 1133x744: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    iPad mini 1133x744: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    iPad mini 1133x744: nada encosta (HUD, atalhos e barra da run)
+  ok    iPad mini 1133x744: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    iPad mini 1133x744: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    iPad mini 1133x744: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    iPad mini 1133x744: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    iPad mini 1133x744: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    iPad mini 1133x744: CREATE PARTY: textos cabem na escala da janela
+  ok    iPad mini 1133x744: nenhum bot├úo na ├írea do pulo
+  ok    Notebook HD 1366x768: menor bot├úo >= 44px
+  ok    Notebook HD 1366x768: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    Notebook HD 1366x768: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    Notebook HD 1366x768: nada encosta (HUD, atalhos e barra da run)
+  ok    Notebook HD 1366x768: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    Notebook HD 1366x768: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    Notebook HD 1366x768: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    Notebook HD 1366x768: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    Notebook HD 1366x768: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    Notebook HD 1366x768: CREATE PARTY: textos cabem na escala da janela
+  ok    Full HD 1920x1080: menor bot├úo >= 44px
+  ok    Full HD 1920x1080: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    Full HD 1920x1080: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    Full HD 1920x1080: nada encosta (HUD, atalhos e barra da run)
+  ok    Full HD 1920x1080: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    Full HD 1920x1080: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    Full HD 1920x1080: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    Full HD 1920x1080: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    Full HD 1920x1080: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    Full HD 1920x1080: CREATE PARTY: textos cabem na escala da janela
+  ok    4K 3840x2160: menor bot├úo >= 44px
+  ok    4K 3840x2160: HUD inteiro dentro da ├írea segura (nada cortado)
+  ok    4K 3840x2160: progresso da run em cima no centro (faixa da barra do Roblox), dentro da tela
+  ok    4K 3840x2160: nada encosta (HUD, atalhos e barra da run)
+  ok    4K 3840x2160: hotbar dos elementos: canto direito, do tamanho do polegar, sem encostar em nada
+  ok    4K 3840x2160: mini barra de n├¡vel embaixo de cada elemento: na tela, sem encostar, "LV 5" cabe
+  ok    4K 3840x2160: janelas cabem na tela (com o ajuste autom├ítico)
+  ok    4K 3840x2160: textos dos bot├Áes cabem sem cortar (fonte >= 14px)
+  ok    4K 3840x2160: ├íreas da cidade: nome da ├írea, FRENZY e comemora├º├úo cabem sem cortar
+  ok    4K 3840x2160: CREATE PARTY: textos cabem na escala da janela
+  ok    janela: cabe├ºalho comporta o bot├úo X; abas cabem na largura
+  ok    janela: ├írea de cards comporta um card inteiro
+  ok    card: legenda acima do bot├úo de pre├ºo (nada encosta dentro do card)
+  ok    upgrades: 4 cards numa fileira abaixo do cabe├ºalho
+  ok    CREATE PARTY: tudo dentro da janela, abaixo do cabe├ºalho, e nenhum bot├úo encosta
+  ok    CREATE PARTY: card de run salva sem nada encostando e com linhas >= TextRow
+  ok    recompensas: 7 dias numa fileira e o resgate abaixo
+  ok    INDEX > OBJECTS: 72% cat├ílogo / 28% detalhe, sem sobrepor, e celular estreito vira etapas
+UiMotion.spec.luau
+  ok    loja: ativa o pacote visivel e para fora da rolagem
+  ok    loja: cascata das seis vantagens e das formas respeita o limite
+  ok    ganho visual ignora carregamento, gasto e saldo igual
+  ok    rebirth espalha pares abaixo do XP sem sair da largura do HUD
+Wind.spec.luau
+  ok    caixa: a raridade vem do peso e o objeto ├® da cidade
+  ok    abertura: toda caixa tem um gesto pr├│prio (bandeira, rajadas ou faixa de vento)
+  ok    s├│ abre depois do rebirth 1
+  ok    1Ôÿà d├í From e 5Ôÿà d├í To
+  ok    1┬¬ c├│pia garantida na 10┬¬ destrui├º├úo, sem sorte
+  ok    repetidas viram pe├ºas e sobem estrela (2/3/4/6 = 15 at├® 5Ôÿà)
+  ok    item de evento/Robux nunca cai da cidade
+  ok    Vaca e Tubar├úo s├úo s├│ de evento (Source Event); todo objeto de Robux tem produto
+  ok    sorteio do evento: respeita a chance e quem j├í tem n├úo rola
+  ok    todo objeto tem um buff que o jogo aplica
+  ok    caixa: cobra Scrap, sorteia pelo peso (20/30/50) e s├│ aceita comprar 1 ou 3
+  ok    caixa: c├│pia repetida vira pe├ºa e a caixa do Avi├úo existe
+  ok    slots: 1 gr├ítis; equipar de novo tira
+  ok    b├┤nus soma os equipados e o XP tem teto de 2x
+  ok    save estragado n├úo quebra e n├úo passa dos limites
+  ok    miss├úo di├íria: 1 pe├ºa por dia para item que n├úo cai
+  ok    recompensa de entrada: 1x por dia, sequ├¬ncia sobe e quebra se pular um dia
+  ok    login: pr├¬mio por dia; VIP dobra s├│ o Scrap; caixa gr├ítis n├úo cobra
+  ok    Gears: s├│ do rebirth 2, sobe 1Ôÿà direto e mant├®m as pe├ºas
+  ok    caixa de Scrap: as chances mostradas v├¬m da mesma tabela do sorteio e somam 100%
+  ok    Lucky Drops: chance antes e depois (x1.5), nunca passa de 100%
+  ok    slotGrant: sobe at├® o m├íximo e o que sobra ├® devolvido (vira Scrap)
+  ok    cat├ílogo: 10 caixas, 30 objetos de caixa, ids ├║nicos e cada trio na ordem da tabela
+  ok    caixas novas: 55/30/15; as 3 antigas seguem 20/30/50; chances somam 100
+  ok    raridade por trio dentro da faixa sugerida e Mythic tem cor e ordem
+  ok    origem: os 7 novos de cidade t├¬m modelo no mapa; os 14 outros s├úo s├│ de caixa; Container usa ContainerStack
+  ok    compra por rebirth: R0 trava tudo, conta nova s├│ abre a caixa do seu R, saldo exato
+  ok    migra├º├úo: save antigo (sem Ver) mant├®m as 3 caixas antigas no R1; conta nova n├úo; roda de novo = igual
+  ok    posse antiga continua equip├ível com a caixa bloqueada e o Scrap n├úo some
+  ok    drop da cidade: objeto novo s├│ cai a partir do rebirth da caixa; original sempre; garantia 25
+  ok    m├®rito: s├│ objeto de caixa liberado, um por vez, classe m├¡nima, sem compra e sem sorte
+  ok    caixa Robux (rollCrate) continua s├│ com os 9 originais
+  ok    miss├úo di├íria n├úo d├í pe├ºa a objeto de caixa (ele sai por caixa ou m├®rito)
+  ok    custo por raridade: 15/18/22/28/34/44 pe├ºas at├® 5Ôÿà; Event/Exclusive seguem a r├®gua antiga
+  ok    cada raridade sobe 5Ôÿà com exatamente o total de pe├ºas (a 1┬¬ c├│pia s├│ desbloqueia)
+  ok    c├│pia no 5Ôÿà: caixa de Scrap credita 5% do pre├ºo de UMA caixa (piso); nunca "piece" sem cr├®dito
+  ok    BUY 3: resolve na ordem, e a 1┬¬ c├│pia que fecha o 5Ôÿà faz as seguintes pagarem em Scrap
+  ok    ciclo: comprar e receber o 5% de volta nunca d├í lucro (o cr├®dito ├® menor que a caixa)
+  ok    caixa gr├ítis (login) n├úo devolve Scrap no 5Ôÿà
+  ok    drop da cidade de objeto no 5Ôÿà n├úo rola nem avisa
+  ok    Gears: promo├º├úo direta mant├®m as pe├ºas e reavalia se j├í bastam para outra estrela
+  ok    migra├º├úo v2: nunca reduz estrela/pe├ºa e converte a fra├º├úo pela r├®gua nova
+  ok    migra├º├úo v2: excedente da r├®gua antiga promove uma vez; j├í no 5Ôÿà n├úo mexe nas pe├ºas
+  ok    migra├º├úo v2: idempotente, com saldo ausente e com reconex├úo (carregar duas vezes d├í o mesmo)
+
+1576 passaram, 0 falharam
+
+[3/4] Linter (Selene)
+Results:
+0 errors
+0 warnings
+0 parse errors
+
+[4/4] Formatter (StyLua)
+
+Pipeline completo: tudo OK

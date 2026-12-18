@@ -5,10 +5,12 @@
 
 local Resistance = {}
 
-export type Class = { Min: number, Hp: number, Xp: number }
+-- Min = limite automático (crescente). Ref = valor de referência da escala de vida/XP (opcional, senão Min).
+export type Class = { Min: number, Hp: number, Xp: number, Ref: number? }
 export type Config = {
 	Classes: { Class },
 	Override: { [string]: number },
+	Scale: { [string]: number }?, -- multiplicador fixo de vida/XP por modelo (megaconstruções); vence a escala por volume
 	MaxScale: number,
 	PerClass: number,
 	MinLevel: { ByTemplate: { [string]: number }, ByCategory: { [string]: number } },
@@ -40,7 +42,8 @@ function Resistance.stats(cfg: Config, template: string, category: string, value
 		return 0, xp * prop.HpPerXp, xp
 	end
 	local c = cfg.Classes[class]
-	local scale = math.clamp(math.sqrt(value / c.Min), 1, cfg.MaxScale)
+	local fixed = if cfg.Scale then cfg.Scale[template] else nil
+	local scale = fixed or math.clamp(math.sqrt(value / (c.Ref or c.Min)), 1, cfg.MaxScale)
 	return class, c.Hp * scale, math.floor(c.Xp * scale + 0.5)
 end
 

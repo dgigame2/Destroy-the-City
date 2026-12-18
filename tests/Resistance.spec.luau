@@ -16,15 +16,36 @@ return function(t)
 		end
 	end)
 
-	-- Nível em que cada classe cai em ~5 s. As formas 6-8 abrem mais cedo desde 04/12 (níveis 16-18, rebirths +1 nível),
-	-- mas a vida das classes 6-8 segue calibrada para estes níveis: ficam mais lentas até o jogador crescer (bot: xprate).
-	local CLASS_LEVELS = { 1, 4, 8, 12, 15, 19, 23, 27, 31, 36, 41, 46, 51, 56 } -- as 9 a 14 (reservadas) só fecham nos níveis 31, 36, 41, 46, 51 e 56, que não existem ainda
+	-- Classes 1-5: nível em que cada classe cai em ~5 s (fixo na calibragem antiga).
+	local CLASS_LEVELS = { 1, 4, 8, 12, 15 }
 
-	t.test("no nível em que a classe abre, a construção básica cai em 4 a 6 s", function()
-		for i, class in cfg.Classes do
-			local seconds = class.Hp / Tornado.dps(tcfg, CLASS_LEVELS[i], 0)
+	t.test("no nível em que a classe abre, a construção básica cai em 4 a 6 s (classes 1 a 5)", function()
+		for i, level in CLASS_LEVELS do
+			local seconds = cfg.Classes[i].Hp / Tornado.dps(tcfg, level, 0)
 			t.truthy(seconds >= 4 and seconds <= 6, `classe {i}: {seconds} s`)
 		end
+	end)
+
+	-- Classes 6-13 (17/12): contato contínuo na estreia da forma, com o rebirth que o nível exige (teto 14 + 1 por rebirth).
+	-- O modelo de referência de cada classe tem o valor da cidade real (Ref); sem escala extra a vida é a da tabela.
+	t.test("classes 6 a 13: 6,5 a 9 s de contato na estreia da forma", function()
+		for class = 6, 13 do
+			local from = tcfg.Forms[class].From
+			local rebirths = math.max(from - 14, 0)
+			local seconds = cfg.Classes[class].Hp * 1.0 / Tornado.dps(tcfg, from, rebirths)
+			t.truthy(seconds >= 6.5 and seconds <= 9.1, `classe {class}: {seconds} s`)
+		end
+	end)
+
+	t.test("escala por Ref é separada dos limites automáticos (Min crescente, Ref livre)", function()
+		for i = 2, #cfg.Classes do
+			t.truthy(cfg.Classes[i].Min > cfg.Classes[i - 1].Min)
+		end
+		-- Twin Towers (classe 10) tem Ref menor que a classe 9, mas o valor 59,3 não escala a vida acima da tabela
+		local _, hp = Resistance.stats(cfg, "TwinTowers", "Building", 59.3)
+		t.near(hp, cfg.Classes[10].Hp)
+		local _, hpTower = Resistance.stats(cfg, "Tower", "Building", 66.2)
+		t.truthy(math.abs(hpTower / cfg.Classes[8].Hp - 1) < 0.01)
 	end)
 
 	t.test("dano: inteiro até a própria classe, cai por classe acima", function()
@@ -68,7 +89,7 @@ return function(t)
 	t.test("arranha-céu no nível 1 leva mais de 10 horas; casa cai em menos de 8 s", function()
 		local dps = Tornado.dps(tcfg, 1, 0)
 		local class, hp = Resistance.stats(cfg, "Skyscraper", "Building", 239)
-		t.equal(class, 7)
+		t.equal(class, 12)
 		t.truthy(hp / (dps * Resistance.factor(cfg, class, 1)) > 10 * 3600)
 		local small, houseHp = Resistance.stats(cfg, "Cottage", "Building", 5.6)
 		t.equal(small, 1)
@@ -88,6 +109,8 @@ return function(t)
 
 	t.test("modelo com classe fixa e vida limitada dentro da classe", function()
 		t.equal(Resistance.classOf(cfg, "TVTower", 19.5), 5)
+		t.equal(Resistance.classOf(cfg, "GlassTower", 44.7), 6)
+		t.equal(Resistance.classOf(cfg, "Stadium", 560), 13)
 		local _, hp = Resistance.stats(cfg, "Mega", "Building", 1e9)
 		t.near(hp, cfg.Classes[#cfg.Classes].Hp * cfg.MaxScale)
 	end)

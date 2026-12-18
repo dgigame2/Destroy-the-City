@@ -143,6 +143,48 @@ local function common(nature: Mix, yard: Mix, small: Mix, market: Mix): { [strin
 			0.4
 		),
 		Airport = spec("Asphalt", { Hangar = 2, Plane = 1.5 }, { Cone = 2, Truck = 0.3 }, 0.02, 0.08),
+		-- Garden Village, etapa 02 (17/12): quatro regiões novas. Classes (MatchConfig.Resistance.Override):
+		-- Financial = C6-9 no meio de lojas e escritórios pequenos; Refinery/Port = galpões, tanques e torres
+		-- administrativas (C10-11); UpperCity = silhuetas altas (C11-12).
+		Financial = spec("Lot", {
+			OfficeTower = 3,
+			Tower = 2,
+			GlassTower = 1.5,
+			Museum = 0.35,
+			Office = 2,
+			Hotel = 0.7,
+			Supermarket = 0.5,
+			CornerStore = 1,
+			Cafe = 0.8,
+			Shop = 0.5,
+			ShopBakery = 0.4,
+		}, { Bush = 2, FlowerPot = 2, Bench = 1, Tree = 0.4, Fountain = 0.3 }, 0.12),
+		Refinery = spec("Asphalt", {
+			OilTank = 3,
+			FactoryHall = 2.5,
+			Warehouse = 1.5,
+			WaterTower = 1,
+			PowerPylon = 1,
+			ContainerStack = 1,
+			TwinTowers = 0.05,
+		}, { ContainerStack = 1, Truck = 1, Cone = 2 }, 0.04, 0.4),
+		Port = spec("Asphalt", {
+			ContainerStack = 4,
+			Warehouse = 2,
+			OilTank = 1,
+			Truck = 1,
+			TwinTowers = 0.04,
+		}, { ContainerStack = 2, Truck = 1, Cone = 1 }, 0.05, 0.4),
+		UpperCity = spec("Lot", {
+			Skyscraper = 3,
+			SpireTower = 2,
+			TwinTowers = 1,
+			Tower = 0.4,
+			Hotel = 0.5,
+			Office = 1.2,
+			CornerStore = 0.8,
+			Cafe = 0.6,
+		}, { Bush = 2, FlowerPot = 2, Bench = 1, Tree = 0.5, Fountain = 0.4 }, 0.1, 0.4),
 		-- parque: só natureza e coisas de parque
 		Park = spec("Lot", {}, parkNature, 0.45),
 		-- jardim (1ª etapa): canteiros, mesinhas e bancos, bem cheio
@@ -166,21 +208,9 @@ local GARDEN_NATURE = {
 	TallRock = 0.15,
 	Mushroom = 1,
 }
-local BEACH_NATURE = { Palm = 5, Bush = 2, Flowers = 2, Hedge = 1, Rock = 0.4, FlatRock = 0.3, TallRock = 0.3 }
-local FROST_NATURE = {
-	SnowPine = 5,
-	IceCrystal = 1.2,
-	Snowman = 0.4,
-	SnowPile = 1.2,
-	IceBlock = 0.6,
-	Bush = 1,
-	Rock = 0.4,
-	FlatRock = 0.3,
-	TallRock = 0.3,
-}
 
 -- Gerador planejado (Logic/CityGen + Logic/Placement + Config/ModelCatalog). Uma cidade por vez: hoje só a
--- Garden Village usa; Beach e Frost continuam no gerador antigo até a Garden ser aprovada.
+-- Garden Village usa; (18/12: Beach e Frost foram apagados).
 local function group(chance: number, min: number, max: number, radius: number)
 	return table.freeze({ Chance = chance, Min = min, Max = max, Radius = radius })
 end
@@ -479,208 +509,6 @@ local GARDEN_PLANNER = table.freeze({
 	}),
 })
 
--- Outra cidade = o planejador da Garden com o que muda nela (quintal, kits, praia, grupos).
-local function plannerFrom(overrides: { [string]: any })
-	local result = table.clone(GARDEN_PLANNER)
-	result.Boost = nil
-	for key, value in overrides do
-		result[key] = value
-	end
-	return table.freeze(result)
-end
-
--- chance igual em todos os bairros que têm o chão do kit
-local function everywhere(chance: number): Mix
-	local result = {}
-	for _, name in
-		{ "Park", "Commercial", "Apartments", "Downtown", "Resort", "Suburb", "Garden", "Market", "Harbor", "Lodge" }
-	do
-		result[name] = chance
-	end
-	return result
-end
-
--- ICE CITY: vila de inverno habitada. Neve encostada nas construções, pista de patinação, esculturas de gelo,
--- cerca com neve e poucos bonecos de neve (cada um num lugar que faz sentido).
-local FROST_BACKS = backs({ Snowman = 1, SnowPile = 1.6, IceBlock = 0.6, Doghouse = 0.8, Bicycle = 0.5, Barrel = 0.6 })
-local FROST_KITS = cityKits({
-	playground(
-		{ Park = 0.05, Garden = 0.05, Suburb = 0.01, Apartments = 0.006, Downtown = 0.006, Lodge = 0.02 },
-		"SnowPile"
-	),
-	courtyard("SnowPine", "SnowPile", "IceBlock"),
-	-- pista de patinação com bancos, postes, lixeira, boneco de neve e neve varrida para o canto
-	kit(
-		"SkatingRink",
-		"Lot",
-		{ Park = 0.02, Garden = 0.03, Lodge = 0.02, Downtown = 0.002, Suburb = 0.002 },
-		{
-			9,
-			7,
-		},
-		70,
-		3,
-		{
-			p("Lamp", 0, 0),
-			p("SkateRink", 1, 1),
-			p("Bench", 7, 1, 90),
-			p("Bin", 8, 3),
-			p("Bench", 7, 4, 90, 0.8),
-			p("Lamp", 8, 0),
-			p("Lamp", 0, 6),
-			p("Snowman", 2, 6),
-			p("SnowPile", 4, 6),
-		}
-	),
-	-- praça de inverno: escultura de gelo no meio, bancos, poste e neve
-	kit(
-		"WinterPlaza",
-		"Plaza",
-		{ Park = 0.06, Downtown = 0.05, Garden = 0.08, Market = 0.05, Lodge = 0.05 },
-		{
-			6,
-			6,
-		},
-		30,
-		nil,
-		{
-			p("Bench", 0, 0),
-			p("Bin", 2, 0),
-			p("Lamp", 5, 0),
-			p("IceSculpture", 2, 2),
-			p("SnowPile", 0, 3),
-			p("IceBlock", 5, 3),
-			p("Bench", 2, 5, 180, 0.8),
-		}
-	),
-	plazaRest("SnowPine", "IceBlock"),
-})
-
-local FROST_PLANNER = plannerFrom({
-	DistrictGroups = table.freeze({
-		Garden = group(0.16, 3, 6, 3),
-		Market = group(0.06, 2, 4, 3),
-		Park = group(0.09, 3, 6, 4),
-		Lodge = group(0.06, 2, 5, 3),
-		Downtown = group(0.015, 1, 3, 2),
-		Industrial = group(0.006, 1, 2, 3),
-		Harbor = group(0.006, 1, 2, 3),
-		Airport = group(0.003, 1, 2, 3),
-	}),
-	Beach = table.freeze({
-		Anchor = table.freeze({ SnowPine = 1 }),
-		Companions = table.freeze({ SnowPile = 2, IceCrystal = 1, IceBlock = 1, Snowman = 0.3 }),
-		NearWater = 8,
-		Group = group(0.03, 1, 3, 3),
-	}),
-	Yard = table.freeze({
-		Mailbox = 0.7,
-		Fence = 0.75,
-		BackGap = 3,
-		Plant = 0.85,
-		Plants = table.freeze({ SnowPile = 3, Bush = 1, IceBlock = 1 }),
-	}),
-	FenceModel = "SnowFence",
-	Backs = FROST_BACKS,
-	Kits = FROST_KITS,
-})
-
--- BEACH CITY: região turística. A areia vira vários ambientes: guarda-sóis com cadeiras e caixa térmica,
--- espreguiçadeiras, quadra de vôlei, posto de salva-vidas e quiosques com mesas cercadinhos.
-local BEACH_BACKS = (function()
-	local result =
-		table.clone(backs({ BeachChair = 1, Cooler = 1, SurfRack = 1, Grill = 1, PatioSet = 1, Bicycle = 1 }))
-	result.SurfShop = table.freeze({
-		Items = { Crate = 1, Cooler = 1, Barrel = 0.5 },
-		Count = { 1, 2 },
-		Depth = 2,
-		Side = { SurfRack = 2, BikeRack = 0.6 },
-		SideCount = 2,
-	})
-	return table.freeze(result)
-end)()
-
-local BEACH_KITS = cityKits({
-	playground(
-		{ Park = 0.05, Garden = 0.05, Suburb = 0.01, Apartments = 0.006, Downtown = 0.006, Resort = 0.01 },
-		"Flowers"
-	),
-	plazaRest("Tree", "Flowers"),
-	courtyard("Tree", "Bush", "Flowers"),
-	-- guarda-sol com duas cadeiras, caixa térmica e toalha
-	kit("BeachRest", "Sand", everywhere(0.01), { 5, 5 }, 18, nil, {
-		p("Umbrella", 1, 1),
-		p("BeachChair", 1, 4),
-		p("BeachChair", 3, 4, 0, 0.8),
-		p("Cooler", 4, 1, 0, 0.7),
-		p("Towel", 0, 0, 0, 0.6),
-	}),
-	-- fileira de espreguiçadeiras do hotel com um guarda-sol no meio
-	kit("LoungerRow", "Sand", everywhere(0.006), { 7, 4 }, 30, nil, {
-		p("Lounger", 0, 1),
-		p("Lounger", 1, 1),
-		p("Umbrella", 2, 0),
-		p("Lounger", 5, 1),
-		p("Lounger", 6, 1, 0, 0.7),
-		p("Cooler", 3, 3, 0, 0.7),
-	}),
-	-- quadra de vôlei de praia
-	kit("VolleyCourt", "Sand", everywhere(0.012), { 6, 6 }, 90, nil, {
-		p("VolleyNet", 1, 2),
-		p("BeachChair", 0, 0),
-		p("Cooler", 5, 0),
-		p("Towel", 0, 4, 0, 0.7),
-		p("BeachChair", 5, 5, 180, 0.7),
-	}),
-	-- posto de salva-vidas: torre, boia, pranchas e caixa térmica
-	kit("LifeguardPost", "Sand", everywhere(0.003), { 6, 4 }, 90, nil, {
-		p("Lifeguard", 0, 0),
-		p("Buoy", 3, 0),
-		p("SurfRack", 4, 1),
-		p("Cooler", 0, 3, 0, 0.7),
-	}),
-	-- quiosque com mesas e cercadinho atrás
-	kit("KioskBar", "Sand", everywhere(0.004), { 8, 6 }, 60, nil, {
-		p("Kiosk", 2, 0),
-		p("Cooler", 5, 0, 0, 0.8),
-		p("Bin", 6, 0),
-		p("PatioSet", 0, 3),
-		p("PatioSet", 3, 3),
-		p("PatioSet", 6, 3, 0, 0.7),
-		p("Fence", 0, 5),
-		p("Fence", 5, 5),
-	}),
-})
-
-local BEACH_PLANNER = plannerFrom({
-	DistrictGroups = table.freeze({
-		Garden = group(0.16, 3, 6, 3),
-		Market = group(0.06, 2, 4, 3),
-		Park = group(0.09, 3, 6, 4),
-		Resort = group(0.05, 2, 4, 3),
-		Downtown = group(0.015, 1, 3, 2),
-		Industrial = group(0.006, 1, 2, 3),
-		Harbor = group(0.006, 1, 2, 3),
-		Airport = group(0.003, 1, 2, 3),
-	}),
-	Beach = table.freeze({
-		Anchor = table.freeze({ Umbrella = 1 }),
-		Companions = table.freeze({ BeachChair = 1.5, Towel = 0.7, Cooler = 0.8, Palm = 0.3 }),
-		NearWater = 8,
-		Group = group(0.03, 1, 3, 3),
-	}),
-	Yard = table.freeze({
-		Mailbox = 0.7,
-		Fence = 0.7,
-		BackGap = 3,
-		Plant = 0.85,
-		Plants = table.freeze({ Bush = 2, Hedge = 1, Flowers = 2 }),
-	}),
-	Backs = BEACH_BACKS,
-	Kits = BEACH_KITS,
-	Boost = table.freeze({ Commercial = table.freeze({ GasStation = 1.4 }) }),
-})
-
 local function fill(
 	nature: Mix,
 	yard: Mix,
@@ -735,79 +563,5 @@ return table.freeze({
 			Palm = 1,
 		},
 		GARDEN_PLANNER
-	),
-	Beach = fill(
-		BEACH_NATURE,
-		{ Palm = 4, Bush = 2, Flowers = 2, Hedge = 2 },
-		{ Towel = 0.6, Cooler = 1, FlowerPot = 2, Bench = 2, Bush = 2, Flowers = 2, PicnicTable = 1.5, Hedge = 1 },
-		{
-			Umbrella = 3,
-			IceCreamStand = 2,
-			FoodCart = 2,
-			Lifeguard = 1,
-			Palm = 2,
-			Car = 1,
-			Rock = 0.2,
-			FlatRock = 0.15,
-			TallRock = 0.15,
-		},
-		{
-			-- frente de praia: casas de praia, vilas e hotéis
-			Resort = spec("Lot", {
-				BeachHouse = 4,
-				Villa = 1.29,
-				Townhouse = 0.93,
-				BigHouse = 0.80,
-				SurfShop = 1.5,
-				Hotel = 1.5,
-				Cafe = 0.35,
-				CafeFlowers = 0.24,
-				CafeGrocery = 0.41,
-				IceCreamStand = 1,
-			}, BEACH_NATURE, 0.25),
-			Suburb = spec("Lot", {
-				BeachHouse = 3,
-				Bungalow = 3,
-				House = 3,
-				Villa = 1.09,
-				Cottage = 1,
-				Townhouse = 1.16,
-				BigHouse = 0.77,
-				Car = 0.6,
-			}, { Palm = 4, Bush = 2, Flowers = 2, Hedge = 2 }, 0.3),
-		},
-		{ Umbrella = 4, Towel = 1.2, BeachChair = 2, Cooler = 1, Palm = 2, Lifeguard = 0.6, IceCreamStand = 0.4 },
-		BEACH_PLANNER
-	),
-	Frost = fill(
-		FROST_NATURE,
-		{ SnowPine = 4, Snowman = 0.5, SnowPile = 1.5, Bush = 1, Hedge = 1 },
-		{ Snowman = 0.6, SnowPile = 1.5, IceBlock = 1, Bush = 2, Bench = 2, FlowerPot = 1, Hedge = 2, PicnicTable = 1 },
-		{ Igloo = 2, FoodCart = 2, IceCrystal = 2, SnowPine = 3, Car = 1.5, BusStop = 1 },
-		{
-			Suburb = spec("Lot", {
-				SnowCabin = 4,
-				Bungalow = 3,
-				House = 2,
-				Cottage = 2,
-				Igloo = 1.5,
-				Townhouse = 0.64,
-				BigHouse = 0.65,
-				Villa = 0.57,
-				Car = 0.6,
-			}, { SnowPine = 4, Snowman = 0.5, SnowPile = 1.5, Bush = 1, Hedge = 1 }, 0.3),
-			Lodge = spec("Lot", {
-				SkiLodge = 2,
-				SnowCabin = 3,
-				Cafe = 0.35,
-				CafeFlowers = 0.24,
-				CafeGrocery = 0.41,
-				Shop = 0.22,
-				ShopBakery = 0.32,
-				ShopFlowers = 0.46,
-			}, FROST_NATURE, 0.3),
-		},
-		{ SnowPile = 2, IceCrystal = 2, IceBlock = 1, Snowman = 0.6 },
-		FROST_PLANNER
 	),
 })

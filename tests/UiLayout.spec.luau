@@ -119,6 +119,21 @@ return function(t)
 		end
 	)
 
+	t.test("HUD usa área segura real e alvos de toque também na grade", function()
+		local lp = c.LowPoly
+		local phone = UiLayout.hudDock(750, 390 - 42 - 21, 0.5, true, lp, 42, 390)
+		local row = UiLayout.leftMenu(phone.Horizontal, lp, true)
+		t.truthy(phone.Horizontal and row.Rewards.X + row.Rewards.W <= 750 / phone.Scale)
+		t.truthy(phone.Y + (row.Rewards.Y + row.Rewards.H) * phone.Scale + 42 < 390 * lp.StickTop)
+
+		local tablet = UiLayout.hudDock(1133, 744 - 48 - 20, 0.5, true, lp, 48, 744)
+		local grid = UiLayout.leftMenu(tablet.Horizontal, lp, true)
+		t.truthy(not tablet.Horizontal and grid.Shop.H * tablet.Scale >= 48)
+		t.truthy((grid.Index.X - grid.Objects.X - grid.Objects.W) * tablet.Scale >= 8)
+		t.truthy((grid.Settings.Y - grid.Objects.Y - grid.Objects.H) * tablet.Scale >= 8)
+		t.truthy(tablet.Y + (grid.Rewards.Y + grid.Rewards.H) * tablet.Scale + 48 < 744 * lp.StickTop)
+	end)
+
 	t.test("menu da esquerda: SHOP largo em cima, grade 2x2 embaixo, nada encostando", function()
 		local lp = c.LowPoly
 		for _, horizontal in { false, true } do

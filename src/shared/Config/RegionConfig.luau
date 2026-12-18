@@ -66,50 +66,35 @@ local maps: { [string]: MapRegions } = {
 				"Skyscrapers and apartments on the east side.",
 				{ rect(170, 31, 226, 128) }
 			),
-		},
-	},
-	Harbor = {
-		Default = region("Outskirts", "BEACH OUTSKIRTS", "LV 1+", "Sand, palms and small buildings.", nil),
-		Regions = {
+			-- etapa 02 (17/12): recomendação = nível (forma) e rebirth; só informa, nada trava
 			region(
-				"Beachfront",
-				"BEACHFRONT",
-				"LV 1+",
-				"Beach huts and resorts: start here.",
-				{ rect(93, 168, 112, 196) }
+				"Financial",
+				"FINANCIAL DISTRICT",
+				"LV 17-19 • R3-5",
+				"Glass towers, banks and a convention center.",
+				{ rect(226, 8, 298, 100) }
 			),
-			region("PalmSuburbs", "PALM SUBURBS", "LV 4+", "Houses, shops and a park.", { rect(64, 144, 142, 196) }),
 			region(
-				"Riverside",
-				"RIVERSIDE",
-				"LV 7+",
-				"Apartments along the river.",
-				{ rect(0, 144, 64, 196), rect(142, 144, 208, 196) }
+				"IndustrialComplex",
+				"INDUSTRIAL COMPLEX",
+				"LV 19-21 • R5-7",
+				"Silos, refineries and a modular power plant.",
+				{ rect(8, 202, 118, 258) }
 			),
-			region("Marina", "MARINA", "LV 9+", "Boats, docks and cranes.", { rect(0, 90, 208, 144) }),
 			region(
-				"Downtown",
-				"DOWNTOWN",
-				"LV 12+",
-				"Towers, the ferris wheel and the stadium.",
-				{ rect(0, 0, 208, 90) }
+				"MegaPort",
+				"MEGA PORT",
+				"LV 20-22 • R6-8",
+				"Docks, containers, cranes and cargo ships.",
+				{ rect(118, 202, 226, 258) }
 			),
-		},
-	},
-	Metropolis = {
-		Default = region("Outskirts", "FROZEN OUTSKIRTS", "LV 1+", "Snow, pines and frozen ground.", nil),
-		Regions = {
-			region("Hamlet", "SNOWY HAMLET", "LV 1+", "Cozy cabins: start here.", { rect(176, 84, 204, 106) }),
-			region("Lake", "FROZEN LAKE", "LV 4+", "Lodges around the ice.", { rect(150, 62, 204, 132) }),
 			region(
-				"Riverside",
-				"RIVERSIDE",
-				"LV 7+",
-				"Apartments by the frozen river.",
-				{ rect(150, 0, 204, 62), rect(150, 132, 204, 196) }
+				"UpperCity",
+				"UPPER CITY",
+				"LV 22-24 • R8-10",
+				"A tall avenue of landmarks. Spot the spire!",
+				{ rect(226, 100, 298, 258) }
 			),
-			region("IcePort", "ICE PORT", "LV 9+", "Cranes, containers and the big ship.", { rect(96, 0, 150, 196) }),
-			region("Downtown", "DOWNTOWN", "LV 12+", "Glass towers: the biggest targets.", { rect(0, 0, 96, 196) }),
 		},
 	},
 }

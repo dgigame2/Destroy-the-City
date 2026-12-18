@@ -1,8 +1,6 @@
 --!strict
--- Os 3 mapas do jogo (capítulos, na ordem). Cada um é uma cidade inteira num estilo (referências do usuário):
---   1. Garden Village: cidade verde numa ilha (subúrbios, parque do lago, aeroporto, centro com usina e rio);
---   2. Palm Beach: cidade de praia com orla, porto, rio e parque de diversões, cercada de praia;
---   3. Frost City: cidade de neve cortada por rios, com porto, aeroporto e usina, num mar congelado.
+-- O mapa do jogo (18/12: só o Garden Village; Palm Beach e Frost City foram apagados). Uma cidade inteira num estilo:
+--   1. Garden Village: cidade verde no vale, com a baía ao sul do Mega Port.
 -- A planta de cada cidade fica em CityPlans; o que cada bairro tem, em DistrictConfig (pelo Style).
 -- Cores em RGB 0-255. Listas de cores são sorteadas por construção (Variant).
 -- Vitória da run: comer todas as construções do mapa (RunConfig / Logic/Runs).
@@ -13,6 +11,7 @@ export type Palette = { [string]: { RGB } }
 
 export type Biome = {
 	Border: string, -- "Island" | "Beach" | "IceSea" | "Valley" (Logic/CityTerrain)
+	GardenCoast: boolean?, -- cenário dirigido e abertura do vale ao sul
 	Ground: { RGB }, -- xadrez da grama dos terrenos
 	Wild: { RGB }, -- margem natural entre a cidade e o mar (CityGen Coast.Wild)
 	Road: { RGB },
@@ -231,13 +230,14 @@ local maps: { MapInfo } = {
 			Pine = { { 52, 150, 70 }, { 60, 164, 80 } },
 		}),
 		Biome = biome({
-			Border = "Valley", -- cidade num vale: campo, árvores, colinas e serras em volta (sem mar)
+			Border = "Valley",
+			GardenCoast = true,
 			Ground = { { 122, 204, 82 }, { 110, 194, 74 } },
 			Wild = { { 122, 204, 82 }, { 110, 194, 74 } }, -- igual ao chão da cidade: o campo é extensão do mapa
 			Road = { { 196, 174, 142 }, { 188, 166, 134 } },
 			RoadLine = { 250, 248, 240 },
 			Walk = { 236, 232, 222 },
-			Water = { 52, 112, 196 }, -- rio azul fundo (referência de rio de cidade)
+			Water = { 52, 112, 196 }, -- fundo do porto
 			Sand = { { 122, 204, 82 }, { 110, 194, 74 } }, -- sem praia: a grama vai até o mar
 			Plaza = { { 214, 206, 214 }, { 200, 192, 204 } },
 			Asphalt = { { 176, 170, 160 }, { 176, 170, 160 } }, -- concreto liso, da família das ruas bege (sem xadrez)
@@ -253,7 +253,7 @@ local maps: { MapInfo } = {
 			Range = { { 70, 144, 62 }, { 84, 132, 84 }, { 120, 126, 132 }, { 140, 144, 152 }, { 156, 160, 168 } },
 			MarginDecor = { Tree = 1.5, Oak = 1.25, BentTree = 1.25, Pine = 2, Bush = 1, WideBush = 1 },
 			SeaDecor = { Boat = 3, Rock = 1, FlatRock = 0.5, TallRock = 0.5, Yacht = 1 },
-			-- manhã ensolarada de primavera: sol quente, sombras macias, céu com nuvens fofas
+			-- Fim de tarde só na partida deste mapa. O lobby mantém a própria iluminação.
 			Lighting = {
 				-- 16/12 (PROPOSTA-ILUMINACAO, aprovada): sol mais baixo e quente, sombra mais fria, bloom só nas luzes/FX Neon
 				Ambient = { 92, 104, 148 }, -- sombra azulada: contraste frio/quente com o sol
@@ -267,129 +267,12 @@ local maps: { MapInfo } = {
 				Saturation = 0.34, -- cores vivas mas macias (referências)
 				Contrast = 0.2,
 				TintColor = { 255, 246, 232 },
-				ClockTime = 8.6, -- sombras mais longas
+				ClockTime = 16.6,
 				Brightness = 2.1, -- a praça clara não lava os FX (Exposure continua)
 				ShadowSoftness = 0.28,
 				Bloom = { Intensity = 0.3, Size = 24, Threshold = 1.1 }, -- Low não liga o Bloom (QualityTier)
 				SunRays = { Intensity = 0.14, Spread = 0.7 }, -- só o tier High liga (QualityTier)
 				Clouds = { Cover = 0.35, Density = 0.5, Color = { 255, 255, 255 } }, -- poucas: as nuvens em bloco são o destaque
-			},
-		}),
-	},
-	{
-		Id = "Harbor",
-		RequiredWins = 1,
-		Icon = "🏝️",
-		DisplayName = "Palm Beach",
-		Seed = 3303,
-		Style = "Beach",
-		Palette = palette({
-			Wall = { { 255, 226, 170 }, { 160, 226, 255 }, { 255, 186, 170 }, { 180, 246, 210 }, { 250, 250, 250 } },
-			Roof = { { 255, 120, 60 }, { 40, 120, 220 }, { 30, 180, 160 } },
-		}),
-		Biome = biome({
-			Border = "Beach",
-			Ground = { { 128, 214, 80 }, { 114, 202, 70 } },
-			Wild = { { 248, 226, 160 }, { 240, 214, 144 } }, -- ilha de areia
-			Road = { { 150, 154, 168 }, { 140, 144, 158 } },
-			RoadLine = { 255, 255, 255 },
-			Walk = { 244, 230, 196 },
-			Water = { 46, 140, 210 },
-			Sand = { { 248, 224, 150 }, { 240, 212, 134 } },
-			Plaza = { { 250, 236, 200 }, { 236, 220, 184 } },
-			Asphalt = { { 126, 128, 140 }, { 116, 118, 130 } },
-			Runway = { { 90, 92, 102 }, { 84, 86, 96 } },
-			Base = { { 236, 200, 130 }, { 220, 184, 114 } },
-			SeaLevel = -0.5,
-			Sea = { { 96, 204, 232 }, { 40, 150, 214 } },
-			Foam = { 246, 252, 255 },
-			Mountain = { { 116, 196, 92 }, { 92, 174, 80 }, { 206, 176, 124 } },
-			MountainTop = { 134, 210, 110 },
-			MarginDecor = { Palm = 4, Bush = 2, Umbrella = 1 },
-			SeaDecor = { Boat = 3, Yacht = 2, Rock = 0.4, FlatRock = 0.3, TallRock = 0.3 },
-			-- tarde tropical: sol forte, mar turquesa brilhante, poucas nuvens
-			Lighting = {
-				Ambient = { 118, 118, 142 },
-				OutdoorAmbient = { 146, 148, 170 },
-				SunColor = { 255, 226, 176 }, -- sol de fim de tarde, mais laranja
-				AtmosphereColor = { 204, 228, 252 },
-				AtmosphereDecay = { 255, 190, 140 },
-				AtmosphereDensity = 0.13,
-				Haze = 0.6,
-				Glare = 0.55,
-				Saturation = 0.36,
-				Contrast = 0.18,
-				TintColor = { 255, 242, 224 },
-				ClockTime = 16.2,
-				Brightness = 2.6,
-				ShadowSoftness = 0.3,
-				Bloom = { Intensity = 0.4, Size = 24, Threshold = 1.7 },
-				SunRays = { Intensity = 0.12, Spread = 0.8 },
-				Clouds = { Cover = 0.5, Density = 0.45, Color = { 255, 255, 255 } },
-			},
-		}),
-	},
-	{
-		Id = "Metropolis",
-		RequiredWins = 3,
-		Icon = "❄️",
-		DisplayName = "Frost City",
-		Seed = 5505,
-		Style = "Frost",
-		Palette = palette({
-			Wall = { { 170, 200, 245 }, { 214, 224, 245 }, { 150, 180, 230 }, { 240, 244, 252 } },
-			Roof = { { 40, 70, 140 }, { 70, 80, 110 }, { 30, 130, 160 } },
-			RoofTop = { { 248, 252, 255 } },
-			Glass = { { 150, 200, 250 }, { 170, 214, 255 } },
-			Brick = { { 190, 60, 80 }, { 160, 50, 70 } },
-			Leaves = { { 50, 140, 130 }, { 40, 120, 116 }, { 60, 150, 140 } },
-			Leaves2 = { { 220, 240, 250 }, { 230, 245, 255 }, { 210, 235, 248 } },
-			Pine = { { 30, 120, 110 }, { 36, 134, 120 } },
-			Canopy = { { 50, 140, 130 } },
-			CanopyTop = { { 220, 240, 250 } },
-			CanopyDark = { { 40, 120, 116 } },
-			Rock = { { 140, 150, 176 }, { 120, 132, 160 } },
-			Grass = { { 200, 230, 240 } },
-		}),
-		Biome = biome({
-			Border = "IceSea",
-			Ground = { { 226, 242, 252 }, { 208, 230, 246 } },
-			Wild = { { 244, 250, 255 }, { 230, 240, 250 } },
-			Road = { { 150, 164, 190 }, { 140, 154, 180 } },
-			RoadLine = { 255, 255, 255 },
-			Walk = { 236, 244, 252 },
-			Water = { 70, 142, 222 }, -- rios azul forte (referência)
-			Sand = { { 236, 240, 248 }, { 220, 228, 242 } },
-			Plaza = { { 220, 230, 246 }, { 206, 218, 240 } },
-			Asphalt = { { 130, 140, 164 }, { 120, 130, 154 } },
-			Runway = { { 96, 104, 126 }, { 90, 98, 120 } },
-			Base = { { 136, 148, 172 }, { 120, 132, 158 } },
-			SeaLevel = -0.35,
-			Sea = { { 200, 232, 250 }, { 150, 200, 236 } },
-			Foam = { 250, 252, 255 },
-			Mountain = { { 176, 192, 220 }, { 150, 166, 198 }, { 210, 222, 240 } },
-			MountainTop = { 252, 253, 255 },
-			MarginDecor = { SnowPine = 5, Snowman = 1, IceCrystal = 1 },
-			SeaDecor = { Iceberg = 4, IceCrystal = 1, Rock = 0.4, FlatRock = 0.3, TallRock = 0.3 },
-			-- inverno: sol baixo (sombras longas), névoa fria, céu bem nublado e neve brilhando
-			Lighting = {
-				Ambient = { 118, 130, 164 },
-				OutdoorAmbient = { 150, 166, 202 },
-				SunColor = { 255, 232, 214 }, -- sol baixo e rosado na neve
-				AtmosphereColor = { 214, 230, 255 },
-				AtmosphereDecay = { 232, 196, 214 }, -- horizonte rosado frio
-				AtmosphereDensity = 0.16,
-				Haze = 0.8,
-				Glare = 0.3,
-				Saturation = 0.3,
-				Contrast = 0.2,
-				TintColor = { 238, 244, 255 },
-				ClockTime = 8.6,
-				Brightness = 1.8,
-				ShadowSoftness = 0.3,
-				Bloom = { Intensity = 0.3, Size = 28, Threshold = 1.8 },
-				SunRays = { Intensity = 0.08, Spread = 0.6 },
-				Clouds = { Cover = 0.78, Density = 0.85, Color = { 240, 246, 255 } },
 			},
 		}),
 	},

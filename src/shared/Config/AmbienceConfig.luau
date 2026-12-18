@@ -1,6 +1,6 @@
 --!strict
 -- Partículas de clima em volta da câmera, por estilo de mapa (client/Controllers/AmbienceController).
--- Garden: pétalas e pólen flutuando; Beach: ar limpo (só brilhinhos raros); Frost: neve caindo.
+-- Garden: pétalas e pólen flutuando.
 -- A área cobre o que a câmera vê e cresce junto com o jogador (câmera mais longe quando você é gigante).
 
 export type Weather = {
@@ -34,30 +34,6 @@ return table.freeze({
 			Drift = { 2, 1 },
 			Spin = 60,
 			LightEmission = 0.3,
-		},
-		Beach = {
-			Texture = SPARKLE,
-			Colors = { { 255, 255, 240 } },
-			Rate = 4,
-			Lifetime = { 3, 5 },
-			Speed = { 0.5, 1.5 },
-			Size = { 0.25, 0.4 },
-			Fall = 0,
-			Drift = { 3, 0 },
-			Spin = 30,
-			LightEmission = 0.6,
-		},
-		Frost = {
-			Texture = SPARKLE,
-			Colors = { { 255, 255, 255 }, { 225, 240, 255 } },
-			Rate = 70,
-			Lifetime = { 7, 10 },
-			Speed = { 2, 4 },
-			Size = { 0.35, 0.7 },
-			Fall = 4,
-			Drift = { 1.5, 0.8 },
-			Spin = 90,
-			LightEmission = 0.2,
 		},
 	}),
 })

@@ -12,8 +12,8 @@ return table.freeze({
 		Notice = "Notice", -- servidor -> cliente: (texto) aviso na tela
 		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) solta o PULL (clique); recarga, carga e alvo no servidor
 		PullCharge = "PullCharge", -- cliente -> servidor: () apertou o PULL; o servidor marca a hora (carga ao segurar)
-		Died = "Died", -- servidor -> vítima: (nome de quem matou, nível, XP perdido, nível de quem matou) tela de morte
-		Killed = "Killed", -- servidor -> quem matou: (nome da vítima, XP ganho) comemoração
+		Died = "Died", -- servidor -> vítima: (nome de quem matou, nível, XP que tinha na barra, nível de quem matou, UserId dele) tela de morte
+		Killed = "Killed", -- servidor -> quem matou: (nome da vítima, segundos do bônus de XP de destruição; 0 = sem recompensa)
 		KillFeed = "KillFeed", -- servidor -> todos: (nome de quem matou, nome da vítima) aviso no topo (City/KillFeed)
 		SaveSettings = "SaveSettings", -- cliente -> servidor: (tabela) opções do menu Settings (Logic/Settings limpa)
 		AdminFx = "AdminFx", -- servidor -> todos: (tipo "Cow"/"Shark"/"Meteor", x, z, x2, z2, segundos) show de evento ADMIN

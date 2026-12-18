@@ -8,7 +8,8 @@
 -- Imagens = SurfaceGui em Parts invisíveis (PNG com alfa, assets/blackhole/make_textures.py), sem malha nova.
 
 local GuiService = game:GetService("GuiService")
-local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -18,6 +19,7 @@ local BlackHole = require(Shared.Logic.BlackHole)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
 local Grade = require(script.Parent.BlackHoleGrade)
+local Feedback = require(script.Parent.Parent.Feedback)
 
 local BlackHoleFx = {}
 
@@ -504,48 +506,298 @@ function BlackHoleFx.update(
 	return pos, coreR
 end
 
--- Fim da skill: no último centro fica um ponto escuro + anel fino por Suck.Residual s (as últimas construções ainda
--- entram nele) e um pulso de luz localizado. Sem blocos, poeira nem clarão de tela. Some sozinho.
-function BlackHoleFx.residual(parent: Instance, pos: Vector3)
-	local c = Config.Suck
+-- Fim da skill: o núcleo já sumiu e a sucção acabou. Supernova roxa no último centro, em camadas (nada de esfera branca
+-- sólida): núcleo branco pequeno + brilho violeta, raios irregulares, riscos em espiral, casca de fragmentos, onda de
+-- choque no chão (anel com interior transparente), relâmpagos, detritos escuros com rastro neon, faíscas, escurecida
+-- local, borrão curto e tremida. Tudo se desenha em um só laço (Heartbeat) e some sozinho.
+function BlackHoleFx.explode(parent: Instance, pos: Vector3)
+	local e = Config.Explosion
+	pos += Vector3.new(0, e.Lift, 0)
 	local reduced = GuiService.ReducedMotionEnabled
-	local dot = Instance.new("Part")
-	dot.Name = "BlackHoleResidual"
-	dot.Shape = Enum.PartType.Ball
-	dot.Material = Enum.Material.Neon
-	dot.Color = Config.Core.Color
-	dot.Anchored, dot.CanCollide, dot.CanQuery, dot.CanTouch, dot.CastShadow = true, false, false, false, false
-	dot.Size = Vector3.one * 1.6
-	dot.CFrame = CFrame.new(pos)
-	local ring = Instance.new("Part")
-	ring.Name = "Ring"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Material = Enum.Material.Neon
-	ring.Color = c.Light
-	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
-	ring.Size = Vector3.new(0.08, 6, 6)
-	ring.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Transparency = 0.3
-	ring.Parent = dot
-	local light: PointLight? = nil
-	if QualityTier.current().Name ~= "Low" and not reduced then
-		local l = Instance.new("PointLight")
-		l.Color = c.Light
-		l.Brightness = c.LightBrightness
-		l.Range = c.LightRange
-		l.Shadows = false
-		l.Parent = dot
-		light = l
+	local tier = QualityTier.current().Name
+	local low = tier == "Low"
+	local rng = Random.new()
+	local life = e.Seconds
+	local sc = e.Scale
+	local groundY = pos.Y - e.Lift + 0.3
+	local folder = Instance.new("Folder")
+	folder.Name = "BlackHoleBlast"
+	folder.Parent = parent
+
+	local function ease(x: number): number
+		local k = math.clamp(x, 0, 1)
+		return 1 - (1 - k) * (1 - k)
 	end
-	dot.Parent = parent
-	local info = TweenInfo.new(c.Residual, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(dot, info, { Size = Vector3.one * 0.1 }):Play()
-	TweenService:Create(ring, info, { Size = Vector3.new(0.08, 0.4, 0.4), Transparency = 1 }):Play()
-	if light then
-		TweenService:Create(light, info, { Brightness = 0 }):Play()
+	local function part(shape: Enum.PartType, material: Enum.Material, color: Color3, size: Vector3): Part
+		local p = Instance.new("Part")
+		p.Shape = shape
+		p.Material = material
+		p.Color = color
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Size = size
+		p.Parent = folder
+		return p
 	end
-	task.delay(c.Residual + 0.05, function()
-		dot:Destroy()
+	local function randomDir(): Vector3
+		local d = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.25, 1), rng:NextNumber(-1, 1))
+		return if d.Magnitude < 0.1 then Vector3.yAxis else d.Unit
+	end
+	local function trailOn(p: Part, trailLife: number)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(0, 0.3, 0), Vector3.new(0, -0.3, 0)
+		a0.Parent, a1.Parent = p, p
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Lifetime = trailLife
+		tr.Color = ColorSequence.new(e.Lavender, e.Neon)
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		tr.LightEmission = 1
+		tr.LightInfluence = 0
+		tr.FaceCamera = true
+		tr.Parent = p
+	end
+	local function spin(): Vector3
+		return Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8))
+	end
+
+	-- núcleo branco pequeno e intenso + brilho violeta (esfera translúcida que some cedo)
+	local core = part(Enum.PartType.Ball, Enum.Material.Neon, e.White, Vector3.one * 2)
+	local glow = part(Enum.PartType.Ball, Enum.Material.Neon, e.Violet, Vector3.one * 4)
+	glow.Transparency = 0.45
+
+	-- raios irregulares: comprimento, grossura e ângulo diferentes; nascem rápido e recolhem pela base
+	local beams = {}
+	local beamColors = { e.Neon, e.Magenta, e.Lavender, e.Violet }
+	for i = 1, (e.Beams :: any)[tier] do
+		local thick = rng:NextNumber(0.4, 1.5) * sc
+		table.insert(beams, {
+			Part = part(Enum.PartType.Block, Enum.Material.Neon, beamColors[i % 4 + 1], Vector3.new(thick, thick, 1)),
+			Dir = randomDir(),
+			Len = rng:NextNumber(e.BeamLen.Min, e.BeamLen.Max),
+			Thick = thick,
+			Delay = rng:NextNumber(0, 0.06),
+		})
+	end
+
+	-- riscos curvos: continuam o giro do buraco e saem em espiral
+	local streaks = {}
+	for _ = 1, (e.Streaks :: any)[tier] do
+		local p = part(Enum.PartType.Ball, Enum.Material.Neon, e.Lavender, Vector3.one * 0.7 * sc)
+		trailOn(p, 0.35)
+		table.insert(streaks, {
+			Part = p,
+			A0 = rng:NextNumber(0, math.pi * 2),
+			Speed = rng:NextNumber(0.8, 1.3),
+			Rise = rng:NextNumber(0.1, 0.7),
+		})
+	end
+
+	-- casca translúcida quebrada: placas angulosas que se afastam girando
+	local shell = {}
+	for _ = 1, (e.Shell :: any)[tier] do
+		local p = part(
+			Enum.PartType.Block,
+			Enum.Material.Neon,
+			if rng:NextNumber() < 0.5 then e.Violet else e.Neon,
+			Vector3.new(rng:NextNumber(2.5, 6) * sc, 0.25 * sc, rng:NextNumber(2, 4.5) * sc)
+		)
+		p.Transparency = 0.4
+		table.insert(shell, {
+			Part = p,
+			Dir = randomDir(),
+			Speed = rng:NextNumber(e.ShellSpeed.Min, e.ShellSpeed.Max),
+			Spin = spin() / 3,
+			Base = p.Size,
+		})
+	end
+
+	-- detritos escuros (compridos/achatados, nunca cubo), com rastro neon
+	local debris = {}
+	for _ = 1, (e.Debris :: any)[tier] do
+		local p = part(
+			Enum.PartType.Block,
+			Enum.Material.SmoothPlastic,
+			if rng:NextNumber() < 0.5 then e.Void else e.DarkPurple,
+			Vector3.new(rng:NextNumber(0.5, 1.4), rng:NextNumber(0.3, 0.8), rng:NextNumber(1.6, 3.4)) * sc
+		)
+		if not low then
+			trailOn(p, 0.3)
+		end
+		table.insert(debris, {
+			Part = p,
+			Vel = (randomDir() + Vector3.yAxis * 0.5).Unit * rng:NextNumber(e.DebrisSpeed.Min, e.DebrisSpeed.Max),
+			Spin = spin(),
+			Base = p.Size,
+		})
+	end
+
+	-- onda de choque no chão (anel de imagem, interior transparente) + poça de luz violeta
+	local shock = layer(folder, "Shock", Config.Images.Shock, { Alpha = 1, Brightness = 2.2 }, false, 256)
+	local pool = layer(folder, "Pool", Config.Images.Pool, { Alpha = 0.7, Brightness = 1.6 }, false, 256)
+
+	-- relâmpagos ligando o centro ao chão e ao ar
+	local bolts = {}
+	for _ = 1, (e.Bolts :: any)[tier] do
+		local holder = part(Enum.PartType.Block, Enum.Material.Neon, e.White, Vector3.one * 0.1)
+		holder.Transparency = 1
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = holder, holder
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = a0, a1
+		beam.Texture = Config.Images.Bolt
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.Color = ColorSequence.new(e.White, e.Neon)
+		beam.LightEmission = 1
+		beam.LightInfluence = 0
+		beam.FaceCamera = true
+		beam.Segments = 10
+		beam.Width0, beam.Width1 = 1.6 * sc, 0.6 * sc
+		beam.Parent = holder
+		table.insert(bolts, { A0 = a0, A1 = a1, Beam = beam })
+	end
+
+	-- faíscas alongadas e flashes em estrela
+	if not reduced and not low then
+		local holder = part(Enum.PartType.Ball, Enum.Material.Neon, e.White, Vector3.one * 0.2)
+		holder.Transparency = 1
+		holder.CFrame = CFrame.new(pos)
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Color = ColorSequence.new(e.White, e.Neon)
+		sparks.LightEmission = 1
+		sparks.LightInfluence = 0
+		sparks.Lifetime = NumberRange.new(0.3, 0.7)
+		sparks.Speed = e.SparkSpeed
+		sparks.SpreadAngle = Vector2.new(180, 180)
+		sparks.Drag = 3
+		sparks.Rate = 0
+		sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9 * sc), NumberSequenceKeypoint.new(1, 0) })
+		sparks.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		sparks.Parent = holder
+		sparks:Emit((e.Sparks :: any)[tier])
+		local stars = Instance.new("ParticleEmitter")
+		stars.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		stars.Color = ColorSequence.new(e.White, e.Magenta)
+		stars.LightEmission = 1
+		stars.LightInfluence = 0
+		stars.Lifetime = NumberRange.new(0.25, 0.5)
+		stars.Speed = NumberRange.new(8, 22)
+		stars.SpreadAngle = Vector2.new(180, 180)
+		stars.Rate = 0
+		stars.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3 * sc), NumberSequenceKeypoint.new(1, 0) })
+		stars.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		stars.Parent = holder
+		stars:Emit(20)
+	end
+
+	local light = Instance.new("PointLight")
+	light.Color = e.Neon
+	light.Brightness = e.Light
+	light.Range = math.min(e.LightRange, 60)
+	light.Shadows = false
+	light.Enabled = not low
+	light.Parent = core
+
+	-- escurecida local e borrão: só perto da câmera e só com efeitos próprios (nunca toca nos de Lighting)
+	local camera = Workspace.CurrentCamera
+	local distance = if camera then (camera.CFrame.Position - pos).Magnitude else math.huge
+	local near = 1 - math.clamp(distance / e.ShakeRange, 0, 1)
+	local blur: BlurEffect? = nil
+	local dark: ColorCorrectionEffect? = nil
+	if near > 0.05 and not reduced then
+		local b = Instance.new("BlurEffect")
+		b.Name = "BlackHoleBlast"
+		b.Size = e.Blur * near
+		b.Parent = Lighting
+		blur = b
+		local c = Instance.new("ColorCorrectionEffect")
+		c.Name = "BlackHoleBlast"
+		c.Brightness = -e.Darken * near
+		c.Saturation = 0.15 * near
+		c.Parent = Lighting
+		dark = c
+	end
+	if near > 0.05 then
+		Feedback.play("BlackHoleBlast", { NoNumber = true, Strength = if reduced then 0 else near })
+	end
+
+	local t0 = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - t0
+		local k = t / life
+		if k >= 1 then
+			connection:Disconnect()
+			folder:Destroy()
+			if blur then
+				blur:Destroy()
+			end
+			if dark then
+				dark:Destroy()
+			end
+			return
+		end
+		local coreK = math.clamp(k / 0.3, 0, 1)
+		core.Size = Vector3.one * (e.CoreSize * (1 + 0.6 * ease(k / 0.12)) * (1 - coreK * coreK) + 0.01)
+		core.CFrame = CFrame.new(pos)
+		glow.Size = Vector3.one * (e.GlowSize * ease(k / 0.35))
+		glow.CFrame = CFrame.new(pos)
+		glow.Transparency = 0.45 + 0.55 * math.clamp(k / 0.55, 0, 1)
+		light.Brightness = e.Light * (1 - k) * (1 - k)
+		if blur then
+			blur.Size = e.Blur * near * math.clamp(1 - t / e.BlurSeconds, 0, 1)
+		end
+		if dark then
+			dark.Brightness = -e.Darken * near * math.clamp(1 - k * 1.2, 0, 1)
+		end
+		for _, bm in beams do
+			local kk = math.clamp((t - bm.Delay) / (life * 0.7), 0, 1)
+			local head = bm.Len * ease(kk / 0.4)
+			local tail = bm.Len * ease((kk - 0.35) / 0.65)
+			local seg = math.max(head - tail, 0.05)
+			local center = pos + bm.Dir * (tail + seg / 2)
+			local w = bm.Thick * (1 - kk * 0.6)
+			bm.Part.Size = Vector3.new(w, w, seg)
+			bm.Part.CFrame = CFrame.lookAt(center, center + bm.Dir)
+		end
+		for _, sk in streaks do
+			local r = (4 + 34 * ease(k / 0.7)) * sc
+			local a = sk.A0 + sk.Speed * t * 9
+			sk.Part.CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * r, sk.Rise * r * 0.6, math.sin(a) * r))
+			sk.Part.Transparency = math.clamp((k - 0.6) / 0.4, 0, 1)
+		end
+		for _, sh in shell do
+			sh.Part.Size = sh.Base * (1 - 0.5 * k)
+			sh.Part.CFrame = CFrame.new(pos + sh.Dir * (2 + sh.Speed * ease(k / 0.6) * 0.9))
+				* CFrame.Angles(sh.Spin.X * t, sh.Spin.Y * t, sh.Spin.Z * t)
+			sh.Part.Transparency = 0.4 + 0.6 * math.clamp((k - 0.3) / 0.7, 0, 1)
+		end
+		for _, db in debris do
+			local p = pos + db.Vel * t + Vector3.new(0, -0.5 * e.Gravity * t * t, 0)
+			db.Part.Size = db.Base * (1 - 0.7 * math.clamp((k - 0.5) / 0.5, 0, 1))
+			db.Part.CFrame = CFrame.new(p) * CFrame.Angles(db.Spin.X * t, db.Spin.Y * t, db.Spin.Z * t)
+		end
+		local ring = e.RingRadius * 2 * ease(k / 0.8)
+		shock.Part.Size = Vector3.new(ring, 0.05, ring)
+		shock.Part.CFrame = CFrame.new(pos.X, groundY, pos.Z)
+		show(shock, math.clamp(1 - (k - 0.15) / 0.85, 0, 1) * math.min(1, k * 14))
+		local pd = e.RingRadius * 1.1
+		pool.Part.Size = Vector3.new(pd, 0.05, pd)
+		pool.Part.CFrame = CFrame.new(pos.X, groundY - 0.1, pos.Z)
+		show(pool, math.clamp(1 - k * 1.3, 0, 1))
+		for _, bolt in bolts do
+			local on = k < 0.55
+			bolt.Beam.Enabled = on
+			if on then
+				local ang = rng:NextNumber(0, math.pi * 2)
+				local reach = rng:NextNumber(10 * sc, e.RingRadius * 0.7)
+				bolt.A0.WorldPosition = pos
+				bolt.A1.WorldPosition = if rng:NextNumber() < 0.6
+					then Vector3.new(pos.X + math.cos(ang) * reach, groundY, pos.Z + math.sin(ang) * reach)
+					else pos + randomDir() * reach
+				bolt.Beam.CurveSize0 = rng:NextNumber(-4, 4) * sc
+				bolt.Beam.CurveSize1 = rng:NextNumber(-4, 4) * sc
+			end
+		end
 	end)
 end
 

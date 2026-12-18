@@ -9,15 +9,18 @@
 local Players = game:GetService("Players")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MatchCity = require(Shared.Logic.MatchCity)
 local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
 local Prices = require(Shared.Logic.Prices)
+local PvpReward = require(Shared.Logic.PvpReward)
 local Wind = require(Shared.Logic.Wind)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local PvpConfig = require(Shared.Config.PvpConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
@@ -88,6 +91,23 @@ function TornadoService.give(player: Player, gain: number)
 	end
 	local xp = Tornado.addXp(cfg, entry.Level, entry.Xp, gain, entry.Rebirths)
 	PlayerData.setTornado(player, entry.Level, xp, entry.Rebirths)
+end
+
+-- Bônus de XP de destruição por derrubar um tornado. Devolve os segundos concedidos (0 = não deu: já ativo ou no teto).
+function TornadoService.grantDestroyBoost(player: Player): number
+	local entry = PlayerData.get(player)
+	if entry == nil then
+		return 0
+	end
+	local now = Workspace:GetServerTimeNow()
+	local capped = PvpReward.capped(cfg, entry.Level, entry.Xp, entry.Rebirths)
+	local untilAt =
+		PvpReward.boostUntil(PvpConfig, (player:GetAttribute("DestroyBoostUntil") :: number?) or 0, now, capped)
+	if untilAt == nil then
+		return 0
+	end
+	player:SetAttribute("DestroyBoostUntil", untilAt)
+	return PvpConfig.DestroyBoost.Seconds
 end
 
 -- EVOLVE: sobe os níveis pagos (o cliente só pede; o servidor confere). Virou outra forma: para na animação.
@@ -190,6 +210,9 @@ local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info
 			perk *= (who:GetAttribute("FriendXp") :: number?) or 1 -- amigos no servidor (FriendBoost)
 			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
 			event *= (who:GetAttribute("BuffXp") :: number?) or 1 -- orb de buff / Storm Orb (Match/OrbService)
+			-- bônus de XP de destruição por derrubar um tornado (PvP): só nesta fonte, nunca em Scrap/Gears/outras
+			local boostUntil = (who:GetAttribute("DestroyBoostUntil") :: number?) or 0
+			event *= PvpReward.multiplier(PvpConfig, boostUntil, Workspace:GetServerTimeNow())
 			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk * event
 			for _, listener in killListeners do
 				task.spawn(listener, who, id, info, share)

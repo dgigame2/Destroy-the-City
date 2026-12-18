@@ -1,0 +1,154 @@
+{
+  "QuestHeader": {
+    "sha256": "95e374b928737d351b95ae913967a24edcac76ffd9ce6d7f8542cd41aaf9ba14",
+    "status": "ready",
+    "operation": "operations/ac6af691-8ff9-4310-8f1b-ce3ac28ccc8e",
+    "asset": "79273321713601",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestDestroy": {
+    "sha256": "cb045ce7999a73658ff25c7031bd2d669326f97658da0cdca65dc562a0b21391",
+    "status": "ready",
+    "operation": "operations/ff0ee254-b3d5-4bf1-beb5-4e786f0097b4",
+    "asset": "106422234259024",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestOrbs": {
+    "sha256": "9b2682ccaa8f74fa2d1db73fe52c83ed3fcc19b05ad85285dabeb71568104f85",
+    "status": "ready",
+    "operation": "operations/266b0d20-3116-48af-972c-b6cbe051b367",
+    "asset": "140702803525657",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestSkills": {
+    "sha256": "b6d693e80d875e4dcc7bac5120a9c6746deacdf273688277c69bd2c50a3e7fac",
+    "status": "ready",
+    "operation": "operations/6dfc39db-5fde-4cd8-bc9f-7e9ba80c28fc",
+    "asset": "105275767293859",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestPull": {
+    "sha256": "adb9780c596e800ee9b4878b7f901227838739f0b89923eacd9df66a3279a8fc",
+    "status": "ready",
+    "operation": "operations/60dac08c-4782-4132-aafa-dc8f008e2313",
+    "asset": "122692977114736",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestEvolve": {
+    "sha256": "446d2fb0b53f382321467d7be89d590ea97b251ad52049e386117d511bf5ae9c",
+    "status": "ready",
+    "operation": "operations/6734442d-7695-4e2c-9803-ce98e6444a76",
+    "asset": "124022387700621",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestXpBar": {
+    "sha256": "61a15e9ef2fd1c23c224c261f4e9b0132dee99d40560ec15f95b368cf6dcff87",
+    "status": "ready",
+    "operation": "operations/3a187122-999b-4cdd-8a68-e7a0faef4da6",
+    "asset": "89370440449733",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestBuff": {
+    "sha256": "cfdc5d7b29f2000712bfa9fae06240cd55fa8333e4a0b5985b7b9c9721e50c71",
+    "status": "ready",
+    "operation": "operations/80a96ae9-08db-4114-9544-50ff555a1b9e",
+    "asset": "121307218047431",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "QuestMinutes": {
+    "sha256": "351f9015fe3ce5aa4410a33154cd05f603fc455bd4b5d59b7a3da5ccf59d88a0",
+    "status": "ready",
+    "operation": "operations/efff29ae-c656-4b64-ad64-25b2cb29eb99",
+    "asset": "134978331169327",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Barrel": {
+    "sha256": "f3a3eb2ba6f2229d00cdc09f2b67a654c0722dd074ef83ed06ab224bfd2408ad",
+    "status": "ready",
+    "operation": "operations/551e35cf-82bc-4082-8fbe-3199b5b507ae",
+    "asset": "78326863037271",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Buoy": {
+    "sha256": "90e597080210c5a2680b9a945e485b4904982b985bd7ddacfe6b53d28ff21a96",
+    "status": "ready",
+    "operation": "operations/d4673852-75e7-4c4d-916a-208f944422f8",
+    "asset": "104907531013671",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "CargoShip": {
+    "sha256": "331831716a4a7dd00d1439b9e21009f17f18c923d25621eaf9dad1bdd1f1a719",
+    "status": "ready",
+    "operation": "operations/88eb7150-2c42-4a61-bc82-f88d5c862941",
+    "asset": "71293423727104",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "CruiseShip": {
+    "sha256": "e6737dedffdd4ee82b7233b3582b5312d23d1ed50a0fcd172bc9d539194d63d7",
+    "status": "ready",
+    "operation": "operations/69b60db4-86e4-43cf-88fb-368f869c5fe2",
+    "asset": "103303482411597",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Crane": {
+    "sha256": "168e04bd0629287f0f5cfb9572025a36f6b08c27ad781ae0d946f50b6b0e904f",
+    "status": "ready",
+    "operation": "operations/89eab2bd-5858-4534-a908-90abe38f17c5",
+    "asset": "120963862096498",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Container": {
+    "sha256": "95ffd43aacf00253a254e5b3aa07e0fe65f6298fe2c9ab807ad7f0553ff593f6",
+    "status": "ready",
+    "operation": "operations/0725ec97-bc9f-49c2-acb7-4af9438a1e54",
+    "asset": "118485707084599",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "CoolingTower": {
+    "sha256": "da5e0e0701a54f8cc91760f8390fda17ce37f7cb9ef4649f74476f65914725b6",
+    "status": "ready",
+    "operation": "operations/81c20046-39ba-4a39-8872-f83eb22bb5ef",
+    "asset": "90908910544565",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "ATM": {
+    "sha256": "74f6dbbb20e32a11063d6d59bcbac5946048dec9bbd79053caa91821b8358975",
+    "status": "ready",
+    "operation": "operations/fcb30ff9-2b31-4d35-8ec2-63712d5781b3",
+    "asset": "107819783182730",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Excavator": {
+    "sha256": "b9a0a1c1f16fe7c45977df1ab5a9dfbf2164fb24254f5e190b1029e28fca5c86",
+    "status": "ready",
+    "operation": "operations/d8ee145c-08f4-4408-9b9d-bade17e81377",
+    "asset": "137927736953689",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "RegionPin": {
+    "sha256": "a1c040292ecc255be2300c2bc05a9d56fdea9949dd8b3e4956e28bb077cf3e85",
+    "status": "ready",
+    "operation": "operations/0112f8f8-97ea-4a88-94ad-5f7c7b6b558b",
+    "asset": "95284492683774",
+    "moderation": "Approved",
+    "load": "Success"
+  }
+}

@@ -4,9 +4,12 @@
 -- Coordenadas em studs, grade centrada na origem (CityGen.cellToWorld). Tone: 0 (claro, = AtmosphereColor) .. 1 (escuro, = AtmosphereDecay); mais longe = mais claro.
 
 local Rng = require("./Rng")
+local RoadGeometry = require("./RoadGeometry")
 
 export type Piece = {
-	Kind: string, -- "Skyline" | "Hill"
+	Kind: string,
+	Color: { number }?,
+	Wedge: boolean?,
 	X: number,
 	Y: number, -- centro vertical (a base fica em y = 0)
 	Z: number,
@@ -228,6 +231,10 @@ function Horizon.outerCity(
 		end
 		table.insert(centers, { cx, cz })
 	end
+	local function crossRoad(e: StreetEnd): number
+		local edge = if e.Side == "N" or e.Side == "S" then hz + gap else hx + gap
+		return (math.floor(edge / pitch) + 1) * pitch
+	end
 	local function nearestCenter(x: number, z: number): number
 		local best = math.huge
 		for _, c in centers do
@@ -243,7 +250,9 @@ function Horizon.outerCity(
 			local alongX = e.Side == "N" or e.Side == "S"
 			local along, out = if alongX then x else z, if alongX then z else x
 			local past = if e.Side == "N" or e.Side == "W" then out < e.From else out > e.From
-			if past and math.abs(along - e.Pos) < e.Width / 2 + oc.WalkWidth + oc.EndClear then
+			local nearT = math.abs(out) <= crossRoad(e) + pitch / 2
+			local bend = if e.Width >= oc.AvenueWidth * 2 then oc.EndBend else 0
+			if past and nearT and math.abs(along - e.Pos) < e.Width / 2 + oc.WalkWidth + oc.EndClear + bend then
 				return true
 			end
 		end
@@ -324,15 +333,16 @@ function Horizon.outerCity(
 		if sx < 1 and sz < 1 then
 			return
 		end
+		local diagonal = sx >= 1 and sz >= 1
 		table.insert(pieces, {
 			Kind = kind,
 			X = (x0 + x1) / 2,
 			Y = top - 0.15,
 			Z = (z0 + z1) / 2,
-			SX = if sx < 1 then width else sx,
+			SX = if sx < 1 or diagonal then width else sx,
 			SY = 0.3,
-			SZ = if sz < 1 then width else sz,
-			Rotation = 0,
+			SZ = if diagonal then math.sqrt(sx * sx + sz * sz) + 0.2 elseif sz < 1 then width else sz,
+			Rotation = if diagonal then math.deg(math.atan2(x1 - x0, z1 - z0)) else 0,
 			Tone = 0,
 		})
 	end
@@ -349,14 +359,35 @@ function Horizon.outerCity(
 			strip(x0, z0, x1, z1, w + oc.WalkWidth * 2, "Walk", oc.WalkTop)
 			strip(x0, z0, x1, z1, w, "Road", oc.RoadTop)
 		end
-		if e.Side == "N" then
-			wide(a, e.From, a, -ez)
-		elseif e.Side == "S" then
-			wide(a, e.From, a, ez)
-		elseif e.Side == "W" then
-			wide(e.From, a, -ex, a)
-		else
-			wide(e.From, a, ex, a)
+		-- A avenida cenografica faz uma curva suave e desemboca na transversal, sem pista infinita.
+		local alongX = e.Side == "N" or e.Side == "S"
+		local dir = if e.Side == "N" or e.Side == "W" then -1 else 1
+		local rim = if alongX then iz else ix
+		local limit = if alongX then ez else ex
+		local stop = math.min(crossRoad(e), limit)
+		local function point(pos: number, out: number): RoadGeometry.Point
+			if alongX then
+				return { pos, out }
+			end
+			return { out, pos }
+		end
+		if w < oc.AvenueWidth * 2 or stop - rim < oc.EndBend * 2 then
+			local p0, p1 = point(a, e.From), point(a, dir * stop)
+			wide(p0[1], p0[2], p1[1], p1[2])
+			return
+		end
+		local sideways = if a > 0 then -oc.EndBend else oc.EndBend
+		local points = RoadGeometry.round({
+			point(a, e.From),
+			point(a, dir * rim),
+			point(a + sideways, dir * (rim + (stop - rim) * 0.58)),
+			point(a + sideways, dir * stop),
+		}, oc.EndBend, oc.EndCurveSteps)
+		for i = 1, #points - 1 do
+			local p0, p1 = points[i], points[i + 1]
+			if RoadGeometry.distance(p0, p1) > 0.1 then
+				wide(p0[1], p0[2], p1[1], p1[2])
+			end
 		end
 	end
 	for k = -math.floor(ex / pitch), math.floor(ex / pitch) do
@@ -505,6 +536,323 @@ function Horizon.outerCity(
 	return pieces
 end
 
+-- O cenário do Garden usa apenas peças do cliente. Os três níveis mantêm os mesmos
+-- pontos de fuga, mudando só as fachadas, a densidade e a resolução das curvas.
+function Horizon.garden(map: any, grid: any, city: any, cfg: any, tier: string, ends: { StreetEnd }): { Piece }
+	local pieces: { Piece } = {}
+	local detail, colors = cfg.Tiers[tier], cfg.Colors
+	local hx, hz = grid.Width * city.CellSize / 2, grid.Depth * city.CellSize / 2
+	local floor, sea = city.Heights.Wild, map.Biome.SeaLevel
+	local function add(
+		kind: string,
+		x: number,
+		base: number,
+		z: number,
+		w: number,
+		h: number,
+		d: number,
+		rgb: { number },
+		yaw: number?,
+		wedge: boolean?
+	)
+		table.insert(pieces, {
+			Kind = kind,
+			X = x,
+			Y = base + h / 2,
+			Z = z,
+			SX = w,
+			SY = h,
+			SZ = d,
+			Color = rgb,
+			Rotation = yaw or 0,
+			Wedge = wedge,
+			Tone = 0,
+		})
+	end
+	-- O lado alto de cada cunha fica em +Z local. O cume deslocado quebra a simetria.
+	local function ridge(
+		side: string,
+		along: number,
+		back: number,
+		span: number,
+		height: number,
+		depth: number,
+		rgb: { number }
+	)
+		local ns = side == "N" or side == "S"
+		local cross = if ns then hz else hx
+		local pos = (cross + back) * (if side == "W" or side == "N" then -1 else 1)
+		for _, dir in { -1, 1 } do
+			local run = span * (if dir < 0 then 0.58 else 0.42)
+			local center = along + dir * run / 2
+			local yaw = if ns then -90 * dir elseif dir == 1 then 180 else 0
+			add(
+				"Ridge",
+				if ns then center else pos,
+				floor,
+				if ns then pos else center,
+				depth,
+				height,
+				run,
+				rgb,
+				yaw,
+				true
+			)
+		end
+	end
+	for _, r in cfg.Ridges do
+		local north = r[1] == "N" or r[1] == "S"
+		ridge(
+			r[1],
+			r[2] * (if north then hx else hz),
+			r[3],
+			r[4],
+			r[5],
+			r[6],
+			if r[1] == "W" or r[1] == "S" then colors.Foothill else colors.Ridge
+		)
+	end
+
+	local function strip(
+		kind: string,
+		a: { number },
+		b: { number },
+		base: number,
+		width: number,
+		height: number,
+		rgb: { number },
+		offset: number?
+	)
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local len = RoadGeometry.distance(a, b)
+		local k = (offset or 0) / len
+		add(
+			kind,
+			(a[1] + b[1]) / 2 + dz * k,
+			base,
+			(a[2] + b[2]) / 2 - dx * k,
+			width,
+			height,
+			len + width * 0.18,
+			rgb,
+			math.deg(math.atan2(dx, dz))
+		)
+	end
+
+	-- Os ramais começam do lado de fora, na direção das ruas reais. Desaparecem
+	-- atrás dos taludes, sem levar a estrada por cima da parede ou do gramado jogável.
+	local road, house = cfg.Street, cfg.Home
+	local function approach(side: string, target: number): number
+		local west = side == "W"
+		local along = target * (if west then hz else hx)
+		local axis, best = along, math.huge
+		for _, e in ends do
+			if e.Side == side and math.abs(e.Pos - along) < best then
+				axis, best = e.Pos, math.abs(e.Pos - along)
+			end
+		end
+		local function at(back: number, shift: number)
+			return if west then { -hx - back, axis + shift } else { axis + shift, -hz - back }
+		end
+		local points = RoadGeometry.round({
+			at(road.Width, 0),
+			at(road.Run * 0.72, 0),
+			at(road.Run, -road.Turn),
+		}, road.Bend, detail.Steps)
+		for i = 2, #points do
+			local a, b = points[i - 1], points[i]
+			strip("Verge", a, b, floor, road.Width + 2 * road.Verge, city.Heights.Walk, map.Biome.Walk)
+			strip("Bend", a, b, floor + city.Heights.Walk, road.Width, city.Heights.Road, map.Biome.Road[1])
+		end
+		ridge(side, axis - road.Turn, road.Run, road.Run, house.Height[3] * 2, road.Bend, colors.Bank)
+		return axis
+	end
+	for _, target in cfg.NorthRoads do
+		approach("N", target)
+	end
+	local previous: { number }? = nil
+	for block, target in cfg.Blocks do
+		local axis = approach("W", target)
+		-- Coletora curta na frente das casas, terminando nas duas curvas extremas.
+		local corner = { -hx - road.Setback - block % 2 * road.Verge, axis }
+		if previous then
+			strip("Lane", previous, corner, floor, road.Lane, city.Heights.Walk + city.Heights.Road, map.Biome.Road[1])
+		end
+		previous = corner
+		for _, dir in { -1, 1 } do
+			for i = 1, detail.Homes do
+				local x, z = -hx - house.Front - (i - 1) * house.Pitch, axis + dir * house.Pitch
+				local v = block + i + dir
+				local h = house.Height[v % #house.Height + 1]
+				local walls, roofs = map.Palette.Wall, map.Palette.Roof
+				add("Home", x, floor, z, house.Width, h, house.Depth, walls[v % #walls + 1])
+				for _, sign in { -1, 1 } do
+					add(
+						"Roof",
+						x,
+						floor + h,
+						z + sign * house.Depth / 4,
+						house.Width + 2,
+						house.Roof,
+						house.Depth / 2,
+						roofs[v % #roofs + 1],
+						if sign == 1 then 180 else 0,
+						true
+					)
+				end
+				add("Window", x + house.Width / 2, floor + h * 0.35, z, 0.6, h * 0.38, house.Depth * 0.68, colors.Glass)
+			end
+			local treeX, treeZ = -hx - house.Front, axis + dir * house.Pitch * 1.8
+			local tree = cfg.Tree
+			add("Trunk", treeX, floor, treeZ, tree.Trunk, tree.Height, tree.Trunk, map.Palette.Trunk[1])
+			add(
+				"Canopy",
+				treeX,
+				floor + tree.Height,
+				treeZ,
+				tree.Crown,
+				tree.Crown,
+				tree.Crown,
+				colors.Leaf,
+				tree.Angle
+			)
+		end
+	end
+
+	-- Faixa intermediária entre os prédios jogáveis e as serras. A semente de
+	-- cada grupo independe do tier para a silhueta permanecer no mesmo lugar.
+	local function towers(groups: { any }, east: boolean, far: boolean)
+		local t = cfg.Tower
+		for index, group in groups do
+			local rng = Rng.new(map.Seed + index + group[2])
+			for i = 1, group[3] do
+				local along = group[1] * (if east then hz else hx) + (i - (group[3] + 1) / 2) * t.Pitch
+				local back = group[2] + i % 2 * t.Stagger
+				local x, z = if east then hx + back else along, if east then along else -hz - back
+				local w, d = between(rng, t.Width), between(rng, t.Depth)
+				local h = group[4] * (if i == math.ceil(group[3] / 2) then 1 else 0.35 + 0.48 * rng:next())
+				local rgb = if far
+					then (if i % 2 == 0 then colors.FarLight else colors.FarTower)
+					else (if i % 2 == 0 then colors.Glass else colors.Stone)
+				local yaw = if east then -90 else 0
+				add(if far then "FarTower" else "Facade", x, floor, z, w, h, d, rgb, yaw)
+				if i % 2 == 0 or detail.Rows > 1 then
+					add(
+						"Crown",
+						x,
+						floor + h,
+						z,
+						w * 0.68,
+						h * t.Crown,
+						d * 0.74,
+						if far then rgb else colors.Crown,
+						yaw
+					)
+				end
+				if not far then
+					for row = 1, detail.Windows do
+						add(
+							"Window",
+							if east then x - d / 2 else x,
+							floor + h * row / (detail.Windows + 1),
+							if east then z else z + d / 2,
+							w * 0.82,
+							h * 0.08,
+							1,
+							if i % 2 == 0 then colors.Stone else colors.Glass,
+							yaw
+						)
+					end
+				end
+			end
+		end
+	end
+	towers(cfg.North, false, false)
+	towers(cfg.East, true, false)
+	towers(cfg.FarNorth, false, true)
+	towers(cfg.FarEast, true, true)
+
+	-- Um único tabuleiro a leste, paralelo à Upper City, apoiado nas duas encostas.
+	local bridge = cfg.Bridge
+	local path = {}
+	for _, p in bridge.Path do
+		table.insert(path, { hx + p[1], hz * p[2] })
+	end
+	local curve = RoadGeometry.round(path, bridge.Bend, detail.Steps)
+	-- Os dois segmentos de cada guarda-corpo compartilham o vértice na curva.
+	local function rail(i: number, dir: number): { number }
+		local a, b = curve[math.max(1, i - 1)], curve[math.min(#curve, i + 1)]
+		local k = dir * (bridge.Width - bridge.Thick) / (2 * RoadGeometry.distance(a, b))
+		return { curve[i][1] + (b[2] - a[2]) * k, curve[i][2] - (b[1] - a[1]) * k }
+	end
+	for i, p in curve do
+		if i == 1 or i == #curve then
+			ridge("E", p[2], p[1] - hx, bridge.Bend * 2, bridge.Height * 1.35, bridge.Bend, colors.Bank)
+		else
+			add("Pier", p[1], floor, p[2], bridge.Pier, bridge.Height - floor, bridge.Pier, colors.Pier)
+		end
+		if i > 1 then
+			local a = curve[i - 1]
+			strip("Viaduct", a, p, bridge.Height, bridge.Width, bridge.Thick, colors.Deck)
+			for _, dir in { -1, 1 } do
+				strip(
+					"Rail",
+					rail(i - 1, dir),
+					rail(i, dir),
+					bridge.Height + bridge.Thick,
+					bridge.Thick / 2,
+					bridge.Thick / 2,
+					colors.Rail
+				)
+			end
+		end
+	end
+
+	-- O friso segue exatamente as diagonais do terreno. A margem oposta fica
+	-- além do último corte, com um vão livre entre os dois grupos de silhuetas.
+	local cuts, shore, port = city.GardenBay, cfg.Shore, grid.Harbor
+	local finish = cuts[#cuts][1]
+	for side = 2, 3 do
+		local dir = if side == 2 then -1 else 1
+		local mouth = port[if side == 2 then 1 else 3] * city.CellSize - hx
+		local prev = { mouth, hz }
+		for i = 2, #cuts do
+			local p = { mouth + dir * cuts[i][side], hz + cuts[i][1] }
+			if i == 2 then
+				-- Recua a ponta inclinada para manter até os cantos do friso fora da grade.
+				local inset = shore.Fringe / (p[2] - hz)
+				prev = { mouth + (p[1] - mouth) * inset, hz + shore.Fringe }
+			end
+			strip("Coast", prev, p, floor, shore.Fringe, shore.Rise, colors.Sand, dir * shore.Fringe / 2)
+			strip("Surf", prev, p, sea, shore.Foam, shore.Rise, colors.Surf, -dir * shore.Foam / 2)
+			prev = p
+		end
+		ridge(
+			"S",
+			mouth,
+			finish + shore.Offset * 2,
+			shore.Offset * 5,
+			shore.Height,
+			shore.Offset * 1.8,
+			colors.Shoreline
+		)
+		for i = 1, detail.Rows + 3 do
+			local size = cfg.Tower.Pitch
+			add(
+				"FarShore",
+				mouth - dir * i * size,
+				floor,
+				hz + finish + size,
+				size * 0.7,
+				shore.Height * (0.38 + (i * 3 % 5) * 0.17),
+				size * 0.8,
+				colors.FarTower
+			)
+		end
+	end
+	return pieces
+end
+
 -- Atmosphere do tier: densidade do bioma x multiplicador, Haze somado (teto 10, o máximo do Roblox).
 function Horizon.fog(
 	baseDensity: number,
@@ -512,6 +860,27 @@ function Horizon.fog(
 	fog: { DensityMul: number, HazeAdd: number }
 ): (number, number)
 	return math.min(1, baseDensity * fog.DensityMul), math.min(10, baseHaze + fog.HazeAdd)
+end
+
+-- A fachada distante tem dois prismas no volume do modelo original, sem janelas nem studs.
+function Horizon.simpleFacade(piece: Piece, footprint: { number }, height: number): (Piece, Piece)
+	local scale = piece.Scale or 1
+	local w, h, d = footprint[1] * scale, height * scale, footprint[2] * scale
+	local roof = math.min(h * 0.2, math.min(w, d) * 0.34)
+	local function form(kind: string, sx: number, sy: number, sz: number, base: number): Piece
+		return {
+			Kind = kind,
+			X = piece.X,
+			Y = base + sy / 2,
+			Z = piece.Z,
+			SX = sx,
+			SY = sy,
+			SZ = sz,
+			Rotation = piece.Rotation,
+			Tone = piece.Tone,
+		}
+	end
+	return form("Facade", w, h - roof, d, piece.Y), form("FacadeRoof", w * 0.76, roof, d * 0.76, piece.Y + h - roof)
 end
 
 return Horizon

@@ -2,6 +2,7 @@
 -- Menu da esquerda: SHOP largo em cima, grade 2x2 embaixo (OBJECTS | INDEX, SETTINGS | REWARDS; UiLayout.leftMenu).
 -- OBJECTS vem do WindClient e REWARDS do RewardsController (casa RewardsSlot). Teclas de abrir e as janelas.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -48,6 +49,7 @@ function MenuController.init()
 	gui.Name = "MenuButtons"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 2
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -55,7 +57,6 @@ function MenuController.init()
 	local grid = Instance.new("Frame")
 	grid.Name = "Grid" -- RewardsController põe o REWARDS na casa RewardsSlot
 	grid.BackgroundTransparency = 1
-	grid.Position = UDim2.new(0, if UserInputService.TouchEnabled then 6 else 10, 0.42, 0) -- alinhado ao OBJECTS (WindClient)
 	grid.Size = UDim2.fromOffset(0, 0)
 	grid.Parent = gui
 	local scale = Instance.new("UIScale")
@@ -148,16 +149,16 @@ function MenuController.init()
 	end)
 
 	local function fit()
-		local d = UiLayout.hudDock(
-			gui.AbsoluteSize.X,
-			gui.AbsoluteSize.Y,
-			Style.hudScale(gui),
-			UserInputService.TouchEnabled,
-			lp
-		)
+		local area = gui.AbsoluteSize
+		if area.X <= 0 or area.Y <= 0 then
+			return
+		end
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, lp, -screen.Min.Y, screen.Height)
 		scale.Scale = d.Scale
-		grid.Position = UDim2.fromOffset(grid.Position.X.Offset, d.Y)
-		local m = UiLayout.leftMenu(d.Horizontal, lp)
+		grid.Position = UDim2.fromOffset(if touch then 6 else 10, d.Y)
+		local m = UiLayout.leftMenu(d.Horizontal, lp, touch)
 		for target, r in { [shop] = m.Shop, [index] = m.Index, [settings] = m.Settings } :: { [GuiObject]: any } do
 			target.Position = UDim2.fromOffset(r.X + r.W / 2, r.Y + r.H / 2) -- botões com âncora no centro
 		end
@@ -166,6 +167,8 @@ function MenuController.init()
 		basket.Position = UDim2.fromOffset(sc.IconX, sc.IconY + (m.Shop.H - shopRect.H) / 2)
 	end
 	Style.onResize(gui, fit)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fit)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	fit()
 
 	UserInputService.InputBegan:Connect(function(input, processed)

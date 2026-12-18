@@ -12,27 +12,68 @@ return function(t)
 		end
 	end)
 
-	t.test("só luta até 3 níveis de diferença; briga em andamento continua", function()
-		t.truthy(Pvp.canFight(cfg, 5, 8, 0))
-		t.truthy(Pvp.canFight(cfg, 8, 5, 0))
-		t.equal(Pvp.canFight(cfg, 5, 9, 0), false)
-		t.equal(Pvp.canFight(cfg, 9, 5, -1), false)
-		t.truthy(Pvp.canFight(cfg, 5, 9, 0.1))
+	t.test(
+		"só luta até 3 níveis de diferença (inclusive, nos dois sentidos); briga em andamento continua",
+		function()
+			t.equal(cfg.LevelGap, 3)
+			t.truthy(Pvp.canFight(cfg, 5, 8, 0))
+			t.truthy(Pvp.canFight(cfg, 8, 5, 0))
+			t.equal(Pvp.canFight(cfg, 5, 9, 0), false)
+			t.equal(Pvp.canFight(cfg, 9, 5, -1), false)
+			t.truthy(Pvp.canFight(cfg, 5, 9, 0.1))
+		end
+	)
+
+	t.test("mesmo nível mas rebirths muito distantes não luta (nos dois sentidos)", function()
+		t.truthy(Pvp.canFight(cfg, 5, 5, 0, 3, 3 + cfg.RebirthGap))
+		t.truthy(Pvp.canFight(cfg, 5, 5, 0, 3 + cfg.RebirthGap, 3))
+		t.equal(Pvp.canFight(cfg, 5, 5, 0, 0, cfg.RebirthGap + 1), false)
+		t.equal(Pvp.canFight(cfg, 5, 5, 0, cfg.RebirthGap + 1, 0), false)
+		t.truthy(Pvp.canFight(cfg, 5, 5, 0)) -- sem rebirths informados = 0
 	end)
 
-	t.test("morte com barra vazia perde exatamente um nível e nunca cai abaixo de 1", function()
-		t.equal(Pvp.levelAfterDeath(8, 0), 7)
-		t.equal(Pvp.levelAfterDeath(1, 0), 1)
-		t.equal(Pvp.levelAfterDeath(tcfg.MaxLevels[#tcfg.MaxLevels], 0), tcfg.MaxLevels[#tcfg.MaxLevels] - 1)
+	t.test("derrota em PvP: regras de config", function()
+		t.equal(require("../src/shared/Config/MovementConfig").RespawnSeconds, 3)
+		t.equal(cfg.Shield.Spawn, 15)
+		t.equal(cfg.DeathXpLoss, 0.25)
+		t.equal(cfg.DestroyBoost.Share, 0.15)
+		t.equal(cfg.DestroyBoost.Seconds, 30)
+		t.equal(cfg.PairCooldown, 120)
 	end)
+
+	t.test(
+		"morte SEM jogador (/kill, reset): barra vazia perde exatamente um nível e nunca cai abaixo de 1",
+		function()
+			t.equal(Pvp.levelAfterDeath(8, 0), 7)
+			t.equal(Pvp.levelAfterDeath(1, 0), 1)
+			t.equal(Pvp.levelAfterDeath(tcfg.MaxLevels[#tcfg.MaxLevels], 0), tcfg.MaxLevels[#tcfg.MaxLevels] - 1)
+		end
+	)
 
 	t.test("morte com qualquer XP acumulado mantém o nível", function()
 		t.equal(Pvp.levelAfterDeath(8, 2), 8)
 		t.equal(Pvp.levelAfterDeath(8, Tornado.xpToNext(tcfg, 8)), 8)
 	end)
 
-	t.test("matar dá parte da barra da vítima", function()
-		t.near(Pvp.killXp(cfg, tcfg, 5), cfg.KillXpShare * Tornado.xpToNext(tcfg, 5))
+	t.test("derrota por jogador: perde 25% do XP da barra, arredondado, nunca negativo", function()
+		local after, lost = Pvp.xpAfterDeath(cfg, 100)
+		t.equal(after, 75)
+		t.equal(lost, 25)
+		after, lost = Pvp.xpAfterDeath(cfg, 0) -- XP 0 não vira negativo e não custa nível
+		t.equal(after, 0)
+		t.equal(lost, 0)
+		after, lost = Pvp.xpAfterDeath(cfg, 10) -- 2,5 arredonda para 3
+		t.equal(lost, 3)
+		t.equal(after, 7)
+		after, lost = Pvp.xpAfterDeath(cfg, 1) -- 0,25 arredonda para 0
+		t.equal(after, 1)
+		t.equal(lost, 0)
+		after, lost = Pvp.xpAfterDeath(cfg, -5) -- lixo vira 0
+		t.equal(after, 0)
+		for xp = 0, 500 do
+			local a, l = Pvp.xpAfterDeath(cfg, xp)
+			t.truthy(a >= 0 and l >= 0 and a + l == xp)
+		end
 	end)
 
 	t.test("regenera só depois do atraso, sem passar do máximo, e morto não regenera", function()
@@ -174,10 +215,22 @@ return function(t)
 		t.equal(Pvp.isTap(cfg, 0, c.TapSeconds + 0.01), false)
 	end)
 
-	t.test("evoluir ou rebirth zera a recarga; morte (cair de nível) não", function()
-		t.truthy(Pvp.cooldownReset(4, 5, 0, 0))
-		t.truthy(Pvp.cooldownReset(16, 1, 0, 1)) -- rebirth: nível volta a 1, rebirths sobe
-		t.equal(Pvp.cooldownReset(5, 4, 0, 0), false)
-		t.equal(Pvp.cooldownReset(5, 5, 2, 2), false)
+	t.test("a recarga só zera em forma nova (maior que a já usada) ou rebirth; ir e voltar não zera", function()
+		local reset, best = Pvp.formReset(4, 5, false) -- evoluiu para a forma 5
+		t.truthy(reset)
+		t.equal(best, 5)
+		reset, best = Pvp.formReset(5, 5, false) -- subiu de nível na mesma forma
+		t.equal(reset, false)
+		reset, best = Pvp.formReset(5, 4, false) -- morreu e caiu de forma
+		t.equal(reset, false)
+		t.equal(best, 5) -- a maior continua 5: voltar à 5 não zera
+		reset, best = Pvp.formReset(best, 5, false)
+		t.equal(reset, false)
+		reset, best = Pvp.formReset(24, 1, true) -- rebirth: forma volta a 1
+		t.truthy(reset)
+		t.equal(best, 1)
+		reset, best = Pvp.formReset(best, 2, false) -- e cada forma nova depois dele zera de novo
+		t.truthy(reset)
+		t.equal(best, 2)
 	end)
 end

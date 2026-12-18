@@ -114,12 +114,12 @@ return table.freeze({
 	Icons = table.freeze({
 		StudTile = "rbxassetid://119754732289586",
 		RebirthArrows = "rbxassetid://79061394684804",
-		Rebirth = "rbxassetid://71170200905559",
-		XpBoost = "rbxassetid://135488142724228", -- igual ao BuffHud.Icons.Xp (XpBuff2)
-		AttackMouse = "rbxassetid://72288662794938",
+		Rebirth = "rbxassetid://139495235442928",
+		XpBoost = "rbxassetid://83365346865503", -- igual ao BuffHud.Icons.Xp (XpBuff2)
+		AttackMouse = "rbxassetid://112522303112608",
 		Crown = "rbxassetid://122647533744052",
-		Skull = "rbxassetid://95028054454745",
-		Star = "rbxassetid://91745480744623",
+		Skull = "rbxassetid://116377281481102",
+		Star = "rbxassetid://133076583269232",
 		LockClosed = "rbxassetid://84918587332901",
 	}),
 	FormIcons = table.freeze({
@@ -150,11 +150,11 @@ return table.freeze({
 		KeyR = "rbxassetid://95854211948976",
 		Plate = "rbxassetid://133994633437495",
 		Key = "rbxassetid://111658632518800",
-		Heart = "rbxassetid://139146450900812",
+		Heart = "rbxassetid://75364158416248",
 		Crosshair = "rbxassetid://138251780391330",
 		Blast = "rbxassetid://105973224297751", -- tecla turquesa do BLAST de toque (gerar.py)
-		BlastIcon = "rbxassetid://136733091025851",
-		SkillIcon = "rbxassetid://121826756323885",
+		BlastIcon = "rbxassetid://79671915985931",
+		SkillIcon = "rbxassetid://103887223858225",
 		Window = "rbxassetid://127237472141539",
 		WindowTitle = "rbxassetid://126553752480222",
 		WindowClose = "rbxassetid://78354882625589",
@@ -283,10 +283,15 @@ return table.freeze({
 		Time = 16, -- texto do tempo ("0:43")
 		IconMinScale = 0.75,
 		TouchFade = 0.25, -- celular: fichas de buff 25% translúcidas (CanvasGroup)
+		-- dica ao passar o mouse na ficha (PC); {m} = multiplicador atual (ex.: 2x)
+		Tips = table.freeze({
+			Xp = "{m} XP: more XP from everything",
+			Build = "{m} building damage (not in PvP)",
+		}),
 		-- ícones dos buffs (arte do usuário, 12/12)
 		Icons = table.freeze({
-			Xp = "rbxassetid://135488142724228", -- 2x ou mais (XpBuff2)
-			XpLow = "rbxassetid://102603430947784", -- abaixo de 2x (1,5x, XpBuff15)
+			Xp = "rbxassetid://83365346865503", -- 2x ou mais (XpBuff2)
+			XpLow = "rbxassetid://124897714933429", -- abaixo de 2x (1,5x, XpBuff15)
 			Build = "rbxassetid://84544256517895",
 			Storm = "rbxassetid://107018803741457", -- ainda sem uso: o cliente não distingue a Storm de um buff 2x
 		}),
@@ -345,17 +350,18 @@ return table.freeze({
 		Chips = 3,
 		ChipSize = 21,
 		HeaderPaper = table.freeze({ 255, 223, 154 }),
+		HeaderIcon = "rbxassetid://79273321713601",
 		HeaderSeal = table.freeze({ 255, 50, 69 }),
 		Icons = table.freeze({
-			Destroy = "rbxassetid://96770462572357",
-			Props = "rbxassetid://91949718420701",
-			Orbs = "rbxassetid://98779052365125",
-			Skills = "rbxassetid://121832777481727",
-			Pull = "rbxassetid://115288454540566",
-			Evolve = "rbxassetid://77756148769880",
-			XpBar = "rbxassetid://128147628084476",
-			Buff = "rbxassetid://105984692053577",
-			Minutes = "rbxassetid://106541853614660",
+			Destroy = "rbxassetid://106422234259024",
+			Props = "rbxassetid://105829126141987",
+			Orbs = "rbxassetid://140702803525657",
+			Skills = "rbxassetid://105275767293859",
+			Pull = "rbxassetid://122692977114736",
+			Evolve = "rbxassetid://124022387700621",
+			XpBar = "rbxassetid://89370440449733",
+			Buff = "rbxassetid://121307218047431",
+			Minutes = "rbxassetid://134978331169327",
 		}),
 		Done = table.freeze({ 120, 255, 90 }),
 		Prize = table.freeze({ 255, 228, 90 }),
@@ -537,7 +543,7 @@ return table.freeze({
 	-- aviso de morte no topo centro (City/KillFeed): px reais
 	KillFeed = table.freeze({ Text = 14, Max = 3, Hold = 4, Fade = 0.4, Gap = 4, MaxW = 360, MinW = 120, Margin = 8 }),
 	-- região na carteira (WindClient): nome grande + "You're here!" em cima do Scrap; px de design (escala da carteira)
-	RegionHud = table.freeze({ H = 56, Name = 36, Icon = "rbxassetid://111232402918682" }),
+	RegionHud = table.freeze({ H = 56, Name = 36, Icon = "rbxassetid://95284492683774" }),
 	LabelInset = 6, -- folga para o contorno durante o zoom
 	-- ícones dos botões da esquerda (botão de 96): as artes têm margens opacas diferentes; estes tamanhos deixam as
 	-- cinco com o mesmo tamanho na tela (~66 px de altura) e o mesmo centro, acima do nome

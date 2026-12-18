@@ -88,11 +88,50 @@ return function(t)
 			if p.Kind == "Road" and math.abs(p.X - ends[1].Pos) < 0.01 and p.SX == 6 and p.Z < ends[1].From then
 				found = true
 			end
-			if p.Template and p.Kind ~= "Giant" and p.Z < ends[1].From then
+			if p.Template and p.Kind ~= "Giant" and p.Z < ends[1].From and p.Z >= -120 then
 				t.truthy(math.abs(p.X - ends[1].Pos) >= 3 + AtmosphereConfig.OuterCity.WalkWidth + 1)
 			end
 		end
 		t.truthy(found)
+	end)
+
+	t.test("rua visual encontra a primeira transversal fora da grade sem reta ate o horizonte", function()
+		local ends = Horizon.streetEnds(gridWithNorthStreet(), 3, AtmosphereConfig.OuterCity.Ends)
+		local pieces = Horizon.outerCity(5, 180, 180, "Valley", AtmosphereConfig, AtmosphereConfig.Counts.Medium, ends)
+		local matched = false
+		for _, p in pieces do
+			if p.Kind == "Road" and p.SX == 6 and p.X == ends[1].Pos and p.Z < ends[1].From then
+				t.near(p.Z - p.SZ / 2, -120) -- primeira transversal externa, pitch 60 a partir da borda z=-90
+				t.near(p.Z + p.SZ / 2, ends[1].From)
+				matched = true
+			end
+		end
+		t.truthy(matched)
+	end)
+
+	t.test("fachada de fundo: so dois blocos no volume, sem alterar base, altura ou rotacao", function()
+		local piece: Horizon.Piece = {
+			Kind = "Giant",
+			X = 400,
+			Y = 0.3,
+			Z = -1000,
+			SX = 1,
+			SY = 1,
+			SZ = 1,
+			Rotation = 90,
+			Tone = 0,
+			Scale = 4,
+		}
+		local wall, roof = Horizon.simpleFacade(piece, { 18, 12 }, 23)
+		t.near(wall.Y - wall.SY / 2, piece.Y)
+		t.near(roof.Y - roof.SY / 2, wall.Y + wall.SY / 2)
+		t.near(roof.Y + roof.SY / 2, piece.Y + 23 * 4)
+		t.equal(wall.SX, 72)
+		t.equal(wall.SZ, 48)
+		t.equal(roof.Rotation, 90)
+		t.equal(wall.Template, nil)
+		t.equal(roof.Template, nil)
+		t.truthy(roof.SX < wall.SX and roof.SZ < wall.SZ)
 	end)
 
 	t.test("bairro dos gigantes: só torres grandes na faixa de fora, contadas por tier, sem sobrepor", function()

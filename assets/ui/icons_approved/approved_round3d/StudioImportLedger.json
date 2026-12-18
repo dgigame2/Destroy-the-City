@@ -1,0 +1,10 @@
+{
+  "SlotPlus": {
+    "sha256": "c8d61bcf55f57713e3b3c5b219042db4a652f81b7ef22c5cb0bc55851d307fcc",
+    "status": "ready",
+    "operation": "operations/a3a6ae80-53f9-4c48-a0a5-92e30ce26c70",
+    "asset": "102623106297550",
+    "moderation": "Approved",
+    "load": "Success"
+  }
+}

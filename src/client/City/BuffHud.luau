@@ -81,7 +81,7 @@ function BuffHud.init()
 	end
 	local buffsFit = Instance.new("UIScale")
 	buffsFit.Parent = buffs
-	local chips: { [string]: { Frame: Frame, Text: TextLabel, Mult: TextLabel, Icon: ImageLabel } } = {}
+	local chips: { [string]: { Frame: Frame, Text: TextLabel, Mult: TextLabel, Icon: ImageLabel, Tip: TextLabel } } = {}
 	for _, kind in KINDS do
 		local chip = Menu.frame(buffs, 0, 0, icon, icon + look.Time + 4)
 		chip.Name = "Buff" .. kind
@@ -93,7 +93,36 @@ function BuffHud.init()
 		mult.AnchorPoint = Vector2.new(1, 0.5)
 		mult.ZIndex = 4
 		local time = Menu.label(chip, icon / 2, icon + 2 + look.Time / 2, "", look.Time / 1.3)
-		chips[kind] = { Frame = chip, Text = time, Mult = mult, Icon = art }
+		-- dica do que o buff dá: PC = mouse em cima; celular = enquanto o dedo segura a ficha (solta, some). Fica na
+		-- ScreenGui (não no CanvasGroup do celular, que cortaria o texto) e sobe a partir da ficha.
+		local tip = Menu.label(gui, 0, 0, "", 13, "c", YELLOW)
+		tip.AnchorPoint = Vector2.new(0, 1)
+		tip.ZIndex = 10
+		tip.Visible = false
+		local function showTip(on: boolean)
+			if on then
+				local at = chip.AbsolutePosition - gui.AbsolutePosition
+				tip.Position = UDim2.fromOffset(at.X, at.Y - 6)
+			end
+			tip.Visible = on
+		end
+		box.MouseEnter:Connect(function()
+			showTip(not touch)
+		end)
+		box.MouseLeave:Connect(function()
+			showTip(false)
+		end)
+		box.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				showTip(true)
+			end
+		end)
+		box.InputEnded:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				showTip(false)
+			end
+		end)
+		chips[kind] = { Frame = chip, Text = time, Mult = mult, Icon = art, Tip = tip }
 	end
 
 	for _, d in buffs:GetDescendants() do
@@ -169,8 +198,12 @@ function BuffHud.init()
 			local active = type(mult) == "number" and mult > 1 and left > 0
 			local chip = chips[kind]
 			chip.Frame.Visible = active and not hidden
+			if not active then
+				chip.Tip.Visible = false -- o buff acabou com o dedo ainda na ficha
+			end
 			if active then
 				chip.Mult.Text = multText(mult :: number)
+				chip.Tip.Text = string.gsub(look.Tips[kind], "{m}", multText(mult :: number))
 				if kind == "Xp" then
 					chip.Icon.Image = if (mult :: number) < 2 then look.Icons.XpLow else look.Icons.Xp
 				end

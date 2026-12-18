@@ -12,10 +12,8 @@ return table.freeze({
 	Tick = 0.2, -- segundos entre cada checagem de contato (servidor)
 	MaxTargets = 24, -- construções atingidas por tick, no máximo
 
-	-- XP da barra de cada nível (28/11, mapa 2x). Calibrada com o bot (`lune run xprate`): ciclo 0 de 0,3 a 1,2 min por nível.
-	-- 04/12: um nível novo por rebirth. A barra do nível 14+N leva 5 min no ciclo N em que estreia,
-	-- depois encolhe em 1,6x a cada rebirth (ciclo de ~13 min, igual do 1º ao 10º rebirth); cada barra >= 8% acima da anterior.
-	-- Conta: minutos da barra x XP/min do nível (bot, no ciclo em que estreia) x bônus do ciclo (1,6^N). Barras 1-14 iguais.
+	-- L1-15 mantêm o começo e o primeiro retorno. L16+ pesa mais no fim de cada ciclo.
+	-- Calibrado no Garden Village Normal com lune run xprate; o ganho de XP do rebirth acelera a volta.
 	Xp = table.freeze({
 		-- sem rebirth (1 a 14)
 		40,
@@ -34,15 +32,15 @@ return table.freeze({
 		3400,
 		-- 1 rebirth a mais por nível (15 a 24); a barra do nível 14+N é a do ciclo N
 		36000,
-		76000,
 		160000,
-		270000,
-		560000,
-		990000,
-		1200000,
-		2400000,
-		15000000,
-		22000000,
+		540000,
+		1500000,
+		4100000,
+		9400000,
+		21000000,
+		60000000,
+		125000000,
+		231000000,
 	}),
 
 	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).

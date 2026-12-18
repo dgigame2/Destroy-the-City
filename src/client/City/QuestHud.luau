@@ -89,7 +89,7 @@ local function outline(frame: Frame, color: Color3)
 	edge.Parent = frame
 end
 
--- Pergaminho montado em camadas, sem depender de um novo upload.
+-- Cabecalho com o icone de missoes, ou o pergaminho local sem upload.
 local function header(box: Frame)
 	local strip = Hud.block(box, "Header", "orange", 0, 0, look.W, look.HeaderH + 4, look.HeaderGap, 2)
 	local title = text(strip, "Title", look.Title, WHITE)
@@ -98,6 +98,15 @@ local function header(box: Frame)
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.new(0.5, look.Scroll / 3, 0.5, -2)
 	local size = look.Scroll
+	local imageId = look.HeaderIcon
+	if imageId and imageId ~= "" then
+		local icon = Menu.icon(strip, imageId, 0, 0, size)
+		icon.Name = "Scroll"
+		icon.Position = UDim2.new(0.5, -look.Title * 2.55, 0.5, -2)
+		icon.ZIndex = 3
+		return
+	end
+	-- Fallback quando a arte ainda nao estiver configurada.
 	local ink = Color3.new(0, 0, 0)
 	local paper = rounded(strip, size * 0.76, size * 0.85, rgb(look.HeaderPaper), size / 8)
 	paper.Name = "Scroll"

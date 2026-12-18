@@ -183,6 +183,7 @@ local THEMES: { [string]: { string } } = {
 	navy = { "2B50A4", "101C4A", "8FC4FF", "1B2F70", "070E2A" },
 	cyan = { "7BF8FF", "0A8FD8", "E0FFFF", "0A6BB0", "06487A" },
 	red = { "FF6A6A", "D8101C", "FFD0D0", "A00010", "580006" },
+	pink = { "FF8AE6", "D8209E", "FFD6F4", "A0107A", "58064A" }, -- raridade Mythic
 	green = { "9CFF3A", "16B53A", "EAFFC9", "0E8A28", "0A5A1E" },
 	purple = { "E45CFF", "8A18D8", "F8D0FF", "6410A8", "3E0868" },
 	gray = { "AAB3C8", "5A637C", "E4E8F2", "454C62", "2A2F40" },

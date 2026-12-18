@@ -20,6 +20,9 @@ export type Slab = {
 	Pos: { number }, -- centro
 	Color: RGB,
 	Invisible: boolean?,
+	Ghost: boolean?, -- só visual: sem colisão/toque/consulta (chão de fora da grade)
+	WedgeYaw: number?, -- cunha com lado alto em +Z local. Size continua sendo a caixa em eixos do mundo.
+	Roll: number?, -- cunha deitada para o recorte diagonal da baía
 	Material: string?, -- "Water"/"Ice": o Builder deixa liso e um pouco transparente
 	Checker: Checker?, -- 2º tom do xadrez como textura no topo (CityConfig.CheckerTexture)
 }
@@ -44,6 +47,8 @@ type Grid = {
 	Zone: { number },
 	District: { string },
 	Occupied: { boolean },
+	Finish: { [number]: boolean }?,
+	Harbor: { number }?,
 }
 type Template = { Footprint: { number } }
 type Biome = { [string]: any }
@@ -142,6 +147,11 @@ end
 -- Junta células iguais (mesmo tipo, altura e cor do xadrez) em retângulos.
 -- Com o xadrez em textura, a cor do xadrez sai da chave: a área inteira do tipo vira 1 retângulo.
 local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
+	-- Troca só o revestimento dos tiles da avenida. Altura, apoio e navegação ficam na malha.
+	local function surface(i: number): string
+		local kind = grid.Kind[i]
+		return if grid.Finish and grid.Finish[i] and (kind == "Road" or kind == "Walk") then "Lot" else kind
+	end
 	local tex = cfg.CheckerTexture
 	local textured = tex ~= nil and tex.Enabled
 	local ox, oz = -grid.Width * cfg.CellSize / 2, -grid.Depth * cfg.CellSize / 2 -- origem do xadrez no mundo
@@ -155,13 +165,17 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	for z = 0, d - 1 do
 		for x = 0, w - 1 do
 			local i = z * w + x + 1
-			local kind = grid.Kind[i]
+			local kind = surface(i)
 			local n = cfg.Checker[kind]
+			local port = grid.Harbor
+			local shallow = kind == "Water"
+				and port
+				and math.min(x - port[1], port[3] - 1 - x, z - port[2], port[4] - 1 - z) < cfg.ShallowCells
 			-- zonas do fim (jogador gigante): quadrados maiores (menos peças, mesmo visual na escala dele)
 			if n and grid.Zone[i] >= cfg.BigCheckerZone then
 				n *= 2
 			end
-			local p = if n then (x // n + z // n) % 2 else 0
+			local p = if n then (x // n + z // n) % 2 elseif shallow then 1 else 0
 			parity[i] = p
 			local two = n ~= nil and type(biome[BIOME_KEY[kind] or kind][1]) == "table"
 			cellsOf[i] = if two then n :: number else 0
@@ -220,7 +234,7 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 						done[zz * w + xx + 1] = true
 					end
 				end
-				local kind = grid.Kind[i]
+				local kind = surface(i)
 				-- chão abaixo de 0 (rio rebaixado): lâmina fina no fundo; o resto começa em 0
 				local h = grid.Height[i]
 				local s = slab(
@@ -235,6 +249,9 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 				)
 				if kind == "Water" then
 					s.Material = "Water"
+					if parity[i] == 1 then
+						s.Color = biome.Sea[1]
+					end
 				end
 				if textured and cellsOf[i] > 0 then
 					local tile = 2 * cellsOf[i] * size
@@ -287,6 +304,18 @@ local function lines(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	local function isRoad(x: number, z: number): boolean
 		return x >= 0 and z >= 0 and x < w and z < d and road[z * w + x + 1]
 	end
+	-- Locais ficam sem eixo. Nas coletoras do cais e das fábricas cabe o tracejado curto.
+	local function markable(i: number, other: number, half: number): boolean
+		if not grid.Finish then
+			return true
+		end
+		local district = grid.District[i]
+		return not grid.Finish[i]
+			and not grid.Finish[other]
+			and not grid.Occupied[i]
+			and not grid.Occupied[other]
+			and (half >= 3 or district == "Port" or district == "Refinery" or district == "Airport")
+	end
 	local color = biome.RoadLine
 	-- faixa nova nunca encosta por dentro em outra (cruzamentos cortados pela margem natural)
 	local placed: { { number } } = {}
@@ -318,6 +347,7 @@ local function lines(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 			if
 				straight
 				and sameZone
+				and markable(z * w + x + 1, (z - 1) * w + x + 1, up)
 				and isRoad(x + 1, z)
 				and isRoad(x + 1, z - 1)
 				and isRoad(x - 1, z)
@@ -343,6 +373,7 @@ local function lines(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 			if
 				straight
 				and sameZone
+				and markable(z * w + x + 1, z * w + x, left)
 				and isRoad(x, z + 1)
 				and isRoad(x - 1, z + 1)
 				and isRoad(x, z - 1)
@@ -597,19 +628,113 @@ local function base(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	end
 end
 
+-- Segue o recorte real do cais (inclusive as duas pontas das ruas). Uma face e uma
+-- lâmina de espuma por trecho reto. As duas ficam acima da água e abaixo do piso seco.
+local function quay(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
+	local r = grid.Harbor
+	if not r then
+		return
+	end
+	local size, style = cfg.CellSize, cfg.Harbor
+	local function emit(x: number, z: number, dx: number, dz: number, nx: number, nz: number, y: number)
+		local function band(name: string, from: number, to: number, top: number, color: RGB)
+			local xa, za = (x - grid.Width / 2) * size + nx * from, (z - grid.Depth / 2) * size + nz * from
+			local xb, zb = (x + dx - grid.Width / 2) * size + nx * to, (z + dz - grid.Depth / 2) * size + nz * to
+			local s = slab(name, math.min(xa, xb), y, math.min(za, zb), math.max(xa, xb), top, math.max(za, zb), color)
+			s.Ghost = true
+			table.insert(out, s)
+		end
+		band("Quay", 0, style.Lip, 0, style.Face)
+		band("Foam", style.Lip, style.Lip + style.Foam, y + style.Lift, biome.Foam)
+	end
+	for _, horizontal in { true, false } do
+		local a, b = if horizontal then 1 else 2, if horizontal then 2 else 1
+		for fixed = r[b], r[b + 2] - 1 do
+			for _, sign in { -1, 1 } do
+				local start = nil
+				for j = r[a], r[a + 2] do
+					local x, z = if horizontal then j else fixed, if horizontal then fixed else j
+					local i = z * grid.Width + x + 1
+					local neighbor = i - sign * (if horizontal then grid.Width else 1)
+					if j < r[a + 2] and grid.Kind[i] == "Water" and grid.Kind[neighbor] ~= "Water" then
+						start = start or j
+					elseif start then
+						local edge = fixed + (if sign < 0 then 1 else 0)
+						if horizontal then
+							emit(start, edge, j - start, 0, 0, sign, grid.Height[i - 1])
+						else
+							-- Recua as pontas para as duas espumas não se sobreporem nos cantos.
+							local inset = (style.Lip + style.Foam) / size
+							emit(edge, start + inset, 0, j - start - 2 * inset, sign, 0, grid.Height[i - grid.Width])
+						end
+						start = nil
+					end
+				end
+			end
+		end
+	end
+end
+
 -- Mar dentro da grade: raso (claro) perto da terra, fundo (escuro) longe; espuma colada na costa.
 local function innerSea(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	local w, d, size = grid.Width, grid.Depth, cfg.CellSize
 	if biome.Border == "Valley" then
-		-- vale: campo verde contínuo onde seria mar (atrás das paredes da costa)
+		-- Só a janela sul do Mega Port abre para água além da barreira. O vale continua nas demais saídas.
+		local port = grid.Harbor
+		local shore = {}
+		if port then
+			for x = port[1], port[3] - 1 do
+				local z = d
+				while z > port[4] and grid.Kind[(z - 1) * w + x + 1] == "Sea" do
+					z -= 1
+				end
+				shore[x] = z
+			end
+		end
 		for _, r in
 			greedy(w, d, function(x, z)
-				return if grid.Kind[z * w + x + 1] == "Sea" then "M" else nil
+				if grid.Kind[z * w + x + 1] ~= "Sea" then
+					return nil
+				end
+				local edge = shore[x]
+				if not edge or z < edge then
+					return "Meadow"
+				end
+				return if z == edge then "Surf" elseif z - edge < cfg.ShallowCells then "Shallow" else "Deep"
 			end)
 		do
 			local x0, z0 = (r[1] - w / 2) * size, (r[2] - d / 2) * size
 			local x1, z1 = (r[3] - w / 2) * size, (r[4] - d / 2) * size
-			table.insert(out, slab("Meadow", x0, -cfg.BaseDepth, z0, x1, cfg.Heights.Wild, z1, biome.Meadow[1]))
+			if r[5] == "Meadow" then
+				table.insert(out, slab("Meadow", x0, -cfg.BaseDepth, z0, x1, cfg.Heights.Wild, z1, biome.Meadow[1]))
+			else
+				local s = slab(
+					"Inlet",
+					x0,
+					-cfg.BaseDepth,
+					z0,
+					x1,
+					biome.SeaLevel,
+					z1,
+					biome.Sea[if r[5] == "Deep" then 2 else 1]
+				)
+				s.Ghost, s.Material = true, "Water"
+				table.insert(out, s)
+				if r[5] == "Surf" then
+					local foam = slab(
+						"Foam",
+						x0,
+						biome.SeaLevel,
+						z0,
+						x1,
+						biome.SeaLevel + cfg.Harbor.Lift,
+						z0 + cfg.Harbor.Foam,
+						biome.Foam
+					)
+					foam.Ghost = true
+					table.insert(out, foam)
+				end
+			end
 		end
 		return
 	end
@@ -643,9 +768,38 @@ local function innerSea(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 	end
 end
 
+-- A baía substitui o campo, sem sobrepor duas superfícies. Cada trecho tem duas cunhas
+-- deitadas sobre a água, da linha d'água até o gramado, formando as diagonais da costa.
+local function gardenBay(out: { Slab }, hx: number, hz: number, port: { number }, biome: Biome, cfg: any)
+	local left, right = port[1] * cfg.CellSize - hx, port[3] * cfg.CellSize - hx
+	local top, sea = cfg.Heights.Wild, biome.SeaLevel
+	local cuts = cfg.GardenBay
+	for i = 2, #cuts do
+		local a, b = cuts[i - 1], cuts[i]
+		local z0, z1 = hz + a[1], hz + b[1]
+		local x0, x1 = left - math.max(a[2], b[2]), right + math.max(a[3], b[3])
+		local water = slab("Bay", x0, -cfg.BaseDepth, z0, x1, sea, z1, b[4])
+		water.Ghost = true -- mar distante opaco, sem camadas de vidro
+		table.insert(out, water)
+		for side = 2, 3 do
+			local west = side == 2
+			local low, high = if west then -hx else x1, if west then x0 else hx
+			local land = slab("Meadow", low, -cfg.BaseDepth, z0, high, top, z1, biome.Meadow[1])
+			land.Ghost = true
+			table.insert(out, land)
+			local width = math.abs(b[side] - a[side])
+			local x = if west then x0 else x1 - width
+			local bank = slab("Headland", x, sea, z0, x + width, top, z1, biome.Meadow[1])
+			local opens = b[side] > a[side]
+			bank.Ghost, bank.WedgeYaw, bank.Roll = true, if opens then 180 else 0, if west == opens then 90 else -90
+			table.insert(out, bank)
+		end
+	end
+end
+
 -- Mar fora da grade até o horizonte: peças de no máximo MaxPart studs (limite do Roblox: 2048 por lado),
 -- em faixas em volta da grade, até SeaSize de distância. Só se encostam.
-local function outerSea(out: { Slab }, hx: number, hz: number, biome: Biome, cfg: any)
+local function outerSea(out: { Slab }, hx: number, hz: number, biome: Biome, cfg: any, port: { number }?)
 	local valley = biome.Border == "Valley"
 	local top = if valley then cfg.Heights.Wild else biome.SeaLevel
 	local reach, tile = cfg.SeaSize, cfg.SeaTile
@@ -674,13 +828,38 @@ local function outerSea(out: { Slab }, hx: number, hz: number, biome: Biome, cfg
 		return list
 	end
 	local xs, zs = cuts(hx), cuts(hz)
+	local bayEnd = hz
+	if biome.GardenCoast and port then
+		gardenBay(out, hx, hz, port, biome, cfg)
+		bayEnd += cfg.GardenBay[#cfg.GardenBay][1]
+	end
 	for i = 1, #xs - 1 do
 		for j = 1, #zs - 1 do
 			local x0, x1, z0, z1 = xs[i], xs[i + 1], zs[j], zs[j + 1]
+			if z0 == hz and x0 >= -hx and x1 <= hx then
+				z0 = bayEnd
+			end
 			local inside = x0 >= -hx - 0.01 and x1 <= hx + 0.01 and z0 >= -hz - 0.01 and z1 <= hz + 0.01
 			if not inside then
 				local p = slab(if valley then "Meadow" else "Sea", x0, y0, z0, x1, top, z1, color)
 				p.Material = material
+				local tex = cfg.CheckerTexture
+				if valley and tex ~= nil and tex.Enabled then
+					p.Ghost = true -- só para ver: sem colisão (a costa invisível já barra o jogador)
+					-- mesmo xadrez de 2 tons do chão da cidade (Lot), alinhado ao mesmo ponto de origem do mundo
+					local checkerTile = 2 * cfg.Checker.Lot * cfg.CellSize
+					local flipX, flipZ = flips(tex)
+					local offX = CityTerrain.checkerOffset(x0, x1, -hx, checkerTile, flipX)
+					local offZ = CityTerrain.checkerOffset(z0, z1, -hz, checkerTile, flipZ)
+					p.Checker = {
+						Tile = checkerTile,
+						Color = CityTerrain.checkerTint(biome.Ground[1], biome.Ground[2], tex.Alpha),
+						OffsetU = if tex.SwapUV then offZ else offX,
+						OffsetV = if tex.SwapUV then offX else offZ,
+					}
+				elseif valley then
+					p.Ghost = true
+				end
 				table.insert(out, p)
 			end
 		end
@@ -1017,6 +1196,64 @@ local function valleyClouds(result: Result, rng: Rng, used: { Circle }, cfg: any
 	end
 end
 
+-- Piso físico nos quatro acessos dos platôs. Completa só o vão de um degrau, com
+-- a face alta encostada no próximo. As diagonais ficam livres de cunhas cruzadas.
+local function slopes(out: { Slab }, grid: Grid, pockets: { any }, biome: Biome, cfg: any)
+	local size, w = cfg.CellSize, grid.Width
+	for _, hill in pockets do
+		for yaw = 0, 270, 90 do
+			local dx, dz = math.round(math.sin(math.rad(yaw))), math.round(math.cos(math.rad(yaw)))
+			for d = 1, hill.Radius do
+				local x, z = hill.X - dx * d, hill.Z - dz * d
+				local function rise(offset: number): number?
+					local i = (z - dx * offset) * w + x + dz * offset + 1
+					local j = i + dz * w + dx
+					if grid.Kind[i] ~= "Lot" or grid.Kind[j] ~= "Lot" or grid.Occupied[i] or grid.Occupied[j] then
+						return nil
+					end
+					local h = grid.Height[i]
+					if h >= cfg.Heights.Lot and math.abs(grid.Height[j] - h - hill.Step) < 0.001 then
+						return h
+					end
+					return nil
+				end
+				-- No platô redondo o arco recua nas diagonais. Concentrar as rampas
+				-- nos quatro eixos evita uma diferença lateral de dois degraus.
+				local reach = if hill.Round then math.min(d - 1, hill.Top // 2) else d - 1
+				local u = -reach
+				while u <= reach do
+					local h = rise(u)
+					if not h then
+						u += 1
+						continue
+					end
+					local first = u
+					repeat
+						u += 1
+					until u > reach or rise(u) ~= h
+					local mid = (first + u - 1) / 2
+					local cx = (x + dz * mid + 0.5 - w / 2) * size
+					local cz = (z - dx * mid + 0.5 - grid.Depth / 2) * size
+					local sx = if dx == 0 then (u - first) * size else size
+					local sz = if dz == 0 then (u - first) * size else size
+					local ramp = slab(
+						"Slope",
+						cx - sx / 2,
+						h,
+						cz - sz / 2,
+						cx + sx / 2,
+						h + hill.Step,
+						cz + sz / 2,
+						biome.Ground[1]
+					)
+					ramp.WedgeYaw = yaw
+					table.insert(out, ramp)
+				end
+			end
+		end
+	end
+end
+
 -- pause (opcional, cliente): cede o frame entre fases; não usa Rng, o terreno sai igual
 function CityTerrain.generate(
 	grid: Grid,
@@ -1024,7 +1261,8 @@ function CityTerrain.generate(
 	rng: Rng,
 	cfg: any,
 	templates: { [string]: Template },
-	pause: (() -> ())?
+	pause: (() -> ())?,
+	pockets: { any }?
 ): Result
 	local function rest()
 		if pause then
@@ -1036,18 +1274,25 @@ function CityTerrain.generate(
 	local result: Result = { Slabs = {}, Decor = {}, Half = { hx, hz } }
 	local out = result.Slabs
 	cityGround(out, grid, biome, cfg)
+	if biome.GardenCoast and pockets then
+		slopes(out, grid, pockets, biome, cfg)
+	end
+	quay(out, grid, biome, cfg)
 	rest()
 	lines(out, grid, biome, cfg)
 	rest()
 	base(out, grid, biome, cfg)
 	rest()
 	innerSea(out, grid, biome, cfg)
-	outerSea(out, hx, hz, biome, cfg)
+	outerSea(out, hx, hz, biome, cfg, grid.Harbor)
 	local used: { Circle } = {}
 	if biome.Border == "Valley" then
-		valleyTrees(result, rng, biome, templates, used, cfg)
-		valleyMountains(result, rng, biome, used, cfg, "Hills")
-		valleyMountains(result, rng, biome, used, cfg, "Ranges")
+		-- No Garden as cristas e árvores seguem os bairros em Horizon, sem sorteio em cima da baía.
+		if not (biome.GardenCoast and grid.Harbor) then
+			valleyTrees(result, rng, biome, templates, used, cfg)
+			valleyMountains(result, rng, biome, used, cfg, "Hills")
+			valleyMountains(result, rng, biome, used, cfg, "Ranges")
+		end
 		valleyClouds(result, rng, used, cfg)
 		splitBig(result, cfg.SeaTile)
 		return result

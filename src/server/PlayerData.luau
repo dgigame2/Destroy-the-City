@@ -132,7 +132,16 @@ function PlayerData.publishWind(player: Player)
 		return
 	end
 	local w = entry.Wind
-	player:SetAttribute("Wind", HttpService:JSONEncode({ Owned = w.Owned, Equipped = w.Equipped, Slots = w.Slots }))
+	player:SetAttribute(
+		"Wind",
+		HttpService:JSONEncode({
+			Owned = w.Owned,
+			Equipped = w.Equipped,
+			Slots = w.Slots,
+			Legacy = w.Legacy,
+			Kills = w.Kills,
+		})
+	)
 	player:SetAttribute("WindEquipped", table.concat(w.Equipped, ","))
 	player:SetAttribute("Scrap", math.floor(w.Scrap))
 	player:SetAttribute("Gears", w.Gears)

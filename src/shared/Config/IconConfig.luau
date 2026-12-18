@@ -16,7 +16,7 @@ return table.freeze({
 	["⚔️"] = "rbxassetid://101623169583186", -- Class
 	["⏱️"] = "rbxassetid://132431213829295", -- Recharge
 	["🎯"] = "rbxassetid://117744580622720", -- Reach
-	["⭐"] = "rbxassetid://91745480744623", -- Xp
+	["⭐"] = "rbxassetid://133076583269232", -- Xp
 	["💵"] = "rbxassetid://85137471308254", -- Cash
 	["💎"] = "rbxassetid://138226624489861", -- Gem
 	["🏆"] = "rbxassetid://130853023326881", -- Trophy

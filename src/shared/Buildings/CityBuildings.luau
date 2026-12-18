@@ -969,32 +969,7 @@ function CityBuildings.FerrisWheel(V)
 	return { Name = "FerrisWheel", Tier = 7, Boxes = boxes }
 end
 
-function CityBuildings.CargoShip(V)
-	local box = V.box
-	local boxes = {
-		box(12, 5, 52, 0, 0, 2, "Hull"),
-		box(9, 5, 4, 0, 0, -26, "Hull"),
-		box(5, 5, 3, 0, 0, -29.5, "Hull"),
-		box(12.4, 0.6, 52, 0, 5, 2, "Trim"),
-		box(10, 9, 7, 0, 5.6, 23, "WallWhite"),
-		box(11, 0.6, 8, 0, 14.6, 23, "Accent"),
-		box(8, 1.4, 0.3, 0, 12, 19.35, "Window"),
-		box(2, 5, 2, 0, 15.2, 25, "Red"),
-	}
-	local roles = { "Container", "Accent", "Body", "Bus" }
-	local k = 0
-	for row = 0, 4 do
-		for col = -1, 1 do
-			k += 1
-			local z = -18 + row * 7.8
-			table.insert(boxes, box(3.6, 3, 7.6, col * 3.6, 5.6, z, roles[(k - 1) % 4 + 1]))
-			if (row + col) % 2 == 0 then
-				table.insert(boxes, box(3.6, 3, 7.6, col * 3.6, 8.6, z, roles[k % 4 + 1]))
-			end
-		end
-	end
-	return { Name = "CargoShip", Tier = 6, Boxes = boxes }
-end
+-- CargoShip (navio de carga) agora é megaconstrução: Buildings/MegaBuildings (etapa 03, 17/12).
 
 -- Infraestrutura com modelo do Blender (assets/blender, ref. 3 do usuário). `Mesh` = nome da MeshPart em
 -- ReplicatedStorage.Assets: se existir, o Builder usa a mesh no tamanho da caixa destes blocos; se não, monta

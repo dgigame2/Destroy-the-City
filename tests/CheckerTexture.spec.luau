@@ -61,6 +61,9 @@ local function compare(map, cfgNew, step)
 			if found == nil then
 				error(`{o.Name} em ({x}, {z}) sem placa nova`)
 			end
+			if found.Ghost then
+				continue -- chão de fora (só visual): ganhou o xadrez da cidade de propósito, cor diferente da antiga
+			end
 			local c = CityTerrain.checkerAt(found, x, z, cfgNew)
 			for k = 1, 3 do
 				if math.abs(c[k] - o.Color[k]) > 1.5 then

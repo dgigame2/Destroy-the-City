@@ -5,9 +5,10 @@
 --     no cone à frente e, PullSeconds depois, solta a micro explosão (dano em tornados e construções). Carga, alcance,
 --     recarga e quem é puxado: tudo no servidor (Logic/Pvp: pullCharge, pullPower, canPullPlayer, pullStuds).
 --   * Skills (Q) ficam no SkillService, que usa PvpService.knock para mover outros jogadores.
---   * Morte: perde a barra de XP, ou um nível se já estava vazia. Quem matou ganha XP. O MatchService renasce o
---     jogador no ponto de nascimento; ao nascer ganha escudo (ShieldUntil, hora do servidor).
---   * Só luta quem tem até LevelGap níveis de diferença (aviso para quem tenta); briga em andamento continua.
+--   * Derrota por jogador: perde DeathXpLoss do XP da barra (nunca nível). O tornado se dispersa, recompõe e ganha escudo de
+--     Shield.Spawn s (ShieldUntil, hora do servidor); protegido não ataca jogadores. Recompensa: ver PvpReward.
+--     Morte sem jogador (/kill, reset) segue a regra antiga (applyDeath).
+--   * Só luta quem tem até LevelGap níveis e RebirthGap rebirths de diferença (aviso para quem tenta); briga em andamento continua.
 --   * Escudo na animação do EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura.
 
 local Players = game:GetService("Players")
@@ -16,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Pvp = require(Shared.Logic.Pvp)
+local PvpReward = require(Shared.Logic.PvpReward)
 local PvpConfig = require(Shared.Config.PvpConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
@@ -81,6 +83,9 @@ function PvpService.alive(player: Player): boolean
 end
 local alive = PvpService.alive
 
+local defeats: { [number]: number } = {} -- derrotas por UserId (id único de cada uma)
+local ledger = PvpReward.newLedger() -- só deste servidor: trocar de servidor zera o intervalo da dupla
+
 local function shielded(player: Player): boolean
 	return ((player:GetAttribute("ShieldUntil") :: number?) or 0) > now()
 end
@@ -107,14 +112,18 @@ local function canFight(victim: Player, attacker: Player): boolean
 		return false
 	end
 	local fightUntil = (attacker:GetAttribute(Pvp.fightKey(victim.UserId)) :: number?) or 0
-	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now()) then
+	local rebirthsA = (attacker:GetAttribute("Rebirths") :: number?) or 0
+	local rebirthsV = (victim:GetAttribute("Rebirths") :: number?) or 0
+	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now(), rebirthsA, rebirthsV) then
 		return true
 	end
 	local state = states[attacker]
 	if state and now() >= state.NextNotice then
 		state.NextNotice = now() + pcfg.NoticeEvery
-		Remotes.event(Remotes.Names.Events.Notice)
-			:FireClient(attacker, `You can't attack players more than {pcfg.LevelGap} levels above or below you!`)
+		Remotes.event(Remotes.Names.Events.Notice):FireClient(
+			attacker,
+			`You can't attack players more than {pcfg.LevelGap} levels or {pcfg.RebirthGap} rebirths away from you!`
+		)
 	end
 	return false
 end
@@ -139,19 +148,42 @@ local function applyDeath(player: Player): (number?, number?)
 	return nil, nil
 end
 
+-- Derrota por outro jogador: perde DeathXpLoss do XP já acumulado na barra do nível (nunca cai de nível, forma nem
+-- rebirth). A morte é registrada no ReviveState (Revive Here / Revive & Evolve). A recompensa de quem derrubou passa
+-- por PvpReward.claim (id por derrota + intervalo da dupla); fora dela, nem bônus nem placar.
 local function kill(victim: Player, killer: Player)
 	endFight(victim, killer) -- morreu: a briga acabou
-	local level, lost = applyDeath(victim)
-	if level and lost then
-		local gain = Pvp.killXp(pcfg, tcfg, level)
-		local killerLevel = levelOf(killer)
-		TornadoService.give(killer, gain)
-		Leaderboards.addKill(killer)
-		Remotes.event(Remotes.Names.Events.Died)
-			:FireClient(victim, killer.DisplayName, level, lost, killerLevel, killer.UserId)
-		Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victim.DisplayName, gain)
-		Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killer.DisplayName, victim.DisplayName)
+	victim:SetAttribute("Hp", 0) -- já morto: damage()/knock() recusam a partir daqui (sem morte dupla)
+	local entry = PlayerData.get(victim)
+	local level, before = nil, nil
+	if entry then
+		level, before = entry.Level, entry.Xp
+		local root = rootOf(victim)
+		if root then
+			ReviveState.record(victim, { CFrame = root.CFrame, Level = level, Xp = before, Rebirths = entry.Rebirths })
+		end
+		PlayerData.setTornado(victim, level, (Pvp.xpAfterDeath(pcfg, before)), entry.Rebirths)
 	end
+	defeats[victim.UserId] = (defeats[victim.UserId] or 0) + 1
+	local t = now()
+	local boost = 0
+	if
+		PvpReward.claim(
+			ledger,
+			pcfg,
+			killer.UserId,
+			victim.UserId,
+			PvpReward.defeatId(victim.UserId, defeats[victim.UserId]),
+			t
+		)
+	then
+		boost = TornadoService.grantDestroyBoost(killer)
+		Leaderboards.addKill(killer)
+	end
+	Remotes.event(Remotes.Names.Events.Died)
+		:FireClient(victim, killer.DisplayName, level, before, levelOf(killer), killer.UserId)
+	Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victim.DisplayName, boost)
+	Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killer.DisplayName, victim.DisplayName)
 	local humanoid = victim.Character and victim.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Health = 0 -- o MatchService renasce no ponto de nascimento
@@ -160,7 +192,15 @@ end
 
 -- Dano de PvP. Recusa se alguém está morto, se a vítima tem escudo ou se quem ataca está evoluindo.
 local function damage(victim: Player, attacker: Player, amount: number)
-	if victim == attacker or not alive(victim) or not alive(attacker) or shielded(victim) or evolving(attacker) then
+	-- protegido (nascer/recompor/EVOLVE) nem leva nem dá dano em jogador; a cidade continua destrutível
+	if
+		victim == attacker
+		or not alive(victim)
+		or not alive(attacker)
+		or shielded(victim)
+		or shielded(attacker)
+		or evolving(attacker)
+	then
 		return
 	end
 	if not canFight(victim, attacker) then
@@ -169,7 +209,6 @@ local function damage(victim: Player, attacker: Player, amount: number)
 	local fightUntil = now() + pcfg.FightSeconds
 	attacker:SetAttribute(Pvp.fightKey(victim.UserId), fightUntil)
 	victim:SetAttribute(Pvp.fightKey(attacker.UserId), fightUntil)
-	attacker:SetAttribute("ShieldUntil", 0) -- atacar tira o próprio escudo
 	states[victim].LastHit = now()
 	local bonus = (attacker:GetAttribute("PerkDamage") :: number?) or 1 -- compras (PerkService)
 	local hp = (victim:GetAttribute("Hp") :: number) - amount * bonus
@@ -192,15 +231,27 @@ end
 -- Empurra/puxa a vítima: o cliente dela move o próprio tornado (dono da física). Escudo protege.
 -- Devolve true se o empurrão foi mandado.
 function PvpService.knock(victim: Player, attacker: Player, vx: number, vz: number, seconds: number): boolean
-	if alive(victim) and not shielded(victim) and not evolving(attacker) and canFight(victim, attacker) then
+	if
+		alive(victim)
+		and not shielded(victim)
+		and not shielded(attacker)
+		and not evolving(attacker)
+		and canFight(victim, attacker)
+	then
 		Remotes.event(Remotes.Names.Events.Knock):FireClient(victim, vx, vz, seconds)
 		return true
 	end
 	return false
 end
 
+local nextPrune = 0
+
 local function step(dt: number)
 	local t = now()
+	if t >= nextPrune then
+		nextPrune = t + pcfg.PairCooldown
+		PvpReward.prune(ledger, t)
+	end
 	for _, player in Players:GetPlayers() do
 		if not alive(player) then
 			continue
@@ -334,7 +385,6 @@ local function onBurst(player: Player, dx: any, dz: any)
 							)
 						then
 							otherState.PullImmuneUntil = t + pcfg.Pull.ImmuneSeconds -- só gasta a imunidade se puxou
-							player:SetAttribute("ShieldUntil", 0) -- puxar tira o próprio escudo, igual atacar
 						end
 					end
 				end

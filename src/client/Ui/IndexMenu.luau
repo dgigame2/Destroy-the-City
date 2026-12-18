@@ -189,6 +189,11 @@ local function rebirths(pane: ScrollingFrame)
 		if r == WindConfig.GearsUnlock then
 			table.insert(unlocks, "GEARS")
 		end
+		for _, crate in WindConfig.Crates do
+			if crate.Rebirth == r then
+				table.insert(unlocks, string.upper(crate.Id) .. " CRATE")
+			end
+		end
 		local extra = if #unlocks > 0 then "  +  " .. table.concat(unlocks, " & ") else ""
 		-- rebirth 0 é o começo: as formas dele são o conteúdo normal, não "NEW" (NEW = formas que ESTE rebirth
 		-- acrescenta ao anterior)
@@ -230,9 +235,25 @@ local function skills(pane: ScrollingFrame)
 	text.TextColor3 = Color3.new(1, 1, 1)
 end
 
+local function crateOf(object: WindConfig.Object): WindConfig.Crate?
+	for _, crate in WindConfig.Crates do
+		for _, item in crate.Items do
+			if item.Id == object.Id then
+				return crate
+			end
+		end
+	end
+	return nil
+end
+
 local function sourceText(object: WindConfig.Object): string
+	local crate = crateOf(object)
+	local from = if object.Unlock then ` (Rebirth {object.Unlock}+)` else ""
 	return if object.Source == "City"
-		then "Drops in the city"
+		then `Drops in the city{from}` .. (if crate then `, or from the {crate.Name}` else "")
+		elseif
+			object.Source == "Crate"
+		then `From the {if crate then crate.Name else "crate"} (Rebirth {object.Unlock or 1}+), or earn it by destroying big buildings`
 		elseif object.Source == "Robux" then "Robux"
 		elseif object.Source == "Bundle" then "Galaxy Dragon bundle"
 		elseif object.Source == "Event" then (if object.Id == "Shark"
@@ -254,6 +275,16 @@ local function ownedObjects(): { [string]: any }
 	end
 	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
 	return if ok and type(data) == "table" and type(data.Owned) == "table" then data.Owned else {}
+end
+
+-- destruições até a 1ª cópia (garantia da cidade ou mérito), publicadas junto com o save
+local function killCounts(): { [string]: number }
+	local raw = localPlayer:GetAttribute("Wind")
+	if type(raw) ~= "string" then
+		return {}
+	end
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+	return if ok and type(data) == "table" and type(data.Kills) == "table" then data.Kills else {}
 end
 
 -- texto que quebra linha: altura estimada pela largura do texto (o painel rola se passar)
@@ -302,6 +333,18 @@ local function objects(pane: ScrollingFrame)
 		local size = if big then lc.Narrow.Text else 11
 		y = paragraph(body, y, w, if found then object.Text else "Not found yet", size, Color3.new(1, 1, 1)) + 6
 		y = paragraph(body, y, w, string.upper(sourceText(object)), size - 1, YELLOW)
+		local progress =
+			Wind.progress(WindConfig :: any, { Owned = ownedObjects(), Kills = killCounts() } :: any, object.Id)
+		if progress and not found then
+			y = paragraph(
+				body,
+				y + 4,
+				w,
+				`PROGRESS {math.min(progress.Have, progress.Need)}/{progress.Need} DESTROYED`,
+				size - 1,
+				Color3.new(1, 1, 1)
+			)
+		end
 		return y + 8
 	end
 
@@ -491,7 +534,7 @@ function IndexMenu.build(): Menu.Window
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = GRID_Y + FORM_ROWS * 112 + 40 },
-		{ Name = "REBIRTHS", Icon = icons.Arrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
+		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = 400 },
 	}, 760, 584, "purple")

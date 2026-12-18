@@ -1,0 +1,40 @@
+mapa GardenVillage Normal  grade 860x746  tamanho 2580x2238 studs
+determinismo (2 geracoes iguais): true  problemas da planta: 0
+construcoes: 11866
+  Suburbs     LV 1+    alvos=4794  grandes=2    xp=73571     C9x2
+  Plaza       SAFE     alvos=723   grandes=0    xp=2850      
+  Stadium     LV 5+    alvos=204   grandes=1    xp=14447     C13x1
+  Park        LV 3+    alvos=261   grandes=0    xp=1327      
+  Airport     LV 9+    alvos=519   grandes=0    xp=21612     
+  Industrial  LV 8+    alvos=570   grandes=0    xp=15194     
+  Freight     LV 9+    alvos=343   grandes=0    xp=17657     
+  Downtown    LV 11+   alvos=769   grandes=99   xp=317676    C6x31 C7x25 C8x28 C9x1 C10x1 C11x2 C12x11
+  EastTowers  LV 12+   alvos=995   grandes=40   xp=141529    C6x16 C7x12 C8x5 C9x1 C10x2 C11x2 C12x2
+  Financial   LV 17-19 ÔÇó R3-5 alvos=789   grandes=59   xp=140485    C6x11 C7x25 C8x18 C9x4 C12x1
+  IndustrialComplex LV 19-21 ÔÇó R5-7 alvos=658   grandes=7    xp=97758     C10x4 C11x1 C12x1 C13x1
+  MegaPort    LV 20-22 ÔÇó R6-8 alvos=349   grandes=17   xp=132023    C10x11 C11x5 C12x1
+  UpperCity   LV 22-24 ÔÇó R8-10 alvos=892   grandes=98   xp=711058    C8x8 C9x1 C10x25 C11x30 C12x27 C13x7
+distancia (studs) do spawn ao alvo mais perto, por classe minima:
+  C>=1   media    92  pior   111   (8 spawns)
+  C>=5   media   278  pior   316   (8 spawns)
+  C>=6   media   315  pior   365   (8 spawns)
+  C>=8   media   341  pior   395   (8 spawns)
+  C>=10  media   431  pior   482   (8 spawns)
+  C>=12  media   431  pior   482   (8 spawns)
+amostras de rua sem alvo a 70 studs (vazias/total):
+  Suburbs     6/826
+  Plaza       0/25
+  Stadium     0/0
+  Park        0/2
+  Airport     0/48
+  Industrial  0/3
+  Freight     0/29
+  Downtown    0/124
+  EastTowers  0/175
+  Financial   0/74
+  IndustrialComplex 0/93
+  MegaPort    0/78
+  UpperCity   0/161
+pecas do chao (slabs): 8771  celulas de terra: 584773
+QA_FINAL 8 3 1006 113 2.57 0.3600000000000001 4
+QA {"afterComponents":3,"beforeComponents":8,"early":1870,"ends":58,"gates":{"East":27,"North":75,"South":6,"West":24},"links":[[[1173,-121.5],[1173,-109.5]],[[709.5,882],[721.5,882]],[[-993,94.5],[-993,103.5]],[[-993,226.5],[-993,247.5]]],"lod":{"High":{"models":334,"polished":5670,"slabs":484,"verbatim":6918},"Low":{"models":104,"polished":208,"slabs":412,"verbatim":2123},"Medium":{"models":208,"polished":2331,"slabs":424,"verbatim":4378}},"placements":11866,"walks":[87,90,75,81,102,159,144,123]}

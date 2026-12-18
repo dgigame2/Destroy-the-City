@@ -4,8 +4,8 @@
 -- Camadas do chão: todas começam em 0 (topo da base) e terminam na altura do tipo. Nenhuma entra na outra.
 
 return table.freeze({
-	-- Mudou as plantas/geração das cidades? Aumente: runs salvas de versões antigas recomeçam a cidade.
-	LayoutVersion = 14,
+	-- Mudou as plantas/geração das cidades? Aumente ao mudar (marca a versão; hoje nada lê nem salva cidade, o progresso do jogador não é afetado).
+	LayoutVersion = 16,
 	-- Praça segura (Logic/SafePlaza + City/CityWorld): cúpula, anel no chão, placas, monumento e caminhos.
 	SafeZoneArt = table.freeze({
 		Height = 34, -- altura mínima da cúpula
@@ -25,6 +25,20 @@ return table.freeze({
 		DecorStep = 12,
 		GateGap = 16,
 		DecorCycle = table.freeze({ "Bench", "Lamp", "Bush", "Flowers", "Bench", "FlowerPot" }),
+	}),
+	AvenueArt = table.freeze({
+		Corner = 22, -- comprimento cortado de cada lado do vertice, em studs
+		Segments = 6,
+		SurfaceLift = 0.025,
+		BaseLift = 0.012,
+		Thickness = 0.045,
+		MarkLength = 6,
+		MarkGap = 9,
+		MarkWidth = 0.42,
+		CurbWidth = 1.65,
+		ProbeStep = 1.5, -- meia célula, também nas bocas oblíquas
+		ShoulderProbe = 6,
+		CollectorDash = 4,
 	}),
 	CellSize = 3, -- lado de cada célula da grade
 	PlanUnit = 6, -- as plantas (CityPlans) são desenhadas em unidades de 6 studs
@@ -84,6 +98,19 @@ return table.freeze({
 	-- Mar (Logic/CityTerrain): a superfície vem do bioma (SeaLevel)
 	ShallowCells = 6, -- água clara até tantas células da costa
 	FoamHeight = 0.15, -- espuma colada na costa, por cima da água
+	Harbor = table.freeze({ Lip = 0.16, Foam = 0.72, Lift = 0.035, Face = { 92, 99, 108 } }),
+	-- Distância ao sul da grade, avanço das margens oeste/leste a partir da boca do porto e cor do mar.
+	-- O último corte marca a margem oposta. A largura da boca vem da planta já escalada.
+	GardenBay = {
+		{ 0, 0, 0 },
+		{ 92, 134, 48, { 46, 136, 222 } },
+		{ 248, 206, 185, { 52, 141, 214 } },
+		{ 450, 438, 246, { 62, 146, 208 } },
+		{ 660, 505, 184, { 76, 152, 205 } },
+		{ 865, 412, 302, { 91, 159, 204 } },
+		{ 1090, 285, 162, { 109, 167, 204 } },
+		{ 1220, 202, 28, { 126, 176, 205 } },
+	},
 	SeaSize = 12000, -- o mar vai até o horizonte (a névoa esconde a borda)
 	SeaTile = 2000, -- maior lado de cada peça de mar (o Roblox limita a 2048)
 	OuterSeaDepth = 4,

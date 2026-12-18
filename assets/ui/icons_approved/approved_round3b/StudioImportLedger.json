@@ -1,0 +1,18 @@
+{
+  "BabyDragon": {
+    "sha256": "c4f230c77dc8a61f1f6c5c877abaf163182275b2acc82f1ac6d67c376983f057",
+    "status": "ready",
+    "operation": "operations/9d75c6bd-2ae7-49f9-afec-b765778178fc",
+    "asset": "121489559084233",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "ArmoredTruck": {
+    "sha256": "cf5b3b68e41da0d75469145955273e7cd38c3f9485a0778abffd3622be269951",
+    "status": "ready",
+    "operation": "operations/05107e88-87f0-43c7-871a-067a86b27fe2",
+    "asset": "111825388336749",
+    "moderation": "Approved",
+    "load": "Success"
+  }
+}

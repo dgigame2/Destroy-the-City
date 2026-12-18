@@ -20,7 +20,7 @@ local F: { [string]: number } = {
 	CafeFlowers = 90493241422771,
 	CafeGrocery = 137750114560564,
 	Car = 87538232719049,
-	CargoShip = 75229420387171,
+	-- CargoShip: o id antigo (75229420387171) era do navio pequeno; a megaconstrução nova (etapa 03) espera o atlas novo
 	Church = 108277394507277,
 	ClockTower = 76164536658573,
 	Clothesline = 97049623326343,

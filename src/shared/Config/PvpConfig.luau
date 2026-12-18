@@ -67,18 +67,27 @@ return table.freeze({
 
 	-- Skills (Q) de cada forma: Config/SkillConfig.
 
-	-- Escudo ao nascer (atacar tira). O do EVOLVE dura a animação (TornadoConfig.Evolve) e não deixa atacar jogadores.
-	Shield = table.freeze({ Spawn = 5 }),
+	-- Proteção ao recompor (derrota em PvP) ou nascer: Spawn segundos a partir do controle de volta.
+	-- Quem está protegido NÃO ataca jogadores (nem puxa/empurra), mas pode destruir a cidade. O do EVOLVE dura a
+	-- animação (TornadoConfig.Evolve) e também não deixa atacar jogadores.
+	Shield = table.freeze({ Spawn = 15 }),
+	-- Derrota em PvP: perde DeathXpLoss (fração) do XP já acumulado na barra do nível atual. Nunca cai de nível,
+	-- forma nem rebirth; moedas e coleção ficam. O jogador pode reviver (Revive Here / Revive & Evolve).
+	DeathXpLoss = 0.25,
 
 	-- Regenera fora de combate: Share da vida máxima por segundo, depois de Delay segundos sem levar dano
 	Regen = table.freeze({ Delay = 4, Share = 0.05 }),
 
 	-- Só luta quem tem até LevelGap níveis de diferença. Quem já está brigando continua podendo por FightSeconds
 	-- depois do último golpe (evoluir não serve para fugir). NoticeEvery = intervalo do aviso na tela.
-	LevelGap = 3,
+	LevelGap = 3, -- inclusive, nos dois sentidos
+	RebirthGap = 2, -- diferença máxima de rebirths (proposta; mesmo nível com muito mais rebirth rende mais dano de cidade)
 	FightSeconds = 10,
 	NoticeEvery = 3,
 
-	-- Quem mata ganha este tanto da barra de XP do nível da vítima
-	KillXpShare = 0.25,
+	-- Recompensa de derrubar outro tornado (experimento): +Share de XP de DESTRUIÇÃO por Seconds. Não tira XP de
+	-- ninguém, não acumula nem renova enquanto ativo, não vale Scrap/Gears/outras fontes. PairCooldown = segundos
+	-- até a MESMA dupla (nos dois sentidos) render recompensa (bônus e placar) de novo.
+	DestroyBoost = table.freeze({ Share = 0.15, Seconds = 30 }),
+	PairCooldown = 120,
 })

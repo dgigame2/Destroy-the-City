@@ -1,0 +1,346 @@
+{
+  "Index": {
+    "sha256": "97d2e2b7aca961d5d7068603f79c2744bf5947839d90f0d038572229e4ded165",
+    "status": "ready",
+    "operation": "operations/dbdf4485-6481-4147-9647-c42b13b9e8bc",
+    "asset": "83191677960972",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "OilTank": {
+    "sha256": "0839f24a5bb7b452525a174f0d4338b10c5750e11858b39c176a3b7266ab7667",
+    "status": "ready",
+    "operation": "operations/ba6ff8c4-c7c8-4614-a42e-06327050e774",
+    "asset": "84275488404554",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Excavator": {
+    "sha256": "5552df94039d25bdc3fd599e2542e26ec94571d2166a49f1a28e5285c51306e7",
+    "status": "ready",
+    "operation": "operations/73a02eae-e8f7-4206-9ea6-5bc4df1afe03",
+    "asset": "106694938494917",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "CoolingTower": {
+    "sha256": "9313bda900937bdd765a87629d660ba4dafdeb90c236e981ba2fe02a2ea69038",
+    "status": "ready",
+    "operation": "operations/16d45520-8660-4709-bb9b-27b6670fcc2e",
+    "asset": "80355335253684",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "ATM": {
+    "sha256": "d749850c088da4edbdbd5aca2f80f0aa96d4b7878871ecd003a8469e69dd95ac",
+    "status": "ready",
+    "operation": "operations/48fe3f28-b8b8-46b6-bf37-00994b5f4040",
+    "asset": "90826170345162",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "ArmoredTruck": {
+    "sha256": "d1f1e58148f6678fa6c6df2d9824908c5c9de88db1ebcfae42c5be6648bff8c1",
+    "status": "ready",
+    "operation": "operations/80ace903-76fb-478a-ac1f-44f5d3b3eb29",
+    "asset": "88541303718674",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "BankVault": {
+    "sha256": "3dd81aca36a5eef6c0252190ff118c517b4a5086f43157266a51b60c78968ff0",
+    "status": "ready",
+    "operation": "operations/01d728fd-ddd4-4f87-bd15-987eb7fd663e",
+    "asset": "95243979481837",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Container": {
+    "sha256": "4fb1876e796396c2712d14e6414df8de92f436df5b72d50d30d46fc143e87491",
+    "status": "ready",
+    "operation": "operations/99caa31f-3e21-4305-87ef-4cacb1999327",
+    "asset": "84643331396044",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Crane": {
+    "sha256": "48a1d620a35f42d526ae9ba35d641753769e5b4bac3a8407505ed12eb9538aa4",
+    "status": "ready",
+    "operation": "operations/4cdb9120-c95e-4c0d-964d-6a4295d0355a",
+    "asset": "106418729316718",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "CargoShip": {
+    "sha256": "e59a5a6450130b7705232eb80bbe1ab22e8dcd453a493fb54dcf063e36b93cfa",
+    "status": "ready",
+    "operation": "operations/e66a0ef7-9dfc-49ba-a900-2e2f0e2034cf",
+    "asset": "113530604269926",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Buoy": {
+    "sha256": "df8e8e756e473a74d656dc5d9c808bc21e4d64909c44694439668cacaba5dd57",
+    "status": "ready",
+    "operation": "operations/61d72765-d523-4ebc-bf00-596f14138447",
+    "asset": "114161396103974",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Submarine": {
+    "sha256": "b986994906d750e91341f88b98a21e4514a6bd30fb17ef67804d374dccd03053",
+    "status": "ready",
+    "operation": "operations/fe934564-5aa8-40d3-aa5b-b4d55ed54d3d",
+    "asset": "137281339395421",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "CruiseShip": {
+    "sha256": "b6f7a253918c815ab6ba68d96cb5f358947785d14afba6e60e207b24f9757027",
+    "status": "ready",
+    "operation": "operations/ad21078c-c323-4648-b233-9565f5d00882",
+    "asset": "91413918888989",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Bus": {
+    "sha256": "0e2c631493fa0f3128d5e2740b8221f20169e2af2fb37e2e58909965bd2d3b87",
+    "status": "ready",
+    "operation": "operations/0b72acf8-a49c-4450-844c-56c9dd512a73",
+    "asset": "114793817943656",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Train": {
+    "sha256": "2c4f99481c99438cfe3ecccd4b76a8b636dfc7010581f4ed760640d3f61f6970",
+    "status": "ready",
+    "operation": "operations/a5f91bb7-694a-42fe-b40c-7161e7bed34a",
+    "asset": "98066647448910",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Skyscraper": {
+    "sha256": "fb58493333479f6ac4c146b85fae5983a08ff57cbd324ff61efeeb849ac73dbf",
+    "status": "ready",
+    "operation": "operations/e2f8dc8d-3238-4596-b1f7-a67a8bf35b9d",
+    "asset": "80505622186637",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Helicopter": {
+    "sha256": "f105a493237ec2e334045baaad707cbed4673dc50b96d5ad17573cf3255b545a",
+    "status": "ready",
+    "operation": "operations/20bb73d4-b006-4f33-bbe0-37108468fea6",
+    "asset": "128219186884151",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Jet": {
+    "sha256": "acc0fc7e0780d90b213d21bf1e916d9da0d1acdf8c7ef831be64128382a2dfc2",
+    "status": "ready",
+    "operation": "operations/1373923d-fc0d-428c-ae46-9b8a37483155",
+    "asset": "89995746989568",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Rocket": {
+    "sha256": "5a4b230be0b2b12e076cb9952f29db5d0d9bc9d032df31d62963a93998e281c8",
+    "status": "ready",
+    "operation": "operations/7f6aaa6f-b7a7-4849-b697-248aa4018ba8",
+    "asset": "86146582673523",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Satellite": {
+    "sha256": "9993da36b481abc6d6d246d219f0e8f04bbb5fcc7922d2678be126eb4682a6cc",
+    "status": "ready",
+    "operation": "operations/d785f79f-6c49-4774-84f8-d045f667ad0c",
+    "asset": "98423970234517",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Meteor": {
+    "sha256": "bc4739f67e42da3e875e502882d60e99b52cd964ca666f565cbeb774d5904158",
+    "status": "ready",
+    "operation": "operations/e56face0-acbd-4210-9e61-36b3ad79c92e",
+    "asset": "126801136487926",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "MiniBlackHole": {
+    "sha256": "19fb09f1ac9ea47e4c9c42d3dcf18e788625faf5c6faa794f0c1f20501de6557",
+    "status": "ready",
+    "operation": "operations/fb61de60-9564-40f7-90ae-9b7f927333e2",
+    "asset": "80899558385318",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Neighborhood": {
+    "sha256": "9d20dbc1c957b19576c5a89e556df2f4dc538d4986504342ebe24b3d7890e67f",
+    "status": "ready",
+    "operation": "operations/3bc57169-61aa-4203-ab8a-d37585657220",
+    "asset": "109168642368134",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "PublicWorks": {
+    "sha256": "b1c341a4db5f3f06434dc84216bd58713d5d14b92931c8c8b22b56b4398f49ae",
+    "status": "ready",
+    "operation": "operations/de8eadbf-a914-4376-8a67-96b272ea0836",
+    "asset": "123469796842439",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Airport": {
+    "sha256": "97dddf556d84d0841e1ca25f459e4b26f981b3166c9ecb3d7ba8de7aed15762f",
+    "status": "ready",
+    "operation": "operations/e061ff24-e7c4-497f-8b3f-bb15b4fe1b05",
+    "asset": "102993968379819",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Industrial": {
+    "sha256": "3831c9fbe2196583ce7cf40d1eee5674078c13401debea6a98f0bffa9a1bba7e",
+    "status": "ready",
+    "operation": "operations/db2dc343-98a5-4bdd-b59d-834d36d2bbc7",
+    "asset": "102816107362070",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Financial": {
+    "sha256": "091b85499c0b8673ea6c995e5b08432a6c2b1b65cb302f968456c0e78d5cac21",
+    "status": "ready",
+    "operation": "operations/bee8b5f4-15fe-4372-910d-8a30a32e62ee",
+    "asset": "76233297411426",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "NameTag": {
+    "sha256": "a59b93c99d89b29113a5531b7fe6af559bf8266a464c9072cb795872ee2da71a",
+    "status": "ready",
+    "operation": "operations/12de08d5-30a2-401d-ba2c-23eb6c235065",
+    "asset": "98988527376896",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "FreeGifts": {
+    "sha256": "80dc167fc4d9a1d50053c130f989fe9abbcd8e6113243207364c6184710e254e",
+    "status": "ready",
+    "operation": "operations/2adde786-3abf-4f03-bb42-772e3be3f7e3",
+    "asset": "135004560801619",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "DailyTab": {
+    "sha256": "cbfd6da0c60de4d023086d1757b8fc6e5ed3aac461f111ed93846c65e84980ad",
+    "status": "ready",
+    "operation": "operations/554019de-dc68-48d3-8faa-b163ee134dec",
+    "asset": "94646449691955",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift1": {
+    "sha256": "e21ce26f673a5173b67d5ef75a664250dcad70500404dc05db7276b09a6c8799",
+    "status": "ready",
+    "operation": "operations/3d5e92e9-9d01-4fcc-a0cd-0e950f21f967",
+    "asset": "90951425806836",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift2": {
+    "sha256": "37f6cf07fbb273de0ca9668b722808e38a6ad10ed647ff8e046b4234487589f5",
+    "status": "ready",
+    "operation": "operations/cdf8afb5-1527-4fe3-8066-f41b9cc19855",
+    "asset": "127384680214204",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift3": {
+    "sha256": "b9091c0805af994adf4ca57ac65cadf97b453033ba5ab0fa707b014ce75d7519",
+    "status": "ready",
+    "operation": "operations/40a5289c-b517-484c-9ce9-8d0b625d925f",
+    "asset": "123644876544071",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift4": {
+    "sha256": "4d84e9b1ed77e47b00611972830293866de2767b5775c7b2aa8e4aedae317203",
+    "status": "ready",
+    "operation": "operations/88248bb6-8c65-41bd-a4bf-78e3942257b0",
+    "asset": "80530706836873",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift5": {
+    "sha256": "2fd30de9ed75a8560e8a4a0674aa04f0c1072846eca5b6c9723d81ad328f5978",
+    "status": "ready",
+    "operation": "operations/8832ee48-f6a1-45aa-b448-02e41228d98b",
+    "asset": "108446296259992",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift6": {
+    "sha256": "00d123791a7f35073ea7aac0c09565382c534c1bd91f13ca1df3517fa28233fb",
+    "status": "ready",
+    "operation": "operations/525b15d3-13c7-43d7-b7a5-168e383f3aa2",
+    "asset": "106250508237632",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift7": {
+    "sha256": "1e5e408a95d324db11f01fd64f684b47fe63f41aeb17245b19203ad809cab44a",
+    "status": "ready",
+    "operation": "operations/9bd5dd26-b860-4b50-a001-f943ddfe62fb",
+    "asset": "131697666766841",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Gift8": {
+    "sha256": "ac4eb47a9a5b5ea44979751423a45415ae7d8c898ae1c320df2697b155502b89",
+    "status": "ready",
+    "operation": "operations/d043b2a6-6240-4cf1-81c1-a7677d159ace",
+    "asset": "96722974798598",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Bundles": {
+    "sha256": "0580b0fb7f21724f4510ee7a19f4f0c009930f118e6fe58b86321fd754592d57",
+    "status": "ready",
+    "operation": "operations/a6892e3f-d35a-4e51-99af-a1d57f3a4268",
+    "asset": "71795360757506",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Attack": {
+    "sha256": "7f768006655aef9cc0a4d4eb5904f410c4c6fab36bdc8d34ecd007fb800d9b15",
+    "status": "ready",
+    "operation": "operations/b8d21b92-57d6-4fb2-bb4c-50174262f82a",
+    "asset": "79671915985931",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "SharkCowParty": {
+    "sha256": "b9f7cd81beb4090c1939a38f2dae7c18806e23e03da67563d3d45c3c017f257a",
+    "status": "ready",
+    "operation": "operations/1123f8a0-a9d3-4d6b-8319-5f1bad4e395a",
+    "asset": "121319531066870",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "BasketShop": {
+    "sha256": "2e75b0f8dfe24f54594b261f02d57727a7dbc5ecef3c3165487cfc00998bfc63",
+    "status": "ready",
+    "operation": "operations/93ca1bbb-4d90-4507-bcd8-1b2f64de893a",
+    "asset": "125743352968070",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "UFO": {
+    "sha256": "76fe406499b211e778ae020a82faf245fbecf6e1d84518aec65a1cbdbdd96730",
+    "status": "ready",
+    "operation": "operations/9652d6c4-5b6a-43cf-8d74-03746b3eb61b",
+    "asset": "130530455578105",
+    "moderation": "Approved",
+    "load": "Success"
+  }
+}

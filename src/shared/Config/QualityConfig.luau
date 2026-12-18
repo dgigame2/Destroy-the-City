@@ -95,9 +95,9 @@ local tiers: { [string]: Tier } = {
 		Shadows = true,
 		Bloom = true,
 		SunRays = true,
-		FacadeFull = math.huge,
-		FacadeFade = 100,
-		FacadeSimple = math.huge,
+		FacadeFull = 900, -- perf 17/12: fachada completa (3 texturas por caixa) só até 900 studs; antes math.huge
+		FacadeFade = 200,
+		FacadeSimple = 1800,
 	}),
 }
 

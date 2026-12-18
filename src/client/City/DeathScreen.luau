@@ -1,7 +1,7 @@
 --!strict
 -- Tela de morte que motiva (estudo GMTK/Cuphead: mostrar o quão perto você estava) e comemoração de quem matou.
 --   Died (servidor -> vítima): "DESTROYED BY X (LV N)" + "você estava a 82% do LV 9" (ou "já dava para EVOLVE!").
---   Killed (servidor -> quem matou): som forte + tremida + "+N XP".
+--   Killed (servidor -> quem matou): som forte + tremida + segundos de bônus de XP.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProductConfig = require(Shared.Config.ProductConfig)
 local Pvp = require(Shared.Logic.Pvp)
+local PvpConfig = require(Shared.Config.PvpConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
@@ -25,6 +26,7 @@ local DeathScreen = {}
 
 local SECONDS = 5 -- tempo na tela (o renascimento leva mais ou menos isso)
 local tcfg = TornadoConfig :: Tornado.Config
+local pcfg = PvpConfig :: Pvp.Config
 local localPlayer = Players.LocalPlayer
 
 local holder: Frame
@@ -214,12 +216,13 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any, kill
 		return
 	end
 	local pct, could = Pvp.deathProgress(tcfg, level, lost)
-	local nextLevel = Pvp.levelAfterDeath(level, lost)
+	local _, loss = Pvp.xpAfterDeath(pcfg, lost)
 	title.Text = if type(killerLevel) == "number"
 		then `DESTROYED BY {string.upper(killer)} (LV {killerLevel})`
 		else `DESTROYED BY {string.upper(killer)}`
-	line.Text = if nextLevel < level
-		then `XP bar was empty. LV {level} → LV {nextLevel}`
+	line.Text = if loss > 0 and could
+		then `Lost {math.floor(loss)} XP. You had enough to EVOLVE — press R sooner!`
+		elseif loss > 0 then `Lost {math.floor(loss)} XP ({math.floor(pcfg.DeathXpLoss * 100)}% of your bar)`
 		elseif could then "You already had enough XP to EVOLVE! Press R sooner."
 		else `You were {pct}% of the way to LV {level + 1}!`
 	if progressFill then
@@ -264,14 +267,18 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any, kill
 	end)
 end
 
-local function onKilled(victim: any, gain: any)
-	if type(victim) ~= "string" or type(gain) ~= "number" then
+local function onKilled(victim: any, boostSeconds: any)
+	if type(victim) ~= "string" or type(boostSeconds) ~= "number" then
 		return
 	end
 	clearRevenge() -- vingança feita (ou morreu outro): some a caveira
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	Feedback.play("Kill", { World = if root then root.Position else nil, Amount = gain })
+	Feedback.play("Kill", { World = if root then root.Position else nil, NoNumber = true })
+	if boostSeconds > 0 then
+		local share = math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)
+		InterfaceController.toast(`+{share}% destroy XP for {math.floor(boostSeconds)}s`)
+	end
 end
 
 function DeathScreen.init()

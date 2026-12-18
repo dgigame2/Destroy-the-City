@@ -36,9 +36,9 @@ return function(t)
 	t.test("1ª cópia garantida na 10ª destruição, sem sorte", function()
 		local data = Wind.new(cfg)
 		for _ = 1, cfg.GuaranteeAt - 1 do
-			t.equal(Wind.onKill(cfg, data, "Car", 0.99), nil)
+			t.equal(Wind.onKill(cfg, data, "Car", 0.99, 10), nil)
 		end
-		t.equal(Wind.onKill(cfg, data, "Car", 0.99), "new")
+		t.equal(Wind.onKill(cfg, data, "Car", 0.99, 10), "new")
 		t.equal(data.Owned.Car.Stars, 1)
 		t.equal(data.Kills.Car, nil)
 	end)
@@ -60,7 +60,7 @@ return function(t)
 	t.test("item de evento/Robux nunca cai da cidade", function()
 		local data = Wind.new(cfg)
 		for _ = 1, 50 do
-			t.equal(Wind.onKill(cfg, data, "Shark", 0), nil)
+			t.equal(Wind.onKill(cfg, data, "Shark", 0, 10), nil)
 		end
 	end)
 
@@ -121,18 +121,18 @@ return function(t)
 
 	t.test("caixa: cobra Scrap, sorteia pelo peso (20/30/50) e só aceita comprar 1 ou 3", function()
 		local data = Wind.new(cfg)
-		local ok = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0 })
+		local ok = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0 }, 10)
 		t.equal(ok, false) -- sem Scrap
 		data.Scrap = 600
-		local bought, results = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0.1 })
+		local bought, results = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0.1 }, 10)
 		t.equal(bought, true)
 		t.near(data.Scrap, 100)
 		t.equal(results[1].Id, "Car") -- 0.1 cai nos 20% do 1º
 		t.equal(results[1].Result, "new")
-		t.equal((Wind.openCrates(cfg, data, "Neighborhood", 2, { 0, 0 })), false) -- só 1 ou 3
-		t.equal((Wind.openCrates(cfg, data, "Nada", 1, { 0 })), false)
+		t.equal((Wind.openCrates(cfg, data, "Neighborhood", 2, { 0, 0 }, 10)), false) -- só 1 ou 3
+		t.equal((Wind.openCrates(cfg, data, "Nada", 1, { 0 }, 10)), false)
 		data.Scrap = 1500
-		local _, three = Wind.openCrates(cfg, data, "Neighborhood", 3, { 0.25, 0.6, 0.99 })
+		local _, three = Wind.openCrates(cfg, data, "Neighborhood", 3, { 0.25, 0.6, 0.99 }, 10)
 		t.equal(data.Scrap, 0)
 		t.equal(three[1].Id, "Cone") -- 0.25 = 25% do total: passa dos 20% e cai nos 30% do 2º
 		t.equal(three[2].Id, "Mailbox")
@@ -142,9 +142,9 @@ return function(t)
 	t.test("caixa: cópia repetida vira peça e a caixa do Avião existe", function()
 		local data = Wind.new(cfg)
 		data.Scrap = 1e6
-		Wind.openCrates(cfg, data, "Airport", 1, { 0.9 })
+		Wind.openCrates(cfg, data, "Airport", 1, { 0.9 }, 10)
 		t.equal(data.Owned.Plane ~= nil, true)
-		local _, again = Wind.openCrates(cfg, data, "Airport", 1, { 0.9 })
+		local _, again = Wind.openCrates(cfg, data, "Airport", 1, { 0.9 }, 10)
 		t.equal(again[1].Result, "piece")
 		t.equal(data.Owned.Plane.Pieces, 1)
 	end)
@@ -217,10 +217,25 @@ return function(t)
 		t.equal(Wind.login(data, 101, 7), 2)
 		t.equal(Wind.login(data, 102, 7), 3)
 		t.equal(Wind.login(data, 105, 7), 1)
-		for day = 106, 120 do
+		for day = 106, 109 do
 			Wind.login(data, day, 7)
 		end
-		t.equal(data.Streak, 7)
+		t.equal(data.Streak, 5) -- 105 = dia 1 ... 109 = dia 5
+		t.equal(Wind.login(data, 110, 7), 6)
+		t.equal(Wind.login(data, 111, 7), 7)
+		t.equal(Wind.login(data, 112, 7), 1) -- ciclo de 7: volta ao dia 1, sem dia 8
+		t.equal(Wind.login(data, 113, 7), 2)
+		-- 14 dias seguidos: nunca passa de 7 e o prêmio do dia 7 só vem 1x por ciclo
+		local d2, sevens = Wind.new(cfg), 0
+		for day = 1, 14 do
+			local s = Wind.login(d2, day, cfg.LoginMaxStreak)
+			t.truthy(s ~= nil and s >= 1 and s <= 7)
+			if s == 7 then
+				sevens += 1
+			end
+		end
+		t.equal(sevens, 2)
+		t.equal(d2.Streak, 7)
 		local saved = Wind.sanitize(cfg, { LoginDay = "x", Streak = -5 })
 		t.equal(saved.LoginDay, -1)
 		t.equal(saved.Streak, 0)
@@ -307,4 +322,385 @@ return function(t)
 		t.equal(slots, 3)
 		t.equal(extra, 1)
 	end)
+	t.test("catálogo: 10 caixas, 30 objetos de caixa, ids únicos e cada trio na ordem da tabela", function()
+		local order = {
+			{ "Neighborhood", 1, 500, { "Car", "Cone", "Mailbox" } },
+			{ "PublicWorks", 2, 1500, { "Barrel", "Hydrant", "Truck" } },
+			{ "Airport", 3, 4000, { "IceCreamStand", "FoodCart", "Plane" } },
+			{ "Industrial", 4, 5000, { "OilTank", "Excavator", "CoolingTower" } },
+			{ "Financial", 5, 6000, { "ATM", "ArmoredTruck", "BankVault" } },
+			{ "Harbor", 6, 7500, { "Container", "Crane", "CargoShip" } },
+			{ "Ocean", 7, 9000, { "Buoy", "Submarine", "CruiseShip" } },
+			{ "Metropolitan", 8, 11000, { "Bus", "Train", "Skyscraper" } },
+			{ "Aerospace", 9, 13000, { "Helicopter", "Jet", "Rocket" } },
+			{ "Ultimate", 10, 16000, { "Satellite", "Meteor", "MiniBlackHole" } },
+		}
+		t.equal(#cfg.Crates, 10)
+		local seen = {}
+		for i, want in order do
+			local crate = cfg.Crates[i]
+			t.equal(crate.Id, want[1])
+			t.equal(crate.Rebirth, want[2])
+			t.equal(crate.Price, want[3])
+			for j, id in want[4] do
+				t.equal(crate.Items[j].Id, id)
+				t.truthy(Wind.find(cfg, id) ~= nil)
+				t.falsy(seen[id])
+				seen[id] = true
+			end
+		end
+		local n = 0
+		for _ in seen do
+			n += 1
+		end
+		t.equal(n, 30)
+	end)
+
+	t.test("caixas novas: 55/30/15; as 3 antigas seguem 20/30/50; chances somam 100", function()
+		for i, crate in cfg.Crates do
+			local odds = Wind.crateOdds(crate)
+			local sum = 0
+			for _, o in odds do
+				sum += o.Percent
+			end
+			t.near(sum, 100)
+			if i <= 3 then
+				t.near(odds[1].Percent, 20)
+				t.near(odds[3].Percent, 50)
+			else
+				t.near(odds[1].Percent, 55)
+				t.near(odds[2].Percent, 30)
+				t.near(odds[3].Percent, 15)
+			end
+		end
+	end)
+
+	t.test("raridade por trio dentro da faixa sugerida e Mythic tem cor e ordem", function()
+		local band = {
+			Industrial = { 2, 4 },
+			Financial = { 2, 4 },
+			Harbor = { 3, 5 },
+			Ocean = { 3, 5 },
+			Metropolitan = { 4, 6 },
+			Aerospace = { 4, 6 },
+			Ultimate = { 5, 6 },
+		}
+		for _, crate in cfg.Crates do
+			local b = band[crate.Id]
+			if b then
+				for _, item in crate.Items do
+					local rank = cfg.RarityRank[Wind.find(cfg, item.Id).Rarity]
+					t.truthy(rank >= b[1] and rank <= b[2])
+				end
+			end
+		end
+		for _, object in cfg.Objects do
+			t.truthy(cfg.RarityRank[object.Rarity] ~= nil)
+			t.truthy(cfg.RarityColor[object.Rarity] ~= nil)
+		end
+	end)
+
+	t.test(
+		"origem: os 7 novos de cidade têm modelo no mapa; os 14 outros são só de caixa; Container usa ContainerStack",
+		function()
+			local city, crate = 0, 0
+			for _, object in cfg.Objects do
+				if object.Unlock ~= nil then
+					if object.Source == "City" then
+						city += 1
+						t.truthy(object.Drop ~= nil)
+					else
+						crate += 1
+						t.equal(object.Source, "Crate")
+						t.equal(object.Drop, nil)
+					end
+				end
+			end
+			t.equal(city, 7) -- Buoy saiu da cidade: não há boia no Garden Village
+			t.equal(crate, 14)
+			t.equal(Wind.findByTemplate(cfg, "ContainerStack").Id, "Container")
+			t.equal(Wind.findByTemplate(cfg, "Car").Id, "Car")
+		end
+	)
+
+	t.test("compra por rebirth: R0 trava tudo, conta nova só abre a caixa do seu R, saldo exato", function()
+		local data = Wind.new(cfg)
+		data.Scrap = 1e9
+		t.equal((Wind.openCrates(cfg, data, "Neighborhood", 1, { 0 }, 0)), false)
+		t.equal((Wind.openCrates(cfg, data, "PublicWorks", 1, { 0 }, 1)), false) -- R1 não abre a de R2
+		local ok, why = Wind.openCrates(cfg, data, "Industrial", 1, { 0 }, 3)
+		t.equal(ok, false)
+		t.equal(why, "Unlocks at Rebirth 4")
+		t.equal(data.Scrap, 1e9) -- recusa não cobra
+		t.equal((Wind.openCrates(cfg, data, "Industrial", 1, { 0 }, 4)), true)
+		t.equal((Wind.openCrates(cfg, data, "Ultimate", 3, { 0, 0, 0 }, 10)), true)
+		for r = 0, 10 do
+			local newest = Wind.newestCrate(cfg, data, r)
+			t.equal(newest and newest.Rebirth, if r == 0 then nil else r)
+		end
+		local exact = Wind.new(cfg)
+		exact.Scrap = 5000
+		t.equal((Wind.openCrates(cfg, exact, "Industrial", 1, { 0 }, 4)), true)
+		t.equal(exact.Scrap, 0)
+		exact.Scrap = 4999
+		t.equal((Wind.openCrates(cfg, exact, "Industrial", 1, { 0 }, 4)), false)
+		t.equal(exact.Scrap, 4999)
+	end)
+
+	t.test(
+		"migração: save antigo (sem Ver) mantém as 3 caixas antigas no R1; conta nova não; roda de novo = igual",
+		function()
+			local old = Wind.sanitize(cfg, { Scrap = 10, Owned = { Car = { Stars = 2, Pieces = 1 } } })
+			t.truthy(old.Legacy)
+			t.equal(old.Ver, cfg.SaveVersion)
+			t.truthy((Wind.canBuy(cfg, old, cfg.Crates[3], 1)))
+			t.falsy((Wind.canBuy(cfg, old, cfg.Crates[4], 1))) -- nova: só pelo rebirth
+			t.falsy((Wind.canBuy(cfg, old, cfg.Crates[1], 0))) -- ainda trava antes do R1
+			local again = Wind.sanitize(cfg, old)
+			t.truthy(again.Legacy)
+			t.equal(again.Owned.Car.Stars, 2)
+			local fresh = Wind.sanitize(cfg, nil)
+			t.falsy(fresh.Legacy)
+			t.falsy((Wind.canBuy(cfg, fresh, cfg.Crates[3], 1)))
+			t.falsy(Wind.sanitize(cfg, fresh).Legacy) -- não vira Legacy ao salvar e carregar
+			t.falsy(Wind.sanitize(cfg, { Ver = 1, Scrap = 5 }).Legacy)
+		end
+	)
+
+	t.test("posse antiga continua equipável com a caixa bloqueada e o Scrap não some", function()
+		local data = Wind.new(cfg)
+		Wind.addCopy(cfg, data, "Plane")
+		data.Scrap = 700
+		t.equal((Wind.openCrates(cfg, data, "Airport", 1, { 0.9 }, 1)), false)
+		t.equal(data.Scrap, 700)
+		t.equal((Wind.equip(data, "Plane")), true)
+		t.equal(data.Owned.Plane.Stars, 1)
+	end)
+
+	t.test("drop da cidade: objeto novo só cai a partir do rebirth da caixa; original sempre; garantia 25", function()
+		local data = Wind.new(cfg)
+		for _ = 1, 100 do
+			t.equal(Wind.onKill(cfg, data, "OilTank", 0, 3), nil) -- R3 < R4: nem conta
+		end
+		t.equal(data.Kills.OilTank, nil)
+		for _ = 1, cfg.GuaranteeAt - 1 do
+			t.equal(Wind.onKill(cfg, data, "OilTank", 0.99, 4), nil)
+		end
+		t.equal(data.Kills.OilTank, cfg.GuaranteeAt - 1)
+		local res, id = Wind.onKill(cfg, data, "OilTank", 0.99, 4)
+		t.equal(res, "new")
+		t.equal(id, "OilTank")
+		-- Container cai do template ContainerStack
+		local res2, id2 = Wind.onKill(cfg, data, "ContainerStack", 0, 6)
+		t.equal(res2, "new")
+		t.equal(id2, "Container")
+		t.equal(Wind.onKill(cfg, data, "Car", 0, 1), "new") -- original, sem trava
+		t.equal(Wind.onKill(cfg, data, "Excavator", 0, 10), nil) -- só de caixa
+	end)
+
+	t.test("mérito: só objeto de caixa liberado, um por vez, classe mínima, sem compra e sem sorte", function()
+		local data = Wind.new(cfg)
+		t.equal(Wind.merit(cfg, data, 5, 3), nil) -- nenhum objeto de caixa liberado no R3 além dos de cidade
+		for _ = 1, 50 do
+			t.equal(Wind.merit(cfg, data, cfg.Merit.MinClass - 1, 4), nil)
+		end
+		for _ = 1, cfg.Merit.Kills - 1 do
+			t.equal(Wind.merit(cfg, data, cfg.Merit.MinClass, 4), nil)
+		end
+		t.equal(data.Kills.Excavator, cfg.Merit.Kills - 1)
+		local id, res = Wind.merit(cfg, data, cfg.Merit.MinClass, 4)
+		t.equal(id, "Excavator")
+		t.equal(res, "new")
+		t.equal(Wind.progress(cfg, data, "Excavator"), nil) -- já tem
+		t.equal(Wind.progress(cfg, data, "ATM").Need, cfg.Merit.Kills)
+		t.equal(Wind.progress(cfg, data, "Car").Need, cfg.GuaranteeAt)
+		t.equal(Wind.progress(cfg, data, "Shark"), nil)
+		-- o próximo (R5) só começa depois
+		t.equal(Wind.merit(cfg, data, 5, 4), nil)
+		t.equal(data.Kills.ATM, nil)
+	end)
+
+	t.test("caixa Robux (rollCrate) continua só com os 9 originais", function()
+		local odds = require("../src/shared/Config/MonetizationConfig").Crate.Odds
+		for a = 0, 9 do
+			for b = 0, 9 do
+				local id = Wind.rollCrate(cfg, odds, a / 10, b / 10)
+				if id then
+					t.equal(Wind.find(cfg, id).Unlock, nil)
+				end
+			end
+		end
+	end)
+
+	t.test("missão diária não dá peça a objeto de caixa (ele sai por caixa ou mérito)", function()
+		local data = Wind.new(cfg)
+		Wind.addCopy(cfg, data, "Excavator")
+		for _ = 1, cfg.DailyKills + 5 do
+			Wind.daily(cfg, data, 7)
+		end
+		t.equal(data.Owned.Excavator.Pieces, 0)
+	end)
+
+	-- ===== Etapa 05: estrelas por raridade, cópia no máximo, migração v2 =====
+	local function maxed(data: any, id: string)
+		data.Owned[id] = { Stars = cfg.MaxStars, Pieces = 0 }
+	end
+
+	t.test("custo por raridade: 15/18/22/28/34/44 peças até 5★; Event/Exclusive seguem a régua antiga", function()
+		local total = { Common = 15, Uncommon = 18, Rare = 22, Epic = 28, Legendary = 34, Mythic = 44 }
+		for _, object in cfg.Objects do
+			local sum = 0
+			for stars = 1, cfg.MaxStars - 1 do
+				sum += Wind.starCost(cfg, object.Id, stars)
+			end
+			if total[object.Rarity] then
+				t.equal(sum, total[object.Rarity], object.Id)
+			else
+				t.equal(sum, 15, object.Id)
+			end
+		end
+	end)
+
+	t.test("cada raridade sobe 5★ com exatamente o total de peças (a 1ª cópia só desbloqueia)", function()
+		for id, copies in { Cone = 15, Barrel = 18, Truck = 22, FoodCart = 28, Plane = 34, Skyscraper = 44 } do
+			local data = Wind.new(cfg)
+			Wind.addCopy(cfg, data, id)
+			for i = 1, copies - 1 do
+				Wind.addCopy(cfg, data, id)
+				t.equal(data.Owned[id].Stars < cfg.MaxStars, true, `{id} {i}`)
+			end
+			t.equal((Wind.addCopy(cfg, data, id)), "star")
+			t.equal(data.Owned[id].Stars, cfg.MaxStars, id)
+			t.equal(data.Owned[id].Pieces, 0, id)
+		end
+	end)
+
+	t.test(
+		'cópia no 5★: caixa de Scrap credita 5% do preço de UMA caixa (piso); nunca "piece" sem crédito',
+		function()
+			t.equal(Wind.copyScrap(cfg, 500), 25)
+			t.equal(Wind.copyScrap(cfg, 4000), 200)
+			t.equal(Wind.copyScrap(cfg, 15), 0) -- piso: 0,75 -> 0
+			t.equal(Wind.copyScrap(cfg, 39), 1) -- piso: 1,95 -> 1
+			local data = Wind.new(cfg)
+			maxed(data, "Car")
+			local kind, back = Wind.addCopy(cfg, data, "Car", 25)
+			t.equal(kind, "scrap")
+			t.equal(back, 25)
+			t.equal(data.Scrap, 25)
+			kind, back = Wind.addCopy(cfg, data, "Car") -- fonte grátis: sem crédito, e diz isso
+			t.equal(kind, "max")
+			t.equal(back, 0)
+			t.equal(data.Scrap, 25)
+			t.equal(data.Owned.Car.Pieces, 0) -- nada fica guardado sem uso
+		end
+	)
+
+	t.test("BUY 3: resolve na ordem, e a 1ª cópia que fecha o 5★ faz as seguintes pagarem em Scrap", function()
+		local data = Wind.new(cfg)
+		data.Scrap = 3 * 500
+		data.Owned.Car = { Stars = 4, Pieces = 5 } -- falta 1 peça (6) para o 5★
+		local crate = cfg.Crates[1] -- Neighborhood, só Car/Cone/Mailbox
+		local ok, results = Wind.openCrates(cfg, data, crate.Id, 3, { 0, 0, 0 }, 10) -- roll 0 = 1º item (Car)
+		t.equal(ok, true)
+		t.equal(results[1].Id, "Car")
+		t.equal(results[1].Result, "star")
+		t.equal(data.Owned.Car.Stars, cfg.MaxStars)
+		t.equal(results[2].Result, "scrap")
+		t.equal(results[2].Scrap, 25)
+		t.equal(results[3].Result, "scrap")
+		t.equal(data.Scrap, 50) -- gastou 1500, recebeu 2 x 25
+	end)
+
+	t.test("ciclo: comprar e receber o 5% de volta nunca dá lucro (o crédito é menor que a caixa)", function()
+		for _, crate in cfg.Crates do
+			t.truthy(Wind.copyScrap(cfg, crate.Price) < crate.Price, crate.Id)
+		end
+	end)
+
+	t.test("caixa grátis (login) não devolve Scrap no 5★", function()
+		local data = Wind.new(cfg)
+		maxed(data, "Plane")
+		maxed(data, "FoodCart")
+		maxed(data, "IceCreamStand")
+		local got = Wind.freeCrate(cfg, data, "Airport", 0.9)
+		t.truthy(got ~= nil and got.Result == "max" and got.Scrap == 0)
+		t.equal(data.Scrap, 0)
+	end)
+
+	t.test("drop da cidade de objeto no 5★ não rola nem avisa", function()
+		local data = Wind.new(cfg)
+		maxed(data, "Cone")
+		t.equal(Wind.onKill(cfg, data, "Cone", 0, 10), nil)
+		t.equal(data.Owned.Cone.Pieces, 0)
+	end)
+
+	t.test("Gears: promoção direta mantém as peças e reavalia se já bastam para outra estrela", function()
+		local data = Wind.new(cfg)
+		data.Owned.Plane = { Stars = 1, Pieces = 2 } -- Legendary: 3 peças p/ 2★, 6 p/ 3★
+		data.Gears = cfg.GearCost[1]
+		t.equal((Wind.forceStar(cfg, data, "Plane")), true)
+		t.equal(data.Owned.Plane.Stars, 2)
+		t.equal(data.Owned.Plane.Pieces, 2) -- peças guardadas continuam
+		local rich = Wind.new(cfg)
+		rich.Owned.Plane = { Stars = 1, Pieces = 8 } -- sobra de saldo: Gears 2★, depois 6 peças pagam o 3★
+		rich.Gears = cfg.GearCost[1]
+		Wind.forceStar(cfg, rich, "Plane")
+		t.equal(rich.Owned.Plane.Stars, 3)
+		t.equal(rich.Owned.Plane.Pieces, 2)
+	end)
+
+	t.test("migração v2: nunca reduz estrela/peça e converte a fração pela régua nova", function()
+		local function load(id: string, stars: number, pieces: number, ver: number?)
+			return Wind.sanitize(cfg, { Ver = ver, Owned = { [id] = { Stars = stars, Pieces = pieces } } })
+		end
+		local mythic = load("Skyscraper", 2, 1, 1).Owned.Skyscraper -- 1/3 do 2★->3★ (antes 3) -> ceil(1*8/3) = 3
+		t.equal(mythic.Stars, 2)
+		t.equal(mythic.Pieces, 3)
+		local rare = load("Truck", 3, 3, 1).Owned.Truck -- antes 4 p/ 4★, agora 6: ceil(3*6/4) = 5
+		t.equal(rare.Pieces, 5)
+		t.equal(load("Cone", 3, 3, 1).Owned.Cone.Pieces, 3) -- Common: régua igual
+		local legacy = load("Plane", 1, 1, nil).Owned.Plane -- save sem Ver (perfil antigo) também migra
+		t.equal(legacy.Pieces, 2) -- ceil(1*3/2)
+		for _, object in cfg.Objects do
+			for stars = 1, cfg.MaxStars - 1 do
+				local old = cfg.StarCost[stars]
+				for pieces = 0, old - 1 do
+					local got = load(object.Id, stars, pieces, 1).Owned[object.Id]
+					t.equal(got.Stars, stars, object.Id) -- sem excedente nada promove
+					t.equal(got.Pieces >= pieces and got.Pieces < Wind.starCost(cfg, object.Id, stars), true, object.Id)
+				end
+			end
+		end
+	end)
+
+	t.test("migração v2: excedente da régua antiga promove uma vez; já no 5★ não mexe nas peças", function()
+		local over = Wind.sanitize(cfg, { Ver = 1, Owned = { Truck = { Stars = 1, Pieces = 5 } } }).Owned.Truck
+		t.equal(over.Stars, 3) -- régua antiga: 5 peças pagam 2★ (2) e 3★ (3), sobra 0
+		t.equal(over.Pieces, 0)
+		local top = Wind.sanitize(cfg, { Ver = 1, Owned = { Car = { Stars = 5, Pieces = 4 } } }).Owned.Car
+		t.equal(top.Stars, 5)
+		t.equal(top.Pieces, 4)
+	end)
+
+	t.test(
+		"migração v2: idempotente, com saldo ausente e com reconexão (carregar duas vezes dá o mesmo)",
+		function()
+			local saved =
+				{ Ver = 1, Owned = { Skyscraper = { Stars = 2, Pieces = 2 }, Truck = { Stars = 1 }, Car = {} } }
+			local first = Wind.sanitize(cfg, saved)
+			local again = Wind.sanitize(cfg, saved) -- reconexão antes de salvar: mesmo save antigo
+			t.equal(first.Owned.Skyscraper.Pieces, again.Owned.Skyscraper.Pieces)
+			t.equal(first.Owned.Truck.Pieces, 0) -- valor ausente = 0
+			t.equal(first.Owned.Car.Stars, 1)
+			t.equal(first.Ver, cfg.SaveVersion)
+			local saved2 = {
+				Ver = cfg.SaveVersion,
+				Owned = { Skyscraper = { Stars = 2, Pieces = first.Owned.Skyscraper.Pieces } },
+			}
+			t.equal(Wind.sanitize(cfg, saved2).Owned.Skyscraper.Pieces, first.Owned.Skyscraper.Pieces) -- não converte de novo
+			t.equal(Wind.sanitize(cfg, { Ver = "x", Owned = {} }).Ver, cfg.SaveVersion)
+			t.equal(Wind.sanitize(cfg, { Ver = 0 / 0 }).Slots, cfg.FreeSlots) -- NaN não quebra
+		end
+	)
 end

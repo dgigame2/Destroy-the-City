@@ -75,6 +75,16 @@ function Wreck.collapse(t: number, height: number, maxTilt: number, sink: number
 	return height * sink * k, maxTilt * k
 end
 
+-- Eixo horizontal (x, z) em volta do qual um prédio tomba para o lado de (dx, dz): o topo anda para esse lado
+-- (Rodrigues: o topo vai para (-uz, ux)). nil se a direção for nula.
+function Wreck.fallAxis(dx: number, dz: number): (number?, number?)
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then
+		return nil, nil
+	end
+	return dz / len, -dx / len
+end
+
 export type Piece = { Vx: number, Vy: number, Vz: number, Size: number, Spin: number, Ox: number, Oz: number }
 
 -- Pedaços que voam: quantidade = min(base pelo tamanho, vaga do teto). Velocidade e tamanho pela semente.

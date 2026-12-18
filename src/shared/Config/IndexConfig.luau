@@ -19,6 +19,7 @@ return table.freeze({
 		Rare = "cyan",
 		Epic = "purple",
 		Legendary = "orange",
+		Mythic = "pink",
 		Event = "red",
 		Exclusive = "gold",
 	}),

@@ -15,6 +15,10 @@ local GrowthConfig = require("../src/shared/Config/GrowthConfig")
 local MovementConfig = require("../src/shared/Config/MovementConfig")
 local CityGen = require("../src/shared/Logic/CityGen")
 local CityTerrain = require("../src/shared/Logic/CityTerrain")
+local RoadGeometry = require("../src/shared/Logic/RoadGeometry")
+local Horizon = require("../src/shared/Logic/Horizon")
+local GardenExterior = require("../src/shared/Config/GardenExterior")
+local AtmosphereConfig = require("../src/shared/Config/AtmosphereConfig")
 local CityBoxes = require("../src/shared/Logic/CityBoxes")
 local Rng = require("../src/shared/Logic/Rng")
 
@@ -87,8 +91,268 @@ return function(t)
 				CityConfig,
 				difficulty.MapScale
 			)
-			local terrain = CityTerrain.generate(layout.Grid, map.Biome, Rng.new(map.Seed + 77), CityConfig, Templates)
+			local terrain = CityTerrain.generate(
+				layout.Grid,
+				map.Biome,
+				Rng.new(map.Seed + 77),
+				CityConfig,
+				Templates,
+				nil,
+				plan.PocketTerrain and plan.PocketTerrain[layout.Grid.Width]
+			)
 			local name = `{map.Id} {difficulty.Name}`
+
+			if map.Id == "GardenVillage" then
+				local grid, size = layout.Grid, CityConfig.CellSize
+				t.test(`{name}: rampas apoiadas sem degrau lateral duplo ou alvo`, function()
+					local ramps = {}
+					for _, s in terrain.Slabs do
+						if s.Name ~= "Slope" then
+							continue
+						end
+						t.falsy(s.Ghost)
+						local box = slabBox(s)
+						local dx = math.round(math.sin(math.rad(s.WedgeYaw)))
+						local dz = math.round(math.cos(math.rad(s.WedgeYaw)))
+						for x = box.Min[1] / size + grid.Width / 2, box.Max[1] / size + grid.Width / 2 - 1 do
+							for z = box.Min[3] / size + grid.Depth / 2, box.Max[3] / size + grid.Depth / 2 - 1 do
+								local i = z * grid.Width + x + 1
+								t.falsy(grid.Occupied[i] or ramps[i])
+								t.equal(grid.Kind[i], "Lot")
+								t.near(box.Min[2], grid.Height[i])
+								t.near(box.Max[2], grid.Height[i + dx + dz * grid.Width])
+								ramps[i] = { dx, dz, s.Size[2] }
+							end
+						end
+					end
+					local function y(i, x, z)
+						local r = ramps[i]
+						return grid.Height[i] + (if r then r[3] * (1 + x * r[1] + z * r[2]) / 2 else 0)
+					end
+					for i in ramps do
+						for _, dir in { -1, 1 } do
+							for _, corner in { -1, 1 } do
+								t.truthy(
+									math.abs(y(i, dir, corner) - y(i + dir, -dir, corner))
+										< MovementConfig.MaxStepHeight
+								)
+								t.truthy(
+									math.abs(y(i, corner, dir) - y(i + dir * grid.Width, corner, -dir))
+										< MovementConfig.MaxStepHeight
+								)
+							end
+						end
+					end
+					for _, hill in plan.PocketTerrain[grid.Width] do
+						for _, dir in { 1, -1, grid.Width, -grid.Width } do
+							for d = hill.Top + 1, hill.Radius do
+								t.truthy(ramps[hill.Z * grid.Width + hill.X + 1 + d * dir])
+							end
+						end
+					end
+				end)
+
+				t.test(`{name}: baía aberta do porto à outra margem sem campo ou montanha`, function()
+					local hx, hz = terrain.Half[1], terrain.Half[2]
+					local x0, x1 = grid.Harbor[1] * size - hx, grid.Harbor[3] * size - hx
+					local last = hz
+					local cuts = CityConfig.GardenBay
+					local shore = hz + cuts[#cuts][1]
+					t.equal(#terrain.Decor, 0)
+					for _, s in terrain.Slabs do
+						local box = slabBox(s)
+						if s.Name == "Bay" then
+							t.truthy(s.Ghost)
+							t.near(box.Min[3], last)
+							t.near(box.Max[2], map.Biome.SeaLevel)
+							t.truthy(box.Min[1] <= x0 and box.Max[1] >= x1)
+							last = box.Max[3]
+						elseif box.Max[3] > hz and box.Min[3] < shore and box.Max[1] > x0 and box.Min[1] < x1 then
+							t.equal(s.Name, "Cloud")
+						end
+						if s.Name == "Headland" then
+							t.truthy(s.Ghost and math.abs(s.Roll) == 90)
+							t.near(box.Min[2], map.Biome.SeaLevel)
+							t.near(box.Max[2], CityConfig.Heights.Wild)
+						end
+					end
+					t.near(last, shore)
+				end)
+
+				t.test(`{name}: exterior por tier respeita a grade, o porto e o orçamento`, function()
+					local hx, hz = terrain.Half[1], terrain.Half[2]
+					local ends = Horizon.streetEnds(grid, size, AtmosphereConfig.OuterCity.Ends)
+					local budgets = { Low = 510, Medium = 670, High = 850 }
+					local count = 0
+					for _, tier in { "Low", "Medium", "High" } do
+						local pieces = Horizon.garden(map, grid, CityConfig, GardenExterior, tier, ends)
+						t.truthy(#pieces > count and #pieces <= budgets[tier])
+						count = #pieces
+						local seen = {}
+						for _, p in pieces do
+							t.falsy(p.Template)
+							t.truthy(
+								math.min(p.SX, p.SY, p.SZ) > 0 and math.max(p.SX, p.SY, p.SZ) <= CityConfig.SeaTile
+							)
+							local a = math.rad(p.Rotation)
+							local rx = (math.abs(math.cos(a)) * p.SX + math.abs(math.sin(a)) * p.SZ) / 2
+							local rz = (math.abs(math.sin(a)) * p.SX + math.abs(math.cos(a)) * p.SZ) / 2
+							t.truthy(math.abs(p.X) - rx >= hx - TOL or math.abs(p.Z) - rz >= hz - TOL)
+							if p.Kind == "Home" then
+								t.truthy(p.X < -hx and p.SY < 20)
+							elseif p.Kind == "Viaduct" then
+								t.truthy(p.X - rx > hx)
+							elseif p.Kind == "FarShore" then
+								t.truthy(p.Z - rz >= hz + CityConfig.GardenBay[#CityConfig.GardenBay][1])
+							elseif p.Kind == "Facade" or p.Kind == "FarTower" then
+								t.truthy(p.Z < -hz or p.X > hx)
+								seen[p.Kind .. (if p.X > hx then "E" else "N")] = true
+							end
+							if p.Z - rz < hz + CityConfig.GardenBay[#CityConfig.GardenBay][1] and p.Z + rz > hz then
+								t.truthy(
+									p.X + rx <= grid.Harbor[1] * size - hx or p.X - rx >= grid.Harbor[3] * size - hx
+								)
+							end
+							seen[p.Kind] = true
+						end
+						for _, kind in
+							{
+								"Home",
+								"Bend",
+								"Viaduct",
+								"Pier",
+								"FacadeE",
+								"FacadeN",
+								"FarTowerE",
+								"FarTowerN",
+								"FarShore",
+								"Ridge",
+								"Surf",
+							}
+						do
+							t.truthy(seen[kind])
+						end
+					end
+					t.equal(#layout.Spawns[1], 8)
+				end)
+
+				t.test(`{name}: pátios sem via interna e ligações externas mantidas`, function()
+					local function cell(v)
+						return math.floor(v * difficulty.MapScale * CityConfig.PlanUnit / size + 0.5)
+					end
+					for _, area in plan.Areas do
+						local r = area.Yard
+						if r then
+							for z = cell(r[2]), cell(r[4]) - 1 do
+								for x = cell(r[1]), cell(r[3]) - 1 do
+									local k = grid.Kind[z * grid.Width + x + 1]
+									t.falsy(k == "Road" or k == "Walk")
+								end
+							end
+						end
+					end
+					t.equal(layout.ConnectedRoadLinks, #plan.Links[grid.Width])
+					for _, p in { { 42, 230 }, { 150, 220 }, { 178, 224 }, { 198, 126 }, { 163, 161 }, { 55, 119 } } do
+						t.equal(grid.Kind[cell(p[2]) * grid.Width + cell(p[1]) + 1], "Road")
+					end
+				end)
+
+				t.test(`{name}: piso físico do platô e quatro acessos sem salto`, function()
+					for _, hill in plan.PocketTerrain[grid.Width] do
+						local center = hill.Z * grid.Width + hill.X + 1
+						local y = CityConfig.Heights.Lot + (hill.Radius - hill.Top) * hill.Step
+						t.near(grid.Height[center], y)
+						local x, z = CityGen.cellToWorld(grid, size, hill.X + 0.5, hill.Z + 0.5)
+						local solid = false
+						for _, s in terrain.Slabs do
+							if
+								s.Name == "Lot"
+								and math.abs(s.Pos[1] - x) < s.Size[1] / 2
+								and math.abs(s.Pos[3] - z) < s.Size[3] / 2
+							then
+								t.near(s.Pos[2] + s.Size[2] / 2, y)
+								t.near(s.Pos[2] - s.Size[2] / 2, 0)
+								solid = not s.Ghost
+							end
+						end
+						t.truthy(solid)
+						for _, dir in { 1, -1, grid.Width, -grid.Width } do
+							for d = 0, hill.Radius do
+								local i = center + d * dir
+								t.falsy(grid.Occupied[i])
+								t.near(
+									grid.Height[i],
+									CityConfig.Heights.Lot + hill.Step * (hill.Radius - math.max(d, hill.Top))
+								)
+							end
+						end
+					end
+				end)
+
+				t.test(`{name}: porto raso e profundo, mar exterior e espuma sem física`, function()
+					local seen = {}
+					for _, s in terrain.Slabs do
+						local top = s.Pos[2] + s.Size[2] / 2
+						if s.Name == "Water" then
+							t.near(top, CityConfig.Heights.Water)
+							t.falsy(s.Ghost)
+							seen[if s.Color == map.Biome.Sea[1] then "Raso" else "Fundo"] = true
+						elseif s.Name == "Inlet" or s.Name == "Quay" or s.Name == "Foam" then
+							t.truthy(s.Ghost)
+							seen[s.Name] = true
+							if s.Name == "Inlet" then
+								t.near(top, map.Biome.SeaLevel)
+							end
+						end
+					end
+					for _, k in { "Raso", "Fundo", "Quay", "Foam", "Inlet" } do
+						t.truthy(seen[k])
+					end
+				end)
+
+				t.test(
+					`{name}: a curva oeste do aeroporto e a nova a sudoeste de East Towers substituem o pincel quadrado`,
+					function()
+						local strips = RoadGeometry.finish(layout, CityConfig)
+						-- Amostras fora das transversais nas três escalas.
+						local scale = difficulty.MapScale * CityConfig.PlanUnit / size
+						for _, p in { { 70.5, 126.5 }, { 148, 116.25 }, { 156, 125.5 }, { 183.5, 74.5 } } do
+							local x, z = p[1] * scale, p[2] * scale
+							t.truthy(grid.Finish[math.floor(z) * grid.Width + math.floor(x) + 1])
+							local wx, wz = CityGen.cellToWorld(grid, size, x, z)
+							for _, slab in terrain.Slabs do
+								if slab.Name == "Road" or slab.Name == "Walk" then
+									t.falsy(
+										math.abs(slab.Pos[1] - wx) < slab.Size[1] / 2
+											and math.abs(slab.Pos[3] - wz) < slab.Size[3] / 2
+									)
+								end
+							end
+							local found = false
+							for _, strip in strips do
+								if strip.Name == "Avenue" then
+									local a, b = strip.A, strip.B
+									local dx, dz = b[1] - a[1], b[2] - a[2]
+									local along = ((wx - a[1]) * dx + (wz - a[2]) * dz) / (dx * dx + dz * dz)
+									if
+										along >= 0
+										and along <= 1
+										and RoadGeometry.distance(
+												{ wx, wz },
+												{ a[1] + dx * along, a[2] + dz * along }
+											)
+											< size
+									then
+										found = true
+										t.near(strip.Width, 3 * CityConfig.PlanUnit)
+									end
+								end
+							end
+							t.truthy(found)
+						end
+					end
+				)
+			end
 
 			if plan.SafeZone then
 				t.test(`{name}: praça segura central, livre de alvos e com spawn protegido`, function()
@@ -111,8 +375,18 @@ return function(t)
 					for _, target in layout.Placements do
 						t.truthy(not CityGen.inSafeZone(safe, target.X, target.Z))
 					end
-					for _, kind in layout.Grid.Kind do
-						t.truthy(kind ~= "Water")
+					-- sem água dentro da praça (a baía do Mega Port, etapa 02, fica longe dela)
+					local grid = layout.Grid
+					for i, kind in grid.Kind do
+						if kind == "Water" then
+							local wx, wz = CityGen.cellToWorld(
+								grid,
+								CityConfig.CellSize,
+								(i - 1) % grid.Width + 0.5,
+								(i - 1) // grid.Width + 0.5
+							)
+							t.truthy(not CityGen.inSafeZone(safe, wx, wz))
+						end
 					end
 				end)
 			end

@@ -57,7 +57,7 @@ local function rate(level: number, rebirths: number): number
 	local dps = Tornado.dps(cfg, level, rebirths)
 	local form = Tornado.form(cfg, level)
 	local function factor(id: number): number
-		return Resistance.factor(MatchConfig.Resistance, infos[id].Class, form)
+		return Resistance.factor(MatchConfig.Resistance, infos[id].Class, form, level, infos[id].MinLevel)
 	end
 	local queue, head, xp = {}, 1, 0
 	local time = 0

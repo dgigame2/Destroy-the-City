@@ -187,6 +187,12 @@ local kinds: { [string]: Kind } = {
 		Shake = { Camera = 0.1, Seconds = 0.2 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
+	-- explosão do fim do Black Hole (Strength = 0..1 pela distância da câmera): tremida breve
+	BlackHoleBlast = {
+		Sound = sound(BOOM, 0.8, 0.5, 0.05, 0.3),
+		Shake = { Camera = 0.9, Seconds = 0.3 },
+		Number = { Color = { 220, 190, 255 }, Format = "%d", Merge = 0 },
+	},
 	-- erupção do Volcanic Cataclysm (rachaduras de lava; Strength = 0..1 pela distância da câmera; no lugar do SkillBurst)
 	MagmaErupt = {
 		Sound = sound(BOOM, 0.75, 0.6, 0.05, 0.3),

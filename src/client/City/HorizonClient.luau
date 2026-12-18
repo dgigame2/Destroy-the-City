@@ -1,6 +1,5 @@
 --!strict
--- Mapa "vasto": névoa do tier (Atmosphere) + horizonte falso (silhuetas de prédios e morros num anel em volta,
--- Logic/Horizon). Só no cliente, só visual (sem colisão nem consulta). Números em Config/AtmosphereConfig.
+-- Névoa e cenário por tier. O exterior fica fora da lista de alvos e do LOD da cidade.
 -- Refaz quando o tier de qualidade muda (menos peças e mais névoa no Low).
 
 local Lighting = game:GetService("Lighting")
@@ -10,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AtmosphereConfig = require(Shared.Config.AtmosphereConfig)
 local CityConfig = require(Shared.Config.CityConfig)
+local GardenExterior = require(Shared.Config.GardenExterior)
 local MapConfig = require(Shared.Config.MapConfig)
 local Builder = require(Shared.City.Builder)
 local Templates = require(Shared.Buildings.Templates)
@@ -124,27 +124,17 @@ local function apply()
 	root.Parent = Workspace
 	folder = root
 	local near, far = color(light.AtmosphereColor), color(light.AtmosphereDecay)
-	local pieces = Horizon.generate(
-		map.Seed,
-		layout.Size[1],
-		layout.Size[2],
-		map.Biome.Border,
-		AtmosphereConfig,
-		AtmosphereConfig.Counts[tier.Name]
-	)
-	-- cidade de fora: blocos, avenidas e rodovia continuando a metrópole além da borda
-	for _, piece in
-		Horizon.outerCity(
-			map.Seed,
-			layout.Size[1],
-			layout.Size[2],
-			map.Biome.Border,
-			AtmosphereConfig,
-			AtmosphereConfig.Counts[tier.Name],
-			Horizon.streetEnds(layout.Grid, CityConfig.CellSize, AtmosphereConfig.OuterCity.Ends)
-		)
-	do
-		table.insert(pieces, piece)
+	local ends = Horizon.streetEnds(layout.Grid, CityConfig.CellSize, AtmosphereConfig.OuterCity.Ends)
+	local pieces: { Horizon.Piece }
+	if map.Biome.GardenCoast and layout.Grid.Harbor then
+		pieces = Horizon.garden(map, layout.Grid, CityConfig, GardenExterior, tier.Name, ends)
+	else
+		local sx, sz, border = layout.Size[1], layout.Size[2], map.Biome.Border
+		local counts = AtmosphereConfig.Counts[tier.Name]
+		pieces = Horizon.generate(map.Seed, sx, sz, border, AtmosphereConfig, counts)
+		for _, piece in Horizon.outerCity(map.Seed, sx, sz, border, AtmosphereConfig, counts, ends) do
+			table.insert(pieces, piece)
+		end
 	end
 	-- cidade de fora = linguagem visual da ilha: cores do bioma (chão, ruas, calçada) e os mesmos modelos da cidade
 	local biome = map.Biome :: any
@@ -160,12 +150,11 @@ local function apply()
 		GiantPad = color(biome.Plaza[2]),
 	}
 	local models: { Horizon.Piece } = {}
-	for _, piece in pieces do
-		if piece.Template then
-			table.insert(models, piece)
-			continue
-		end
-		local part = Instance.new("Part")
+	local limit = AtmosphereConfig.OuterCity.DetailNear[tier.Name]
+	local halfX, halfZ = layout.Size[1] / 2, layout.Size[2] / 2
+	local heights: { [string]: number } = {}
+	local function placePart(piece: Horizon.Piece, accent: Color3?)
+		local part: BasePart = if piece.Wedge then Instance.new("WedgePart") else Instance.new("Part")
 		part.Name = piece.Kind
 		part.Anchored = true
 		part.CanCollide = false
@@ -173,7 +162,7 @@ local function apply()
 		part.CanTouch = false
 		part.CastShadow = false
 		part.Material = Enum.Material.SmoothPlastic
-		local base = outer[piece.Kind]
+		local base = accent or (if piece.Color then color(piece.Color) else outer[piece.Kind])
 		if base then
 			part.Color = base
 		else
@@ -182,6 +171,40 @@ local function apply()
 		part.Size = Vector3.new(piece.SX, piece.SY, piece.SZ)
 		part.CFrame = CFrame.new(piece.X, piece.Y, piece.Z) * CFrame.Angles(0, math.rad(piece.Rotation), 0)
 		part.Parent = root
+	end
+	local started = os.clock()
+	for _, piece in pieces do
+		if map.Biome.GardenCoast and os.clock() - started > BATCH then
+			task.wait()
+			if root.Parent == nil then
+				return -- qualidade trocada durante a montagem
+			end
+			started = os.clock()
+		end
+		local name = piece.Template
+		if name == nil then
+			placePart(piece)
+			continue
+		end
+		local distance = math.max(math.abs(piece.X) - halfX, math.abs(piece.Z) - halfZ)
+		local template = (Templates :: any)[name]
+		if piece.Kind ~= "Giant" and distance <= limit then
+			table.insert(models, piece)
+		elseif template then
+			if heights[name] == nil then
+				local h = 1
+				for _, box in template.Boxes do
+					h = math.max(h, box.Pos[2] + box.Size[2] * 0.5)
+				end
+				heights[name] = h
+			end
+			local wall, roof = Horizon.simpleFacade(piece, template.Footprint, heights[name])
+			local palette = map.Palette
+			local variant = piece.Variant or 0
+			local tint = math.clamp(distance / AtmosphereConfig.OuterCity.Reach, 0.18, 0.7)
+			placePart(wall, Builder.color(palette, "Wall", variant):Lerp(near, tint))
+			placePart(roof, Builder.color(palette, "Roof", variant):Lerp(near, tint))
+		end
 	end
 	if #models > 0 then
 		task.spawn(placeModels, root, models, map.Palette)

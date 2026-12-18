@@ -56,24 +56,62 @@ return table.freeze({
 			table.freeze({ Min = 10, Hp = 720, Xp = 80 }),
 			table.freeze({ Min = 19.8, Hp = 1750, Xp = 300 }),
 			table.freeze({ Min = 25, Hp = 3400, Xp = 800 }),
-			table.freeze({ Min = 40, Hp = 8300, Xp = 1600 }),
-			table.freeze({ Min = 100, Hp = 20000, Xp = 3200 }),
-			table.freeze({ Min = 400, Hp = 50000, Xp = 6000 }),
-			-- classe 9 (Ash Twister): reservada, nenhum prédio chega a Min 1000 ainda (provisória)
-			table.freeze({ Min = 1000, Hp = 120000, Xp = 12000 }),
-			-- classe 10 (Maelstrom): reservada, provisória
-			table.freeze({ Min = 2500, Hp = 360000, Xp = 36000 }),
-			-- classe 11 (Reefbreaker): reservada, provisória
-			table.freeze({ Min = 6000, Hp = 1080000, Xp = 100000 }),
-			-- classe 12 (Twin Vortex): reservada, provisória
-			table.freeze({ Min = 15000, Hp = 3240000, Xp = 300000 }),
-			-- classe 13 (Obsidian Fang): reservada, provisória
-			table.freeze({ Min = 40000, Hp = 9720000, Xp = 900000 }),
-			-- classe 14 (Magma Titan): reservada, provisória
-			table.freeze({ Min = 100000, Hp = 29160000, Xp = 2700000 }),
+			table.freeze({ Min = 40, Hp = 8300, Xp = 1600, Ref = 40 }),
+			-- 17/12: classes 7-14 = prédios do Garden Village (Override abaixo). Min = limite automático (crescente);
+			-- Ref = valor de referência só da escala de HP/XP (não é crescente). Classe 14 reservada para a megaconstrução (etapa 03).
+			table.freeze({ Min = 100, Hp = 9300, Xp = 1750, Ref = 45 }),
+			table.freeze({ Min = 400, Hp = 12600, Xp = 2200, Ref = 66 }),
+			table.freeze({ Min = 1000, Hp = 17000, Xp = 3400, Ref = 111 }),
+			table.freeze({ Min = 2500, Hp = 22500, Xp = 4900, Ref = 60 }),
+			table.freeze({ Min = 6000, Hp = 30000, Xp = 5900, Ref = 115 }),
+			table.freeze({ Min = 15000, Hp = 40500, Xp = 8600, Ref = 238 }),
+			table.freeze({ Min = 40000, Hp = 65000, Xp = 14000, Ref = 560 }),
+			table.freeze({ Min = 100000, Hp = 100000, Xp = 22000, Ref = 1000 }),
 		}),
-		-- Stadium: 108x84 passaria para a classe 8 pelo valor; fica na 7 (mesma vida/XP de antes)
-		Override = table.freeze({ TVTower = 5, ControlTower = 3, SmokeStack = 3, PowerPylon = 3, Stadium = 7 }),
+		-- Mapeamento explícito por modelo (17/12, etapa 01): cada prédio grande tem a sua classe, 6 a 13
+		Override = table.freeze({
+			TVTower = 5,
+			ControlTower = 3,
+			SmokeStack = 3,
+			PowerPylon = 3,
+			GlassTower = 6,
+			OfficeTower = 7,
+			Tower = 8,
+			Museum = 9,
+			TwinTowers = 10,
+			SpireTower = 11,
+			Skyscraper = 12,
+			Stadium = 13,
+			-- etapa 03 (17/12): megaconstruções (Buildings/MegaBuildings), um lote = um alvo com um único crédito
+			ShoppingMall = 8,
+			ConventionCenter = 9,
+			NuclearPlant = 10,
+			CargoShip = 10,
+			CruiseShip = 11,
+			SuspensionBridge = 11,
+			SuperSkyscraper = 12,
+			MegaStadium = 13,
+			SpaceCenter = 13,
+			-- 17/12: MegaTower e GrandSpire saíam no nível 24 (último, onde já está tudo): agora abrem no 23 (classe 13);
+			-- a vida continua 100 mil / 140 mil pelo Scale abaixo. A classe 14 fica reservada, sem modelo.
+			MegaTower = 13,
+			GrandSpire = 13,
+		}),
+		-- multiplicador FIXO de vida e XP de um modelo (ignora a escala por volume, que o valor grande das
+		-- megaconstruções estouraria): megas = 1x a tabela da classe; GrandSpire = 1,4x (100 mil -> 140 mil HP)
+		Scale = table.freeze({
+			ShoppingMall = 1,
+			ConventionCenter = 1,
+			NuclearPlant = 1,
+			CargoShip = 1,
+			CruiseShip = 1,
+			SuspensionBridge = 1,
+			SuperSkyscraper = 1,
+			MegaStadium = 1,
+			SpaceCenter = 1,
+			MegaTower = 100000 / 65000, -- vida 100 mil (era classe 14)
+			GrandSpire = 140000 / 65000, -- vida 140 mil (1,4x a MegaTower)
+		}),
 		MaxScale = 1.6,
 		PerClass = 0.2,
 		-- nível mínimo do jogador para ferir o objeto (abaixo disso o dano é 0). Modelo vence categoria.

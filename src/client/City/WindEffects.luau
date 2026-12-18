@@ -2,7 +2,10 @@
 -- Visual dos Objetos no Vento: miniaturas próprias (Vaca, OVNI, Tubarão não existem na cidade) e o efeito de cada
 -- objeto quando o servidor avisa que o buff disparou (WindFx). Só aparência: o dano é todo do servidor.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local OrbitModels = require(ReplicatedStorage:WaitForChild("Shared").Config.OrbitModels)
 
 local WindEffects = {}
 
@@ -90,7 +93,7 @@ local MODELS: { [string]: { Box } } = {
 }
 
 function WindEffects.model(id: string): Model?
-	local boxes = MODELS[id]
+	local boxes = MODELS[id] or (OrbitModels :: any)[id]
 	if boxes == nil then
 		return nil
 	end

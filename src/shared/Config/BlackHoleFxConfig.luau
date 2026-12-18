@@ -97,8 +97,7 @@ return table.freeze({
 		SecondsPerStud = 0.004,
 		PerHeight = 0.004,
 		LateSeconds = 0.4, -- confirmação chegou depois do fim do buraco: fecha rápido no último centro
-		Residual = 0.4, -- ponto escuro + anel fino no último centro depois do fim (0,25..0,45)
-		Keep = 4, -- segundos que o último centro fica guardado para confirmações atrasadas
+		MinLeft = 0.15, -- restando menos que isto de buraco, a construção nem começa a ser sugada (cai normal)
 		Stagger = 0.06, -- início de cada construção varia até isto (fluxo)
 		TiltMin = 6, -- inclinação inicial para o núcleo (graus)
 		TiltMax = 12,
@@ -135,6 +134,40 @@ return table.freeze({
 		LightBrightness = 4,
 		LightRange = 26,
 		Sound = table.freeze({ Pitch = 0.55, Volume = 0.55 }), -- som grave curto no fim
+	}),
+	-- explosão do fim (BlackHoleFx.explode): supernova roxa em camadas. Paleta: Void #100520, DarkPurple #390080, Violet #7900FF,
+	-- Neon #B52BFF, Magenta #F14FFF, Lavender #E3B5FF, White #FFFFFF. Sem blocos gigantes nem esfera branca sólida.
+	Explosion = table.freeze({
+		Seconds = 1.1, -- vida de tudo
+		Scale = 2.6, -- multiplica as medidas fixas do código (grossura, placas, detritos, espiral, relâmpagos)
+		Lift = 14, -- o núcleo já fechou rente ao chão: sobe esta altura para não ficar dentro do chão
+		Void = rgb(16, 5, 32),
+		DarkPurple = rgb(57, 0, 128),
+		Violet = rgb(121, 0, 255),
+		Neon = rgb(181, 43, 255),
+		Magenta = rgb(241, 79, 255),
+		Lavender = rgb(227, 181, 255),
+		White = rgb(255, 255, 255),
+		CoreSize = 13, -- núcleo branco pequeno (studs)
+		GlowSize = 58, -- brilho violeta translúcido
+		Beams = table.freeze({ Low = 6, Medium = 12, High = 18 }),
+		BeamLen = NumberRange.new(45, 115),
+		Streaks = table.freeze({ Low = 0, Medium = 6, High = 10 }),
+		Shell = table.freeze({ Low = 5, Medium = 10, High = 14 }),
+		ShellSpeed = NumberRange.new(65, 115),
+		Debris = table.freeze({ Low = 4, Medium = 10, High = 16 }),
+		DebrisSpeed = NumberRange.new(70, 150),
+		Gravity = 120,
+		Bolts = table.freeze({ Low = 0, Medium = 3, High = 5 }),
+		Sparks = table.freeze({ Low = 0, Medium = 36, High = 60 }),
+		SparkSpeed = NumberRange.new(80, 190),
+		RingRadius = 105, -- raio final da onda de choque no chão
+		Blur = 10, -- borrão máximo perto da câmera
+		BlurSeconds = 0.3,
+		Darken = 0.12, -- escurecida local da tela (some em ~1 s)
+		ShakeRange = 220, -- a tremida cai a zero a esta distância da câmera
+		Light = 12,
+		LightRange = 60,
 	}),
 	-- pós-processamento PRÓPRIO (ColorCorrection/Bloom criados só enquanto há buraco; nunca toca nos de Lighting)
 	Grade = table.freeze({

@@ -1328,18 +1328,17 @@ local function buildHud()
 		nextText.TextSize = if locked then 30 else 34
 		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
 		local cap = Tornado.maxLevel(cfg, rebirths)
+		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
+		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
 		nextText.Text = if not upcoming
 			then "MAX FORM"
 			elseif locked and needed == rebirths + 1 then (if level >= cap
-				then "REBIRTH NOW!"
+				then (if rebirth then "REBIRTH NOW!" else "FILL XP BAR")
 				else `REBIRTH LVL {cap}`)
 			elseif locked then `NEED {needed} REBIRTHS`
 			else `NEXT: LVL {upcoming.From}`
 		-- barra cheia esperando EVOLVE/REBIRTH: mostra FULL em vez do número
-		label.Text = if Tornado.canEvolve(cfg, level, xp, rebirths)
-				or Tornado.canRebirth(cfg, level, xp, rebirths)
-			then "XP FULL"
-			else `XP {short(xp)}/{short(need)}`
+		label.Text = if evolve or rebirth then "XP FULL" else `XP {short(xp)}/{short(need)}`
 		formText.Text = string.upper(form)
 		levelText.Text = `LVL {level}`
 		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
@@ -1350,8 +1349,6 @@ local function buildHud()
 			then `XP {math.floor(mult + 0.5)}x`
 			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
 		clip.Size = UDim2.fromOffset((566 + E) * ratio, FILL_H)
-		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
-		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		if compact then
 			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"

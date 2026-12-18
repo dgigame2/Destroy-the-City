@@ -1,0 +1,88 @@
+Horizon.spec.luau
+  ok    horizonte: mesmo seed = mesmas pe├ºas; seed outra = outras
+  ok    horizonte: tudo fora da grade (borda escondida) e dentro da faixa
+  ok    horizonte: Low tem menos pe├ºas que Medium e High (custo baixo)
+  ok    cidade de fora: s├│ no Valley, fora da grade, determin├¡stica e barata no Low
+  ok    pontas de rua: acha a rua que sai pelo norte, com posi├º├úo, in├¡cio e largura
+  ok    cidade de fora: a rua da ilha continua para fora e nenhum terreno fica em cima dela
+  ok    rua visual encontra a primeira transversal fora da grade sem reta ate o horizonte
+  ok    fachada de fundo: so dois blocos no volume, sem alterar base, altura ou rotacao
+  ok    bairro dos gigantes: s├│ torres grandes na faixa de fora, contadas por tier, sem sobrepor
+  ok    horizonte: bioma desconhecido usa a faixa padr├úo
+  ok    neblina: mais densa no Low que no High, com teto
+RoadGeometry.spec.luau
+  ok    eixo continuo conserva as duas pontas e arredonda o canto em tangencia
+  ok    canto curto preserva espaco para o proximo segmento
+Cities.spec.luau
+  ok    GardenVillage EASY: pra├ºa segura central, livre de alvos e com spawn protegido
+  ok    GardenVillage EASY: planta sem problemas (marcos cabem, zonas limitam o tamanho)
+  ok    GardenVillage EASY: gera├º├úo ├® determin├¡stica
+  ok    GardenVillage EASY: nenhuma pe├ºa dentro de outra (cidade montada inteira)
+  ok    GardenVillage EASY: toda constru├º├úo apoiada no ch├úo (nada flutuando, nada afundado)
+  ok    GardenVillage EASY: sem pulo d├í para andar por tudo (degraus menores que 1)
+  ok    GardenVillage EASY: cada zona tem lugar para nascer na rua e encosta na pr├│xima
+  ok    GardenVillage EASY: nenhuma faixa da rua embaixo de uma barreira (n├úo pisca)
+  ok    GardenVillage EASY: a placa de cada ├írea fica dentro da pr├│pria ├írea
+  ok    GardenVillage EASY: nenhuma pe├ºa passa de 2048 studs (limite do Roblox) e o mar vai at├® o horizonte
+  ok    GardenVillage EASY: a terra nunca encosta na borda da grade (mar em volta)
+  ok    GardenVillage EASY: paredes invis├¡veis em toda a costa, mais altas que o maior jogador (SHOULDN'T REACH)
+  ok    GardenVillage MEDIUM: pra├ºa segura central, livre de alvos e com spawn protegido
+  ok    GardenVillage MEDIUM: planta sem problemas (marcos cabem, zonas limitam o tamanho)
+  ok    GardenVillage MEDIUM: gera├º├úo ├® determin├¡stica
+  ok    GardenVillage MEDIUM: nenhuma pe├ºa dentro de outra (cidade montada inteira)
+  ok    GardenVillage MEDIUM: toda constru├º├úo apoiada no ch├úo (nada flutuando, nada afundado)
+  ok    GardenVillage MEDIUM: sem pulo d├í para andar por tudo (degraus menores que 1)
+  ok    GardenVillage MEDIUM: cada zona tem lugar para nascer na rua e encosta na pr├│xima
+  ok    GardenVillage MEDIUM: nenhuma faixa da rua embaixo de uma barreira (n├úo pisca)
+  ok    GardenVillage MEDIUM: a placa de cada ├írea fica dentro da pr├│pria ├írea
+  ok    GardenVillage MEDIUM: nenhuma pe├ºa passa de 2048 studs (limite do Roblox) e o mar vai at├® o horizonte
+  ok    GardenVillage MEDIUM: a terra nunca encosta na borda da grade (mar em volta)
+  ok    GardenVillage MEDIUM: paredes invis├¡veis em toda a costa, mais altas que o maior jogador (SHOULDN'T REACH)
+  ok    GardenVillage HARD: pra├ºa segura central, livre de alvos e com spawn protegido
+  ok    GardenVillage HARD: planta sem problemas (marcos cabem, zonas limitam o tamanho)
+  ok    GardenVillage HARD: gera├º├úo ├® determin├¡stica
+  ok    GardenVillage HARD: nenhuma pe├ºa dentro de outra (cidade montada inteira)
+  ok    GardenVillage HARD: toda constru├º├úo apoiada no ch├úo (nada flutuando, nada afundado)
+  ok    GardenVillage HARD: sem pulo d├í para andar por tudo (degraus menores que 1)
+  ok    GardenVillage HARD: cada zona tem lugar para nascer na rua e encosta na pr├│xima
+  ok    GardenVillage HARD: nenhuma faixa da rua embaixo de uma barreira (n├úo pisca)
+  ok    GardenVillage HARD: a placa de cada ├írea fica dentro da pr├│pria ├írea
+  ok    GardenVillage HARD: nenhuma pe├ºa passa de 2048 studs (limite do Roblox) e o mar vai at├® o horizonte
+  ok    GardenVillage HARD: a terra nunca encosta na borda da grade (mar em volta)
+  ok    GardenVillage HARD: paredes invis├¡veis em toda a costa, mais altas que o maior jogador (SHOULDN'T REACH)
+CityRules.spec.luau
+  ok    placement: ├¡ndice acha vizinho do mesmo grupo dentro do raio e ignora outros grupos
+  ok    placement: guarda-sol s├│ na areia, hangar s├│ no aeroporto
+  ok    placement: grupos com tamanho dentro do limite e itens fora do centro
+  ok    cat├ílogo: todo modelo listado existe
+  ok    GardenVillage: cada objeto s├│ no ch├úo/bairro permitido (guarda-sol na areia, avi├úo no aeroporto)
+  ok    GardenVillage: carro s├│ na rua, estacionamento, p├ítio ou entrada de casa
+  ok    GardenVillage: dist├óncia m├¡nima entre objetos iguais (sem fileira de banco, vaso ou poste)
+  ok    GardenVillage: hangar de costas para a rua (a frente dele n├úo olha para a cal├ºada)
+  ok    GardenVillage: poste da cal├ºada com o bra├ºo (frente) por cima da rua
+  ok    GardenVillage: nada em cima da cal├ºada na frente das portas
+  ok    GardenVillage: toda constru├º├úo tem acesso (cal├ºada, pra├ºa ou p├ítio a at├® BlockReach c├®lulas)
+  ok    GardenVillage: decora├º├úo variada (nenhum modelo passa de 30% da decora├º├úo)
+  ok    GardenVillage: microambientes completos (nenhum kit com pe├ºa solta)
+  ok    GardenVillage: cerca e port├úo sempre fechando um quintal (perto de uma casa)
+  ok    GardenVillage: avi├Áes na pista
+GardenRegions.spec.luau
+  ok    garden: as quatro regi├Áes novas existem e os IDs antigos continuam
+  ok    garden: regi├úo nova n├úo invade regi├úo antiga nem sai da planta
+  ok    garden: pra├ºa segura e caminhos iniciais n├úo mudaram de lugar na planta
+  ok    garden: recomenda├º├Áes crescem com a regi├úo e o som das regi├Áes est├í ligado
+  ok    garden: cada regi├úo nova tem muitos alvos pequenos al├®m dos marcos (alvo secund├írio)
+  ok    garden: classes de cada regi├úo batem com o n├¡vel recomendado (C7-9, C10-12)
+  ok    garden: planta nova sem problemas e gerada duas vezes d├í as mesmas posi├º├Áes
+  ok    garden: nenhuma constru├º├úo dentro da ├ígua do porto nem da pra├ºa
+StadiumGrounds.spec.luau
+  ok    vagas: duas fileiras, corredor at├® a borda leste, giros opostos
+  ok    quadra sint├®tica: cal├ºadas, port├úo largo, cerca, 1 guarita e 1 cancela, plantas no gramado
+  ok    cidade real em todas as escalas: quadra decorada, cal├ºadas ligadas, sem pr├®dio comum
+GuidePath.spec.luau
+  ok    passagem: ponto mais perto da barreira mais perto
+  ok    setas: espa├ºadas igual, na dire├º├úo do caminho
+  ok    setas andam para frente com a fase e viram na curva
+  ok    setas somem ao atravessar a barreira para dentro da ├írea nova
+
+79 passaram, 0 falharam

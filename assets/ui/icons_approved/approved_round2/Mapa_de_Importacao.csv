@@ -1,0 +1,44 @@
+﻿icone,grupo,variante,rbxassetid,operacao,moderacao,carregamento_studio,destino
+Airport,Crates,Seleção confirmada,rbxassetid://102993968379819,operations/e061ff24-e7c4-497f-8b3f-bb15b4fe1b05,Approved,Success,aplicado
+Financial,Crates,Seleção confirmada,rbxassetid://76233297411426,operations/bee8b5f4-15fe-4372-910d-8a30a32e62ee,Approved,Success,aplicado
+Industrial,Crates,Seleção confirmada,rbxassetid://102816107362070,operations/db2dc343-98a5-4bdd-b59d-834d36d2bbc7,Approved,Success,aplicado
+Neighborhood,Crates,Seleção confirmada,rbxassetid://109168642368134,operations/3bc57169-61aa-4203-ab8a-d37585657220,Approved,Success,aplicado
+PublicWorks,Crates,Seleção confirmada,rbxassetid://123469796842439,operations/de8eadbf-a914-4376-8a67-96b272ea0836,Approved,Success,aplicado
+Attack,HUD,B,rbxassetid://79671915985931,operations/b8d21b92-57d6-4fb2-bb4c-50174262f82a,Approved,Success,aplicado
+Index,HUD,Seleção confirmada,rbxassetid://83191677960972,operations/dbdf4485-6481-4147-9647-c42b13b9e8bc,Approved,Success,aplicado
+ArmoredTruck,Objetos,Seleção confirmada,rbxassetid://88541303718674,operations/80ace903-76fb-478a-ac1f-44f5d3b3eb29,Approved,Success,aplicado
+ATM,Objetos,Seleção confirmada,rbxassetid://90826170345162,operations/48fe3f28-b8b8-46b6-bf37-00994b5f4040,Approved,Success,aplicado
+BankVault,Objetos,Seleção confirmada,rbxassetid://95243979481837,operations/01d728fd-ddd4-4f87-bd15-987eb7fd663e,Approved,Success,aplicado
+Buoy,Objetos,Seleção confirmada,rbxassetid://114161396103974,operations/61d72765-d523-4ebc-bf00-596f14138447,Approved,Success,aplicado
+Bus,Objetos,Seleção confirmada,rbxassetid://114793817943656,operations/0b72acf8-a49c-4450-844c-56c9dd512a73,Approved,Success,aplicado
+CargoShip,Objetos,Seleção confirmada,rbxassetid://113530604269926,operations/e66a0ef7-9dfc-49ba-a900-2e2f0e2034cf,Approved,Success,aplicado
+Container,Objetos,Seleção confirmada,rbxassetid://84643331396044,operations/99caa31f-3e21-4305-87ef-4cacb1999327,Approved,Success,aplicado
+CoolingTower,Objetos,Seleção confirmada,rbxassetid://80355335253684,operations/16d45520-8660-4709-bb9b-27b6670fcc2e,Approved,Success,aplicado
+Crane,Objetos,Seleção confirmada,rbxassetid://106418729316718,operations/4cdb9120-c95e-4c0d-964d-6a4295d0355a,Approved,Success,aplicado
+CruiseShip,Objetos,Seleção confirmada,rbxassetid://91413918888989,operations/ad21078c-c323-4648-b233-9565f5d00882,Approved,Success,aplicado
+Excavator,Objetos,Seleção confirmada,rbxassetid://106694938494917,operations/73a02eae-e8f7-4206-9ea6-5bc4df1afe03,Approved,Success,aplicado
+Helicopter,Objetos,Seleção confirmada,rbxassetid://128219186884151,operations/20bb73d4-b006-4f33-bbe0-37108468fea6,Approved,Success,aplicado
+Jet,Objetos,Seleção confirmada,rbxassetid://89995746989568,operations/1373923d-fc0d-428c-ae46-9b8a37483155,Approved,Success,aplicado
+Meteor,Objetos,Seleção confirmada,rbxassetid://126801136487926,operations/e56face0-acbd-4210-9e61-36b3ad79c92e,Approved,Success,aplicado
+MiniBlackHole,Objetos,Seleção confirmada,rbxassetid://80899558385318,operations/fb61de60-9564-40f7-90ae-9b7f927333e2,Approved,Success,aplicado
+OilTank,Objetos,Seleção confirmada,rbxassetid://84275488404554,operations/ba6ff8c4-c7c8-4614-a42e-06327050e774,Approved,Success,aplicado
+Rocket,Objetos,Seleção confirmada,rbxassetid://86146582673523,operations/7f6aaa6f-b7a7-4849-b697-248aa4018ba8,Approved,Success,aplicado
+Satellite,Objetos,Seleção confirmada,rbxassetid://98423970234517,operations/d785f79f-6c49-4774-84f8-d045f667ad0c,Approved,Success,aplicado
+Skyscraper,Objetos,Seleção confirmada,rbxassetid://80505622186637,operations/e2f8dc8d-3238-4596-b1f7-a67a8bf35b9d,Approved,Success,aplicado
+Submarine,Objetos,Seleção confirmada,rbxassetid://137281339395421,operations/fe934564-5aa8-40d3-aa5b-b4d55ed54d3d,Approved,Success,aplicado
+Train,Objetos,Seleção confirmada,rbxassetid://98066647448910,operations/a5f91bb7-694a-42fe-b40c-7161e7bed34a,Approved,Success,aplicado
+UFO,Reserva,A (conceito aprovado),rbxassetid://130530455578105,operations/9652d6c4-5b6a-43cf-8d74-03746b3eb61b,Approved,Success,reserva (sem entrada no catalogo)
+DailyTab,Rewards,Seleção confirmada,rbxassetid://94646449691955,operations/554019de-dc68-48d3-8faa-b163ee134dec,Approved,Success,aplicado
+FreeGifts,Rewards,Seleção confirmada,rbxassetid://135004560801619,operations/2adde786-3abf-4f03-bb42-772e3be3f7e3,Approved,Success,aplicado
+Gift1,Rewards,Seleção confirmada,rbxassetid://90951425806836,operations/3d5e92e9-9d01-4fcc-a0cd-0e950f21f967,Approved,Success,aplicado
+Gift2,Rewards,Seleção confirmada,rbxassetid://127384680214204,operations/cdf8afb5-1527-4fe3-8066-f41b9cc19855,Approved,Success,aplicado
+Gift3,Rewards,Seleção confirmada,rbxassetid://123644876544071,operations/40a5289c-b517-484c-9ce9-8d0b625d925f,Approved,Success,aplicado
+Gift4,Rewards,Seleção confirmada,rbxassetid://80530706836873,operations/88248bb6-8c65-41bd-a4bf-78e3942257b0,Approved,Success,aplicado
+Gift5,Rewards,Seleção confirmada,rbxassetid://108446296259992,operations/8832ee48-f6a1-45aa-b448-02e41228d98b,Approved,Success,aplicado
+Gift6,Rewards,Seleção confirmada,rbxassetid://106250508237632,operations/525b15d3-13c7-43d7-b7a5-168e383f3aa2,Approved,Success,aplicado
+Gift7,Rewards,Seleção confirmada,rbxassetid://131697666766841,operations/9bd5dd26-b860-4b50-a001-f943ddfe62fb,Approved,Success,aplicado
+Gift8,Rewards,Seleção confirmada,rbxassetid://96722974798598,operations/d043b2a6-6240-4cf1-81c1-a7677d159ace,Approved,Success,aplicado
+BasketShop,Shop,A (conceito aprovado),rbxassetid://125743352968070,operations/93ca1bbb-4d90-4507-bcd8-1b2f64de893a,Approved,Success,aplicado
+Bundles,Shop,A4,rbxassetid://71795360757506,operations/a6892e3f-d35a-4e51-99af-a1d57f3a4268,Approved,Success,aplicado
+NameTag,Shop,Seleção confirmada,rbxassetid://98988527376896,operations/12de08d5-30a2-401d-ba2c-23eb6c235065,Approved,Success,aplicado
+SharkCowParty,Shop,A (conceito aprovado),rbxassetid://121319531066870,operations/1123f8a0-a9d3-4d6b-8319-5f1bad4e395a,Approved,Success,aplicado

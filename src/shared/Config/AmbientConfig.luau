@@ -41,15 +41,16 @@ return table.freeze({
 		Harbor = table.freeze({ Asset = "rbxassetid://78294095695599", Volume = 0.2 }),
 		Metro = table.freeze({ Asset = "rbxassetid://95392876805676", Volume = 0.18 }),
 	}),
-	-- atributo "Region" do jogador (= Id da Config/RegionConfig, vale para todos os mapas) -> loop acima.
+	-- atributo "Region" do jogador (= Id da Config/RegionConfig) -> loop acima.
 	-- Região sem linha aqui = silêncio.
 	Regions = table.freeze({
 		Airport = "Airport", -- GardenVillage
 		Freight = "Harbor", -- GardenVillage (pátio de cargas)
-		Marina = "Harbor", -- Harbor
-		IcePort = "Harbor", -- Metropolis
-		Downtown = "Metro", -- os três mapas
+		Downtown = "Metro",
 		EastTowers = "Metro", -- GardenVillage
+		Financial = "Metro", -- GardenVillage
+		MegaPort = "Harbor", -- GardenVillage
+		UpperCity = "Metro", -- GardenVillage
 	}),
 	RegionFade = 1.5, -- segundos para trocar de região
 	MaxLayers = table.freeze({ Low = 3, Medium = 4, High = 5 }), -- sons 2D ligados (vento, rugido, fundo, região)

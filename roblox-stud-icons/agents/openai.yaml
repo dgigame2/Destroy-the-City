@@ -1,0 +1,4 @@
+interface:
+  display_name: "Roblox Stud Icons"
+  short_description: "Draw Roblox UI icons with and without studs"
+  default_prompt: "Use $roblox-stud-icons to draw original SVG icons with and without studs and preview them at mobile sizes."

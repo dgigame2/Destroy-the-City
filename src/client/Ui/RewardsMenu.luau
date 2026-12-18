@@ -142,9 +142,9 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			else
 				tile = Menu.block(pane, if gift.State == "claimed" then "gray" else band, x, y, tw, th, 14)
 			end
-			-- só a imagem (nunca a recompensa), centrada num quadrado th x th à esquerda; presente com caixa mostra a caixa
+			-- A arte do presente tem prioridade; a caixa so entra se o presente ainda nao tiver arte.
 			local size = g.Icon
-			local art = s.GiftIcon[i] or (icons :: any)[`Gift{i}`] or icons.Gift
+			local art = (icons :: any)[`Gift{i}`] or s.GiftIcon[i] or icons.Gift
 			local icon = Menu.icon(tile, art, th / 2, Menu.mid(th), size)
 			icon.ZIndex = 4
 			icon:SetAttribute("Base", size)

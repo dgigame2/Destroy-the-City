@@ -488,7 +488,14 @@ local function buildHud(): () -> ()
 		local ratio = ratioOf(localPlayer)
 		clip.Size = UDim2.fromOffset(600 * ratio, 56)
 		local hp = math.ceil((localPlayer:GetAttribute("Hp") :: number?) or 0)
-		hpText.Text = `HP {hp}/{math.ceil((localPlayer:GetAttribute("MaxHp") :: number?) or 0)}`
+		local serverNow = Workspace:GetServerTimeNow()
+		local shieldLeft = ((localPlayer:GetAttribute("ShieldUntil") :: number?) or 0) - serverNow
+		local boostLeft = ((localPlayer:GetAttribute("DestroyBoostUntil") :: number?) or 0) - serverNow
+		local extra = if shieldLeft > 0 then ` · SHIELD {math.ceil(shieldLeft)}s` else ""
+		if boostLeft > 0 then
+			extra ..= ` · +{math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)}% XP {math.ceil(boostLeft)}s`
+		end
+		hpText.Text = `HP {hp}/{math.ceil((localPlayer:GetAttribute("MaxHp") :: number?) or 0)}{extra}`
 		local remaining = nextSpecial - os.clock()
 		qText.Text = if remaining > 0
 			then tostring(math.ceil(remaining))
@@ -563,7 +570,10 @@ local function updateTags()
 			Vector3.new(0, Tornado.radius(tcfg, level) * (form.Height + form.Crown / 2) + TornadoConfig.RootToGround, 0)
 		local fightUntil = (localPlayer:GetAttribute(Pvp.fightKey(player.UserId)) :: number?) or 0
 		local mine = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
-		local open = Pvp.canFight(pcfg, mine, level, fightUntil - Workspace:GetServerTimeNow())
+		local rebirthsMine = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+		local rebirthsTheirs = (player:GetAttribute("Rebirths") :: number?) or 0
+		local open =
+			Pvp.canFight(pcfg, mine, level, fightUntil - Workspace:GetServerTimeNow(), rebirthsMine, rebirthsTheirs)
 		local crownText = if king == player.UserId then "👑 " else ""
 		tag.Label.Text = `{if open then "" else "🔒 "}{crownText}LV {level}`
 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR

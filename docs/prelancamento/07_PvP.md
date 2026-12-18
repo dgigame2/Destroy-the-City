@@ -1,0 +1,32 @@
+# Claude • Disaster Evolution • Implementação pré-lançamento
+
+Trabalhe em C:\Users\Win11-User\Documents\DisasterEvolution. Responda em português e mantenha os textos do jogo em inglês. Execute as etapas abaixo no projeto, teste em Play e entregue as alterações locais. Minha audiência principal combina casuais que querem destruir com pouco esforço e conquistadores que querem ficar mais fortes, descobrir alvos e completar coleções.
+
+**Escopo aprovado.** Redistribuição de resistência, quatro áreas de Garden Village, megaconstruções, progressão de Objects até o rebirth 10, sete caixas novas com 21 objetos, estrelas, duplicatas e PvP menos punitivo. Deixe para depois do lançamento o tutorial e os desafios de destruição entre jogadores. Não implemente disputas cronometradas, duelos, revanche, arenas, missões competitivas ou reformulação do onboarding. Mantenha o primeiro rebirth rápido e o desbloqueio de Objects no R1. Não antecipe caixa grátis nem mexa nas curvas de XP ou multiplicadores para disfarçar problemas de balanceamento.
+
+## Coordenação
+
+Leia AGENTS.md, CONTEXTO.md e a seção de 17/12/2026 da nota de contexto apontada ali, além das atualizações posteriores. Confira TAREFAS.md, as regras de UI e o estado do Git. O código atual prevalece sobre números históricos. Preserve alterações de outras sessões, em particular o Black Hole. Não faça reset, commit, publicação, compras reais, alteração de preços em Robux ou gravações em perfis de produção. Avise antes de operações externas pagas. Não interrompa um Play que outra pessoa esteja usando.
+
+Você é o agente integrador. Use subagentes de balanceamento, mundo/Blender, coleção, UI, PvP e revisão independente conforme disponíveis. Defina um único editor por arquivo e uma única sessão de escrita no Studio. Divida resultados, não duplique implementações. Se estiver lendo o pacote completo, execute 01 a 08 em ordem. O agente de arte pode preparar os modelos de 03 e 06 em paralelo após fixar os IDs. Coordene o merge local dos módulos compartilhados. Corrija falhas e avance até a validação. Se estiver lendo uma etapa avulsa, execute só a seção recebida, confira os pré-requisitos no repositório e entregue o teste da etapa.
+
+## Regras comuns
+
+- Verifique a instância de Disaster Evolution e use Roblox Studio MCP, Blender MCP, Figma Free e os demais MCPs disponíveis conforme necessário. Nunca invente IDs ou testes. Se faltar uma arte publicada, mantenha um modelo local funcional e entregue fonte, export e pendência. Se faltar acesso ao Studio, prossiga com cálculos, arquivos e testes locais.
+- Números em src/shared/Config. Matemática e regras puras em src/shared/Logic com testes em tests. O servidor decide dano, drops, compras, propriedade, progresso e premiações. Não confie no cliente. Preserve o protocolo, a trava de sessão do save, a regra de nunca salvar após falha de carregamento e as restrições de PaidRandom. Nomes de remotes só em RemoteNames.
+- As bases simuladas da etapa 01 são referências. Áreas, quantidades novas, stats da classe 14, custos novos, efeitos e limites descritos nas demais etapas são parâmetros iniciais propostos. Calibre com evidências e informe o que mudou. Não remova funcionalidades para fazer o teste passar.
+- Registre os arquivos, os comandos de teste, os resultados, os riscos e as decisões em um diário curto de integração. Após mudar código, rode lune run check fix conforme o projeto e confira o término “Pipeline completo: tudo OK”. Rode também o fwjelaa-check.ps1 sobre src pelo caminho vigente. Centralize as checagens que formatam arquivos no integrador. Sem testes executados, não declare a etapa validada.
+
+
+## 07 • Reformule o PvP para preservar a progressão
+
+Revise PvpService, PvpConfig, Logic/Pvp, TornadoService, Leaderboards, ReviveState, Logic/Revive, DeathScreen, PvpClient, Grants e ProductConfig. Trace todo o fluxo de derrota e recompensa antes de editar. Quero que ser atingido interrompa a ação por pouco tempo e que destruir a cidade continue sendo o melhor jeito de evoluir.
+
+1. Em derrota por outro jogador, conserve integralmente nível, XP parcial, forma, rebirth, coleção, equipamentos e moedas. Teste também barra cheia no teto. Mantenha as regras de outras causas de morte separadas. Não duplique XP que continuou entrando durante a recomposição.
+2. Faça o tornado se dispersar e recompor rapidamente em local seguro. Teste 1,5 s até retomar controle. Mostre uma mensagem curta em inglês, como “Storm reformed • Progress kept”. Dê 15 s de proteção depois de retomar o controle. Mostre o tempo restante e permita destruir a cidade. Impeça atacar jogadores sob proteção ou usando o próprio escudo como vantagem. Respeite safe zones e a intenção de ataque manual.
+3. Teste diferença máxima de dois níveis, inclusive, nos dois sentidos. Confira rebirths e modificadores que possam criar disparidade no mesmo nível. Centralize elegibilidade no servidor e use a mesma regra para o feedback na tela. Não acrescente modos competitivos.
+4. Substitua o ganho de 25% de XP da vítima e o bônus de 2× ligado à eliminação por um único bônus experimental de +15% de XP de destruição por 30 s. Não retire XP de ninguém. Sem acúmulo, renovação durante o efeito, Scrap, Gears ou bônus em outras fontes. Preserve boosts independentes. Mostre o benefício e o fim real. No teto, evite prometer crescimento que não será creditado.
+5. Aplique intervalo de 120 s por dupla de UserIds em ambas as direções para repetir recompensa. Evite que alternar vitórias infle placares. Valide último atacante, mortes simultâneas, desconexão, reset, reconexão no mesmo servidor, dano atrasado e chamadas repetidas. Use um identificador por derrota e limpe registros expirados. Documente limites entre servidores. Preserve ferramentas administrativas sem recompensas falsas.
+6. Audite o Revive pago. Remova desse fluxo qualquer oferta de recuperar progresso já preservado. Mantenha o processamento idempotente de recibos legítimos e benefícios já comprados. Não converta produtos nem altere preços. Se houver recibo sem benefício aplicável, não o consuma sem entregar o que foi comprado. Separe esse caso para decisão do responsável. Teste com mocks.
+
+Valide com dois clientes e um terceiro interferindo. Compare a rota de XP da dupla que tenta trocar eliminações com a de dois jogadores destruindo a cidade. Se a exploração compensar, reduza ou desative o bônus experimental e reporte a comparação. Não introduza desafios entre jogadores.

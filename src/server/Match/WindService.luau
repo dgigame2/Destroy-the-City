@@ -109,7 +109,7 @@ local function announce(player: Player, id: string, result: string)
 		say(player, `NEW OBJECT: {name}!`)
 	elseif result == "star" and owned then
 		say(player, `{name} → {owned.Stars}★`)
-	else
+	elseif result == "piece" then -- só "new", "star" e "piece" chegam aqui (a cidade não rola objeto no 5★)
 		say(player, `+1 {name} piece`)
 	end
 end
@@ -143,9 +143,18 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 	end
 	local template = CityService.templateOf(id)
 	if template then
-		local result = Wind.onKill(cfg, w, template, rng:NextNumber() / perk(player, "PerkDrop"))
-		if result then
-			announce(player, template, result)
+		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local result, got = Wind.onKill(cfg, w, template, rng:NextNumber() / perk(player, "PerkDrop"), rebirths)
+		if result and got then
+			announce(player, got, result)
+			changed = true
+		end
+	end
+	do -- mérito: caminho sem sorte nem compra para os objetos só de caixa (vale para quem a política bloqueia)
+		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local meritId, result = Wind.merit(cfg, w, info.Class, rebirths)
+		if meritId and result then
+			announce(player, meritId, result)
 			changed = true
 		end
 	end
@@ -257,7 +266,7 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 		return false, "Try again"
 	end
 	if not unlocked(player) then
-		return false, "Unlocks at Rebirth 1"
+		return false, `Unlocks at Rebirth {cfg.UnlockRebirths}`
 	end
 	if PaidRandom.restricted(player) then
 		return false, "Crates are not available for you" -- política do Roblox (item aleatório pago); sem resposta = bloqueia
@@ -266,7 +275,7 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	for i = 1, cfg.BuyMany do
 		rolls[i] = math.random()
 	end
-	local ok, result = Wind.openCrates(cfg, w, id, count, rolls)
+	local ok, result = Wind.openCrates(cfg, w, id, count, rolls, (player:GetAttribute("Rebirths") :: number?) or 0)
 	if ok then
 		PlayerData.publishWind(player)
 		task.spawn(PlayerData.save, player)
@@ -354,9 +363,14 @@ function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
 		for _ = 1, prize.Count do
 			local got = Wind.freeCrate(cfg, w, prize.Crate, math.random())
 			if got then
-				local what = if got.Result == "new" then "NEW " else "+1 "
-				table.insert(parts, `{what}{string.upper(nameOf(got.Id))}`)
-				table.insert(crates, `{what}{string.upper(nameOf(got.Id))}`)
+				local name = string.upper(nameOf(got.Id))
+				local what = if got.Result == "new"
+					then `NEW {name}`
+					elseif got.Result == "star" then `{name} STAR UP`
+					elseif got.Result == "piece" then `+1 {name} PIECE`
+					else `{name} MAX` -- grátis no 5★: sem crédito, sem "+1" falso
+				table.insert(parts, what)
+				table.insert(crates, what)
 			end
 		end
 	end

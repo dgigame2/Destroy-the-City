@@ -37,11 +37,13 @@ export type Object = {
 	Id: string, -- também é o nome do modelo da cidade (Templates) quando Source = "City"
 	Name: string,
 	Rarity: string,
-	Source: string, -- "City" (cai e sai de caixa), "Event" (ainda não existe), "Robux", "Bundle" (Shop)
+	Source: string, -- "City" (cai e sai de caixa), "Crate" (só caixa ou mérito), "Event" (ainda não existe), "Robux", "Bundle" (Shop)
 	Drop: number?, -- chance por destruição DESTE objeto
 	Icon: string, -- ícone da janela OBJECTS (assets/ui/objects/Icons)
 	Color: { number }, -- cor da órbita/efeito quando não há modelo
 	Text: string, -- descrição curta para a coleção
+	Template: string?, -- nome do modelo da cidade quando difere do Id (Container cai do ContainerStack)
+	Unlock: number?, -- rebirths para o objeto novo cair da cidade/entrar na mérito; nil = sempre (os 12 originais)
 	Buffs: { Buff },
 }
 
@@ -51,7 +53,9 @@ export type Crate = {
 	Name: string,
 	Price: number,
 	Color: { number },
-	Icon: string, -- arte da caixa (assets/ui/crates)
+	Icon: string, -- arte da caixa (assets/ui/crates); "" = ainda sem arte (etapa 06)
+	Rebirth: number, -- R: rebirths concluídos para comprar
+	Legacy: boolean?, -- uma das 3 caixas antigas: perfis anteriores à migração (Data.Legacy) seguem comprando no R1
 	Items: { { Id: string, Weight: number } },
 }
 
@@ -59,24 +63,30 @@ local crates: { Crate } = {
 	{
 		Id = "Neighborhood",
 		Name = "NEIGHBORHOOD CRATE",
-		Icon = "rbxassetid://115284103209911",
+		Icon = "rbxassetid://109168642368134",
 		Price = 500,
+		Rebirth = 1,
+		Legacy = true,
 		Color = { 60, 140, 255 },
 		Items = { { Id = "Car", Weight = 20 }, { Id = "Cone", Weight = 30 }, { Id = "Mailbox", Weight = 50 } },
 	},
 	{
 		Id = "PublicWorks",
 		Name = "PUBLIC WORKS CRATE",
-		Icon = "rbxassetid://135206817080830",
+		Icon = "rbxassetid://123469796842439",
 		Price = 1500,
+		Rebirth = 2,
+		Legacy = true,
 		Color = { 255, 140, 40 },
 		Items = { { Id = "Barrel", Weight = 20 }, { Id = "Hydrant", Weight = 30 }, { Id = "Truck", Weight = 50 } },
 	},
 	{
 		Id = "Airport",
 		Name = "AIRPORT CRATE",
-		Icon = "rbxassetid://130839657076989",
+		Icon = "rbxassetid://102993968379819",
 		Price = 4000,
+		Rebirth = 3,
+		Legacy = true,
 		Color = { 60, 200, 190 },
 		Items = {
 			{ Id = "IceCreamStand", Weight = 20 },
@@ -84,12 +94,83 @@ local crates: { Crate } = {
 			{ Id = "Plane", Weight = 50 },
 		},
 	},
+	{
+		Id = "Industrial",
+		Name = "INDUSTRIAL CRATE",
+		Icon = "rbxassetid://102816107362070",
+		Price = 5000,
+		Rebirth = 4,
+		Color = { 120, 120, 130 },
+		Items = {
+			{ Id = "OilTank", Weight = 55 },
+			{ Id = "Excavator", Weight = 30 },
+			{ Id = "CoolingTower", Weight = 15 },
+		},
+	},
+	{
+		Id = "Financial",
+		Name = "FINANCIAL CRATE",
+		Icon = "rbxassetid://76233297411426",
+		Price = 6000,
+		Rebirth = 5,
+		Color = { 80, 200, 120 },
+		Items = { { Id = "ATM", Weight = 55 }, { Id = "ArmoredTruck", Weight = 30 }, { Id = "BankVault", Weight = 15 } },
+	},
+	{
+		Id = "Harbor",
+		Name = "HARBOR CRATE",
+		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Price = 7500,
+		Rebirth = 6,
+		Color = { 40, 120, 200 },
+		Items = { { Id = "Container", Weight = 55 }, { Id = "Crane", Weight = 30 }, { Id = "CargoShip", Weight = 15 } },
+	},
+	{
+		Id = "Ocean",
+		Name = "OCEAN CRATE",
+		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Price = 9000,
+		Rebirth = 7,
+		Color = { 30, 170, 220 },
+		Items = { { Id = "Buoy", Weight = 55 }, { Id = "Submarine", Weight = 30 }, { Id = "CruiseShip", Weight = 15 } },
+	},
+	{
+		Id = "Metropolitan",
+		Name = "METROPOLITAN CRATE",
+		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Price = 11000,
+		Rebirth = 8,
+		Color = { 200, 90, 200 },
+		Items = { { Id = "Bus", Weight = 55 }, { Id = "Train", Weight = 30 }, { Id = "Skyscraper", Weight = 15 } },
+	},
+	{
+		Id = "Aerospace",
+		Name = "AEROSPACE CRATE",
+		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Price = 13000,
+		Rebirth = 9,
+		Color = { 120, 100, 255 },
+		Items = { { Id = "Helicopter", Weight = 55 }, { Id = "Jet", Weight = 30 }, { Id = "Rocket", Weight = 15 } },
+	},
+	{
+		Id = "Ultimate",
+		Name = "ULTIMATE CRATE",
+		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Price = 16000,
+		Rebirth = 10,
+		Color = { 255, 70, 90 },
+		Items = {
+			{ Id = "Satellite", Weight = 55 },
+			{ Id = "Meteor", Weight = 30 },
+			{ Id = "MiniBlackHole", Weight = 15 },
+		},
+	},
 }
 
 local objects: { Object } = {
 	{
 		Id = "Car",
-		Icon = "rbxassetid://122666924543024",
+		Icon = "rbxassetid://71226636306956",
 		Name = "Car",
 		Rarity = "Common",
 		Source = "City",
@@ -100,7 +181,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Cone",
-		Icon = "rbxassetid://79902108176053",
+		Icon = "rbxassetid://100032077554807",
 		Name = "Cone",
 		Rarity = "Common",
 		Source = "City",
@@ -111,7 +192,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Mailbox",
-		Icon = "rbxassetid://94347614320105",
+		Icon = "rbxassetid://111616021435285",
 		Name = "Mailbox",
 		Rarity = "Common",
 		Source = "City",
@@ -122,7 +203,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Barrel",
-		Icon = "rbxassetid://92510293613577",
+		Icon = "rbxassetid://78326863037271",
 		Name = "Barrel",
 		Rarity = "Uncommon",
 		Source = "City",
@@ -133,7 +214,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Hydrant",
-		Icon = "rbxassetid://88253432777498",
+		Icon = "rbxassetid://92420547336676",
 		Name = "Hydrant",
 		Rarity = "Uncommon",
 		Source = "City",
@@ -144,7 +225,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Truck",
-		Icon = "rbxassetid://121783177769122",
+		Icon = "rbxassetid://85543532369498",
 		Name = "Truck",
 		Rarity = "Rare",
 		Source = "City",
@@ -155,7 +236,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "IceCreamStand",
-		Icon = "rbxassetid://111276710457799",
+		Icon = "rbxassetid://114866568488482",
 		Name = "Ice Cream",
 		Rarity = "Rare",
 		Source = "City",
@@ -166,7 +247,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "FoodCart",
-		Icon = "rbxassetid://120639680352975",
+		Icon = "rbxassetid://127309672068455",
 		Name = "Food Cart",
 		Rarity = "Epic",
 		Source = "City",
@@ -177,7 +258,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Plane",
-		Icon = "rbxassetid://123018861771053",
+		Icon = "rbxassetid://123736420545850",
 		Name = "Plane",
 		Rarity = "Legendary",
 		Source = "City",
@@ -187,8 +268,266 @@ local objects: { Object } = {
 		Buffs = { { Kind = "Skill", TargetsFrom = 1, TargetsTo = 3, Seconds = 4 } },
 	},
 	{
+		Id = "OilTank",
+		Icon = "rbxassetid://84275488404554",
+		Name = "Oil Tank",
+		Rarity = "Uncommon",
+		Source = "City",
+		Unlock = 4,
+		Drop = 0.0015,
+		Color = { 80, 80, 90 },
+		Text = "Explodes buildings",
+		Buffs = { { Kind = "Burst", EveryFrom = 7, EveryTo = 4, Seconds = 2.5, Radius = 1.5 } },
+	},
+	{
+		Id = "Excavator",
+		Icon = "rbxassetid://137927736953689",
+		Name = "Excavator",
+		Rarity = "Rare",
+		Source = "Crate",
+		Unlock = 4,
+		Color = { 240, 190, 40 },
+		Text = "Digs up Scrap",
+		Buffs = { { Kind = "Scrap", Every = 8, From = 12, To = 30 } },
+	},
+	{
+		Id = "CoolingTower",
+		Icon = "rbxassetid://90908910544565",
+		Name = "Cooling Tower",
+		Rarity = "Epic",
+		Source = "City",
+		Unlock = 4,
+		Drop = 0.0012,
+		Color = { 200, 205, 215 },
+		Text = "+Max HP",
+		Buffs = { { Kind = "Hp", From = 0.05, To = 0.12 } },
+	},
+	{
+		Id = "ATM",
+		Icon = "rbxassetid://107819783182730",
+		Name = "ATM",
+		Rarity = "Uncommon",
+		Source = "Crate",
+		Unlock = 5,
+		Color = { 60, 200, 120 },
+		Text = "Scrap every 6 kills",
+		Buffs = { { Kind = "Scrap", Every = 6, From = 8, To = 20 } },
+	},
+	{
+		Id = "ArmoredTruck",
+		Icon = "rbxassetid://111825388336749",
+		Name = "Armored Truck",
+		Rarity = "Rare",
+		Source = "Crate",
+		Unlock = 5,
+		Color = { 90, 100, 110 },
+		Text = "+Speed",
+		Buffs = { { Kind = "Speed", From = 0.08, To = 0.18 } },
+	},
+	{
+		Id = "BankVault",
+		Icon = "rbxassetid://95243979481837",
+		Name = "Bank Vault",
+		Rarity = "Epic",
+		Source = "Crate",
+		Unlock = 5,
+		Color = { 190, 160, 70 },
+		Text = "Big Scrap every 5 kills",
+		Buffs = { { Kind = "Scrap", Every = 5, From = 12, To = 32 } },
+	},
+	{
+		Id = "Container",
+		Icon = "rbxassetid://118485707084599",
+		Name = "Container",
+		Rarity = "Rare",
+		Source = "City",
+		Template = "ContainerStack",
+		Unlock = 6,
+		Drop = 0.002,
+		Color = { 200, 90, 50 },
+		Text = "+Max HP",
+		Buffs = { { Kind = "Hp", From = 0.05, To = 0.1 } },
+	},
+	{
+		Id = "Crane",
+		Icon = "rbxassetid://120963862096498",
+		Name = "Crane",
+		Rarity = "Epic",
+		Source = "City",
+		Unlock = 6,
+		Drop = 0.0012,
+		Color = { 240, 170, 30 },
+		Text = "Drops cargo on buildings",
+		Buffs = { { Kind = "Auto", PeriodFrom = 10, PeriodTo = 6, Seconds = 3.5, Range = 2.5 } },
+	},
+	{
+		Id = "CargoShip",
+		Icon = "rbxassetid://71293423727104",
+		Name = "Cargo Ship",
+		Rarity = "Legendary",
+		Source = "City",
+		Unlock = 6,
+		Drop = 0.0008,
+		Color = { 50, 90, 150 },
+		Text = "Q: cargo barrage",
+		Buffs = { { Kind = "Skill", TargetsFrom = 2, TargetsTo = 4, Seconds = 4.5 } },
+	},
+	{
+		Id = "Buoy",
+		Icon = "rbxassetid://104907531013671",
+		Name = "Buoy",
+		Rarity = "Rare",
+		Source = "Crate", -- 17/12: não há boia no Garden Village (sem modelo na cidade): só caixa Ocean ou mérito
+		Unlock = 7,
+		Color = { 255, 90, 60 },
+		Text = "Heals on kill",
+		Buffs = { { Kind = "Heal", From = 0.004, To = 0.012 } },
+	},
+	{
+		Id = "Submarine",
+		Icon = "rbxassetid://137281339395421",
+		Name = "Submarine",
+		Rarity = "Epic",
+		Source = "Crate",
+		Unlock = 7,
+		Color = { 240, 200, 50 },
+		Text = "+PULL strength",
+		Buffs = { { Kind = "Blast", From = 0.15, To = 0.35 } },
+	},
+	{
+		Id = "CruiseShip",
+		Icon = "rbxassetid://103303482411597",
+		Name = "Cruise Ship",
+		Rarity = "Legendary",
+		Source = "Crate",
+		Unlock = 7,
+		Color = { 245, 245, 250 },
+		Text = "+XP and heal on kill",
+		Buffs = { { Kind = "Xp", From = 0.15, To = 0.3 }, { Kind = "Heal", From = 0.006, To = 0.016 } },
+	},
+	{
+		Id = "Bus",
+		Icon = "rbxassetid://114793817943656",
+		Name = "Bus",
+		Rarity = "Epic",
+		Source = "City",
+		Unlock = 8,
+		Drop = 0.0018,
+		Color = { 250, 200, 40 },
+		Text = "+XP",
+		Buffs = { { Kind = "Xp", From = 0.15, To = 0.35 } },
+	},
+	{
+		Id = "Train",
+		Icon = "rbxassetid://98066647448910",
+		Name = "Train",
+		Rarity = "Legendary",
+		Source = "Crate",
+		Unlock = 8,
+		Color = { 190, 60, 60 },
+		Text = "+Speed, explodes buildings",
+		Buffs = {
+			{ Kind = "Speed", From = 0.1, To = 0.2 },
+			{ Kind = "Burst", EveryFrom = 8, EveryTo = 5, Seconds = 2, Radius = 1.2 },
+		},
+	},
+	{
+		Id = "Skyscraper",
+		Icon = "rbxassetid://80505622186637",
+		Name = "Skyscraper",
+		Rarity = "Mythic",
+		Source = "City",
+		Unlock = 8,
+		Drop = 0.0005,
+		Color = { 120, 200, 240 },
+		Text = "+XP, +Max HP, Q barrage",
+		Buffs = {
+			{ Kind = "Xp", From = 0.2, To = 0.4 },
+			{ Kind = "Hp", From = 0.05, To = 0.1 },
+			{ Kind = "Skill", TargetsFrom = 2, TargetsTo = 4, Seconds = 5 },
+		},
+	},
+	{
+		Id = "Helicopter",
+		Icon = "rbxassetid://128219186884151",
+		Name = "Helicopter",
+		Rarity = "Epic",
+		Source = "Crate",
+		Unlock = 9,
+		Color = { 90, 140, 90 },
+		Text = "Chopper strikes buildings",
+		Buffs = { { Kind = "Auto", PeriodFrom = 8, PeriodTo = 5, Seconds = 3, Range = 3 } },
+	},
+	{
+		Id = "Jet",
+		Icon = "rbxassetid://89995746989568",
+		Name = "Jet",
+		Rarity = "Legendary",
+		Source = "Crate",
+		Unlock = 9,
+		Color = { 150, 170, 200 },
+		Text = "Q: strafing run",
+		Buffs = { { Kind = "Skill", TargetsFrom = 2, TargetsTo = 4, Seconds = 4 } },
+	},
+	{
+		Id = "Rocket",
+		Icon = "rbxassetid://86146582673523",
+		Name = "Rocket",
+		Rarity = "Mythic",
+		Source = "Crate",
+		Unlock = 9,
+		Color = { 255, 110, 60 },
+		Text = "+PULL strength, Q barrage",
+		Buffs = {
+			{ Kind = "Blast", From = 0.25, To = 0.5 },
+			{ Kind = "Skill", TargetsFrom = 3, TargetsTo = 5, Seconds = 5 },
+		},
+	},
+	{
+		Id = "Satellite",
+		Icon = "rbxassetid://98423970234517",
+		Name = "Satellite",
+		Rarity = "Legendary",
+		Source = "Crate",
+		Unlock = 10,
+		Color = { 180, 200, 255 },
+		Text = "+XP, orbital strikes",
+		Buffs = {
+			{ Kind = "Xp", From = 0.2, To = 0.4 },
+			{ Kind = "Auto", PeriodFrom = 8, PeriodTo = 5, Seconds = 3.5, Range = 3.5 },
+		},
+	},
+	{
+		Id = "Meteor",
+		Icon = "rbxassetid://126801136487926",
+		Name = "Meteor",
+		Rarity = "Mythic",
+		Source = "Crate",
+		Unlock = 10,
+		Color = { 255, 120, 40 },
+		Text = "+Speed, meteor blasts",
+		Buffs = {
+			{ Kind = "Speed", From = 0.12, To = 0.24 },
+			{ Kind = "Burst", EveryFrom = 5, EveryTo = 3, Seconds = 3, Radius = 1.8 },
+		},
+	},
+	{
+		Id = "MiniBlackHole",
+		Icon = "rbxassetid://80899558385318",
+		Name = "Mini Black Hole",
+		Rarity = "Mythic",
+		Source = "Crate",
+		Unlock = 10,
+		Color = { 150, 60, 255 },
+		Text = "+XP, Q singularity",
+		Buffs = {
+			{ Kind = "Xp", From = 0.3, To = 0.5 },
+			{ Kind = "Skill", TargetsFrom = 3, TargetsTo = 6, Seconds = 5 },
+		},
+	},
+	{
 		Id = "Cow",
-		Icon = "rbxassetid://127890676211385",
+		Icon = "rbxassetid://96742033925236",
 		Name = "Cow",
 		Rarity = "Event",
 		Source = "Event", -- só sai (sorteio) nos eventos ADMIN COW PARTY / PARTY; não vende, não cai, não sai em caixa
@@ -201,7 +540,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Shark",
-		Icon = "rbxassetid://102492331305763",
+		Icon = "rbxassetid://101358537322478",
 		Name = "Shark",
 		Rarity = "Exclusive",
 		Source = "Event", -- só sai (sorteio) nos eventos ADMIN SHARK ATTACK / PARTY; não vende, não cai, não sai em caixa
@@ -214,7 +553,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "BabyDragon",
-		Icon = "rbxassetid://84247017522349",
+		Icon = "rbxassetid://121489559084233",
 		Name = "Baby Dragon",
 		Rarity = "Exclusive",
 		Source = "Bundle", -- só vem no bundle Galaxy Dragon
@@ -258,7 +597,18 @@ return table.freeze({
 		RevealAt = 0.85,
 		Stagger = 0.09,
 		SettleTime = 0.35,
-		Gestures = table.freeze({ Neighborhood = "Flag", PublicWorks = "Puffs", Airport = "Wind" }), -- gesto de cada caixa
+		Gestures = table.freeze({
+			Neighborhood = "Flag",
+			PublicWorks = "Puffs",
+			Airport = "Wind",
+			Industrial = "Puffs",
+			Financial = "Flag",
+			Harbor = "Wind",
+			Ocean = "Flag",
+			Metropolitan = "Puffs",
+			Aerospace = "Wind",
+			Ultimate = "Puffs",
+		}), -- gesto de cada caixa (as novas reaproveitam os 3 gestos até a arte da etapa 06)
 		RequestTimeout = 15, -- s esperando o servidor; depois devolve o controle sem reenviar
 	}),
 	-- Tela estreita (celular baixo): a janela encolhe para a tela com escala fixa e as caixas viram vitrine horizontal.
@@ -268,13 +618,45 @@ return table.freeze({
 		Header = 56,
 		Tabs = 60, -- faixa das abas (aba de 52 + folgas)
 		CardW = 330,
+		CardWide = 300, -- cartão fixo no modo largo: 10 caixas rolam na horizontal (a nova abre à vista)
 		BuyH = 54,
 	}),
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
 	UnlockRebirths = 1,
 	GuaranteeAt = 25, -- 1ª cópia garantida nesta destruição do objeto (28/11: era 10, drops caíram pela metade)
-	StarCost = table.freeze({ 2, 3, 4, 6 }), -- peças para 2★, 3★, 4★, 5★
+	-- Caminho por mérito (etapa 04): objeto "Crate" (só caixa) liberado pelo rebirth vira 1ª cópia sem sorte e sem compra
+	-- depois de Merit.Kills destruições de construções de classe >= Merit.MinClass. Um objeto por vez (ordem do catálogo).
+	-- Serve a quem a política do Roblox bloqueia a caixa. A CALIBRAR.
+	Merit = table.freeze({ Kills = 500, MinClass = 2 }),
+	-- Versão do save de Wind: 1 = migração das caixas por rebirth (save sem versão = perfil antigo, mantém acesso Legacy);
+	-- 2 = custo de estrela por raridade (Logic/Wind migrateStars converte a fração já cumprida).
+	SaveVersion = 2,
+	-- Ordem das raridades (índice, filtros, ordenação). Evento/Exclusivo ficam fora da escala de caixa.
+	RarityRank = table.freeze({
+		Common = 1,
+		Uncommon = 2,
+		Rare = 3,
+		Epic = 4,
+		Legendary = 5,
+		Mythic = 6,
+		Event = 7,
+		Exclusive = 8,
+	}),
+	-- Peças para 2★, 3★, 4★, 5★ (a 1ª cópia é a 1★). StarCost = Event/Exclusive (regra própria) e régua antiga da
+	-- migração; StarCostByRarity = coleção normal (etapa 05, A CALIBRAR com .lune/estrelas.luau).
+	StarCost = table.freeze({ 2, 3, 4, 6 }),
+	StarCostByRarity = table.freeze({
+		Common = table.freeze({ 2, 3, 4, 6 }), -- 15
+		Uncommon = table.freeze({ 2, 3, 5, 8 }), -- 18
+		Rare = table.freeze({ 2, 4, 6, 10 }), -- 22
+		Epic = table.freeze({ 3, 5, 8, 12 }), -- 28
+		Legendary = table.freeze({ 3, 6, 10, 15 }), -- 34
+		Mythic = table.freeze({ 4, 8, 12, 20 }), -- 44
+	}),
+	-- Cópia que já estava no 5★: caixa de Scrap devolve este % do preço de UMA caixa (arredondado para baixo).
+	-- Fontes grátis (cidade, mérito, login, evento) devolvem 0; Robux paga em Grants.compensate.
+	CopyScrapPercent = 5,
 	MaxStars = 5,
 	FreeSlots = 1,
 	MaxSlots = 3,
@@ -289,11 +671,14 @@ return table.freeze({
 	GearsDrop = 0.002,
 	GearCost = table.freeze({ 10, 20, 35, 60 }),
 	XpCap = 1, -- soma dos buffs de XP: no máximo +100% (2x)
+	-- Teto da SOMA dos buffs fixos (etapa 06): com 3 slots e itens R4-R10, sem teto a velocidade passaria de +60% e o
+	-- PULL de +100%. Xp usa XpCap (acima). A CALIBRAR em Play.
+	BonusCap = table.freeze({ Speed = 0.4, Hp = 0.5, Blast = 0.8, Heal = 0.03 }),
 	-- Scrap por construção derrubada = classe da construção (props = 0), dividido como o XP. A CALIBRAR.
 	ScrapPerClass = 1,
 	-- Item que nunca cai (evento/Robux) ganha 1 peça por dia depois de DailyKills destruições no dia.
 	DailyKills = 250,
-	-- Recompensa de entrada (12/12): prêmio do dia N da sequência; no último dia ela para e repete o prêmio.
+	-- Recompensa de entrada (12/12): prêmio do dia N da sequência; no último dia ela volta ao dia 1 (ciclo de LoginMaxStreak dias).
 	-- Buff = XP multiplicado por Seconds (os primeiros dias: ainda sem rebirth, XP vale mais); Scrap = inteiro (VIP
 	-- dobra só ele); Crate = caixa grátis (Id de Crates), Count caixas.
 	Login = table.freeze({
@@ -308,7 +693,7 @@ return table.freeze({
 	LoginMaxStreak = 7,
 	-- arte da janela OBJECTS (assets/ui/objects/UI, enviada ao Roblox em 28/11)
 	Art = table.freeze({
-		Chest = "rbxassetid://126798031951064",
+		Chest = "rbxassetid://76056583989055",
 		Row = "rbxassetid://107914993815834",
 		Buy = "rbxassetid://79811476843352",
 		Equip = "rbxassetid://81914966759449",
@@ -318,15 +703,15 @@ return table.freeze({
 		ScrollThumb = "rbxassetid://71289023154681",
 		ScrollTrack = "rbxassetid://89019966617211",
 		ButtonBase = "rbxassetid://122462625922333", -- botão OBJECTS da esquerda (quadrado azul com studs)
-		ButtonChest = "rbxassetid://126798031951064",
+		ButtonChest = "rbxassetid://76056583989055",
 		Stud = "rbxassetid://115520133305679", -- tile 32x32 de stud, repetido (ScaleType.Tile)
 		-- coluna de slots à direita (Slots_Objects_Claude, enviada em 28/11)
 		SlotEmpty = "rbxassetid://78367349255932", -- Slot_Neutro.png
 		SlotOn = "rbxassetid://84611538275333", -- Slot_Equipado.png
 		SlotLock = "rbxassetid://84918587332901", -- Cadeado.png
 		-- moedas no canto superior direito (assets/ui/currency, enviada em 28/11)
-		GearIcon = "rbxassetid://136325606268517",
-		ScrapIcon = "rbxassetid://114605168140347", -- igual a MonetizationConfig.Icons.ScrapSmall
+		GearIcon = "rbxassetid://132798056821548",
+		ScrapIcon = "rbxassetid://80162327673981", -- igual a MonetizationConfig.Icons.ScrapSmall
 	}),
 	RarityColor = table.freeze({
 		Common = table.freeze({ 235, 235, 240 }),
@@ -336,5 +721,6 @@ return table.freeze({
 		Legendary = table.freeze({ 255, 190, 40 }),
 		Event = table.freeze({ 255, 120, 180 }),
 		Exclusive = table.freeze({ 255, 80, 80 }),
+		Mythic = table.freeze({ 255, 60, 200 }),
 	}),
 })

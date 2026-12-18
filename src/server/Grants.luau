@@ -202,9 +202,9 @@ function Grants.deliver(player: Player, reward: Reward): string
 	elseif reward.Kind == "WindObject" then
 		local w = PlayerData.wind(player)
 		if w and reward.Id and Wind.find(WindConfig :: any, reward.Id) then
-			Wind.addCopy(WindConfig :: any, w, reward.Id)
+			local kind = Wind.addCopy(WindConfig :: any, w, reward.Id)
 			PlayerData.publishWind(player)
-			text = reward.Id
+			text = if kind == "max" then Grants.compensate(player) else reward.Id -- 5★ comprado com Robux: paga em Scrap
 		end
 	elseif reward.Kind == "Bundle" then
 		text = giveBundle(player, reward.Id or "")
@@ -214,9 +214,13 @@ function Grants.deliver(player: Player, reward: Reward): string
 		local w = PlayerData.wind(player)
 		local id = Wind.rollCrate(WindConfig :: any, MonetizationConfig.Crate.Odds :: any, math.random(), math.random())
 		if w and id then
-			Wind.addCopy(WindConfig :: any, w, id)
+			local kind = Wind.addCopy(WindConfig :: any, w, id)
+			if kind == "max" then
+				text = Grants.compensate(player) -- 5★ comprado com Robux: paga em Scrap em vez de entregar nada
+			else
+				text = id
+			end
 			PlayerData.publishWind(player)
-			text = id
 		end
 	elseif reward.Kind == "Revive" then
 		text = ReviveState.revive(player)

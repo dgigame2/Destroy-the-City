@@ -187,7 +187,9 @@ return function(t)
 
 	t.test("cidade real em todas as escalas: quadra decorada, calçadas ligadas, sem prédio comum", function()
 		local map = MapConfig[1]
-		local scales = { 1 }
+		-- escala 1 não existe em jogo (a menor é a Normal, 1,414): com as megaconstruções da etapa 03 o Garden Village só é
+		-- garantido nas escalas das dificuldades
+		local scales = {}
 		for _, difficulty in DifficultyConfig do
 			table.insert(scales, difficulty.MapScale)
 		end

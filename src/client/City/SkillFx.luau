@@ -25,7 +25,6 @@ local TidalWaveFx = require(script.Parent.TidalWaveFx)
 local InfernoMiniFx = require(script.Parent.InfernoMiniFx)
 local BlackHoleFx = require(script.Parent.BlackHoleFx)
 local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
-local BlackHoleFxConfig = require(Shared.Config.BlackHoleFxConfig)
 local ReefCoralFx = require(script.Parent.ReefCoralFx)
 local CoralMeshFx = require(script.Parent.CoralMeshFx)
 local MagmaCrackFx = require(script.Parent.MagmaCrackFx)
@@ -320,9 +319,9 @@ local function step()
 			end
 			local entry = r.HoleEntry
 			if entry then
-				-- fim: o último centro fica guardado (confirmações atrasadas) e fecha com ponto escuro + anel fino
+				-- fim: o núcleo sumiu, a sucção acaba na hora (get devolve nil) e a explosão fecha a skill
 				BlackHoleTargets.finish(entry)
-				BlackHoleFx.residual(container(), entry.Pos)
+				BlackHoleFx.explode(container(), entry.Pos)
 				BlackHoleTargets.sweep()
 			end
 			if r.Suction then
@@ -341,7 +340,7 @@ local function step()
 			continue
 		end
 		local cx, cz = casterPosition(r)
-		local zones = Skills.zones(r.Def, math.max(t, 0), cx, cz, r.OX, r.OZ, r.DX, r.DZ, r.Radius)
+		local zones = Skills.zones(Skills.drawn(r.Def), math.max(t, 0), cx, cz, r.OX, r.OZ, r.DX, r.DZ, r.Radius)
 		local ground = r.OY - TornadoConfig.RootToGround
 		if r.Def.Fx == "VortexSlam" then
 			local zone = zones[1]
@@ -404,7 +403,7 @@ local function step()
 				if entry then
 					BlackHoleTargets.update(entry, pos, coreR)
 				else
-					r.HoleEntry = BlackHoleTargets.register(r.UserId, r.Start, pos, coreR)
+					r.HoleEntry = BlackHoleTargets.register(r.UserId, r.Start, r.Start + duration, pos, coreR)
 				end
 				continue
 			end
@@ -580,6 +579,9 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	local strength = if type(mult) == "number" then math.clamp(mult, 1, 4) else 1
 	local ground = (originY or lastY[userId] or 0) - TornadoConfig.RootToGround
 	local def = SkillConfig[index]
+	if def and def.NoEndFx then
+		return -- a skill só some: sem explosão, som nem tremida no fim
+	end
 	if def and def.Fx == "Lightning" then
 		local at = Vector3.new(x, ground, z)
 		LightningFx.strike(container(), at, radius)
@@ -604,13 +606,8 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 		return
 	end
 	if def and def.Fx == "BlackHole" then
-		-- saída própria: a implosão e o fechamento (BlackHoleFx.residual) já são o fim. Sem blocos arremessados, poeira,
-		-- riscos para fora nem clarão duplicado (SkillLooks.burst "Hole" fica só para quem não tem a malha). Dano é do servidor.
-		local at = Vector3.new(x, ground, z)
-		if nearCamera(at) then
-			local s = BlackHoleFxConfig.Suck.Sound
-			Feedback.play("SkillBurst", { NoNumber = true, Pitch = s.Pitch, Volume = s.Volume, Strength = 0 })
-		end
+		-- saída própria: a explosão (BlackHoleFx.explode, no fim do step) já tem clarão, som e tremida. Sem blocos
+		-- arremessados nem clarão duplicado (SkillLooks.burst "Hole" fica só para quem não tem a malha). Dano é do servidor.
 		return
 	end
 	if def and def.Fx == "TwinCyclones" then

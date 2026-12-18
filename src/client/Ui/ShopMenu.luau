@@ -388,7 +388,7 @@ function ShopMenu.build(): Menu.Window
 	local window = Menu.window("SHOP", icons.Basket, {
 		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0 },
 		{ Name = "PASSES", Icon = icons.Passes, Height = 0 },
-		{ Name = "BUNDLES", Icon = UiConfig.FormIcons["Void Storm"], Height = 0 },
+		{ Name = "BUNDLES", Icon = icons.BundleTab, Height = 0 },
 		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 0 },
 		{ Name = "ADMIN", Icon = icons.Admin, Height = 0 },
 	}, 760, 500, nil, true)

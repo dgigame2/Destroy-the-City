@@ -21,6 +21,47 @@ return table.freeze({
 	StraightChance = 0.75, -- no cruzamento: chance de seguir reto
 	WalkSpeed = 6,
 	RunSpeed = 16,
+	-- pessoa atingida por uma zona de skill (Q): tomba para longe do centro, fica imóvel e some (o tornado e o PULL
+	-- continuam engolindo). Seconds = tempo da queda, Lie = tempo deitada, Fade = sumindo (total ~3 s)
+	Fall = table.freeze({
+		Health = 1, -- vida das pessoas: cada acerto de skill (zona, golpe final, raio) tira 1; 1 = cai no primeiro contato
+		Seconds = 0.45,
+		Lie = 1.7,
+		Fade = 0.8,
+		LieHeight = 0.7, -- altura do centro do corpo deitado (studs)
+		-- tombo: bate no chão e quica de volta (amplitude em rad, some em Damp, Freq rad/s)
+		Bounce = table.freeze({ Amount = 0.4, Damp = 6, Freq = 13 }),
+		-- membros moles (Motor6D, só High/Medium): balançam (Swing rad), amortecem (Damp) e acomodam em Rest (x, y, z rad;
+		-- z é espelhado por lado). Os eixos dos Motor6D variam entre R6 e R15: ajuste olhando no Play
+		Limp = table.freeze({
+			Damp = 2.6,
+			Freq = 11,
+			Swing = 0.9,
+			Joints = table.freeze({
+				Neck = "Head",
+				["Left Shoulder"] = "Arm",
+				["Right Shoulder"] = "Arm",
+				LeftShoulder = "Arm",
+				RightShoulder = "Arm",
+				["Left Hip"] = "Leg",
+				["Right Hip"] = "Leg",
+				LeftHip = "Leg",
+				RightHip = "Leg",
+			}),
+			Rest = table.freeze({
+				Head = table.freeze({ 0.2, 0.3, 0 }),
+				Arm = table.freeze({ 0.4, 0, 0.5 }),
+				Leg = table.freeze({ 0.1, 0, 0.3 }),
+			}),
+		}),
+		-- zonas de skill: de quanto em quanto tempo o trajeto é amostrado (zona rápida, frame longo ou evento atrasado
+		-- não pulam ninguém), no máximo MaxSamples pontos por frame; BurstSeconds = quanto tempo a explosão final vale
+		SampleStep = 0.05,
+		MaxSamples = 8,
+		BurstSeconds = 0.4,
+		-- quedas ao mesmo tempo por qualidade (Low = celular); passou disso a pessoa só some
+		MaxAtOnce = table.freeze({ Low = 6, Medium = 12, High = 20 }),
+	}),
 	-- pânico: tornado mais perto que isso = corre gritando com os braços pra cima
 	PanicRadius = 70,
 	PanicHold = 3, -- continua correndo um pouco depois que o tornado se afasta

@@ -2,7 +2,6 @@
 -- Matemática do PvP entre tornados (pura). Números em Config/PvpConfig.
 
 local Tornado = if script then require(script.Parent.Tornado) else require("./Tornado")
-
 local Pvp = {}
 
 export type Config = {
@@ -30,15 +29,27 @@ export type Config = {
 	TouchTap: { SlopPx: number, TapSeconds: number },
 	Shield: { Spawn: number },
 	Regen: { Delay: number, Share: number },
-	KillXpShare: number,
+	DestroyBoost: { Share: number, Seconds: number },
+	PairCooldown: number,
+	RebirthGap: number,
+	DeathXpLoss: number,
 	LevelGap: number,
 	FightSeconds: number,
 	NoticeEvery: number,
 }
 
--- Os dois podem lutar? fightLeft = segundos que ainda restam da briga em andamento (<= 0: nenhuma).
-function Pvp.canFight(cfg: Config, a: number, b: number, fightLeft: number): boolean
-	return math.abs(a - b) <= cfg.LevelGap or fightLeft > 0
+-- Os dois podem lutar? Diferença máxima de LevelGap níveis e RebirthGap rebirths (inclusive, nos dois sentidos).
+-- fightLeft = segundos que ainda restam da briga em andamento (<= 0: nenhuma). Servidor e tag na tela usam esta regra.
+function Pvp.canFight(
+	cfg: Config,
+	a: number,
+	b: number,
+	fightLeft: number,
+	rebirthsA: number?,
+	rebirthsB: number?
+): boolean
+	return (math.abs(a - b) <= cfg.LevelGap and math.abs((rebirthsA or 0) - (rebirthsB or 0)) <= cfg.RebirthGap)
+		or fightLeft > 0
 end
 
 -- Atributo (nos dois jogadores) com a hora do servidor em que a briga com o outro acaba.
@@ -50,13 +61,17 @@ function Pvp.maxHp(cfg: Config, level: number): number
 	return cfg.Hp.Base * cfg.Hp.Growth ^ (level - 1)
 end
 
-function Pvp.levelAfterDeath(level: number, xp: number): number
-	return if xp <= 0 then math.max(1, level - 1) else level
+-- Derrota por jogador: XP da barra depois da perda e quanto foi perdido (arredonda a perda, nunca passa do XP,
+-- nunca negativo). O nível não muda.
+function Pvp.xpAfterDeath(cfg: Config, xp: number): (number, number)
+	local have = math.max(0, xp)
+	local lost = math.min(have, math.floor(have * cfg.DeathXpLoss + 0.5))
+	return have - lost, lost
 end
 
--- XP de quem mata: parte da barra do nível da vítima (caçar compensa, sem roubar o nível).
-function Pvp.killXp(cfg: Config, tornado: Tornado.Config, victimLevel: number): number
-	return cfg.KillXpShare * Tornado.xpToNext(tornado, victimLevel)
+-- SÓ para morte sem jogador (/kill, reset). Derrota em PvP usa xpAfterDeath (nunca cai de nível).
+function Pvp.levelAfterDeath(level: number, xp: number): number
+	return if xp <= 0 then math.max(1, level - 1) else level
 end
 
 function Pvp.regen(cfg: Config, hp: number, maxHp: number, sinceHit: number, dt: number): number
@@ -108,12 +123,6 @@ function Pvp.inFront(
 	return (vx * dx + vz * dz) / distance >= minDot
 end
 
--- Tela de morte: quanto da barra já tinha (0..100, inteiro) e se já dava para EVOLVE (XP junta além da barra).
-function Pvp.deathProgress(tornado: Tornado.Config, level: number, xp: number): (number, boolean)
-	local need = Tornado.xpToNext(tornado, level)
-	return math.floor(math.clamp(xp / need, 0, 1) * 100), xp >= need
-end
-
 -- Rajada acerta a vítima? Alcance até o CENTRO dela = raio do atacante x Reach + ReachExtra + raio da vítima (antes
 -- era centro a centro sem o raio da vítima: tornados que se encostavam não se acertavam a partir do ~L5).
 -- Vítima com o centro dentro do funil do atacante leva sempre, de qualquer lado; fora dele, só no cone.
@@ -160,9 +169,18 @@ function Pvp.pullSpeed(cfg: Config, held: any): number
 	return cfg.Pull.HoldSpeed
 end
 
--- Zera a recarga das skills? Ao EVOLUIR (nível subiu) ou dar REBIRTH (rebirths subiu). Cair de nível (morte) não.
-function Pvp.cooldownReset(prevLevel: number, level: number, prevRebirths: number, rebirths: number): boolean
-	return level > prevLevel or rebirths > prevRebirths
+-- Zera a recarga das skills? Só quando o tornado muda para uma forma MAIOR que a maior já usada desde o último
+-- rebirth (best), ou ao dar REBIRTH (a forma volta à primeira). Subir de nível dentro da mesma forma não zera;
+-- cair de forma (morte) e voltar também não (trava contra "ir e voltar" para zerar a recarga).
+-- Devolve (zera?, nova maior forma).
+function Pvp.formReset(best: number, form: number, rebirthed: boolean): (boolean, number)
+	if rebirthed then
+		return true, form
+	end
+	if form > best then
+		return true, form
+	end
+	return false, best
 end
 
 -- Multiplicadores de alcance e de dano da explosão para a carga.
@@ -179,6 +197,12 @@ end
 -- Quantos studs puxar a vítima: até PlayerStuds, sem passar da borda do funil de quem puxa.
 function Pvp.pullStuds(cfg: Config, distance: number, attackerRadius: number): number
 	return math.clamp(distance - attackerRadius, 0, cfg.Pull.PlayerStuds)
+end
+
+-- Tela de morte: quanto da barra já tinha (0..100, inteiro) e se já dava para EVOLVE (XP junta além da barra).
+function Pvp.deathProgress(tornado: Tornado.Config, level: number, xp: number): (number, boolean)
+	local need = Tornado.xpToNext(tornado, level)
+	return math.floor(math.clamp(xp / need, 0, 1) * 100), xp >= need
 end
 
 return Pvp

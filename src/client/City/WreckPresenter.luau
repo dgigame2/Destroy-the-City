@@ -46,6 +46,9 @@ type Collapse = {
 	Axis: Vector3,
 	Height: number,
 	Age: number,
+	Seconds: number, -- duração, inclinação e afundamento (megaconstruções: WreckConfig.Landmarks)
+	MaxTilt: number,
+	Sink: number,
 }
 
 -- engolido: espiral até o eixo do tornado (segue o tornado enquanto ele anda)
@@ -282,17 +285,30 @@ local function buildWreck(id: number, placement: Placement, color: Color3): (Mod
 	return pile, box, pick
 end
 
-local function launchPieces(id: number, placement: Placement, sizeName: string, color: Color3, height: number)
+local function launchPieces(
+	id: number,
+	placement: Placement,
+	sizeName: string,
+	color: Color3,
+	height: number,
+	more: number?, -- megaconstrução: mais placas e maiores (WreckConfig.Landmarks)
+	plate: number?
+)
 	local template = Templates[placement.Template]
 	local tier = QualityTier.current()
 	local limit = math.floor(tier.FlyingPieces * Options.get().Effects / 100)
 	local count = Wreck.budget(sizeName, P.PerSize, #flying, limit)
+	if more and count > 0 then
+		count = math.min(count * more, math.max(limit - #flying, count))
+	end
 	if count <= 0 or template == nil then
 		return
 	end
 	local origin = Vector3.new(placement.X, placement.Y, placement.Z)
 	local startY = math.min(height * 0.5, 12)
-	for _, piece in Wreck.pieces(id, count, template.Footprint[1], template.Footprint[2], P.Speed, P.MaxSize) do
+	for _, piece in
+		Wreck.pieces(id, count, template.Footprint[1], template.Footprint[2], P.Speed, P.MaxSize * (plate or 1))
+	do
 		local part = takePiece()
 		part.Size = Vector3.new(piece.Size, piece.Size * 0.7, piece.Size)
 		part.Color = if piece.Size > P.MaxSize * 0.7 then color else CONCRETE
@@ -555,12 +571,20 @@ local function startHole(
 	local roofPart = model:FindFirstChild("Roof", true)
 	local noiseA, noiseB = Wreck.noise(id, 3), Wreck.noise(id, 5)
 	local late = entry.Ended
+	-- tudo entra antes de o núcleo sumir: o tempo da construção nunca passa do que resta do buraco
+	local remaining = entry.EndsAt - Workspace:GetServerTimeNow()
+	if remaining < H.MinLeft then
+		return false -- sem tempo: cai normal, sem ser puxada para um ponto vazio
+	end
 	local h: HoleSuck = {
 		Id = id,
 		Entry = entry,
 		Age = 0,
 		Delay = if late then 0 else HoleSwallow.delay(noiseA, H.Stagger),
-		Seconds = HoleSwallow.seconds(height, d0, entry.CoreR, late, H) * (if light then 0.8 else 1),
+		Seconds = math.min(
+			HoleSwallow.seconds(height, d0, entry.CoreR, late, H) * (if light then 0.8 else 1),
+			remaining
+		),
 		P = 0,
 		Anchor0 = entry.Pos,
 		D0 = d0,
@@ -612,6 +636,9 @@ local function stepHoles(dt: number)
 		local h = holes[i]
 		h.Age += dt
 		local p = math.clamp((h.Age - h.Delay) / h.Seconds, 0, 1)
+		if h.Entry.Ended then
+			p = 1 -- o núcleo sumiu: nada continua indo para um ponto vazio
+		end
 		h.P = p
 		if h.Age >= h.Delay and not h.Done then
 			if not h.Loose then
@@ -727,13 +754,13 @@ local function step(dt: number)
 	for i = #collapses, 1, -1 do
 		local c = collapses[i]
 		c.Age += dt
-		local t = c.Age / C.Seconds
+		local t = c.Age / c.Seconds
 		if t >= 1 then
 			finishCollapse(c)
 			collapses[i] = collapses[#collapses]
 			collapses[#collapses] = nil
 		else
-			local sink, tilt = Wreck.collapse(t, c.Height, C.MaxTilt, C.Sink)
+			local sink, tilt = Wreck.collapse(t, c.Height, c.MaxTilt, c.Sink)
 			local offset = CFrame.new(0, -sink, 0) * CFrame.fromAxisAngle(c.Axis, math.rad(tilt))
 			c.Model:PivotTo(c.Base * offset * c.Base:Inverse() * c.Start)
 		end
@@ -788,10 +815,12 @@ function WreckPresenter.destroy(
 			return
 		end
 	end
+	local landmark = WreckConfig.Landmarks.Templates[placement.Template] == true
 	local swallowed = animate
 		and visible
 		and not simple
 		and not hole
+		and not landmark
 		and startSwallow(model, placement, height, tier.Collapses, suck)
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
@@ -803,17 +832,38 @@ function WreckPresenter.destroy(
 		LodManager.markDead(id, pile, box, false)
 		local base = CFrame.new(placement.X, placement.Y, placement.Z)
 		local a = Wreck.noise(id, 7) * math.pi * 2
+		local axis = Vector3.new(math.cos(a), 0, math.sin(a))
+		local L = WreckConfig.Landmarks
+		if landmark then
+			-- tomba para longe do tornado mais perto; sem nenhum, o lado sorteado pelo id
+			local root = nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z))
+			local dx, dz = math.cos(a), math.sin(a)
+			if root then
+				dx, dz = placement.X - root.Position.X, placement.Z - root.Position.Z
+			end
+			local ax, az = Wreck.fallAxis(dx, dz)
+			if ax and az then
+				axis = Vector3.new(ax, 0, az)
+			end
+		end
 		table.insert(collapses, {
 			Model = model,
 			Id = id,
 			Start = model:GetPivot(),
 			Base = base,
-			Axis = Vector3.new(math.cos(a), 0, math.sin(a)),
+			Axis = axis,
 			Height = height,
 			Age = 0,
+			Seconds = if landmark then L.Seconds else C.Seconds,
+			MaxTilt = if landmark then L.MaxTilt else C.MaxTilt,
+			Sink = if landmark then L.Sink else C.Sink,
 		})
 		if band == "Near" and pick and not noDebris then
-			launchPieces(id, placement, pick.Size, color, height)
+			if landmark then
+				launchPieces(id, placement, pick.Size, color, height, L.PieceMult, L.PlateSize)
+			else
+				launchPieces(id, placement, pick.Size, color, height)
+			end
 		end
 		if tier.Dust then
 			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
