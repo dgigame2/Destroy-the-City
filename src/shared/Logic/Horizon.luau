@@ -6,6 +6,8 @@
 local Rng = require("./Rng")
 local RoadGeometry = require("./RoadGeometry")
 
+export type ExteriorDetail = { Key: string, Height: number, Yaw: number }
+
 export type Piece = {
 	Kind: string,
 	Color: { number }?,
@@ -18,6 +20,7 @@ export type Piece = {
 	SZ: number,
 	Rotation: number, -- graus em Y
 	Tone: number,
+	Detail: ExteriorDetail?, -- a primeira peca ancora o modelo que substitui o grupo
 	Template: string?, -- cidade de fora: nome do modelo da cidade (Logic de Buildings/Templates)
 	Variant: number?,
 	Scale: number?, -- cidade de fora (Giant): fator de ampliação do modelo
@@ -569,6 +572,13 @@ function Horizon.garden(map: any, grid: any, city: any, cfg: any, tier: string, 
 			Tone = 0,
 		})
 	end
+	-- Preserva todos os blocos do grupo como reserva, inclusive telhado/janelas.
+	local function markDetail(first: number, key: string, height: number, yaw: number)
+		local mark = { Key = key, Height = height, Yaw = yaw }
+		for i = first, #pieces do
+			pieces[i].Detail = mark
+		end
+	end
 	-- O lado alto de cada cunha fica em +Z local. O cume deslocado quebra a simetria.
 	local function ridge(
 		side: string,
@@ -685,6 +695,7 @@ function Horizon.garden(map: any, grid: any, city: any, cfg: any, tier: string, 
 				local v = block + i + dir
 				local h = house.Height[v % #house.Height + 1]
 				local walls, roofs = map.Palette.Wall, map.Palette.Roof
+				local first = #pieces + 1
 				add("Home", x, floor, z, house.Width, h, house.Depth, walls[v % #walls + 1])
 				for _, sign in { -1, 1 } do
 					add(
@@ -701,6 +712,10 @@ function Horizon.garden(map: any, grid: any, city: any, cfg: any, tier: string, 
 					)
 				end
 				add("Window", x + house.Width / 2, floor + h * 0.35, z, 0.6, h * 0.38, house.Depth * 0.68, colors.Glass)
+				local key = cfg.Detail.Homes[block]
+				if tier == cfg.Detail.Tier and key and dir == -1 and i == 1 then
+					markDetail(first, key, h + house.Roof, 90)
+				end
 			end
 			local treeX, treeZ = -hx - house.Front, axis + dir * house.Pitch * 1.8
 			local tree = cfg.Tree
@@ -838,16 +853,23 @@ function Horizon.garden(map: any, grid: any, city: any, cfg: any, tier: string, 
 		)
 		for i = 1, detail.Rows + 3 do
 			local size = cfg.Tower.Pitch
+			local height = shore.Height * (0.38 + (i * 3 % 5) * 0.17)
+			local first = #pieces + 1
 			add(
 				"FarShore",
 				mouth - dir * i * size,
 				floor,
 				hz + finish + size,
 				size * 0.7,
-				shore.Height * (0.38 + (i * 3 % 5) * 0.17),
+				height,
 				size * 0.8,
 				colors.FarTower
 			)
+			local variants = cfg.Detail.Bay[side]
+			local key = variants and variants[i]
+			if tier == cfg.Detail.Tier and key then
+				markDetail(first, key, height, 180)
+			end
 		end
 	end
 	return pieces

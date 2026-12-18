@@ -1,0 +1,504 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_City_BentTree</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_BentTree_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://120735624734750</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>8.6499977</X>
+          <Y>14.2000008</Y>
+          <Z>4.6000004</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8.6499991</X>
+          <Y>14.2000008</Y>
+          <Z>4.5999999</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.6249998</X>
+          <Y>7.1000004</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286604892</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_BentTree_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://116164977224712</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>8.6499977</X>
+          <Y>13.1680002</Y>
+          <Z>3.1280003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8.6499991</X>
+          <Y>13.1680002</Y>
+          <Z>3.1280000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.6249998</X>
+          <Y>6.5840001</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4285618769</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_BentTree_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://126641536599713</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>8.5299988</X>
+          <Y>13.3000011</Y>
+          <Z>4.0480003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8.5299993</X>
+          <Y>13.3000008</Y>
+          <Z>4.0479999</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.6309998</X>
+          <Y>7.5500004</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4287459429</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_BentTree_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://79045610610677</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.8000031</X>
+          <Y>6.1000004</Y>
+          <Z>4.6000004</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.8000002</X>
+          <Y>6.1000004</Y>
+          <Z>4.5999999</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.2000003</X>
+          <Y>9.8500004</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4282286650</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_BentTree_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://137545830638892</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.8000031</X>
+          <Y>5.4980006</Y>
+          <Z>3.3580005</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.8000002</X>
+          <Y>5.4980001</Y>
+          <Z>3.3580000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.2000003</X>
+          <Y>9.5490003</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4281823795</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_BentTree_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://87257274296156</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.3079987</X>
+          <Y>5.6000004</Y>
+          <Z>4.0480003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.3080006</X>
+          <Y>5.6000004</Y>
+          <Z>4.0479999</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0860004</X>
+          <Y>10.1000004</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4282683200</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_BentTree_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://78190347880048</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>12.6999969</X>
+          <Y>10.0010014</Y>
+          <Z>7.1280003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>12.7000003</X>
+          <Y>10.0010009</Y>
+          <Z>7.1280000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.3500001</X>
+          <Y>12.3005002</Y>
+          <Z>-0.2359999</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4283736130</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX8">
+      <Properties>
+        <string name="Name">DE_BentTree_P08</string>
+        <Content name="MeshID">
+          <url>rbxassetid://76990113975721</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>12.6999969</X>
+          <Y>9.5761623</Y>
+          <Z>6.8396397</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>12.7000003</X>
+          <Y>9.5761619</Y>
+          <Z>6.8396399</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.3500001</X>
+          <Y>12.0880806</Y>
+          <Z>-0.2991802</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4283075898</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX9">
+      <Properties>
+        <string name="Name">DE_BentTree_P09</string>
+        <Content name="MeshID">
+          <url>rbxassetid://113907236747644</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>11.9680023</X>
+          <Y>9.0000000</Y>
+          <Z>6.9998398</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>11.9680004</X>
+          <Y>9.0000010</Y>
+          <Z>6.9998398</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.2600002</X>
+          <Y>12.8010001</Y>
+          <Z>-0.2640800</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4284264521</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX10">
+      <Properties>
+        <string name="Name">DE_BentTree_P10</string>
+        <Content name="MeshID">
+          <url>rbxassetid://115491679619044</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.3999977</X>
+          <Y>11.0000000</Y>
+          <Z>4.9279995</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.3999996</X>
+          <Y>11.0000005</Y>
+          <Z>4.9280001</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1999998</X>
+          <Y>12.1000001</Y>
+          <Z>0.8640000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4287415376</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX11">
+      <Properties>
+        <string name="Name">DE_BentTree_P11</string>
+        <Content name="MeshID">
+          <url>rbxassetid://74443636938784</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.3999977</X>
+          <Y>10.0681610</Y>
+          <Z>4.2886400</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.3999996</X>
+          <Y>10.0681615</Y>
+          <Z>4.2886398</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1999998</X>
+          <Y>11.6340806</Y>
+          <Z>0.9763199</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286295110</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX12">
+      <Properties>
+        <string name="Name">DE_BentTree_P12</string>
+        <Content name="MeshID">
+          <url>rbxassetid://118513884345802</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.1063232</X>
+          <Y>10.3000011</Y>
+          <Z>4.6438398</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.1063194</X>
+          <Y>10.3000007</Y>
+          <Z>4.6438398</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1611600</X>
+          <Y>12.4500000</Y>
+          <Z>0.9139199</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4288338008</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

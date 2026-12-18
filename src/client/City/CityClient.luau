@@ -18,6 +18,8 @@ local CityState = require(Shared.Logic.CityState)
 local CityGen = require(Shared.Logic.CityGen)
 local Protocol = require(Shared.Logic.Protocol)
 local MatchCity = require(Shared.Logic.MatchCity)
+local StreetMesh = require(Shared.Logic.StreetMesh)
+local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
 local CityConfig = require(Shared.Config.CityConfig)
@@ -547,6 +549,13 @@ local function holdCharacter(character: Model)
 end
 
 local function build()
+	if not game:IsLoaded() then
+		game.Loaded:Wait() -- Workspace.BakedMap (chão assado) chega inteiro do servidor antes disso
+	end
+	local preview = Workspace:FindFirstChild("CityPreview") -- sobra do plugin City Preview (modo Edit)
+	if preview then
+		preview:Destroy()
+	end
 	local mapId = ReplicatedStorage:GetAttribute("MatchMap") :: string
 	local map = CityWorld.map(mapId) :: CityWorld.MapInfo
 	cityMap = map
@@ -561,7 +570,74 @@ local function build()
 	local folder = Instance.new("Folder")
 	folder.Name = "City"
 	folder.Parent = Workspace
-	CityWorld.terrain(map, layout, folder, true)
+	-- Chão/ruas/praça assados no place (plugin City Preview, Workspace.BakedMap): usa as peças salvas em vez de gerar.
+	-- O Ground assado vem para City.Ground (só neste cliente) e quem procura o chão (GroundHoleFx, cúpula) acha igual.
+	local baked = Workspace:FindFirstChild("BakedMap")
+	local bakedGround = baked and baked:FindFirstChild("Ground")
+	-- Ruas únicas (malhas do Blender, Logic/StreetMesh): BakedMap.Streets vale se versão/mapa/escala batem.
+	local streets = baked and baked:FindFirstChild(StreetMesh.FolderName)
+	local streetsOk = streets ~= nil
+		and StreetMesh.matches({
+			LayoutVersion = streets:GetAttribute("StreetsLayoutVersion"),
+			Map = streets:GetAttribute("BakedMap"),
+			Scale = streets:GetAttribute("BakedScale"),
+		}, { LayoutVersion = CityConfig.LayoutVersion, Map = mapId, Scale = scale })
+	if streets and not streetsOk then
+		warn("[CityClient] ruas únicas desatualizadas: refaça no Blender. Gerando as ruas por código.")
+		streets:Destroy()
+		streets = nil
+	end
+	-- Chão único (malha do Blender, Logic/TerrainMesh): BakedMap.Terrain vale se versão/mapa/escala batem. Sai do BakedMap
+	-- já aqui (o BakedMap velho pode ser apagado abaixo); as placas de chão cobertas ficam invisíveis, só colisão.
+	local terrain = baked and baked:FindFirstChild(TerrainMesh.FolderName)
+	if
+		terrain
+		and not TerrainMesh.matches({
+			LayoutVersion = terrain:GetAttribute("TerrainLayoutVersion"),
+			Map = terrain:GetAttribute("BakedMap"),
+			Scale = terrain:GetAttribute("BakedScale"),
+		}, { LayoutVersion = CityConfig.LayoutVersion, Map = mapId, Scale = scale })
+	then
+		warn("[CityClient] chão único desatualizado: refaça no Blender. Gerando o chão por código.")
+		terrain:Destroy()
+		terrain = nil
+	end
+	if terrain then
+		terrain.Parent = folder
+	end
+	local current = baked ~= nil
+		and baked:GetAttribute("BakedLayoutVersion") == CityConfig.LayoutVersion
+		and baked:GetAttribute("BakedMap") == mapId
+		and baked:GetAttribute("BakedScale") == scale
+	local groundSingle = baked ~= nil and baked:GetAttribute("BakedSingleStreets") == true -- Ground assado SEM ruas
+	if bakedGround and current and (not groundSingle or streets) then
+		bakedGround.Parent = folder
+		if streets then
+			if groundSingle then
+				streets.Parent = folder
+			else
+				warn("[CityClient] Ground assado já tem ruas por peça: ignoro BakedMap.Streets (reasse o chão).")
+				streets:Destroy()
+			end
+		end
+	elseif bakedGround == nil and streets then -- só as ruas únicas assadas: chão por código sem ruas
+		streets.Parent = folder
+		CityWorld.terrain(map, layout, folder, true, true)
+	else
+		if baked then
+			warn(
+				"[CityClient] mapa assado desatualizado (versão/mapa/escala): reasse no plugin City Preview. Gerando por código."
+			)
+			baked:Destroy() -- só aqui no cliente: sem chão duplicado
+		end
+		CityWorld.terrain(map, layout, folder, true)
+	end
+	if terrain then
+		local ground = folder:FindFirstChild("Ground")
+		if ground then
+			CityWorld.hideUnderTerrain(ground)
+		end
+	end
 	-- memória: depois do terreno o cliente só usa Kind/Height da grade (pessoas e horizonte); o resto era da geração
 	-- (~85 MB com 640 mil células). O servidor mantém tudo (MatchCity.groundAt usa Zone).
 	local grid = layout.Grid

@@ -116,3 +116,4 @@ Mediana [p10–p90] **proposta** (custo por raridade + 5%), escala 1:
 - `CityTerrain.outerSea`: as lajes "Meadow" de fora da grade ganham o mesmo xadrez de 2 tons do chão da cidade (Lot: `CheckerTexture`, mesma origem do mundo) e a marca `Ghost`; `CityWorld.terrain` põe `CanCollide/CanTouch/CanQuery = false` nelas. Mesmo nº de peças (só ganham 1 Texture cada).
 - Parede: já existe (`CoastWalls`, `CityGen.Walls`, altura `ColliderHeight`) na costa; não foi criado outro sistema. Ruas/calçadas de fora continuam do `HorizonClient`/`Horizon.outerCity` (até Reach 1200).
 - Não rodei nada. Falta ver no Studio: xadrez alinhado, jogador não alcança o fora, sem queda sob o Meadow interno.
+- **Decisão do usuário:** PvP com 2 jogadores será testado à mão por ele; sem fotos das regiões novas.

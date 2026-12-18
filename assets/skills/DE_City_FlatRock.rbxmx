@@ -1,0 +1,384 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_City_FlatRock</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_FlatRock_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://112269676194360</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>8.3797150</X>
+          <Y>2.5261104</Y>
+          <Z>4.5399017</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8.3797112</X>
+          <Y>2.5261104</Y>
+          <Z>4.5399017</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>45.7963467</X>
+          <Y>1.2630552</Y>
+          <Z>-48.1369514</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4288059048</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_FlatRock_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://70853847365107</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>8.2565460</X>
+          <Y>2.5020137</Y>
+          <Z>3.6838379</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8.2565460</X>
+          <Y>2.5020137</Y>
+          <Z>3.6838341</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>45.8035126</X>
+          <Y>1.2510068</Y>
+          <Z>-48.5649853</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286874772</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_FlatRock_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://140146179699224</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>7.9983826</X>
+          <Y>1.2561533</Y>
+          <Z>4.0716782</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>7.9983864</X>
+          <Y>1.2561533</Y>
+          <Z>4.0716743</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>45.8287411</X>
+          <Y>1.8980337</Y>
+          <Z>-48.2770710</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4289045945</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_FlatRock_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://79618974849345</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>7.5578766</X>
+          <Y>1.6966939</Y>
+          <Z>3.4968414</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>7.5578804</X>
+          <Y>1.6966940</Y>
+          <Z>3.4968414</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>45.6534786</X>
+          <Y>1.5893471</Y>
+          <Z>-47.6002426</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286743186</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_FlatRock_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://136327786399288</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>7.5092926</X>
+          <Y>1.6733403</Y>
+          <Z>3.1925850</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>7.5092964</X>
+          <Y>1.6733402</Y>
+          <Z>3.1925850</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>45.6777706</X>
+          <Y>1.5776702</Y>
+          <Z>-47.7523708</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4285690496</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_FlatRock_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://117892908052821</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>7.2950592</X>
+          <Y>1.2490857</Y>
+          <Z>3.3665390</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>7.2950630</X>
+          <Y>1.2490857</Y>
+          <Z>3.3665352</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>45.6743450</X>
+          <Y>1.8131512</Y>
+          <Z>-47.6407681</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4287598497</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_FlatRock_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://73809393241507</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>6.8988876</X>
+          <Y>1.5218225</Y>
+          <Z>3.0491753</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>6.8988876</X>
+          <Y>1.5218226</Y>
+          <Z>3.0491753</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>46.3117981</X>
+          <Y>1.7489113</Y>
+          <Z>-48.7542667</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4288848565</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX8">
+      <Properties>
+        <string name="Name">DE_FlatRock_P08</string>
+        <Content name="MeshID">
+          <url>rbxassetid://71240693550552</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>6.8616486</X>
+          <Y>1.5172029</Y>
+          <Z>2.7489281</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>6.8616524</X>
+          <Y>1.5172030</Y>
+          <Z>2.7489281</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>46.3239574</X>
+          <Y>1.7466015</Y>
+          <Z>-48.9043903</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4287598495</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX9">
+      <Properties>
+        <string name="Name">DE_FlatRock_P09</string>
+        <Content name="MeshID">
+          <url>rbxassetid://77757786492884</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>6.7056198</X>
+          <Y>1.2204356</Y>
+          <Z>2.8069115</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>6.7056160</X>
+          <Y>1.2204357</Y>
+          <Z>2.8069115</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>46.3526402</X>
+          <Y>1.8996047</Y>
+          <Z>-48.8126545</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4289901255</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

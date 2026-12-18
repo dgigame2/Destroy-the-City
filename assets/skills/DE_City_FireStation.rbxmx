@@ -1,0 +1,464 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_City_FireStation</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_FireStation_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://121485974565807</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>20.0000000</X>
+          <Y>16.6000004</Y>
+          <Z>14.0000019</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>20.0000000</X>
+          <Y>16.6000004</Y>
+          <Z>14.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>8.3000002</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293348948</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_FireStation_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://94417140621482</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>21.0000000</X>
+          <Y>1.7065010</Y>
+          <Z>15.0000019</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>21.0000000</X>
+          <Y>1.7065001</Y>
+          <Z>15.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>9.8532500</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293063417</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_FireStation_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://90361737361150</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>6.0000000</X>
+          <Y>0.5999985</Y>
+          <Z>6.0000010</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>6.0000000</X>
+          <Y>0.5999985</Y>
+          <Z>6.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>6.0000000</X>
+          <Y>16.8999996</Y>
+          <Z>-3.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4285548389</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_FireStation_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://86959761408556</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>12.4000244</X>
+          <Y>5.4000001</Y>
+          <Z>0.4000006</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>12.3999996</X>
+          <Y>5.4000001</Y>
+          <Z>0.3999996</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.5000000</X>
+          <Y>2.7000000</Y>
+          <Z>7.1999998</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4290105316</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_FireStation_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://98295448973308</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.0000000</X>
+          <Y>3.4000001</Y>
+          <Z>0.3999996</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.0000000</X>
+          <Y>3.4000001</Y>
+          <Z>0.3999996</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>7.8000002</X>
+          <Y>1.7000000</Y>
+          <Z>7.1999998</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4283589761</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_FireStation_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://85393400285650</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>12.0000000</X>
+          <Y>1.6000004</Y>
+          <Z>0.4000006</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>12.0000000</X>
+          <Y>1.6000004</Y>
+          <Z>0.3999996</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.5000000</X>
+          <Y>7.1999998</Y>
+          <Z>7.1999998</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294955608</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_FireStation_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://132575649112580</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>9.2000122</X>
+          <Y>1.1000004</Y>
+          <Z>2.4000006</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>9.1999995</X>
+          <Y>1.1000004</Y>
+          <Z>2.4000001</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-3.9999997</X>
+          <Y>10.1400003</Y>
+          <Z>-1.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4283262089</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX8">
+      <Properties>
+        <string name="Name">DE_FireStation_P08</string>
+        <Content name="MeshID">
+          <url>rbxassetid://98565006497297</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>7.4520264</X>
+          <Y>0.3190002</Y>
+          <Z>0.0600007</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>7.4520003</X>
+          <Y>0.3190002</Y>
+          <Z>0.0600000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-4.0000001</X>
+          <Y>10.0850000</Y>
+          <Z>0.1760000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4280367448</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX9">
+      <Properties>
+        <string name="Name">DE_FireStation_P09</string>
+        <Content name="MeshID">
+          <url>rbxassetid://80399896842753</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>20.2200317</X>
+          <Y>3.8899994</Y>
+          <Z>12.7200012</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>20.2200012</X>
+          <Y>3.8899994</Y>
+          <Z>12.7200003</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>6.3299999</Y>
+          <Z>1.1100001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4280905645</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX10">
+      <Properties>
+        <string name="Name">DE_FireStation_P10</string>
+        <Content name="MeshID">
+          <url>rbxassetid://126866127875301</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>20.2379761</X>
+          <Y>1.9270000</Y>
+          <Z>10.9180012</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>20.2380009</X>
+          <Y>1.9269996</Y>
+          <Z>10.9179997</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>7.0999997</Y>
+          <Z>0.2749999</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4284073969</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX11">
+      <Properties>
+        <string name="Name">DE_FireStation_P11</string>
+        <Content name="MeshID">
+          <url>rbxassetid://97143834578335</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>12.0999756</X>
+          <Y>2.3400002</Y>
+          <Z>0.0900011</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>12.1000004</X>
+          <Y>2.3399999</Y>
+          <Z>0.0900002</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.5000000</X>
+          <Y>2.3100001</Y>
+          <Z>7.4099998</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4284841117</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

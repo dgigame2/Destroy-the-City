@@ -6,6 +6,13 @@ return table.freeze({
 		Medium = { Homes = 4, Rows = 2, Windows = 1, Steps = 4 },
 		High = { Homes = 5, Rows = 3, Windows = 3, Steps = 6 },
 	},
+	-- Uma ocorrencia por arte, somente no tier mais alto.
+	Detail = {
+		Tier = "High",
+		Homes = { [2] = "AirportRubyCottage", [3] = "AirportClayHouse", [4] = "AirportFloralShop" },
+		Bay = { [2] = { [2] = "BayWhiteApartment", [4] = "BayCyanOfficeTower" }, [3] = { [3] = "BaySteppedApartment" } },
+		MaxParts = 12,
+	},
 	Blocks = { -0.79, -0.48, -0.05, 0.29, 0.66 },
 	Home = { Front = 40, Pitch = 34, Width = 23, Depth = 18, Height = { 10, 13, 17 }, Roof = 6 },
 	NorthRoads = { -0.44, 0.18, 0.71 },

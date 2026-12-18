@@ -1,0 +1,304 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_City_TVTower</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_TVTower_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://73193914453010</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>14.0000000</X>
+          <Y>3.0000000</Y>
+          <Z>14.0000010</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>14.0000000</X>
+          <Y>3.0000000</Y>
+          <Z>14.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>1.5000000</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4288983235</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_TVTower_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://98299360240057</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.0000000</X>
+          <Y>90.0000000</Y>
+          <Z>10.0000000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.0000000</X>
+          <Y>90.0000000</Y>
+          <Z>10.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>48.0000000</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293348948</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_TVTower_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://103490151867230</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>6.0000000</X>
+          <Y>92.0000000</Y>
+          <Z>6.0000000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>6.0000000</X>
+          <Y>92.0000000</Y>
+          <Z>6.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>52.0000000</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294310641</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_TVTower_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://127484022108119</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>8.0000000</X>
+          <Y>67.6800003</Y>
+          <Z>8.0000000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>8.0000000</X>
+          <Y>67.6800003</Y>
+          <Z>8.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>44.1599998</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293063417</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_TVTower_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://134349159788394</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>11.0000000</X>
+          <Y>4.0000000</Y>
+          <Z>11.0000000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>11.0000000</X>
+          <Y>4.0000000</Y>
+          <Z>11.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>74.0000000</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4282627300</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_TVTower_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://101362392487985</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>1.0000000</X>
+          <Y>1.0000000</Y>
+          <Z>1.0000001</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>1.0000000</X>
+          <Y>1.0000000</Y>
+          <Z>1.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>98.5000000</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294959739</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_TVTower_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://112846040030032</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>5.1162720</X>
+          <Y>3.6999969</Y>
+          <Z>9.4599457</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>5.1162601</X>
+          <Y>3.6999969</Y>
+          <Z>9.4599457</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>74.0000000</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4280367448</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

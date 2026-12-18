@@ -1,0 +1,584 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_Orbit_FoodCart</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_FoodCart_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://78207278587159</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.5860419</X>
+          <Y>0.6500417</Y>
+          <Z>1.9720001</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.5860417</X>
+          <Y>0.6500416</Y>
+          <Z>1.9720000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1330000</X>
+          <Y>0.3250208</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4280954940</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_FoodCart_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://119266091697453</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.7080004</X>
+          <Y>1.5035193</Y>
+          <Z>1.9880002</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.7080002</X>
+          <Y>1.5035193</Y>
+          <Z>1.9880000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.1740000</X>
+          <Y>1.0102612</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4282402647</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_FoodCart_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://131967164755579</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>1.9140000</X>
+          <Y>0.0400000</Y>
+          <Z>0.9900002</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>1.9140000</X>
+          <Y>0.0400000</Y>
+          <Z>0.9900000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1135000</X>
+          <Y>1.9110209</Y>
+          <Z>0.1085000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4285823364</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_FoodCart_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://116704646068838</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.3147910</X>
+          <Y>0.3787906</Y>
+          <Z>2.1240003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.3147907</X>
+          <Y>0.3787906</Y>
+          <Z>2.1240001</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1330000</X>
+          <Y>0.3250208</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286876564</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_FoodCart_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://133331193022338</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>1.2340000</X>
+          <Y>0.3250155</Y>
+          <Z>0.2420000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>1.2340000</X>
+          <Y>0.3250155</Y>
+          <Z>0.2420000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>1.4175286</Y>
+          <Z>0.9655000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4288497969</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_FoodCart_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://130027910985943</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.5700002</X>
+          <Y>2.3730001</Y>
+          <Z>1.9260001</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.5699999</X>
+          <Y>2.3729999</Y>
+          <Z>1.9260000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>1.8665209</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4289212976</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_FoodCart_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://93511634139020</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.2907698</X>
+          <Y>1.8553848</Y>
+          <Z>2.0740001</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.2907696</X>
+          <Y>1.8553848</Y>
+          <Z>2.0739999</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1330000</X>
+          <Y>1.0753285</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4289573303</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX8">
+      <Properties>
+        <string name="Name">DE_FoodCart_P08</string>
+        <Content name="MeshID">
+          <url>rbxassetid://75185502082325</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.2040002</X>
+          <Y>0.0450001</Y>
+          <Z>1.6000003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.2040000</X>
+          <Y>0.0450001</Y>
+          <Z>1.6000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>1.8730209</Y>
+          <Z>-0.0135000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4290217280</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX9">
+      <Properties>
+        <string name="Name">DE_FoodCart_P09</string>
+        <Content name="MeshID">
+          <url>rbxassetid://77597788942164</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.4420002</X>
+          <Y>1.3305001</Y>
+          <Z>1.9260001</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.4419999</X>
+          <Y>1.3304999</Y>
+          <Z>1.9260000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>1.3452709</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4291508532</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX10">
+      <Properties>
+        <string name="Name">DE_FoodCart_P10</string>
+        <Content name="MeshID">
+          <url>rbxassetid://138994052453365</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.7860003</X>
+          <Y>1.6090000</Y>
+          <Z>2.2100003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.7860000</X>
+          <Y>1.6090000</Y>
+          <Z>2.2100000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>2.7555206</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4292556600</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX11">
+      <Properties>
+        <string name="Name">DE_FoodCart_P11</string>
+        <Content name="MeshID">
+          <url>rbxassetid://86060555579657</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>1.0880001</X>
+          <Y>0.9885001</Y>
+          <Z>1.3705001</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>1.0880001</X>
+          <Y>0.9885000</Y>
+          <Z>1.3705000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>1.5162708</Y>
+          <Z>0.4592500</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4292780109</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX12">
+      <Properties>
+        <string name="Name">DE_FoodCart_P12</string>
+        <Content name="MeshID">
+          <url>rbxassetid://131618032283798</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.9850001</X>
+          <Y>0.7381864</Y>
+          <Z>2.1740003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.9850001</X>
+          <Y>0.7381865</Y>
+          <Z>2.1740000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0015001</X>
+          <Y>1.7989277</Y>
+          <Z>-0.0165000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293176133</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX13">
+      <Properties>
+        <string name="Name">DE_FoodCart_P13</string>
+        <Content name="MeshID">
+          <url>rbxassetid://114606061586120</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>2.7840002</X>
+          <Y>1.5834999</Y>
+          <Z>2.2100003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>2.7839999</X>
+          <Y>1.5834999</Y>
+          <Z>2.2100000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>2.7722707</Y>
+          <Z>-0.0395000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294043861</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX14">
+      <Properties>
+        <string name="Name">DE_FoodCart_P14</string>
+        <Content name="MeshID">
+          <url>rbxassetid://101540004659082</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>1.0880001</X>
+          <Y>0.2369369</Y>
+          <Z>0.2697229</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>1.0880001</X>
+          <Y>0.2369369</Y>
+          <Z>0.2697229</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.1350000</X>
+          <Y>1.3064893</Y>
+          <Z>1.0096385</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294099814</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

@@ -88,6 +88,48 @@ local function placeModels(root: Folder, models: { Horizon.Piece }, palette: any
 	end
 end
 
+-- Substitui apenas a silhueta que cabia neste lote exterior.
+local function detailModel(root: Folder, piece: Horizon.Piece, mark: Horizon.ExteriorDetail): boolean
+	local assets = ReplicatedStorage:FindFirstChild("SkillAssets")
+	local source = if assets then assets:FindFirstChild("DE_Exterior_" .. mark.Key) else nil
+	if not (source and source:IsA("Model")) then
+		return false
+	end
+	local count = 0
+	for _, part in source:GetChildren() do
+		if not part:IsA("MeshPart") or part.MeshId == "" then
+			return false
+		end
+		count += 1
+	end
+	if count == 0 or count > GardenExterior.Detail.MaxParts then
+		return false
+	end
+	local extents = source:GetExtentsSize()
+	if math.min(extents.X, extents.Y, extents.Z) <= 0 then
+		return false
+	end
+	local sideways = math.abs(math.sin(math.rad(mark.Yaw - piece.Rotation))) > 0.5
+	local width = if sideways then piece.SZ else piece.SX
+	local depth = if sideways then piece.SX else piece.SZ
+	local scale = math.min(width / extents.X, mark.Height / extents.Y, depth / extents.Z)
+	local model = source:Clone()
+	model:ScaleTo(source:GetScale() * scale)
+	local base = piece.Y - piece.SY / 2
+	model:PivotTo(CFrame.new(piece.X, base, piece.Z) * CFrame.Angles(0, math.rad(mark.Yaw), 0))
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+		end
+	end
+	model.Parent = root
+	return true
+end
+
 local function apply()
 	local map = currentMap()
 	local layout = CityClient.layout()
@@ -153,6 +195,7 @@ local function apply()
 	local limit = AtmosphereConfig.OuterCity.DetailNear[tier.Name]
 	local halfX, halfZ = layout.Size[1] / 2, layout.Size[2] / 2
 	local heights: { [string]: number } = {}
+	local detailed: { [Horizon.ExteriorDetail]: boolean } = {}
 	local function placePart(piece: Horizon.Piece, accent: Color3?)
 		local part: BasePart = if piece.Wedge then Instance.new("WedgePart") else Instance.new("Part")
 		part.Name = piece.Kind
@@ -180,6 +223,15 @@ local function apply()
 				return -- qualidade trocada durante a montagem
 			end
 			started = os.clock()
+		end
+		local mark = piece.Detail
+		if mark then
+			if detailed[mark] == nil then
+				detailed[mark] = detailModel(root, piece, mark)
+			end
+			if detailed[mark] then
+				continue
+			end
 		end
 		local name = piece.Template
 		if name == nil then

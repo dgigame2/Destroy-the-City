@@ -1,0 +1,264 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_Exterior_ViaductCurve90</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_ViaductCurve90_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://88731850527975</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>32.3347778</X>
+          <Y>0.6499996</Y>
+          <Z>32.3347855</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>32.3347778</X>
+          <Y>0.6499996</Y>
+          <Z>32.3347816</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.4319868</X>
+          <Y>11.8750000</Y>
+          <Z>0.4319863</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4280858588</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_ViaductCurve90_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://130298616864792</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>32.6463280</X>
+          <Y>0.2400007</Y>
+          <Z>32.6463242</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>32.6463280</X>
+          <Y>0.2400007</Y>
+          <Z>32.6463242</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.2879925</X>
+          <Y>13.5200005</Y>
+          <Z>0.2879906</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4285492344</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_ViaductCurve90_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://90528220385558</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>33.2694244</X>
+          <Y>13.3999996</Y>
+          <Z>33.2694168</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>33.2694244</X>
+          <Y>13.3999996</Y>
+          <Z>33.2694168</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000010</X>
+          <Y>6.6999998</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286811573</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_ViaductCurve90_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://72193676149308</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>28.6125984</X>
+          <Y>11.5699997</Y>
+          <Z>24.9126034</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>28.6126022</X>
+          <Y>11.5699997</Y>
+          <Z>24.9126015</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>1.4862976</X>
+          <Y>6.3350000</Y>
+          <Z>1.4862962</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4292597478</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_ViaductCurve90_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://78857585227603</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>24.3745842</X>
+          <Y>0.0349998</Y>
+          <Z>24.3745899</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>24.3745880</X>
+          <Y>0.0349998</Y>
+          <Z>24.3745880</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>2.4810295</X>
+          <Y>13.6599998</Y>
+          <Z>2.4810300</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294956613</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_ViaductCurve90_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://105398447953907</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>33.2590332</X>
+          <Y>1.0999994</Y>
+          <Z>33.2590332</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>33.2590370</X>
+          <Y>1.0999994</Y>
+          <Z>33.2590332</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0048008</X>
+          <Y>13.8999996</Y>
+          <Z>0.0047989</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294964454</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

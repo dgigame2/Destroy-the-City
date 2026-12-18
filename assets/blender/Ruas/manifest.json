@@ -1,0 +1,191 @@
+{
+ "scale_note": "1 unidade Blender = 1 stud; FBX em cm (unit scale 0.01) => 1 stud por unidade no Roblox",
+ "folder": {
+  "name": "Streets",
+  "BakedMap": "GardenVillage",
+  "BakedScale": 1.414,
+  "StreetsLayoutVersion": 17
+ },
+ "textures": {
+  "StreetAsphalt": "streets_asfalto_atlas.png",
+  "StreetWalk": "streets_calcada.png",
+  "StreetRunway": "streets_runway_atlas.png"
+ },
+ "colors": {
+  "StreetAsphalt": [
+   196,
+   174,
+   142
+  ],
+  "StreetWalk": [
+   236,
+   232,
+   222
+  ],
+  "StreetRunway": [
+   84,
+   86,
+   96
+  ]
+ },
+ "replaced": {
+  "Road": 491,
+  "Walk": 1516,
+  "Line": 805,
+  "Asphalt": 63,
+  "Runway": 1,
+  "AvenueFinish": {
+   "Avenue": 98,
+   "Curb": 212,
+   "TwoWayDivider": 210,
+   "AvenueJoin": 91
+  },
+  "PortRects": 5
+ },
+ "blocks": [
+  {
+   "name": "StreetAsphalt_1",
+   "type": "StreetAsphalt",
+   "fbx": "export/StreetAsphalt_1.fbx",
+   "tris": 6358,
+   "center": [
+    -695.0,
+    0.1813,
+    -505.072
+   ],
+   "size": [
+    1070.0,
+    0.3625,
+    1107.856
+   ]
+  },
+  {
+   "name": "StreetAsphalt_2",
+   "type": "StreetAsphalt",
+   "fbx": "export/StreetAsphalt_2.fbx",
+   "tris": 6404,
+   "center": [
+    532.0957,
+    0.1813,
+    -576.0
+   ],
+   "size": [
+    1407.8085,
+    0.3625,
+    960.0
+   ]
+  },
+  {
+   "name": "StreetAsphalt_3",
+   "type": "StreetAsphalt",
+   "fbx": "export/StreetAsphalt_3.fbx",
+   "tris": 6050,
+   "center": [
+    481.5,
+    0.1813,
+    479.477
+   ],
+   "size": [
+    1509.0,
+    0.3625,
+    1195.046
+   ]
+  },
+  {
+   "name": "StreetAsphalt_4",
+   "type": "StreetAsphalt",
+   "fbx": "export/StreetAsphalt_4.fbx",
+   "tris": 5658,
+   "center": [
+    -693.5,
+    0.1813,
+    542.5
+   ],
+   "size": [
+    1067.0,
+    0.3625,
+    1021.0
+   ]
+  },
+  {
+   "name": "StreetWalk_1",
+   "type": "StreetWalk",
+   "fbx": "export/StreetWalk_1.fbx",
+   "tris": 2938,
+   "center": [
+    -570.0,
+    0.156,
+    -589.9546
+   ],
+   "size": [
+    1326.0,
+    0.312,
+    944.0908
+   ]
+  },
+  {
+   "name": "StreetWalk_2",
+   "type": "StreetWalk",
+   "fbx": "export/StreetWalk_2.fbx",
+   "tris": 2948,
+   "center": [
+    544.5,
+    0.156,
+    -586.5
+   ],
+   "size": [
+    1383.0,
+    0.312,
+    945.0
+   ]
+  },
+  {
+   "name": "StreetWalk_3",
+   "type": "StreetWalk",
+   "fbx": "export/StreetWalk_3.fbx",
+   "tris": 2938,
+   "center": [
+    -619.5,
+    0.156,
+    456.0
+   ],
+   "size": [
+    1227.0,
+    0.312,
+    1182.0
+   ]
+  },
+  {
+   "name": "StreetWalk_4",
+   "type": "StreetWalk",
+   "fbx": "export/StreetWalk_4.fbx",
+   "tris": 2976,
+   "center": [
+    477.0,
+    0.156,
+    399.0
+   ],
+   "size": [
+    1512.0,
+    0.312,
+    1350.0
+   ]
+  },
+  {
+   "name": "StreetRunway_1",
+   "type": "StreetRunway",
+   "fbx": "export/StreetRunway_1.fbx",
+   "tris": 486,
+   "center": [
+    -76.5,
+    0.06,
+    535.5
+   ],
+   "size": [
+    1341.0,
+    0.12,
+    969.0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,424 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_City_FerrisWheel</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://72842928778827</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>17.6734314</X>
+          <Y>0.8853948</Y>
+          <Z>10.0000010</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>17.6734362</X>
+          <Y>0.8853947</Y>
+          <Z>10.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.3624806</X>
+          <Y>0.4426974</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4288325817</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://128935186371481</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>35.2727661</X>
+          <Y>38.8822479</Y>
+          <Z>3.5833359</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>35.2727699</X>
+          <Y>38.8822486</Y>
+          <Z>3.5833356</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>19.9501797</Y>
+          <Z>-0.0000000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4282672265</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://85383594893215</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>1.5015106</X>
+          <Y>1.7154503</Y>
+          <Z>4.7916660</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>1.5015031</X>
+          <Y>1.7154484</Y>
+          <Z>4.7916658</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.3624805</X>
+          <Y>21.6921358</Y>
+          <Z>0.0000001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4291536459</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://110789944292592</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>35.7942963</X>
+          <Y>35.4157295</Y>
+          <Z>2.2187552</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>35.7943001</X>
+          <Y>35.4157312</Y>
+          <Z>2.2187544</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.3624802</X>
+          <Y>21.6921360</Y>
+          <Z>0.0000028</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293444966</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://113537638902205</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>32.3577919</X>
+          <Y>32.8028641</Y>
+          <Z>2.0729198</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>32.3577938</X>
+          <Y>32.8028634</Y>
+          <Z>2.0729169</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>2.7260237</X>
+          <Y>17.3840603</Y>
+          <Z>0.0000001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4292758606</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://101209478786201</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>38.0000000</X>
+          <Y>35.4426117</Y>
+          <Z>2.1458364</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>37.9999981</X>
+          <Y>35.4426107</Y>
+          <Z>2.1458331</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-0.0000010</X>
+          <Y>20.3861814</Y>
+          <Z>0.0000001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293981428</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://111064262684359</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>36.9485435</X>
+          <Y>35.7967644</Y>
+          <Z>0.0729198</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>36.9485397</X>
+          <Y>35.7967638</Y>
+          <Z>0.0729167</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>19.5671905</Y>
+          <Z>-1.0416665</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4282084504</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX8">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P08</string>
+        <Content name="MeshID">
+          <url>rbxassetid://122701789259691</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>34.9687309</X>
+          <Y>27.5737610</Y>
+          <Z>2.0729201</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>34.9687290</X>
+          <Y>27.5737612</Y>
+          <Z>2.0729169</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.4205561</X>
+          <Y>16.1894931</Y>
+          <Z>0.0000001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4283409355</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX9">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P09</string>
+        <Content name="MeshID">
+          <url>rbxassetid://113464566510885</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>34.9687309</X>
+          <Y>27.5737648</Y>
+          <Z>2.0729201</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>34.9687290</X>
+          <Y>27.5737638</Y>
+          <Z>2.0729169</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-1.4205561</X>
+          <Y>22.7235399</Y>
+          <Z>0.0000001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4293438793</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX10">
+      <Properties>
+        <string name="Name">DE_FerrisWheel_P10</string>
+        <Content name="MeshID">
+          <url>rbxassetid://129690910170584</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>11.9136162</X>
+          <Y>32.8028679</Y>
+          <Z>2.0729179</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>11.9136133</X>
+          <Y>32.8028669</Y>
+          <Z>2.0729169</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>-7.4960666</X>
+          <Y>21.5289750</Y>
+          <Z>0.0000001</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4284004249</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

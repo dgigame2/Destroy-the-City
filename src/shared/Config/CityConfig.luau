@@ -5,7 +5,7 @@
 
 return table.freeze({
 	-- Mudou as plantas/geração das cidades? Aumente ao mudar (marca a versão; hoje nada lê nem salva cidade, o progresso do jogador não é afetado).
-	LayoutVersion = 16,
+	LayoutVersion = 17, -- 17: praça segura com raio 150 (CityPlans.GardenVillage.SafeZone), sem o anel de rua
 	-- Praça segura (Logic/SafePlaza + City/CityWorld): cúpula, anel no chão, placas, monumento e caminhos.
 	SafeZoneArt = table.freeze({
 		Height = 34, -- altura mínima da cúpula

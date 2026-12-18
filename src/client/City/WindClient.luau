@@ -39,6 +39,8 @@ local QualityTier = require(script.Parent.QualityTier)
 local Feedback = require(script.Parent.Parent.Feedback)
 local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
 local WindEffects = require(script.Parent.WindEffects)
+local OrbitVisual = require(Shared.Logic.OrbitVisual)
+local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
 local RegionClient = require(script.Parent.RegionClient)
 local Seen = require(script.Parent.Parent.Ui.Seen)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
@@ -81,13 +83,15 @@ local tcfg = TornadoConfig :: Tornado.Config
 local cfg = (WindConfig :: any) :: Wind.Config
 
 local ORBIT_SPIN = 0.6 -- voltas por segundo
-local ORBIT_DISTANCE = 1.35 -- x raio do tornado
-local HEIGHTS = { 0.5, 1.5, 2.5 } -- x raio: pé, meio, boca
-local SIZE = 0.45 -- maior lado do objeto, x raio
+local orbit = OrbitVisualConfig.Orbit
 local FAR = 260 -- studs: longe da câmera não desenha
 
 local folder: Folder? = nil
-type Visual = { Ids: string, Models: { PVInstance } }
+type Visual = {
+	Ids: string,
+	Models: { PVInstance },
+	Trails: { [PVInstance]: WindEffects.MeteorTrail },
+}
 local visuals: { [Player]: Visual } = {}
 
 local function rgb(c: { number }): Color3
@@ -150,13 +154,14 @@ local function clear(v: Visual)
 		m:Destroy()
 	end
 	table.clear(v.Models)
+	table.clear(v.Trails)
 end
 
 local function rebuild(player: Player)
 	local ids = (player:GetAttribute("WindEquipped") :: string?) or ""
 	local v = visuals[player]
 	if v == nil then
-		v = { Ids = "", Models = {} }
+		v = { Ids = "", Models = {}, Trails = {} }
 		visuals[player] = v
 	end
 	if v.Ids == ids then
@@ -165,7 +170,14 @@ local function rebuild(player: Player)
 	v.Ids = ids
 	clear(v)
 	for id in string.gmatch(ids, "[^,]+") do
-		table.insert(v.Models, buildModel(id))
+		local model = WindEffects.orbitOverride(id) or buildModel(id)
+		table.insert(v.Models, model)
+		if id == "Meteor" and model:IsA("Model") then
+			local trail = WindEffects.meteorTrail(model)
+			if trail then
+				v.Trails[model] = trail
+			end
+		end
 	end
 end
 
@@ -202,17 +214,58 @@ local function update()
 			end
 		end
 		if not show or root == nil then
+			for _, trail in v.Trails do
+				WindEffects.setMeteorTrail(trail, false)
+				trail.Root = nil
+				trail.LastPosition = nil
+			end
 			continue
 		end
-		local r = Tornado.radius(tcfg, (player:GetAttribute("TornadoLevel") :: number?) or 1)
+		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+		local r = Tornado.radius(tcfg, level)
+		local form = tcfg.Forms[Tornado.form(tcfg, level)]
+		local fx = TornadoConfig.Visual
+		local smokeScale = fx.OrbitRadiusScale + fx.SmokeWidthScale * 1.4 / 2
 		local n = #v.Models
 		for i, model in v.Models do
 			local angle = t * ORBIT_SPIN * math.pi * 2 + (i - 1) * math.pi * 2 / n
-			local y = HEIGHTS[(i - 1) % #HEIGHTS + 1] * r
+			local fraction = orbit.HeightFractions[(i - 1) % #orbit.HeightFractions + 1]
+			local bandWidth = fx.BandWidthAtBase + (fx.BandWidthAtTop - fx.BandWidthAtBase) * fraction
+			local halfModel = orbit.ModelSize * math.sqrt(3) / 2
+			local y = math.max(form.Height * fraction, halfModel + orbit.Clearance)
+			local distance = OrbitVisual.clearRadius(
+				orbit.MinimumRadius,
+				Tornado.visualRadius(form, fraction),
+				math.max(1 + bandWidth / 2, smokeScale),
+				math.abs(form.Bend) * fraction,
+				orbit.ModelSize,
+				orbit.Clearance
+			)
 			local pos = root.Position
-				+ Vector3.new(math.cos(angle) * r * ORBIT_DISTANCE, y - r * 0.3, math.sin(angle) * r * ORBIT_DISTANCE)
-			setSize(model, r * SIZE)
+				+ Vector3.new(
+					math.cos(angle) * r * distance,
+					y * r - TornadoConfig.RootToGround,
+					math.sin(angle) * r * distance
+				)
+			setSize(model, r * orbit.ModelSize)
+			local trail = v.Trails[model]
+			if trail then
+				local settings = OrbitVisualConfig.MeteorTrail
+				local last = trail.LastPosition
+				if
+					trail.Root ~= root
+					or (last and OrbitVisual.warped((pos - last).Magnitude, r, settings.WarpMin, settings.WarpRadius))
+				then
+					WindEffects.setMeteorTrail(trail, false)
+				end
+				trail.Root = root
+				trail.LastPosition = pos
+			end
 			model:PivotTo(CFrame.new(pos) * CFrame.Angles(t * 1.7 + i, -angle, t * 1.1))
+			if trail then
+				local enabled = player == localPlayer or Options.get().OtherFx
+				WindEffects.setMeteorTrail(trail, enabled, QualityTier.current().Name ~= "Low")
+			end
 		end
 	end
 end

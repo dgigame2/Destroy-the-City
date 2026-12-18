@@ -1,0 +1,304 @@
+<?xml version='1.0' encoding='utf8'?>
+<roblox version="4">
+  <Item class="Model" referent="RBX0">
+    <Properties>
+      <string name="Name">DE_Exterior_BaySteppedApartment</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.0000000</X>
+          <Y>0.0000000</Y>
+          <Z>0.0000000</Z>
+          <R00>1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>1.0000000</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX1">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P01</string>
+        <Content name="MeshID">
+          <url>rbxassetid://132198624047070</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>15.8940125</X>
+          <Y>24.7728577</Y>
+          <Z>11.0699997</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>15.8940010</X>
+          <Y>24.7728577</Y>
+          <Z>11.0699997</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>1.6579990</X>
+          <Y>16.5714283</Y>
+          <Z>1.4999998</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4279143904</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX2">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P02</string>
+        <Content name="MeshID">
+          <url>rbxassetid://95640837910013</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>22.0000000</X>
+          <Y>38.2000008</Y>
+          <Z>16.0000000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>22.0000000</X>
+          <Y>38.2000008</Y>
+          <Z>16.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>19.1000004</Y>
+          <Z>-0.1150000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4286811573</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX3">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P03</string>
+        <Content name="MeshID">
+          <url>rbxassetid://82613254740121</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>10.3176880</X>
+          <Y>24.6860886</Y>
+          <Z>0.0500031</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>10.3177013</X>
+          <Y>24.6860886</Y>
+          <Z>0.0500002</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.1799994</X>
+          <Y>16.5714283</Y>
+          <Z>7.0549998</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4289391871</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX4">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P04</string>
+        <Content name="MeshID">
+          <url>rbxassetid://74640923686740</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>19.0000000</X>
+          <Y>33.5250015</Y>
+          <Z>14.0000000</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>19.0000000</X>
+          <Y>33.5250015</Y>
+          <Z>14.0000000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>19.7625008</Y>
+          <Z>-0.1150002</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4292536568</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX5">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P05</string>
+        <Content name="MeshID">
+          <url>rbxassetid://74740309792362</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>9.2900085</X>
+          <Y>27.0000000</Y>
+          <Z>0.4300003</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>9.2900009</X>
+          <Y>27.0000000</Y>
+          <Z>0.4300003</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>17.5000000</Y>
+          <Z>7.0149999</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4292597478</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX6">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P06</string>
+        <Content name="MeshID">
+          <url>rbxassetid://121066688616900</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>6.0800171</X>
+          <Y>0.4400001</Y>
+          <Z>1.4000015</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>6.0800018</X>
+          <Y>0.4400001</Y>
+          <Z>1.3999996</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>3.0500000</Y>
+          <Z>7.4150000</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294956613</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+    <Item class="MeshPart" referent="RBX7">
+      <Properties>
+        <string name="Name">DE_BaySteppedApartment_P07</string>
+        <Content name="MeshID">
+          <url>rbxassetid://83184588880807</url>
+        </Content>
+        <Vector3 name="MeshSize">
+          <X>19.6000061</X>
+          <Y>0.8499985</Y>
+          <Z>14.5999985</Z>
+        </Vector3>
+        <Vector3 name="size">
+          <X>19.5999985</X>
+          <Y>0.8499985</Y>
+          <Z>14.6000004</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.0000000</X>
+          <Y>32.0000000</Y>
+          <Z>-0.1150002</Z>
+          <R00>-1.0000000</R00>
+          <R01>0.0000000</R01>
+          <R02>0.0000000</R02>
+          <R10>0.0000000</R10>
+          <R11>1.0000000</R11>
+          <R12>0.0000000</R12>
+          <R20>0.0000000</R20>
+          <R21>0.0000000</R21>
+          <R22>-1.0000000</R22>
+        </CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294964454</Color3uint8>
+        <token name="Material">272</token>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">false</bool>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

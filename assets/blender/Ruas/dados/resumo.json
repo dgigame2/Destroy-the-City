@@ -1,0 +1,85 @@
+{
+  "status": "PARCIAL: so resumo. Dump por peca (roads/walks/lines/asphalt/runway/avenuefinish.json) NAO gerado, ver nota",
+  "fonte": "Workspace.BakedMap.Ground, Studio 4c0b36a0-e1b8-4f07-94e3-a712d40ca36e, Edit, lido em 2026-12-18",
+  "ground_filhos_total": 7278,
+  "classes": {"Part": 7144, "WedgePart": 130, "Folder": 4},
+  "contagens": {"Road": 487, "Walk": 1533, "Line": 800, "Asphalt": 63, "Runway": 1, "AvenueFinish_folder": 609},
+  "avenuefinish_nomes": {"Avenue": 98, "AvenueJoin": 91, "Curb": 207, "TwoWayDivider": 213},
+  "por_tipo": {
+    "Road": {
+      "bbox_xz": {"x": [-1230, 1236], "z": [-1059, 1077]},
+      "y_centro": 0.075,
+      "y_altura_top_aprox": 0.15,
+      "size_y": 0.15,
+      "rotacionadas": 0,
+      "cores_rgb": {"196,174,142": 487},
+      "material": "SmoothPlastic",
+      "colisao": {"CanCollide": true, "CanQuery": true, "CanTouch": true},
+      "filhos": "1 Texture por peca (Face Top, StudsPerTile 48x48, OffsetStudsU/V variavel), 170 combinacoes distintas, mesma textura rbxassetid://114739756585207, Color3 0.690,0.604,0.478"
+    },
+    "Walk": {
+      "bbox_xz": {"x": [-1233, 1236], "z": [-1062, 1074]},
+      "y_centro": 0.15,
+      "size_y": 0.3,
+      "rotacionadas": 0,
+      "cores_rgb": {"236,232,222": 1533},
+      "material": "SmoothPlastic",
+      "colisao": {"CanCollide": true, "CanQuery": true, "CanTouch": true},
+      "filhos": 0
+    },
+    "Line": {
+      "bbox_xz": {"x": [-1218, 1209], "z": [-1047, 1044]},
+      "y_centro": 0.2,
+      "size_y": "0.10 a 0.13",
+      "rotacionadas": 0,
+      "cores_rgb": {"250,248,240": 752, "236,196,70": 48},
+      "material": "SmoothPlastic",
+      "colisao": {"CanCollide": true, "CanQuery": true, "CanTouch": true},
+      "filhos": 0
+    },
+    "Asphalt": {
+      "bbox_xz": {"x": [-1206, 1233], "z": [-1017, 1053]},
+      "y_centro": 0.06,
+      "size_y": 0.12,
+      "rotacionadas": 0,
+      "cores_rgb": {"176,170,160": 63},
+      "material": "SmoothPlastic",
+      "colisao": {"CanCollide": true, "CanQuery": true, "CanTouch": true},
+      "filhos": 0
+    },
+    "Runway": {
+      "bbox_xz": {"x": [-747, -696], "z": [51, 543]},
+      "y_centro": 0.06,
+      "size_y": 0.12,
+      "rotacionadas": 0,
+      "cores_rgb": {"84,86,96": 1},
+      "material": "SmoothPlastic",
+      "colisao": {"CanCollide": true, "CanQuery": true, "CanTouch": true},
+      "filhos": "1 Texture (StudsPerTile 72x72, mesma textura de Road)"
+    },
+    "AvenueFinish": {
+      "bbox_xz": {"x": [-774, 608], "z": [-585, 578]},
+      "y_min": -8,
+      "y_max": 9,
+      "size_y": "0.05 a 18 (AvenueJoin tem size X/Y/Z trocados por rotacao)",
+      "rotacionadas": 304,
+      "orientacao_comum": "Orientation Y -90 ou Z 90 (AvenueJoin)",
+      "cores_rgb": {"250,248,240": 213, "236,232,222": 207, "196,174,142": 189},
+      "material": "Plastic",
+      "colisao": {"CanCollide": false, "CanQuery": false, "CanTouch": false},
+      "filhos": 0
+    }
+  },
+  "baseplate": {
+    "nome": "Workspace.Baseplate",
+    "classe": "Part",
+    "size": [2048, 16, 2048],
+    "posicao": [0, -8, 0],
+    "topo_y": 0,
+    "cor_rgb": "91,91,91",
+    "material": "Plastic",
+    "transparency": 0,
+    "observacao": "Area do porto que usa o Baseplate NAO mapeada ainda (precisa varredura de vazios no Ground)"
+  },
+  "nota": "Todas as pecas de Road/Walk/Line/Asphalt/Runway tem Orientation 0. Rotacao so existe em AvenueFinish (304 pecas). Alturas: pecas de chao ficam em Y 0..0.3."
+}

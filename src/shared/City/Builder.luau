@@ -12,6 +12,33 @@ local MeshKit = require(Shared.Logic.MeshKit)
 
 local Builder = {}
 
+local CityVisualConfig = require(Shared.Config.CityVisualConfig)
+
+-- Model de SkillAssets com todas as malhas carregadas (ou nil).
+function Builder.prefab(key: string): Model?
+	local folder = ReplicatedStorage:FindFirstChild("SkillAssets")
+	local prefab = if folder then folder:FindFirstChild(key) else nil
+	if not (prefab and prefab:IsA("Model")) then
+		return nil
+	end
+	local hasMesh = false
+	for _, part in prefab:GetChildren() do
+		if part:IsA("MeshPart") then
+			-- Rojo can hot-create a blank MeshPart in an already open Studio.
+			if part.MeshId == "" then
+				return nil
+			end
+			hasMesh = true
+		end
+	end
+	return if hasMesh then prefab else nil
+end
+
+function Builder.cityVisual(name: string): Model?
+	local key = CityVisualConfig[name]
+	return if key then Builder.prefab(key) else nil
+end
+
 type Box = {
 	Size: { number },
 	Pos: { number },
@@ -230,7 +257,8 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 		return roleVariant[key]
 	end
 	-- modelo do Blender: uma mesh por papel de cor, pintada com a paleta do mapa
-	local meshes = blenderModel(template.Name)
+	local visualPrefab = Builder.cityVisual(template.Name)
+	local meshes = if visualPrefab then nil else blenderModel(template.Name)
 	if meshes then
 		local biggest = 0
 		for index, piece in MeshModelsConfig.Models[template.Name] do
@@ -258,7 +286,7 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 		setGroundPivot(model, cframe)
 		return model
 	end
-	local mesh = meshFor(template.Mesh)
+	local mesh = if visualPrefab then nil else meshFor(template.Mesh)
 	if mesh then
 		local min, max = hull(template)
 		local part = mesh:Clone()
@@ -282,15 +310,29 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 			part.Material = special
 		end
 		part.Reflectance = REFLECTIVE[b.Role] or 0
-		part.Transparency = TRANSPARENT[b.Role] or 0
+		part.Transparency = if visualPrefab then 1 else TRANSPARENT[b.Role] or 0
 		part.CanCollide = b.Role ~= "Window" and b.Role ~= "Light"
-		part.CastShadow = b.Size[1] * b.Size[2] * b.Size[3] > 4
+		part.CastShadow = not visualPrefab and b.Size[1] * b.Size[2] * b.Size[3] > 4
 		-- índice do bloco no modelo: servidor e cliente usam para saber quais blocos caem em cada estágio
 		part:SetAttribute("Box", index)
 		part.Parent = model
 		if index == 1 then
 			model.PrimaryPart = part
 		end
+	end
+	if visualPrefab then
+		local visual = visualPrefab:Clone()
+		visual.Name = "CityVisual"
+		visual:PivotTo(cframe)
+		for _, part in visual:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanTouch = false
+				part.CanQuery = false
+			end
+		end
+		visual.Parent = model
 	end
 	-- ponto de apoio = centro da base no chão
 	setGroundPivot(model, cframe)

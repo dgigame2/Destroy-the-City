@@ -1,0 +1,89 @@
+{
+ "convention": "UV v de baixo para cima (Blender). Atlas 1024x1024 RGBA, grade 4x4 de 256px. Cada celula = 16x16 studs (1 stud = 1 m Blender se 1:1). Linhas correm ao longo de V: celula tilea em V. Zebra A: barras ao longo de V (atravessa em U); B: 90 graus. Seta aponta para V+. Borda: encostada na esquerda (U baixo); espelhar UV p/ o outro lado. Tracejada: 6 on/10 off por 16 studs. Cruzamento: celula transparente.",
+ "cell_studs": [
+  16,
+  16
+ ],
+ "cells": {
+  "continua_branca": {
+   "u0": 0.0,
+   "v0": 0.75,
+   "u1": 0.25,
+   "v1": 1.0,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "tracejada_branca": {
+   "u0": 0.25,
+   "v0": 0.75,
+   "u1": 0.5,
+   "v1": 1.0,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "dupla_amarela": {
+   "u0": 0.5,
+   "v0": 0.75,
+   "u1": 0.75,
+   "v1": 1.0,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "borda_branca": {
+   "u0": 0.75,
+   "v0": 0.75,
+   "u1": 1.0,
+   "v1": 1.0,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "zebra_a": {
+   "u0": 0.0,
+   "v0": 0.5,
+   "u1": 0.25,
+   "v1": 0.75,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "zebra_b": {
+   "u0": 0.25,
+   "v0": 0.5,
+   "u1": 0.5,
+   "v1": 0.75,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "seta": {
+   "u0": 0.5,
+   "v0": 0.5,
+   "u1": 0.75,
+   "v1": 0.75,
+   "studs": [
+    16,
+    16
+   ]
+  },
+  "cruzamento_limpo": {
+   "u0": 0.75,
+   "v0": 0.5,
+   "u1": 1.0,
+   "v1": 0.75,
+   "studs": [
+    16,
+    16
+   ]
+  }
+ }
+}

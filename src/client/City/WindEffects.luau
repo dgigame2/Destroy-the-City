@@ -5,7 +5,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local OrbitModels = require(ReplicatedStorage:WaitForChild("Shared").Config.OrbitModels)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local OrbitModels = require(Shared.Config.OrbitModels)
+local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
+local VisualModels = require(script.Parent.VisualModels)
 
 local WindEffects = {}
 
@@ -92,7 +95,154 @@ local MODELS: { [string]: { Box } } = {
 	},
 }
 
+export type MeteorTrail = {
+	Ribbons: { Trail },
+	Sparks: ParticleEmitter,
+	Root: BasePart?,
+	LastPosition: Vector3?,
+	Active: boolean,
+}
+
+local function fitUnit(model: Model): Model
+	local extent = model:GetExtentsSize()
+	model:SetAttribute("UnitScale", model:GetScale() / math.max(extent.X, extent.Y, extent.Z, 0.1))
+	return model
+end
+
+local function meshModel(id: string, name: string?): Model?
+	if not name then
+		return nil
+	end
+	local model = VisualModels.clone(name)
+	if not model then
+		return nil
+	end
+	for _, mesh in model:GetChildren() do
+		if mesh:IsA("MeshPart") and mesh.MeshId == "" then
+			model:Destroy()
+			return nil
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			d.CastShadow = false
+		end
+	end
+	local bounds = model:GetBoundingBox()
+	local rotation = model:GetPivot().Rotation
+	model.PrimaryPart = nil
+	model.WorldPivot = CFrame.new(bounds.Position) * rotation
+	model.Name = id
+	model:SetAttribute("OrbitMesh", true)
+	return fitUnit(model)
+end
+
+-- Rastro do meteoro equipado: sem malha extra e sem efeito de evento/skill.
+function WindEffects.meteorTrail(model: Model): MeteorTrail?
+	if model.Name ~= "Meteor" or model:GetAttribute("OrbitMesh") ~= true then
+		return nil
+	end
+	local anchor = model:FindFirstChildWhichIsA("MeshPart")
+	if not anchor then
+		return nil
+	end
+	local settings = OrbitVisualConfig.MeteorTrail
+	local extent = model:GetExtentsSize()
+	local size = math.max(extent.X, extent.Y, extent.Z)
+	local basis = model:GetPivot()
+	local function attach(offset: Vector3): Attachment
+		local a = Instance.new("Attachment")
+		a.Position = anchor.CFrame:PointToObjectSpace(basis:PointToWorldSpace(offset))
+		a.Parent = anchor
+		return a
+	end
+	local function ribbon(name: string, width: number, lifetime: number, color: ColorSequence): Trail
+		local half = Vector3.yAxis * (size * width / 2)
+		local trail = Instance.new("Trail")
+		trail.Name = name
+		trail.Attachment0 = attach(half)
+		trail.Attachment1 = attach(-half)
+		trail.Enabled = false
+		trail.FaceCamera = true
+		trail.Lifetime = lifetime
+		trail.MinLength = 0.025
+		trail.LightEmission = 0.8
+		trail.Color = color
+		trail.WidthScale = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.55, 0.54),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.14),
+			NumberSequenceKeypoint.new(0.63, 0.38),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		trail.Parent = anchor
+		return trail
+	end
+	local outer = ribbon(
+		"MeteorTrailOrange",
+		settings.OuterWidth,
+		settings.OuterLifetime,
+		ColorSequence.new(rgb(255, 117, 27), rgb(222, 54, 14))
+	)
+	local core = ribbon(
+		"MeteorTrailGold",
+		settings.CoreWidth,
+		settings.CoreLifetime,
+		ColorSequence.new(rgb(255, 232, 126), rgb(255, 146, 28))
+	)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "MeteorTrailSparks"
+	sparks.Enabled = false
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(rgb(255, 221, 118), rgb(236, 76, 20))
+	sparks.LightEmission = 0.8
+	sparks.Lifetime = NumberRange.new(0.12, 0.2)
+	sparks.Rate = settings.SparkRate
+	sparks.Speed = NumberRange.new(2, 5)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, size * 0.045),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Parent = attach(Vector3.zero)
+	return { Ribbons = { outer, core }, Sparks = sparks, Root = nil, LastPosition = nil, Active = false }
+end
+
+function WindEffects.setMeteorTrail(trail: MeteorTrail, enabled: boolean, sparks: boolean?)
+	if trail.Active ~= enabled then
+		trail.Active = enabled
+		for _, ribbon in trail.Ribbons do
+			ribbon.Enabled = enabled
+			if not enabled then
+				ribbon:Clear()
+			end
+		end
+		if not enabled then
+			trail.Sparks:Clear()
+		end
+	end
+	local emitSparks = enabled and sparks == true
+	if trail.Sparks.Enabled ~= emitSparks then
+		trail.Sparks.Enabled = emitSparks
+	end
+end
+
+function WindEffects.orbitOverride(id: string): Model?
+	return meshModel(id, (OrbitVisualConfig.OrbitOnlyPrefabs :: { [string]: string })[id])
+end
+
 function WindEffects.model(id: string): Model?
+	local mesh = meshModel(id, (OrbitVisualConfig.Prefabs :: { [string]: string })[id])
+	if mesh then
+		return mesh
+	end
 	local boxes = MODELS[id] or (OrbitModels :: any)[id]
 	if boxes == nil then
 		return nil
@@ -102,9 +252,7 @@ function WindEffects.model(id: string): Model?
 	for _, b in boxes do
 		part(Vector3.new(b[1], b[2], b[3]), rgb(b[7], b[8], b[9]), CFrame.new(b[4], b[5], b[6])).Parent = model
 	end
-	local extent = model:GetExtentsSize()
-	model:SetAttribute("UnitScale", model:GetScale() / math.max(extent.X, extent.Y, extent.Z, 0.1))
-	return model
+	return fitUnit(model)
 end
 
 -- ===== peças dos efeitos =====

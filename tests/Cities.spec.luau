@@ -189,7 +189,18 @@ return function(t)
 						t.truthy(#pieces > count and #pieces <= budgets[tier])
 						count = #pieces
 						local seen = {}
+						local details = {}
 						for _, p in pieces do
+							local mark = p.Detail
+							if mark and not details[mark.Key] then
+								t.equal(tier, "High")
+								t.truthy(p.Kind == "Home" or p.Kind == "FarShore")
+								t.truthy(mark.Height >= p.SY and mark.Height < 110)
+								details[mark.Key] = mark
+							elseif mark then
+								t.equal(mark, details[mark.Key])
+								t.truthy(p.Kind == "Roof" or p.Kind == "Window")
+							end
 							t.falsy(p.Template)
 							t.truthy(
 								math.min(p.SX, p.SY, p.SZ) > 0 and math.max(p.SX, p.SY, p.SZ) <= CityConfig.SeaTile
@@ -215,6 +226,11 @@ return function(t)
 							end
 							seen[p.Kind] = true
 						end
+						local detailCount = 0
+						for _ in details do
+							detailCount += 1
+						end
+						t.equal(detailCount, if tier == "High" then 6 else 0)
 						for _, kind in
 							{
 								"Home",

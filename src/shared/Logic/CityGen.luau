@@ -2540,10 +2540,19 @@ function CityGen.generate(
 		local x1, z1 = CityGen.cellToWorld(grid, cfg.CellSize, safe[3], safe[4])
 		layout.SafeZone = { x0, z0, x1, z1 }
 		layout.SafeZoneY = cfg.Heights.Plaza
+		-- só a elipse protegida vira praça: toda célula que encosta nela (nenhuma rua ou prédio entra no
+		-- círculo); os cantos do retângulo continuam cidade
+		local cx, cz = (safe[1] + safe[3]) / 2, (safe[2] + safe[4]) / 2
+		local rx, rz = (safe[3] - safe[1]) / 2, (safe[4] - safe[2]) / 2
 		for z = safe[2], safe[4] - 1 do
 			for x = safe[1], safe[3] - 1 do
-				local i = index(grid, x, z) :: number
-				grid.Kind[i], grid.Height[i], grid.Occupied[i] = "Plaza", cfg.Heights.Plaza, true
+				-- ponto da célula mais perto do centro (por eixo: exato para elipse alinhada aos eixos)
+				local dx = (math.clamp(cx, x, x + 1) - cx) / rx
+				local dz = (math.clamp(cz, z, z + 1) - cz) / rz
+				if dx * dx + dz * dz <= 1 then
+					local i = index(grid, x, z) :: number
+					grid.Kind[i], grid.Height[i], grid.Occupied[i] = "Plaza", cfg.Heights.Plaza, true
+				end
 			end
 		end
 	end

@@ -97,7 +97,8 @@ end
 -- Peça unida pronta para este modelo e variante, ou nil (ainda não ficou pronta / não vale a pena).
 function MergedModels.get(name: string, variant: number): Baked?
 	local template = Templates[name]
-	if template == nil or #(template :: any).Boxes < cfg.MinParts then
+	-- Uma união não pode substituir o prefab aprovado e suas caixas invisíveis.
+	if template == nil or #(template :: any).Boxes < cfg.MinParts or Builder.cityVisual(name) then
 		return nil
 	end
 	local k = variant % cfg.Variants + 1

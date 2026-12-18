@@ -80,10 +80,11 @@ return function(t)
 
 	t.test("garden: praça segura e caminhos iniciais não mudaram de lugar na planta", function()
 		local safe = CityPlans.GardenVillage.SafeZone
-		t.equal(safe[1], 102)
-		t.equal(safe[2], 90)
-		t.equal(safe[3], 130)
-		t.equal(safe[4], 118)
+		-- LayoutVersion 17: raio 150 no Run, mesmo centro de antes
+		t.equal(safe[1], 98.3)
+		t.equal(safe[2], 86.28)
+		t.equal(safe[3], 133.66)
+		t.equal(safe[4], 122)
 	end)
 
 	t.test("garden: recomendações crescem com a região e o som das regiões está ligado", function()

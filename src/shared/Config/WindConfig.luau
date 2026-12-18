@@ -419,7 +419,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Train",
-		Icon = "rbxassetid://98066647448910",
+		Icon = "rbxassetid://94044265632968",
 		Name = "Train",
 		Rarity = "Legendary",
 		Source = "Crate",
@@ -471,7 +471,7 @@ local objects: { Object } = {
 	},
 	{
 		Id = "Rocket",
-		Icon = "rbxassetid://86146582673523",
+		Icon = "rbxassetid://92628508820161",
 		Name = "Rocket",
 		Rarity = "Mythic",
 		Source = "Crate",

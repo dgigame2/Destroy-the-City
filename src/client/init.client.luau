@@ -44,4 +44,5 @@ require(script.City.KillFeed).init() -- "FULANO destroyed CICLANO" no topo centr
 require(script.City.QuestHud).init() -- painel QUESTS (canto de cima à direita)
 require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
 require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
+require(script.City.MachineFx).init() -- Máquina Climática da praça: funil, partículas, core e anéis dos canhões
 require(script.City.PowerTags).init() -- PODER (espada + dano/s) em cima de cada tornado

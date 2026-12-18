@@ -8,14 +8,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CityGen = require(Shared.Logic.CityGen)
 local CityTerrain = require(Shared.Logic.CityTerrain)
+local MapEdits = require(Shared.Logic.MapEdits)
 local SafePlaza = require(Shared.Logic.SafePlaza)
+local StreetMesh = require(Shared.Logic.StreetMesh)
+local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local RoadGeometry = require(Shared.Logic.RoadGeometry)
 local Rng = require(Shared.Logic.Rng)
 local Templates = require(Shared.Buildings.Templates)
 local CityConfig = require(Shared.Config.CityConfig)
 local CityPlans = require(Shared.Config.CityPlans)
 local DistrictConfig = require(Shared.Config.DistrictConfig)
+local MachineFxConfig = require(Shared.Config.MachineFxConfig)
 local MapConfig = require(Shared.Config.MapConfig)
+local MapEditsData = require(Shared.Config.MapEditsData) :: { MapEdits.Edit }
 
 local Builder = require(script.Parent.Builder)
 
@@ -34,8 +39,10 @@ end
 
 -- Mesmo layout em servidor e clientes (determinístico).
 -- shouldYield (cliente): cede o frame entre as fases da geração (mesmo resultado do servidor)
-function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?): CityGen.Layout
-	return CityGen.generate(
+-- Aplica as edições do Studio (Config/MapEditsData) antes dos ids: servidor e cliente veem a mesma lista.
+-- raw (plugin City Preview): sem as edições, para comparar com o que o usuário mexeu.
+function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?, raw: boolean?): CityGen.Layout
+	local layout = CityGen.generate(
 		CityPlans[map.Id],
 		DistrictConfig[map.Style],
 		Templates,
@@ -44,6 +51,13 @@ function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?)
 		mapScale,
 		if shouldYield then CityWorld.pause else nil
 	)
+	if not raw then
+		local _, missing = MapEdits.apply(layout.Placements, MapEditsData)
+		if missing > 0 then
+			warn(string.format("[MapEdits] %d edições sem construção (o gerador mudou?): ignoradas", missing))
+		end
+	end
+	return layout
 end
 
 -- Cede o frame se já passou PAUSE_BUDGET desde o último (a montagem não trava a tela nem estoura o timeout)
@@ -119,20 +133,30 @@ local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instan
 		Enum.Material.SmoothPlastic
 	part("SafeZonePath", Vector3.new(art.PathWidth, 0.1, rz * 2), CFrame.new(x, y + 0.05, z), path).Material =
 		Enum.Material.SmoothPlastic
-	-- monumento de vento: base redonda, coluna e três pás inclinadas em espiral (ponto de referência)
-	local h = art.MonumentHeight
-	part("Monument", Vector3.new(3, 16, 16), CFrame.new(x, y + 1.5, z) * CFrame.Angles(0, 0, math.rad(90)), path).Shape =
-		Enum.PartType.Cylinder
-	part("Monument", Vector3.new(2.4, h, 2.4), CFrame.new(x, y + 3 + h / 2, z), Color3.fromRGB(236, 240, 248))
-	for k = 0, 2 do
-		local turn = CFrame.new(x, y + 3 + h * (0.45 + k * 0.2), z) * CFrame.Angles(0, math.rad(k * 120 + 20), 0)
-		local blade = part(
-			"Monument",
-			Vector3.new(12 - k * 2, 1, 3),
-			turn * CFrame.new(6 - k, 0, 0) * CFrame.Angles(math.rad(25), 0, math.rad(-20)),
-			cyan
-		)
-		blade.Material = Enum.Material.Neon
+	-- Máquina Climática no centro (SkillAssets.ClimateMachine: pivô na base, peças sem colisão no próprio rbxmx);
+	-- sem as malhas carregadas, fica o monumento de vento antigo
+	local machine = Builder.prefab("ClimateMachine")
+	if machine then
+		local model = machine:Clone()
+		model:PivotTo(CFrame.new(x, y, z))
+		model:AddTag(MachineFxConfig.Tag) -- o cliente anima (client/City/MachineFx)
+		model.Parent = folder
+	else
+		-- monumento de vento: base redonda, coluna e três pás inclinadas em espiral (ponto de referência)
+		local h = art.MonumentHeight
+		part("Monument", Vector3.new(3, 16, 16), CFrame.new(x, y + 1.5, z) * CFrame.Angles(0, 0, math.rad(90)), path).Shape =
+			Enum.PartType.Cylinder
+		part("Monument", Vector3.new(2.4, h, 2.4), CFrame.new(x, y + 3 + h / 2, z), Color3.fromRGB(236, 240, 248))
+		for k = 0, 2 do
+			local turn = CFrame.new(x, y + 3 + h * (0.45 + k * 0.2), z) * CFrame.Angles(0, math.rad(k * 120 + 20), 0)
+			local blade = part(
+				"Monument",
+				Vector3.new(12 - k * 2, 1, 3),
+				turn * CFrame.new(6 - k, 0, 0) * CFrame.Angles(math.rad(25), 0, math.rad(-20)),
+				cyan
+			)
+			blade.Material = Enum.Material.Neon
+		end
 	end
 	-- bancos, canteiros e postes nas laterais
 	for _, item in plaza.Decor do
@@ -193,7 +217,35 @@ local function drawAvenues(map: MapInfo, layout: CityGen.Layout, ground: Folder)
 	end
 end
 
-function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instance, shouldYield: boolean)
+-- Chão único (BakedMap.Terrain, Logic/TerrainMesh): as placas de chão cobertas pela malha ficam invisíveis, mas continuam
+-- no mundo como colisão. Devolve quantas escondeu.
+function CityWorld.hideUnderTerrain(ground: Instance): number
+	local hidden = 0
+	for _, part in ground:GetChildren() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local r, s = part.CFrame, part.Size
+		local hx = (math.abs(r.RightVector.X) * s.X + math.abs(r.UpVector.X) * s.Y + math.abs(r.LookVector.X) * s.Z) / 2
+		local hz = (math.abs(r.RightVector.Z) * s.X + math.abs(r.UpVector.Z) * s.Y + math.abs(r.LookVector.Z) * s.Z) / 2
+		if TerrainMesh.isCovered(part.Name, r.X - hx, r.X + hx, r.Z - hz, r.Z + hz) then
+			part.Transparency = 1
+			part.CastShadow = false
+			hidden += 1
+		end
+	end
+	return hidden
+end
+
+-- singleStreets: as ruas vêm das malhas únicas (Workspace.BakedMap.Streets, Logic/StreetMesh): não gera Road, Walk, Line,
+-- Asphalt, Runway nem AvenueFinish. Sem isso (nil/false) sai exatamente como antes.
+function CityWorld.terrain(
+	map: MapInfo,
+	layout: CityGen.Layout,
+	parent: Instance,
+	shouldYield: boolean,
+	singleStreets: boolean?
+)
 	local pockets = CityPlans[map.Id].PocketTerrain
 	local terrain = CityTerrain.generate(
 		layout.Grid,
@@ -202,14 +254,20 @@ function CityWorld.terrain(map: MapInfo, layout: CityGen.Layout, parent: Instanc
 		CityConfig,
 		Templates,
 		if shouldYield then CityWorld.pause else nil,
-		if pockets then pockets[layout.Grid.Width] else nil
+		if pockets then pockets[layout.Grid.Width] else nil,
+		singleStreets
 	)
 	local ground = Instance.new("Folder")
 	ground.Name = "Ground"
 	ground.Parent = parent
 	drawSafeZone(map, layout, ground)
-	drawAvenues(map, layout, ground)
+	if not singleStreets then
+		drawAvenues(map, layout, ground)
+	end
 	for index, data in terrain.Slabs do
+		if singleStreets and StreetMesh.isStreetSlab(data.Name) then
+			continue
+		end
 		local yaw = data.WedgeYaw
 		local part: BasePart = if yaw then Instance.new("WedgePart") else Instance.new("Part")
 		part.Name = data.Name

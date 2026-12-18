@@ -146,11 +146,17 @@ end
 
 -- Junta células iguais (mesmo tipo, altura e cor do xadrez) em retângulos.
 -- Com o xadrez em textura, a cor do xadrez sai da chave: a área inteira do tipo vira 1 retângulo.
-local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
+local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any, singleStreets: boolean?)
 	-- Troca só o revestimento dos tiles da avenida. Altura, apoio e navegação ficam na malha.
+	-- Com ruas únicas (malha do Blender) a avenida mantém Road/Walk: CityWorld descarta essas placas.
 	local function surface(i: number): string
 		local kind = grid.Kind[i]
-		return if grid.Finish and grid.Finish[i] and (kind == "Road" or kind == "Walk") then "Lot" else kind
+		return if not singleStreets
+				and grid.Finish
+				and grid.Finish[i]
+				and (kind == "Road" or kind == "Walk")
+			then "Lot"
+			else kind
 	end
 	local tex = cfg.CheckerTexture
 	local textured = tex ~= nil and tex.Enabled
@@ -1262,7 +1268,8 @@ function CityTerrain.generate(
 	cfg: any,
 	templates: { [string]: Template },
 	pause: (() -> ())?,
-	pockets: { any }?
+	pockets: { any }?,
+	singleStreets: boolean?
 ): Result
 	local function rest()
 		if pause then
@@ -1273,7 +1280,7 @@ function CityTerrain.generate(
 	local hx, hz = grid.Width * size / 2, grid.Depth * size / 2
 	local result: Result = { Slabs = {}, Decor = {}, Half = { hx, hz } }
 	local out = result.Slabs
-	cityGround(out, grid, biome, cfg)
+	cityGround(out, grid, biome, cfg, singleStreets)
 	if biome.GardenCoast and pockets then
 		slopes(out, grid, pockets, biome, cfg)
 	end

@@ -41,7 +41,10 @@ plans.GardenVillage = {
 	Depth = 264,
 	DefaultDistrict = "Suburb",
 	FinalScale = 18,
-	SafeZone = rect(102, 90, 130, 118), -- praça de 168 studs (o maior tornado, ~130 de largura, cabe inteiro), centro (116, 104)
+	-- praça segura de raio 150 studs no Run (MapScale 1.414): células 278..378 x 244..345, mundo centro (-306, -235.5),
+	-- raios 150 (X) x 151.5 (Z) (o centro cai no meio de uma célula em Z). Frações de propósito: casam com as células.
+	-- Só o círculo vira praça (CityGen.generate); os cantos do retângulo continuam cidade.
+	SafeZone = rect(98.3, 86.28, 133.66, 122),
 	Coast = {
 		Inset = 6,
 		Radius = 26,
@@ -125,27 +128,22 @@ plans.GardenVillage = {
 		road(3, { 8, 70 }, { 156, 70 }),
 		avenue(3, { 156, 70 }, { 170, 70 }, { 197, 79 }, { 224, 79 }),
 		road(3, { 8, 119 }, { 66, 119 }),
-		avenue(3, { 66, 119 }, { 77, 119 }, { 95, 114 }, { 103, 114 }),
-		avenue(3, { 129, 114 }, { 139, 114 }, { 163, 120 }, { 224, 120 }),
+		-- Praça de raio 150: o acabamento contínuo (avenue) para na borda do círculo; o trecho de dentro
+		-- continua como road() só para a grade sair igual (a praça cobre esse trecho; o sorteio não muda).
+		avenue(3, { 66, 119 }, { 77, 119 }, { 95, 114 }, { 100.2, 114 }),
+		road(3, { 100, 114 }, { 103, 114 }),
+		avenue(3, { 131.8, 114 }, { 139, 114 }, { 163, 120 }, { 224, 120 }),
+		road(3, { 129, 114 }, { 132, 114 }),
 		road(3, { 79, 8 }, { 79, 111 }),
 		avenue(3, { 79, 111 }, { 79, 119 }, { 62, 134 }, { 62, 200 }),
 		road(3, { 117, 8 }, { 117, 91 }),
 		road(3, { 117, 117 }, { 117, 200 }),
-		avenue(3, { 129, 102 }, { 151, 102 }, { 173, 94 }, { 224, 94 }),
-		avenue(2, { 79, 104 }, { 103, 104 }),
-		-- anel em volta da praça segura (cantos cortados)
-		road(
-			3,
-			{ 103, 94 },
-			{ 106, 91 },
-			{ 126, 91 },
-			{ 129, 94 },
-			{ 129, 114 },
-			{ 126, 117 },
-			{ 106, 117 },
-			{ 103, 114 },
-			{ 103, 94 }
-		),
+		avenue(3, { 133.7, 102 }, { 151, 102 }, { 173, 94 }, { 224, 94 }),
+		road(3, { 129, 102 }, { 134, 102 }),
+		avenue(2, { 79, 104 }, { 98.25, 104 }),
+		road(2, { 98, 104 }, { 103, 104 }),
+		-- (o anel em volta da praça saiu na LayoutVersion 17: ficava dentro do círculo de raio 150;
+		-- as avenidas acima terminam na borda da praça)
 		avenue(3, { 62, 134 }, { 120, 134 }, { 150, 131 }, { 162, 120 }, { 162, 70 }),
 		road(2, { 117, 161 }, { 190, 161 }, { 198, 145 }, { 198, 120 }), -- acesso até a borda do Freight, interior restaurado depois do sorteio
 		road(2, { 190, 161 }, { 224, 161 }),
@@ -175,21 +173,22 @@ plans.GardenVillage = {
 	},
 	-- Coordenadas da malha depois da distribuição de alvos.
 	-- Platôs em gramados medidos, na ordem Aeroporto oeste, leste de Garden e Upper City.
+	-- LayoutVersion 17 (praça maior mudou o sorteio): remedidos no gramado livre mais perto do lugar antigo.
 	PocketTerrain = {
 		[860] = {
 			{ X = 150, Z = 541, Radius = 9, Step = 0.65, Top = 3 },
-			{ X = 507, Z = 309, Radius = 9, Step = 0.55, Top = 4, Round = true },
-			{ X = 713, Z = 635, Radius = 12, Step = 0.65, Top = 4 },
+			{ X = 503, Z = 309, Radius = 9, Step = 0.55, Top = 4, Round = true },
+			{ X = 735, Z = 655, Radius = 10, Step = 0.65, Top = 4 },
 		},
 		[942] = {
-			{ X = 158, Z = 578, Radius = 14, Step = 0.65, Top = 4 },
-			{ X = 574, Z = 396, Radius = 10, Step = 0.55, Top = 4, Round = true },
-			{ X = 799, Z = 767, Radius = 11, Step = 0.65, Top = 4 },
+			{ X = 158, Z = 606, Radius = 12, Step = 0.65, Top = 4 },
+			{ X = 573, Z = 396, Radius = 10, Step = 0.55, Top = 4, Round = true },
+			{ X = 782, Z = 764, Radius = 11, Step = 0.65, Top = 4 },
 		},
 		[1034] = {
-			{ X = 161, Z = 668, Radius = 11, Step = 0.65, Top = 3 },
+			{ X = 151, Z = 668, Radius = 11, Step = 0.65, Top = 3 },
 			{ X = 613, Z = 371, Radius = 11, Step = 0.55, Top = 4, Round = true },
-			{ X = 889, Z = 792, Radius = 10, Step = 0.65, Top = 4 },
+			{ X = 900, Z = 779, Radius = 10, Step = 0.65, Top = 4 },
 		},
 	},
 	ServiceAprons = {
@@ -239,7 +238,7 @@ plans.GardenVillage = {
 			Width = 2,
 			Skip = 0.12,
 			Holes = {
-				rect(99, 87, 133, 121), -- praça segura e anel
+				rect(97, 85, 135, 123), -- praça segura (raio 150): sem rua de grade raspando a borda do círculo
 				rect(126, 71, 138, 79), -- estação
 				rect(171, 80, 180, 89),
 				rect(183, 78, 193, 92),
