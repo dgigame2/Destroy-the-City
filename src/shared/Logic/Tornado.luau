@@ -25,9 +25,9 @@ export type Config = {
 	MaxLevels: { number },
 	Xp: { number },
 	Evolve: { Seconds: number, FormSeconds: number },
-	Radius: { Base: number, Step: number },
+	Radius: { Base: number, Growth: number },
 	Dps: { Base: number, Growth: number },
-	WalkSpeed: { Base: number, Step: number },
+	WalkSpeed: { Base: number, Growth: number },
 	Friend: { XpPerFriend: number, MaxFriends: number },
 	Rebirth: { XpFactor: number, DamageBonus: number, WalkSpeedStep: number, WalkSpeedMax: number },
 	Forms: { Form },
@@ -109,7 +109,7 @@ function Tornado.friendXp(cfg: Config, friends: number): number
 end
 
 function Tornado.radius(cfg: Config, level: number): number
-	return cfg.Radius.Base + cfg.Radius.Step * (level - 1)
+	return cfg.Radius.Base * (1 + cfg.Radius.Growth) ^ (level - 1)
 end
 
 -- A esfera cobre o funil mesmo quando a câmera gira ou inclina.
@@ -127,7 +127,7 @@ end
 -- Velocidade do nível + o perk permanente dos rebirths (+0,5 cada, teto +2).
 function Tornado.walkSpeed(cfg: Config, level: number, rebirths: number?): number
 	local perk = math.min(cfg.Rebirth.WalkSpeedStep * (rebirths or 0), cfg.Rebirth.WalkSpeedMax)
-	return cfg.WalkSpeed.Base + cfg.WalkSpeed.Step * (level - 1) + perk
+	return cfg.WalkSpeed.Base * (1 + cfg.WalkSpeed.Growth) ^ (level - 1) + perk
 end
 
 -- SKIP EVOLVE (Robux): nível em que começa a próxima forma, se os rebirths já deixam chegar lá. nil = não dá.

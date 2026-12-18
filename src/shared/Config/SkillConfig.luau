@@ -112,7 +112,7 @@ return table.freeze({
 		Cooldown = 14,
 		Move = "Line",
 		Speed = 4,
-		Travel = 4.2, -- 16/12: -40% de distância (era 7); a largura (Size) e a velocidade ficam; a duração cai de 1,75 para 1,05 s
+		Travel = 5.5, -- 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s
 		Size = 1.2,
 		CityRate = 18.0,
 		Drag = 40,
@@ -181,7 +181,7 @@ return table.freeze({
 		NoDebris = true, -- construções que caem DENTRO da zona (e do estouro final) não deixam destroços nem peças voando (cliente)
 		VisualModel = table.freeze({ Name = "Eye_Of_The_Storm", Impact = "Tidal_Surge_Impact", Spin = 4 }),
 		Color = { 0, 168, 150 },
-		Cooldown = 17,
+		Cooldown = 11, -- 17/12: era 17
 		Move = "Fixed",
 		Ahead = 2,
 		Duration = 5,
@@ -197,7 +197,7 @@ return table.freeze({
 		Fx = "ReefCoral", -- coral que brota do chão: client/City/ReefCoralFx (tire esta linha para voltar ao antigo)
 		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Inferno_Spiral_Impact", Spin = 0 }),
 		Color = { 231, 84, 54 },
-		Cooldown = 14,
+		Cooldown = 10, -- 17/12: era 14
 		Move = "Fixed",
 		Ahead = 3,
 		Duration = 1.5,
@@ -256,7 +256,7 @@ return table.freeze({
 			Spin = 2,
 		}),
 		Color = { 255, 69, 0 },
-		Cooldown = 20,
+		Cooldown = 12, -- 17/12: era 20
 		Move = "Self",
 		Duration = 3,
 		Size = 4,

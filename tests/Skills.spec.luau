@@ -18,7 +18,9 @@ return function(t)
 		local previous = 0
 		-- nerf/ajuste pedido pelo Carlos 16/12: fora da regra (nem checam nem entram no "maior até aqui"):
 		-- forma 4 (raio, recarga 4,5 s, dano 15x), forma 6 (onda -40% de distância) e forma 9 (cinzas -35% de duração)
-		local exempt = { [4] = true, [6] = true, [9] = true }
+		-- e formas 12 (Crosswind Collapse) e 13 (Fang Storm): recargas menores nas formas 10, 11, 14, pedido do Carlos 17/12
+		-- (dano e recarga delas não mudaram; ficaram abaixo do poder das formas 10/11 sem a exceção)
+		local exempt = { [4] = true, [6] = true, [9] = true, [12] = true, [13] = true }
 		for index, s in skills do
 			if exempt[index] then
 				continue

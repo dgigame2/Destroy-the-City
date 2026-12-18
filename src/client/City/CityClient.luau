@@ -564,6 +564,8 @@ local function build()
 	local layout = CityWorld.layout(map, scale, true) -- cede frames: a geração travava ~13 s no Studio
 	cityLayout = layout
 	placements = layout.Placements
+	CityWorld.markYards(placements)
+	CityWorld.detailedYards = QualityTier.current().Name ~= "Low"
 	infos = MatchCity.infos(placements, Templates :: any, ModelCatalog :: any, MatchConfig)
 	state = CityState.new(infos)
 

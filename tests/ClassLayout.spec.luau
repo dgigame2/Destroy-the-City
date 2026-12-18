@@ -42,7 +42,7 @@ local EXPECTED = {
 	{ "NuclearPlant", 10, 3 },
 	{ "CargoShip", 10, 5 },
 	{ "CruiseShip", 11, 3 },
-	{ "SuspensionBridge", 11, 2 },
+	{ "SuspensionBridge", 11, 0 }, -- removida do mapa (CityPlans Removed, 18/12)
 	{ "SuperSkyscraper", 12, 4 },
 	{ "MegaStadium", 13, 2 },
 	{ "SpaceCenter", 13, 2 },
@@ -58,7 +58,9 @@ return function(t)
 			classes[p.Template] = infos[i].Class
 		end
 		for _, e in EXPECTED do
-			t.equal(classes[e[1]], e[2])
+			if e[3] > 0 then
+				t.equal(classes[e[1]], e[2])
+			end
 			t.truthy((counts[e[1]] or 0) >= e[3], `{e[1]}: {counts[e[1]]} < {e[3]}`)
 		end
 		for i, info in infos do

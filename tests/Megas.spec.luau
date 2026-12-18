@@ -24,7 +24,7 @@ local MEGAS = {
 	{ "NuclearPlant", 10, 22500, 4900, 3 },
 	{ "CargoShip", 10, 22500, 4900, 5 },
 	{ "CruiseShip", 11, 30000, 5900, 3 },
-	{ "SuspensionBridge", 11, 30000, 5900, 2 },
+	{ "SuspensionBridge", 11, 30000, 5900, 0 }, -- removida do mapa (CityPlans Removed, 18/12)
 	{ "SuperSkyscraper", 12, 40500, 8600, 4 },
 	{ "MegaStadium", 13, 65000, 14000, 2 },
 	{ "SpaceCenter", 13, 65000, 14000, 2 },
@@ -82,7 +82,7 @@ return function(t)
 			t.truthy(infos[i].Xp > 0 or infos[i].Class == 0)
 		end
 		for _, m in MEGAS do
-			t.equal(counts[m[1]], m[5])
+			t.equal(counts[m[1]] or 0, m[5])
 		end
 	end)
 
@@ -106,7 +106,7 @@ return function(t)
 		t.equal(byRegion.IndustrialComplex.NuclearPlant, 3)
 		t.truthy((byRegion.IndustrialComplex.SpaceCenter or 0) >= 1)
 		t.equal(byRegion.MegaPort.CruiseShip, 3)
-		t.equal(byRegion.MegaPort.SuspensionBridge, 2)
+		t.equal(byRegion.MegaPort.SuspensionBridge, nil) -- removida do mapa
 		t.equal(byRegion.MegaPort.CargoShip, 5)
 		t.equal(byRegion.UpperCity.GrandSpire, 1)
 		t.equal(byRegion.UpperCity.MegaTower, 3)
@@ -120,7 +120,7 @@ return function(t)
 			byTemplate[p.Template] = (byTemplate[p.Template] or 0) + infos[i].Xp
 		end
 		for _, m in MEGAS do
-			t.truthy(byTemplate[m[1]] / total < 0.3, m[1])
+			t.truthy((byTemplate[m[1]] or 0) / total < 0.3, m[1])
 		end
 	end)
 

@@ -134,6 +134,15 @@ return function(t)
 		end
 	end)
 
+	t.test("tamanho e velocidade crescem em % por nível (17/12): nível 24 ~56 studs e ~60,3 de velocidade", function()
+		t.near(Tornado.radius(cfg, 1), 6)
+		t.near(Tornado.walkSpeed(cfg, 1), 22.4)
+		t.near(Tornado.radius(cfg, 2), 6 * 1.102)
+		t.near(Tornado.walkSpeed(cfg, 2), 22.4 * 1.044)
+		t.truthy(math.abs(Tornado.radius(cfg, TOP) - 56) < 0.5, "raio 24")
+		t.truthy(math.abs(Tornado.walkSpeed(cfg, TOP) - 60.3) < 0.2, "velocidade 24")
+	end)
+
 	t.test("câmera: enquadra a altura e largura do funil em qualquer ângulo", function()
 		local distance = Tornado.cameraDistance(18, 24, 60, 16 / 9)
 		t.near(distance, 60) -- raio da esfera = 30; seno de 30 graus = 0,5

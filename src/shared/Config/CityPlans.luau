@@ -417,8 +417,8 @@ plans.GardenVillage = {
 		{ Template = "CargoShip", X = 151, Z = 247, Rotation = 90 },
 		{ Template = "CargoShip", X = 166, Z = 247, Rotation = 90 },
 		{ Template = "CargoShip", X = 198, Z = 247, Rotation = 90 },
-		{ Template = "SuspensionBridge", X = 183, Z = 237, AnyGround = true },
-		{ Template = "SuspensionBridge", X = 215, Z = 237, AnyGround = true },
+		{ Template = "SuspensionBridge", X = 183, Z = 237, AnyGround = true, Removed = true }, -- 18/12: some do jogo (reserva o lugar)
+		{ Template = "SuspensionBridge", X = 215, Z = 237, AnyGround = true, Removed = true },
 		{ Template = "Warehouse", X = 135, Z = 212 },
 		{ Template = "Warehouse", X = 170, Z = 212 },
 		{ Template = "SuperSkyscraper", X = 210, Z = 214 },

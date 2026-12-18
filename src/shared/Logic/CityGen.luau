@@ -35,7 +35,8 @@ export type StepDef = { Cap: number, Rects: { Rect }? }
 export type ZoneDef = { Name: string, Rects: { Rect }, Steps: { StepDef } }
 -- centro em células; AnyGround = pode ficar em cima de tipos de chão diferentes (ex.: guindaste no cais
 -- com a lança sobre a água): apoia na célula mais alta
-export type Site = { Template: string, X: number, Z: number, Rotation: number?, AnyGround: boolean? }
+-- Removed = reserva o lugar e gasta o RNG igual, mas o prédio não sai do layout (nem desenho, nem alvo)
+export type Site = { Template: string, X: number, Z: number, Rotation: number?, AnyGround: boolean?, Removed: boolean? }
 -- Litoral: Inset = largura do mar dentro do retângulo; Radius = arredondamento dos cantos;
 -- Amplitude/Wavelength = ondulação da costa; Shore = largura da orla de areia. Tudo em unidades da planta.
 -- Wild = margem natural (grama/areia/neve, sem construções nem ruas) entre a cidade e a costa, com largura
@@ -92,6 +93,7 @@ export type Placement = {
 	Zone: number,
 	Step: number, -- índice global da etapa (Layout.Steps)
 	Cells: Rect, -- células ocupadas (com a folga)
+	Removed: boolean?, -- marco removido do mapa: sai da lista no fim do layout (as células continuam reservadas)
 	Kit: string?, -- microambiente (kit) de que faz parte: "Playground#3" (as peças de um kit ficam juntas)
 }
 
@@ -1033,6 +1035,9 @@ local function placeSites(layout: Layout, plan: Plan, templates: { [string]: Tem
 			table.insert(layout.Problems, `{site.Template} é grande demais para a etapa (máx {cap}) de {zone.Name}`)
 		end
 		occupy(layout, rng, cfg, site.Template, r, rotation)
+		if site.Removed then
+			layout.Placements[#layout.Placements].Removed = true
+		end
 	end
 end
 
@@ -2637,6 +2642,14 @@ function CityGen.generate(
 		end
 		layout.RaisedGroundCells = raised
 	end
+	-- marcos Removed saem da lista agora: o sorteio e as células ocupadas já ficaram como se existissem
+	local kept = {}
+	for _, p in layout.Placements do
+		if not p.Removed then
+			table.insert(kept, p)
+		end
+	end
+	layout.Placements = kept
 	return layout
 end
 

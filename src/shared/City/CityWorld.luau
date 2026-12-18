@@ -15,6 +15,8 @@ local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local RoadGeometry = require(Shared.Logic.RoadGeometry)
 local Rng = require(Shared.Logic.Rng)
 local Templates = require(Shared.Buildings.Templates)
+local ContainerYard = require(Shared.Logic.ContainerYard)
+local ContainerYardConfig = require(Shared.Config.ContainerYardConfig)
 local CityConfig = require(Shared.Config.CityConfig)
 local CityPlans = require(Shared.Config.CityPlans)
 local DistrictConfig = require(Shared.Config.DistrictConfig)
@@ -385,11 +387,63 @@ function CityWorld.terrain(
 	end
 end
 
+-- Pátio de contêineres no lugar do desenho de alguns galpões e tanques (Config/ContainerYardConfig): mesma
+-- pegada, só visual. O hash usa a posição e uma semente própria, sem tocar no RNG do layout.
+-- galpão -> "Yard" (pátio forçado) ou "Small" (pilha baixa): fileiras de 4+ galpões em linha (markYards)
+local forcedYards: { [any]: string } = {}
+
+-- contêineres do pátio com porta, barras e costelas (o cliente desliga no gráfico Low: ficam lisos)
+CityWorld.detailedYards = true
+
+-- Chamar depois de gerar o layout: acha as fileiras de galpões iguais lado a lado e marca quais viram pátio.
+function CityWorld.markYards(placements: { CityGen.Placement })
+	forcedYards = {}
+	local footprint = Templates.Warehouse.Footprint
+	local items = {}
+	for index, p in placements do
+		if p.Template == "Warehouse" then
+			local w, d = footprint[1], footprint[2]
+			if math.round(p.Rotation / 90) % 2 == 1 then
+				w, d = d, w
+			end
+			table.insert(items, { Index = index, X = p.X, Z = p.Z, W = w, D = d })
+		end
+	end
+	for index, mode in ContainerYard.plan(ContainerYardConfig, items) do
+		forcedYards[placements[index]] = mode
+	end
+end
+
+-- Pátio de contêineres no lugar do desenho de alguns galpões e tanques (Config/ContainerYardConfig): mesma
+-- pegada, só visual. O hash usa a posição e uma semente própria, sem tocar no RNG do layout.
+-- O prédio continua existindo (vida, barra, engolir): nas pontas de fileira fica uma pilha baixa, nunca vazio.
+local function yardTemplate(template: any, placement: CityGen.Placement): any?
+	local forced = forcedYards[placement]
+	if forced == nil and not ContainerYard.shouldSwap(ContainerYardConfig, template.Name, placement.X, placement.Z) then
+		return nil
+	end
+	local footprint = template.Footprint
+	local slots = if forced == "Small"
+		then ContainerYard.small(ContainerYardConfig, placement.X, placement.Z)
+		else ContainerYard.layout(ContainerYardConfig, placement.X, placement.Z, footprint[1], footprint[2])
+	local boxes = {}
+	for _, slot in slots do
+		for _, piece in ContainerYard.parts(ContainerYardConfig, slot, CityWorld.detailedYards) do
+			table.insert(boxes, piece)
+		end
+	end
+	if #boxes == 0 then
+		return nil
+	end
+	return { Name = "ContainerYard", Tier = template.Tier, Footprint = footprint, Boxes = boxes }
+end
+
 -- Uma construção (sem pai). Atributos: BuildingId, Tier, Template.
 function CityWorld.building(map: MapInfo, placement: CityGen.Placement, id: number): Model
 	local template = Templates[placement.Template]
 	local cframe = CFrame.new(placement.X, placement.Y, placement.Z) * CFrame.Angles(0, math.rad(placement.Rotation), 0)
-	local model = Builder.build(template, map.Palette, placement.Variant, cframe)
+	local model = Builder.build(yardTemplate(template, placement) or template, map.Palette, placement.Variant, cframe)
+	model.Name = template.Name
 	model:SetAttribute("BuildingId", id)
 	model:SetAttribute("Tier", template.Tier)
 	model:SetAttribute("Template", placement.Template)
