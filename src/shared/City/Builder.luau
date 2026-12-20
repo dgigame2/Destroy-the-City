@@ -47,7 +47,15 @@ type Box = {
 	Rot: number?,
 	Tilt: { number }?,
 }
-type Template = { Name: string, Tier: number, Footprint: { number }, Boxes: { Box }, Mesh: string? }
+type Template = {
+	Name: string,
+	Tier: number,
+	Footprint: { number },
+	Boxes: { Box },
+	Mesh: string?,
+	MeshName: string?,
+	Squeeze: number?,
+}
 type Palette = { [string]: { { number } } }
 
 local SPECIAL_MATERIALS: { [string]: Enum.Material } = {
@@ -258,16 +266,18 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 	end
 	-- modelo do Blender: uma mesh por papel de cor, pintada com a paleta do mapa
 	local visualPrefab = Builder.cityVisual(template.Name)
-	local meshes = if visualPrefab then nil else blenderModel(template.Name)
+	local meshName = template.MeshName or template.Name
+	local squeeze = template.Squeeze or 1
+	local meshes = if visualPrefab then nil else blenderModel(meshName)
 	if meshes then
 		local biggest = 0
-		for index, piece in MeshModelsConfig.Models[template.Name] do
+		for index, piece in MeshModelsConfig.Models[meshName] do
 			local part = meshes[index]:Clone()
 			part.Name = piece.Role
 			part.Anchored = true
-			part.Size = Vector3.new(piece.Size[1], piece.Size[2], piece.Size[3])
+			part.Size = Vector3.new(piece.Size[1] * squeeze, piece.Size[2], piece.Size[3] * squeeze)
 			part.CFrame = cframe
-				* CFrame.new(piece.Center[1], piece.Center[2], piece.Center[3])
+				* CFrame.new(piece.Center[1] * squeeze, piece.Center[2], piece.Center[3] * squeeze)
 				* CFrame.Angles(0, math.rad(piece.Yaw or 0), 0)
 			part.Color = Builder.color(palette, piece.Role, variantFor(piece.Role))
 			Builder.studify(part, StudConfig.Smooth[piece.Role] == true)

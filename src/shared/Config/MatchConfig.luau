@@ -77,6 +77,11 @@ return table.freeze({
 			GlassTower = 6,
 			OfficeTower = 7,
 			Tower = 8,
+			-- 18/12: torres finas no lugar das fontes (Config/SlimTowerConfig): mesma classe do modelo base
+			GlassTowerSlim = 6,
+			OfficeTowerSlim = 7,
+			TowerSlim = 8,
+			ConventionCenterSlim = 9,
 			Museum = 9,
 			TwinTowers = 10,
 			SpireTower = 11,

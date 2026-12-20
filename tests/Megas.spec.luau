@@ -19,16 +19,16 @@ local Wreck = require("../src/shared/Logic/Wreck")
 
 -- modelo, classe, HP, XP, quantidade na cidade (Normal)
 local MEGAS = {
-	{ "ShoppingMall", 8, 12600, 2200, 5 },
-	{ "ConventionCenter", 9, 17000, 3400, 4 },
+	{ "ShoppingMall", 8, 12600, 2200, 2 }, -- 19/12: 3 viraram prédio grande (pedido do Carlos)
+	{ "ConventionCenter", 9, 17000, 3400, 1 }, -- 19/12: 3 do canto NE viraram Skyscraper,
 	{ "NuclearPlant", 10, 22500, 4900, 3 },
 	{ "CargoShip", 10, 22500, 4900, 5 },
 	{ "CruiseShip", 11, 30000, 5900, 3 },
 	{ "SuspensionBridge", 11, 30000, 5900, 0 }, -- removida do mapa (CityPlans Removed, 18/12)
 	{ "SuperSkyscraper", 12, 40500, 8600, 4 },
-	{ "MegaStadium", 13, 65000, 14000, 2 },
+	{ "MegaStadium", 13, 65000, 14000, 0 }, -- 19/12: trocados por MegaTower (pedido do Carlos)
 	{ "SpaceCenter", 13, 65000, 14000, 2 },
-	{ "MegaTower", 13, 100000, 21538, 3 },
+	{ "MegaTower", 13, 100000, 21538, 5 },
 	{ "GrandSpire", 13, 140000, 30154, 1 },
 }
 
@@ -109,8 +109,8 @@ return function(t)
 		t.equal(byRegion.MegaPort.SuspensionBridge, nil) -- removida do mapa
 		t.equal(byRegion.MegaPort.CargoShip, 5)
 		t.equal(byRegion.UpperCity.GrandSpire, 1)
-		t.equal(byRegion.UpperCity.MegaTower, 3)
-		t.equal(byRegion.UpperCity.MegaStadium, 2)
+		t.equal(byRegion.UpperCity.MegaTower, 5)
+		t.equal(byRegion.UpperCity.MegaStadium, nil) -- trocados por MegaTower
 	end)
 
 	t.test("megas: XP de nenhum modelo passa de 30% da cidade sozinho (nenhum lote domina)", function()

@@ -37,16 +37,20 @@ local EXPECTED = {
 	{ "Skyscraper", 12, 9 },
 	{ "Stadium", 13, 1 },
 	-- etapa 03 (17/12): megaconstruções
-	{ "ShoppingMall", 8, 5 },
-	{ "ConventionCenter", 9, 4 },
+	{ "ShoppingMall", 8, 2 }, -- 19/12: 3 viraram prédio grande (pedido do Carlos)
+	{ "ConventionCenter", 9, 1 }, -- 19/12: 3 do canto NE viraram Skyscraper (pedido do Carlos),
 	{ "NuclearPlant", 10, 3 },
 	{ "CargoShip", 10, 5 },
 	{ "CruiseShip", 11, 3 },
 	{ "SuspensionBridge", 11, 0 }, -- removida do mapa (CityPlans Removed, 18/12)
+	{ "GlassTowerSlim", 6, 1 }, -- 18/12: torres finas no lugar das fontes
+	{ "OfficeTowerSlim", 7, 1 },
+	{ "TowerSlim", 8, 1 },
+	{ "ConventionCenterSlim", 9, 1 }, -- 19/12: shopping (262,136) -> centro de convenções encolhido
 	{ "SuperSkyscraper", 12, 4 },
-	{ "MegaStadium", 13, 2 },
+	{ "MegaStadium", 13, 0 }, -- 19/12: trocados por MegaTower (pedido do Carlos)
 	{ "SpaceCenter", 13, 2 },
-	{ "MegaTower", 13, 3 },
+	{ "MegaTower", 13, 5 },
 	{ "GrandSpire", 13, 1 },
 }
 

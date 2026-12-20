@@ -93,6 +93,7 @@ export type Placement = {
 	Zone: number,
 	Step: number, -- índice global da etapa (Layout.Steps)
 	Cells: Rect, -- células ocupadas (com a folga)
+	Swapped: boolean?, -- fonte trocada por torre no fim do layout (Config/SlimTowerConfig)
 	Removed: boolean?, -- marco removido do mapa: sai da lista no fim do layout (as células continuam reservadas)
 	Kit: string?, -- microambiente (kit) de que faz parte: "Playground#3" (as peças de um kit ficam juntas)
 }
@@ -167,6 +168,9 @@ type Config = {
 	SpawnsPerZone: number,
 	SafePlaza: SafePlaza.Config,
 	StadiumGrounds: StadiumGrounds.Config?,
+	SlimSwap: { From: string, To: { string }, Big: { string }? }?, -- fonte -> torre grande (se couber) ou fina, no fim do layout (Config/SlimTowerConfig)
+	MegaSwap: { From: string, To: string }?, -- MegaStadium -> prédio dos maiores no fim do layout (Config/SlimTowerConfig)
+	Rebuild: { Region: Rect, Rules: { { From: string, To: { string }, Region: Rect? } } }?, -- museu/shoppings de uma faixa -> prédios maiores (Config/SlimTowerConfig)
 }
 type Rng = {
 	next: (any) -> number,
@@ -2650,6 +2654,133 @@ function CityGen.generate(
 		end
 	end
 	layout.Placements = kept
+	-- fontes -> torres finas: mesmas células e mesma ordem, só o modelo muda (sem RNG: escolhe pela Variant);
+	-- todas as fontes (isenção do teste de acesso: CityRules.spec)
+	local swap = cfg.SlimSwap
+	if swap then
+		local function nearPocket(x: number, z: number): boolean
+			for _, hill in pockets or {} do
+				local reach = hill.Radius + 3 -- o platô, o anel de folga e as rampas
+				if math.abs(x - hill.X) <= reach and math.abs(z - hill.Z) <= reach then
+					return true
+				end
+			end
+			return false
+		end
+		-- a torre grande cabe no lugar da fonte? Toda célula nova (com 1 de folga) livre, do mesmo chão, altura e
+		-- etapa, e longe dos platôs. Devolve o retângulo de células ou nil.
+		local function fitBig(p: Placement, template: Template): Rect?
+			local old = p.Cells
+			local base = index(grid, old[1], old[2]) :: number
+			local kind, height, zone, step = grid.Kind[base], grid.Height[base], grid.Zone[base], grid.Step[base]
+			local cw, cd = cellsFor(template, p.Rotation, cfg)
+			local cx, cz = (old[1] + old[3]) / 2, (old[2] + old[4]) / 2
+			local x0, z0 = math.floor(cx - cw / 2 + 0.5), math.floor(cz - cd / 2 + 0.5)
+			local r = { x0, z0, x0 + cw, z0 + cd }
+			for x = r[1] - 1, r[3] do
+				for z = r[2] - 1, r[4] do
+					local inOld = x >= old[1] and x < old[3] and z >= old[2] and z < old[4]
+					if not inOld then
+						local i = index(grid, x, z)
+						if
+							i == nil
+							or grid.Occupied[i]
+							or grid.Kind[i] ~= kind
+							or grid.Height[i] ~= height
+							or grid.Zone[i] ~= zone
+							or grid.Step[i] ~= step
+							or nearPocket(x, z)
+						then
+							return nil
+						end
+					end
+				end
+			end
+			return r
+		end
+		for _, p in layout.Placements do
+			if p.Template == swap.From then
+				local chosen, rect = nil, nil
+				local big = swap.Big or {}
+				local order = {}
+				for k, name in big do
+					-- os dois primeiros alternam pela Variant; os demais (Tower) ficam por último
+					order[if k <= 2 then (k + p.Variant) % 2 + 1 else k] = name
+				end
+				for _, name in order do
+					local template = templates[name]
+					local r = if template then fitBig(p, template) else nil
+					if r then
+						chosen, rect = name, r
+						break
+					end
+				end
+				if chosen and rect then
+					for x = rect[1], rect[3] - 1 do
+						for z = rect[2], rect[4] - 1 do
+							grid.Occupied[index(grid, x, z) :: number] = true
+						end
+					end
+					p.X, p.Z = CityGen.cellToWorld(grid, cfg.CellSize, (rect[1] + rect[3]) / 2, (rect[2] + rect[4]) / 2)
+					p.Cells = rect
+					p.Template = chosen
+					p.Swapped = true
+				else
+					local target = swap.To[p.Variant % #swap.To + 1]
+					if templates[target] then
+						p.Template = target
+						p.Swapped = true
+					end
+				end
+			end
+		end
+	end
+	-- museu e shoppings da faixa pedida -> prédios médio e grandes (pedida pelo Carlos 19/12): mesmo centro, só
+	-- dentro das células que já ocupavam (a sobra fica reservada), sem RNG. Isenção do acesso: p.Swapped.
+	local rebuild = cfg.Rebuild
+	if rebuild then
+		local k = (mapScale or 1) * cfg.PlanUnit / cfg.CellSize -- unidade da planta -> células
+		for _, p in layout.Placements do
+			local cx, cz = (p.Cells[1] + p.Cells[3]) / 2, (p.Cells[2] + p.Cells[4]) / 2
+			do
+				for _, rule in rebuild.Rules do
+					local region = rule.Region or rebuild.Region -- cada regra pode ter a sua faixa
+					local inside = cx >= region[1] * k
+						and cx < region[3] * k
+						and cz >= region[2] * k
+						and cz < region[4] * k
+					if inside and p.Template == rule.From then
+						for _, name in rule.To do
+							local target = templates[name]
+							if target then
+								local cw, cd = cellsFor(target, p.Rotation, cfg)
+								if cw <= p.Cells[3] - p.Cells[1] and cd <= p.Cells[4] - p.Cells[2] then
+									p.Template = name
+									p.Swapped = true
+									break
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	-- estádio gigante -> prédio dos maiores: mesmo centro, só dentro das células que o estádio já ocupava
+	-- (as sobras ficam reservadas); sem RNG. Isenção do teste de acesso: p.Swapped (pedida pelo Carlos 19/12).
+	local mega = cfg.MegaSwap
+	if mega then
+		local target = templates[mega.To]
+		for _, p in layout.Placements do
+			if target and p.Template == mega.From then
+				local cw, cd = cellsFor(target, p.Rotation, cfg)
+				if cw <= p.Cells[3] - p.Cells[1] and cd <= p.Cells[4] - p.Cells[2] then
+					p.Template = mega.To
+					p.Swapped = true
+				end
+			end
+		end
+	end
 	return layout
 end
 

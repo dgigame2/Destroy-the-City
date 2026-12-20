@@ -14,6 +14,9 @@ local Voxel = if script then require(script.Parent.Voxel) else require("./Voxel"
 local CityBuildings = if script then require(script.Parent.CityBuildings) else require("./CityBuildings")
 local CityProps = if script then require(script.Parent.CityProps) else require("./CityProps")
 local MegaBuildings = if script then require(script.Parent.MegaBuildings) else require("./MegaBuildings")
+local SlimTowerConfig = if script
+	then require(script.Parent.Parent.Config.SlimTowerConfig)
+	else require("../Config/SlimTowerConfig")
 
 export type Box = Voxel.Box
 
@@ -23,6 +26,8 @@ export type Template = {
 	Footprint: { number },
 	Boxes: { Box },
 	Mesh: string?, -- MeshPart do Blender em ReplicatedStorage.Assets (os blocos são a reserva)
+	MeshName: string?, -- torre fina: usa as peças de Blender deste modelo base...
+	Squeeze: number?, -- ...encolhidas em X/Z por este fator (Config/SlimTowerConfig)
 }
 
 local box, add, stepRoof = Voxel.box, Voxel.add, Voxel.stepRoof
@@ -1254,6 +1259,24 @@ for name, build in MegaBuildings do
 	assert(builders[name] == nil, `modelo repetido: {name}`)
 	builders[name] = function()
 		return build(Voxel)
+	end
+end
+
+-- Torres finas (Config/SlimTowerConfig): o modelo base com X/Z encolhidos (a altura fica).
+for name, spec in SlimTowerConfig.Variants do
+	local baseBuild = builders[spec.Base]
+	assert(baseBuild ~= nil, `torre fina sem modelo base: {name}`)
+	builders[name] = function()
+		local base = baseBuild()
+		local k = spec.Squeeze
+		local boxes = {}
+		for _, b in base.Boxes do
+			local copy = table.clone(b)
+			copy.Size = { b.Size[1] * k, b.Size[2], b.Size[3] * k }
+			copy.Pos = { b.Pos[1] * k, b.Pos[2], b.Pos[3] * k }
+			table.insert(boxes, copy)
+		end
+		return { Name = name, Tier = base.Tier, Boxes = boxes, MeshName = spec.Base, Squeeze = k }
 	end
 end
 

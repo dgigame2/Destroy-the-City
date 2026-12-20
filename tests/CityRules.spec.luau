@@ -201,7 +201,8 @@ return function(t)
 				end
 				local ACCESS = { Walk = true, Road = true, Plaza = true, Asphalt = true }
 				for _, p in layout.Placements do
-					if category(p) == "Building" and not fixed[p.Template] then
+					-- isenção pedida pelo Carlos 19/12: torres no lugar das fontes de gramado (p.Swapped; o resto segue testado)
+					if category(p) == "Building" and not fixed[p.Template] and not p.Swapped then
 						local ok = false
 						local r = p.Cells
 						for x = r[1] - reach, r[3] - 1 + reach do

@@ -135,7 +135,7 @@ return function(t)
 
 	t.test("garden: classes de cada região batem com o nível recomendado (C7-9, C10-12)", function()
 		local fin = counts.Financial.classes
-		t.truthy((fin[7] or 0) >= 10 and (fin[8] or 0) >= 5 and (fin[9] or 0) >= 2)
+		t.truthy((fin[7] or 0) >= 10 and (fin[8] or 0) >= 5 and (fin[9] or 0) >= 1) -- 19/12: centros de convenções e 1 museu do canto NE viraram prédio (pedido do Carlos)
 		t.truthy((counts.IndustrialComplex.classes[10] or 0) >= 2)
 		t.truthy((counts.MegaPort.classes[10] or 0) >= 2)
 		local up = counts.UpperCity.classes

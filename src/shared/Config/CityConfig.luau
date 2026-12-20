@@ -3,6 +3,8 @@
 -- A cidade é uma grade de células quadradas; cada célula tem um tipo de chão (grama, rua, calçada, água...).
 -- Camadas do chão: todas começam em 0 (topo da base) e terminam na altura do tipo. Nenhuma entra na outra.
 
+local SlimTowerConfig = if script then require(script.Parent.SlimTowerConfig) else require("./SlimTowerConfig")
+
 return table.freeze({
 	-- Mudou as plantas/geração das cidades? Aumente ao mudar (marca a versão; hoje nada lê nem salva cidade, o progresso do jogador não é afetado).
 	LayoutVersion = 17, -- 17: praça segura com raio 150 (CityPlans.GardenVillage.SafeZone), sem o anel de rua
@@ -178,6 +180,10 @@ return table.freeze({
 
 	-- Quadra do estádio (Logic/StadiumGrounds; bairros "Stadium" e "StadiumParking" do CityPlans). Em células
 	-- (3 studs), medido na quadra real: não estica com a dificuldade.
+	-- fonte -> torre fina depois do layout (Config/SlimTowerConfig): mesmas células, sem mexer no sorteio
+	SlimSwap = SlimTowerConfig.Swap,
+	MegaSwap = SlimTowerConfig.Mega,
+	Rebuild = SlimTowerConfig.Rebuild,
 	StadiumGrounds = table.freeze({
 		StallWidth = 3, -- vaga: 9 x 12 studs
 		StallDepth = 4,
