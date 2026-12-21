@@ -274,7 +274,7 @@ local function run(player: Player, playerGui: Instance)
 		end
 	end
 
-	-- ===== dica: seta no mundo + disco (construção) ou contorno (orb) + seta presa na borda da tela
+	-- ===== dica: seta no mundo (construção) ou contorno (orb) + seta presa na borda da tela
 	local m = C.Marker
 	local folder = Instance.new("Folder")
 	folder.Name = "TutorialMarker"
@@ -288,12 +288,6 @@ local function run(player: Player, playerGui: Instance)
 	board.Size = UDim2.fromOffset(m.ArrowSize, m.ArrowSize)
 	board.Parent = anchor
 	SvgIcons.arrow(board, label("\u{25BC}"), 180)
-	local disc = Instance.new("Part")
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Anchored, disc.CanCollide, disc.CanQuery, disc.CanTouch, disc.CastShadow = true, false, false, false, false
-	disc.Material = Enum.Material.Neon
-	disc.Color = MARK
-	disc.Size = Vector3.new(m.DiscThick, m.Disc, m.Disc)
 	local outline = Instance.new("Highlight")
 	outline.FillColor = MARK
 	outline.OutlineColor = MARK
@@ -310,6 +304,7 @@ local function run(player: Player, playerGui: Instance)
 	SvgIcons.arrow(edge, label("\u{25B2}"), 0)
 
 	local target: Vector3? = nil
+	local targetTop = 0 -- altura da construção alvo (studs)
 	local targetKind: "orb" | "building" | "none" = "none"
 	local nextSearch = 0
 
@@ -317,23 +312,19 @@ local function run(player: Player, playerGui: Instance)
 		hinting = false
 		target = nil
 		folder.Parent = nil
-		disc.Parent = nil
 		outline.Parent = nil
 		edge.Visible = false
 	end
 
-	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (disco no chão); nil = some
-	local function pointAt(kind: "orb" | "building" | "none", pos: Vector3?, core: BasePart?)
+	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (seta em cima do telhado); nil = some
+	local function pointAt(kind: "orb" | "building" | "none", pos: Vector3?, core: BasePart?, height: number?)
 		targetKind = if pos then kind else "none"
 		target = pos
+		targetTop = height or 0
 		if kind == "orb" and core then
 			outline.Adornee = core
 			outline.Parent = folder
-			disc.Parent = nil
 		elseif kind == "building" and pos then
-			disc.CFrame = CFrame.new(pos + Vector3.new(0, m.DiscTop - m.DiscThick / 2, 0))
-				* CFrame.Angles(0, 0, math.pi / 2)
-			disc.Parent = folder
 			outline.Parent = nil
 		end
 		folder.Parent = if target then Workspace else nil
@@ -348,9 +339,9 @@ local function run(player: Player, playerGui: Instance)
 		local orbPos, orbCore, tier = OrbClient.nearest(x, z)
 		local orbDef = tier and OrbConfig.Tiers[tier]
 		hintOrbBuff = orbDef ~= nil and orbDef.Kind ~= nil
-		local bPos = CityClient.nearestTarget(x, z, level)
+		local bPos, bHeight = CityClient.nearestTarget(x, z, level)
 		local kind = Tutorial.hintKind(dist2d(orbPos, x, z), dist2d(bPos, x, z), C.OrbPreferRatio)
-		pointAt(kind, if kind == "orb" then orbPos elseif kind == "building" then bPos else nil, orbCore)
+		pointAt(kind, if kind == "orb" then orbPos elseif kind == "building" then bPos else nil, orbCore, bHeight)
 	end
 
 	-- micro tutorial de orb (1 vez por tipo nesta sessão): seta na orb até pegar, sumir ou acabar o tempo
@@ -370,7 +361,7 @@ local function run(player: Player, playerGui: Instance)
 		-- desenho todo frame: seta subindo/descendo e seta de borda
 		if target then
 			local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed) * m.Bob
-			local h = if targetKind == "orb" then m.Height * 0.4 else m.Height
+			local h = if targetKind == "orb" then m.OrbHeight else targetTop + m.RoofGap
 			anchor.CFrame = CFrame.new((target :: Vector3) + Vector3.new(0, h + bob, 0))
 			local camera = Workspace.CurrentCamera
 			if camera then
@@ -612,7 +603,8 @@ local function run(player: Player, playerGui: Instance)
 			-- 1ª construção: seta grande em cima dela também (além das setas no chão do FirstGuide)
 			if stage == "destroy" and orbTip == nil and not inSafe and playing and not busy then
 				guiding = true
-				pointAt("building", CityClient.nearestTarget(pos.X, pos.Z, level, true), nil)
+				local buildingPos, buildingHeight = CityClient.nearestTarget(pos.X, pos.Z, level, true)
+				pointAt("building", buildingPos, nil, buildingHeight)
 			elseif guiding then
 				guiding = false
 				clearHint()

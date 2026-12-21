@@ -92,32 +92,34 @@ function CityClient.site(id: number): (Vector3?, number, number, number)
 end
 
 -- Construção de pé mais perto de (x, z) que dá XP e que um tornado deste nível já fere (guia da 1ª destruição).
-function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): Vector3?
+-- Devolve a base da construção e a altura dela (studs; a seta do tutorial fica em cima do telhado).
+function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): (Vector3?, number?)
 	local s = state
 	if not ready or s == nil then
-		return nil
+		return nil, nil
 	end
 	if preferStarter and level == 1 then
 		local id = localPlayer:GetAttribute("StarterTargetId")
 		if typeof(id) == "number" then
 			local p = placements[id]
 			if p and not s.Dead[id] and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2 then
-				return Vector3.new(p.X, p.Y, p.Z)
+				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height
 			end
 		end
 	end
 	local best: Vector3? = nil
+	local bestHeight: number? = nil
 	local bestDistance = math.huge
 	for id, placement in placements do
 		local info = infos[id]
 		if info.Xp > 0 and info.MinLevel <= level and not s.Dead[id] then
 			local d = (placement.X - x) ^ 2 + (placement.Z - z) ^ 2
 			if d < bestDistance then
-				best, bestDistance = Vector3.new(placement.X, placement.Y, placement.Z), d
+				best, bestHeight, bestDistance = Vector3.new(placement.X, placement.Y, placement.Z), info.Height, d
 			end
 		end
 	end
-	return best
+	return best, bestHeight
 end
 
 function CityClient.buildings(): Folder?

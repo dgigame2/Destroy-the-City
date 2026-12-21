@@ -313,12 +313,23 @@ local function fullCover(target: GuiObject, radius: number, layer: number): (num
 	shade.AnchorPoint = Vector2.new(0, 1)
 	shade.Position = UDim2.fromScale(0, 1)
 	shade.BackgroundColor3 = Color3.new(0, 0, 0)
-	shade.BackgroundTransparency = 0.45
+	shade.BackgroundTransparency = 0.3 -- ~70% preto: aparece mesmo sobre o roxo escuro (e sob o escurecimento do tutorial)
 	shade.BorderSizePixel = 0
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, radius)
 	corner.Parent = shade
 	shade.Parent = clip
+	-- linha clara na frente da sombra (a "varredura"): acompanha o topo do recorte; recuada dos cantos arredondados
+	local front = Instance.new("Frame")
+	front.Name = "Front"
+	front.AnchorPoint = Vector2.new(0.5, 0)
+	front.Position = UDim2.fromScale(0.5, 0)
+	front.Size = UDim2.new(1, -16, 0, 3)
+	front.BackgroundColor3 = Color3.new(1, 1, 1)
+	front.BackgroundTransparency = 0.15
+	front.BorderSizePixel = 0
+	front.ZIndex = layer
+	front.Parent = clip
 	clip.Parent = target
 	return function(fraction: number)
 		local f = math.clamp(fraction, 0, 1)
