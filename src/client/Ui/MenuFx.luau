@@ -9,6 +9,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Style = require(script.Parent.Style)
+local Motion = require(script.Parent.Motion)
 
 local cfg = UiConfig.LeftMenu
 local MenuFx = {}
@@ -160,6 +161,7 @@ function MenuFx.later(open: () -> ())
 		return
 	end
 	opening = true
+	Motion.onPanel("Open") -- já no clique (senão o Click toca antes); o Show repetido cai no MinGap
 	task.delay(cfg.OpenDelay, function()
 		opening = false
 		open()

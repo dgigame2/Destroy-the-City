@@ -104,14 +104,18 @@ return function(t)
 		t.equal((pack :: any).Grant.Amount, WindConfig.MaxSlots - WindConfig.FreeSlots)
 	end)
 
-	t.test("bundles somam e a tag melhor vence", function()
+	t.test("bundles somam e liberam SWEET DRAGON juntos", function()
 		local data = Perks.new()
 		data.Starter = true
 		t.equal(Perks.compute(cfg, data, {}, 0).Tag, "ROOKIE")
 		data.Bundles.BundleCandy = true
+		t.equal(Perks.compute(cfg, data, {}, 0).Tag, "SWEET")
+		data.Bundles.BundleCandy = nil
 		data.Bundles.BundleDragon = true
+		t.equal(Perks.compute(cfg, data, {}, 0).Tag, "DRAGON")
+		data.Bundles.BundleCandy = true
 		local r = Perks.compute(cfg, data, { DoubleScrap = true, VIP = true }, 0)
-		t.equal(r.Tag, "DRAGON")
+		t.equal(r.Tag, "SWEET DRAGON")
 		t.near(r.Damage, 1.35)
 		t.near(r.Scrap, 2.25 * 2)
 	end)

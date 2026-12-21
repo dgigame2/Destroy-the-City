@@ -58,7 +58,6 @@ export type Biome = {
 export type MapInfo = {
 	Id: string,
 	DisplayName: string,
-	Icon: string, -- emoji do capítulo na tela CREATE PARTY
 	Seed: number,
 	Style: string, -- conjunto de bairros (DistrictConfig): "Garden" | "Beach" | "Frost"
 	RequiredWins: number, -- vitórias da conta para liberar este capítulo
@@ -214,8 +213,7 @@ local maps: { MapInfo } = {
 	{
 		Id = "GardenVillage",
 		RequiredWins = 0,
-		Icon = "🌼",
-		DisplayName = "Garden Village",
+		DisplayName = "City",
 		Seed = 1101,
 		Style = "Garden",
 		-- referência: casas claras com telhado marrom/vermelho, torres azul-claro, árvores redondas
@@ -237,7 +235,7 @@ local maps: { MapInfo } = {
 			Road = { { 196, 174, 142 }, { 188, 166, 134 } },
 			RoadLine = { 250, 248, 240 },
 			Walk = { 236, 232, 222 },
-			Water = { 52, 112, 196 }, -- fundo do porto
+			Water = { 46, 136, 222 }, -- fundo do porto: mesma cor do mar fundo (Sea[2])
 			Sand = { { 122, 204, 82 }, { 110, 194, 74 } }, -- sem praia: a grama vai até o mar
 			Plaza = { { 214, 206, 214 }, { 200, 192, 204 } },
 			Asphalt = { { 176, 170, 160 }, { 176, 170, 160 } }, -- concreto liso, da família das ruas bege (sem xadrez)

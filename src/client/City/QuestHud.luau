@@ -1,5 +1,5 @@
 --!strict
--- QUESTS: medalha da tarefa, progresso e Scrap. A linha inteira resgata.
+-- QUESTS: medalha da tarefa, progresso e prêmio ("+N" + ícone de Scrap ou Gears). A linha inteira resgata.
 -- A resposta do servidor libera o efeito de coleta. Recolher preserva o aviso.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -16,6 +16,7 @@ local Rewards = require(Shared.Logic.Rewards)
 
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
@@ -30,7 +31,10 @@ local function rgb(c: { number }): Color3
 end
 
 local DONE, PRIZE = rgb(look.Done), rgb(look.Prize)
-local SCRAP = WindConfig.Art.ScrapIcon
+-- ícone de cada moeda de quest (mudou o símbolo da moeda: muda aqui, na carteira e no voo juntos)
+local COIN = { Scrap = WindConfig.Art.ScrapIcon, Gears = WindConfig.Art.GearIcon }
+-- linha da carteira (WindClient: Coin1 = Scrap, Coin2 = Gears) para onde as moedas voam
+local WALLET_LINE = { Scrap = "Coin1", Gears = "Coin2" }
 
 local QuestHud = {}
 
@@ -91,7 +95,8 @@ end
 
 -- Cabecalho com o icone de missoes, ou o pergaminho local sem upload.
 local function header(box: Frame)
-	local strip = Hud.block(box, "Header", "orange", 0, 0, look.W, look.HeaderH + 4, look.HeaderGap, 2)
+	local strip = Style.block("Header", "orange", UDim2.fromOffset(look.W, look.HeaderH + 4), 2, look.HeaderGap)
+	strip.Parent = box
 	local title = text(strip, "Title", look.Title, WHITE)
 	title.Text = "QUESTS"
 	title.AutomaticSize = Enum.AutomaticSize.X
@@ -157,9 +162,11 @@ type Row = {
 	Name: TextLabel,
 	Icon: ImageLabel,
 	Prize: TextLabel,
+	Coin: ImageLabel, -- ícone da moeda do prêmio (Scrap ou Gears), à direita do "+N"
 	Check: Frame,
 	Fill: Frame,
 	Gradient: UIGradient,
+	Lip: Frame,
 	Sweep: Tween,
 	Pulse: Tween,
 	ClaimScale: UIScale,
@@ -198,7 +205,8 @@ function QuestHud.init()
 	local fit = Instance.new("UIScale")
 	fit.Parent = panel
 
-	local box = Hud.block(panel, "Box", "navy", 0, 0, look.W, 0, look.HeaderGap, 1)
+	local box = Style.block("Box", "navy", UDim2.fromOffset(look.W, 0), 1, look.HeaderGap, false)
+	box.Parent = panel
 	header(box)
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "Missions"
@@ -214,7 +222,7 @@ function QuestHud.init()
 
 	local rows: { Row } = {}
 	local pending: { [number]: boolean } = {} -- índice do servidor -> CLAIM enviado, esperando a resposta
-	local burst: (row: Row, full: string) -> ()
+	local burst: (row: Row, full: string, currency: string) -> ()
 
 	for i = 1, ROWS do
 		-- a linha inteira é o botão (toque = Row + Gap, sem cobrir a vizinha)
@@ -243,30 +251,34 @@ function QuestHud.init()
 		local name = text(content, "Name", look.Name, WHITE)
 		name.Position = UDim2.fromOffset(look.Inset, 0)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		Menu.fitText(name, barW - look.RewardW + UiConfig.LabelInset)
+		-- coluna do prêmio = RewardW + 2 LabelInset, à direita: "+N" e o ícone da moeda.
+		-- O nome termina PrizeGap antes da coluna (antes o fim do nome e o "+N" podiam se cruzar).
+		local column = look.RewardW + UiConfig.LabelInset * 2
+		Menu.fitText(name, barW - column - look.PrizeGap)
 		name.TextScaled = true -- TextWrapped=false pode desligar a escala no Roblox
 		local kindIcon = Menu.icon(content, "", look.Icon / 2, look.Row / 2, look.Icon)
 		kindIcon.Name = "KindIcon"
-		local prize = text(content, "Prize", look.Name, PRIZE)
+		local prizeHeight = look.Row - look.Bar
+		local coin = Menu.icon(content, COIN.Scrap, innerW - look.PrizeIcon / 2, prizeHeight / 2, look.PrizeIcon)
+		coin.Name = "Coin"
+		coin.ZIndex = 4
+		local prize = text(content, "Prize", look.PrizeText, PRIZE)
 		prize.AnchorPoint = Vector2.new(1, 0)
-		prize.Position = UDim2.fromOffset(innerW, 0)
+		prize.Position = UDim2.fromOffset(innerW - look.PrizeIcon - look.PrizeGap, 0)
 		prize.TextXAlignment = Enum.TextXAlignment.Right
-		Menu.fitText(prize, look.RewardW + UiConfig.LabelInset * 2)
-		prize.TextScaled = true
+		prize.Size = UDim2.fromOffset(column - look.PrizeIcon - look.PrizeGap, prizeHeight)
 
 		local track = rounded(content, barW, look.Bar, rgb(look.Track), look.Bar / 2)
 		track.Name = "Progress"
 		track.Position = UDim2.fromOffset(look.Inset, look.Row - look.Bar)
 		outline(track, rgb(look.TrackEdge))
+		local recess = Instance.new("UIGradient")
+		recess.Rotation = 90
+		recess.Color = ColorSequence.new(Color3.fromRGB(120, 137, 169), WHITE)
+		recess.Parent = track
 		local fill = rounded(track, 0, look.Bar, WHITE, look.Bar / 2)
 		fill.Name = "Fill"
-		local gradient = Instance.new("UIGradient")
-		gradient.Rotation = 90
-		gradient.Parent = fill
-		local cap = rounded(fill, 0, 0, WHITE, look.Bar / 2)
-		cap.BackgroundTransparency = 0.65
-		cap.Position = UDim2.fromScale(0.04, 0.08)
-		cap.Size = UDim2.fromScale(0.92, 0.14)
+		local gradient, lip = Hud.barFill(fill, rgb(look.Water), rgb(look.Deep), 2)
 		local gleam = Menu.frame(track, 0, 0, barW, look.Bar)
 		gleam.Visible = false
 		local sweep = shine(gleam)
@@ -297,9 +309,11 @@ function QuestHud.init()
 			Name = name,
 			Icon = kindIcon,
 			Prize = prize,
+			Coin = coin,
 			Check = check,
 			Fill = fill,
 			Gradient = gradient,
+			Lip = lip,
 			Sweep = sweep,
 			Pulse = pulse,
 			ClaimScale = claimScale,
@@ -323,8 +337,9 @@ function QuestHud.init()
 			row.Pop.Scale = if GuiService.ReducedMotionEnabled then 1 else 0.94 -- apertada/cinza até o servidor responder (efeito só se ele aceitar)
 			row.BarText.TextColor3 = WAIT
 			local full = row.Full
-			RewardsData.claim("Goal", row.Index, function()
-				burst(row, full)
+			RewardsData.claim("Goal", row.Index, function(info)
+				-- moeda que o servidor pagou de fato (Gears na resposta = Gears; senão Scrap)
+				burst(row, full, if type(info) == "table" and (info.Gears or 0) > 0 then "Gears" else "Scrap")
 			end)
 		end)
 	end
@@ -340,7 +355,8 @@ function QuestHud.init()
 	arrowText.Size = UDim2.fromScale(1, 1)
 	arrowText.Font = Enum.Font.SourceSansBold
 	arrowText.Text = utf8.char(0x25B6)
-	arrowText.Rotation = 90
+	local arrowVisual = SvgIcons.arrow(arrow, arrowText, 90)
+	arrowVisual.Rotation = 90
 	local hit = Instance.new("TextButton")
 	hit.Name = "Hit"
 	hit.Text = ""
@@ -349,6 +365,7 @@ function QuestHud.init()
 	hit.Position = UDim2.fromScale(0.5, 0.5)
 	hit.Size = UDim2.fromOffset(look.Hit, look.Hit)
 	hit.ZIndex = 8
+	hit.Selectable = true
 	hit.Parent = arrow
 
 	-- celular: abre recolhido (só a aba com a setinha); o jogador abre/fecha e o estado vale até sair do jogo
@@ -396,7 +413,7 @@ function QuestHud.init()
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(syncEffects)
 	local function applyCollapse(animate: boolean)
 		tab.Visible = collapsed
-		arrowText.Rotation = if collapsed then 180 else 90
+		arrowVisual.Rotation = if collapsed then 180 else 90
 		local dest = UDim2.fromOffset(if collapsed then look.W + 16 else 0, 0)
 		panel.Size = if collapsed then UDim2.fromOffset(look.W, look.HeaderH) else box.Size
 		syncEffects()
@@ -424,7 +441,13 @@ function QuestHud.init()
 		tween:Play()
 	end
 	hit.Activated:Connect(function()
+		if not gui.Enabled or not panel.Visible then
+			return
+		end
 		collapsed = not collapsed
+		if not collapsed then
+			localPlayer:SetAttribute("TutorialQuestsOpened", true)
+		end
 		applyCollapse(true)
 	end)
 
@@ -457,15 +480,15 @@ function QuestHud.init()
 	-- A carteira ainda pode estar bloqueada no primeiro rebirth.
 	local chips: { ImageLabel } = {}
 	for i = 1, look.Chips do
-		local chip = Menu.icon(fx, SCRAP, 0, 0, look.ChipSize)
+		local chip = Menu.icon(fx, COIN.Scrap, 0, 0, look.ChipSize)
 		chip.ZIndex = 21
 		chip.ImageTransparency = 1
 		chips[i] = chip
 	end
-	local function fly(center: Vector2)
+	local function fly(center: Vector2, currency: string)
 		local screen = playerGui:FindFirstChild("WindObjects")
 		local wallet = screen and screen:FindFirstChild("Currencies")
-		local line = wallet and wallet:FindFirstChild("Coin1")
+		local line = wallet and wallet:FindFirstChild(WALLET_LINE[currency] or "Coin1")
 		local coin = line and line:FindFirstChild("Icon")
 		if
 			not (
@@ -483,6 +506,7 @@ function QuestHud.init()
 		end
 		local dest = coin.AbsolutePosition + coin.AbsoluteSize / 2 - gui.AbsolutePosition
 		for i, chip in chips do
+			chip.Image = COIN[currency] or COIN.Scrap
 			chip.Position = UDim2.fromOffset(center.X, center.Y)
 			chip.ImageTransparency = 0
 			local tween = TweenService:Create(
@@ -506,7 +530,7 @@ function QuestHud.init()
 		end
 	end
 	local serial = 0
-	burst = function(row: Row, full: string)
+	burst = function(row: Row, full: string, currency: string)
 		serial += 1
 		local mine = serial
 		local center = row.Button.AbsolutePosition + row.Button.AbsoluteSize / 2 - gui.AbsolutePosition
@@ -535,7 +559,7 @@ function QuestHud.init()
 		if reduced then
 			return
 		end
-		fly(center)
+		fly(center, currency)
 		row.Pop.Scale = UiConfig.Motion.Hover
 		TweenService:Create(row.Pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		local reach = row.Button.AbsoluteSize.X * 0.45
@@ -651,11 +675,13 @@ function QuestHud.init()
 			row.Icon.Image = iconId
 			row.Icon.Visible = iconId ~= ""
 			row.Prize.Text = goal.Short
+			row.Coin.Image = COIN[goal.Currency] or COIN.Scrap
 			row.Check.Visible = done
 			if changed then
-				row.Gradient.Color = if done
-					then ColorSequence.new(rgb(look.Lime), rgb(look.Grass))
-					else ColorSequence.new(rgb(look.Water), rgb(look.Deep))
+				local top, bottom =
+					if done then rgb(look.Lime) else rgb(look.Water), if done then rgb(look.Grass) else rgb(look.Deep)
+				row.Gradient.Color = Hud.barColors(top, bottom)
+				row.Lip.BackgroundColor3 = bottom:Lerp(Color3.fromHex(UiConfig.LowPoly.Ink), 0.45)
 				row.BarText.Text = if done then "CLAIM" else Rewards.goalProgress(goal.Kind, goal.Progress, goal.Target)
 				row.BarText.Position =
 					UDim2.new(0.5, if done then (look.Check + UiConfig.LabelInset) / 2 else 0, 0.5, 0)
@@ -709,7 +735,23 @@ function QuestHud.init()
 		refresh()
 	end)
 	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(refresh)
-	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(refresh)
+	local priorRebirth = localPlayer:GetAttribute("Rebirths") :: number?
+	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		local rebirth = localPlayer:GetAttribute("Rebirths") :: number?
+		if
+			priorRebirth ~= nil
+			and rebirth ~= nil
+			and priorRebirth < WindConfig.UnlockRebirths
+			and rebirth >= WindConfig.UnlockRebirths
+			and localPlayer:GetAttribute("InMatch") == true
+			and localPlayer:GetAttribute("TutorialQuestsOpened") ~= true
+		then
+			collapsed = true -- no 1º desbloqueio, deixa a seta abrir a lista também no PC
+			applyCollapse(false)
+		end
+		priorRebirth = rebirth
+		refresh()
+	end)
 	task.spawn(function()
 		while gui.Parent do
 			place()

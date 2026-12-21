@@ -14,6 +14,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Perks = require(Shared.Logic.Perks)
 local Settings = require(Shared.Logic.Settings)
+local TornadoSkins = require(Shared.Logic.TornadoSkins)
+local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
 local RateLimit = require(Shared.Logic.RateLimit)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
@@ -28,6 +30,7 @@ local LOAD_TRIES = 6 -- ao entrar: UserOwnsGamePassAsync falha de vez em quando;
 
 local passes: { [Player]: { [string]: boolean } } = {}
 local buckets: { [Player]: RateLimit.Bucket } = {}
+local skinBuckets: { [Player]: RateLimit.Bucket } = {}
 
 local function refresh(player: Player)
 	local entry = PlayerData.get(player)
@@ -35,7 +38,8 @@ local function refresh(player: Player)
 		return
 	end
 	local owned = passes[player] or {}
-	local r = Perks.compute(MonetizationConfig, entry.Perks, owned)
+	local effective = PlayerData.effectivePerks(player) or entry.Perks
+	local r = Perks.compute(MonetizationConfig, effective, owned)
 	player:SetAttribute("PerkXp", r.Xp)
 	player:SetAttribute("PerkDamage", r.Damage)
 	player:SetAttribute("PerkScrap", r.Scrap)
@@ -49,7 +53,45 @@ local function refresh(player: Player)
 	player:SetAttribute("PerkGoals", r.Goals)
 	player:SetAttribute("PerkLogin", r.Login)
 	player:SetAttribute("NameTag", r.Tag)
+	local equipped = entry.Perks.EquippedSkin
+	player:SetAttribute(
+		TornadoSkinConfig.Attribute,
+		if TornadoSkins.canEquip(TornadoSkinConfig, MonetizationConfig.Bundles, effective.Bundles, equipped)
+			then equipped
+			else TornadoSkinConfig.Default
+	)
 	player:SetAttribute("Passes", HttpService:JSONEncode(owned))
+end
+
+-- A escolha salva é estritamente cosmética: não altera compras nem efeitos do bundle.
+function PerkService.equipTornadoSkin(player: Player, requested: unknown): (boolean, string?)
+	if type(requested) ~= "string" then
+		return false, "invalid_skin"
+	end
+	if requested ~= TornadoSkinConfig.Default and TornadoSkinConfig.Models[requested] == nil then
+		return false, "invalid_skin"
+	end
+	local entry = PlayerData.get(player)
+	if not entry then
+		return false, "profile_unavailable"
+	end
+	local effective = PlayerData.effectivePerks(player) or entry.Perks
+	if not TornadoSkins.canEquip(TornadoSkinConfig, MonetizationConfig.Bundles, effective.Bundles, requested) then
+		return false, "not_owned"
+	end
+	entry.Perks.EquippedSkin = if requested == TornadoSkinConfig.Default then nil else requested
+	player:SetAttribute(TornadoSkinConfig.Attribute, requested)
+	return true
+end
+
+local function onEquipTornadoSkin(player: Player, requested: unknown): (boolean, string?)
+	local now = os.clock()
+	local bucket = skinBuckets[player] or RateLimit.new(1, 3, now)
+	skinBuckets[player] = bucket
+	if not RateLimit.take(bucket, now) then
+		return false, "rate_limited"
+	end
+	return PerkService.equipTornadoSkin(player, requested)
 end
 
 function PerkService.hasPass(player: Player, key: string): boolean
@@ -145,6 +187,7 @@ end
 
 function PerkService.start()
 	Remotes.event(Remotes.Names.Events.SaveSettings).OnServerEvent:Connect(onSettings)
+	Remotes.func(Remotes.Names.Functions.EquipSkin).OnServerInvoke = onEquipTornadoSkin
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if not purchased then
 			return
@@ -162,6 +205,7 @@ function PerkService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		passes[player] = nil
 		buckets[player] = nil
+		skinBuckets[player] = nil
 	end)
 	task.spawn(function()
 		-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)

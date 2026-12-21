@@ -1,0 +1,37 @@
+{
+  "Harbor": {
+    "variant": "A",
+    "operation": "operations/445b921f-d6b5-48ca-b053-fa409981ef21",
+    "asset": "92811480558673",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Ocean": {
+    "variant": "B",
+    "operation": "operations/23f7fbce-958a-4a94-a26d-15e871161304",
+    "asset": "119355159975751",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Metropolitan": {
+    "variant": "A",
+    "operation": "operations/36d113e3-ba0a-43f0-b5bf-be6f47ea3854",
+    "asset": "98451702182591",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Aerospace": {
+    "variant": "A",
+    "operation": "operations/00fcfec2-2a9a-4ec1-80ca-8ee4663c8a01",
+    "asset": "98665123417392",
+    "moderation": "Approved",
+    "load": "Success"
+  },
+  "Ultimate": {
+    "variant": "B",
+    "operation": "operations/2d477cfe-3399-4497-81b9-abf2e9aa5af2",
+    "asset": "124292907153580",
+    "moderation": "Approved",
+    "load": "Success"
+  }
+}

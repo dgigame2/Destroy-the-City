@@ -7,6 +7,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PaletteConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.PaletteConfig)
+local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
 local IconConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.IconConfig)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
 
@@ -178,6 +179,10 @@ end
 
 -- topo, base, borda em cima, borda embaixo, lábio
 local THEMES: { [string]: { string } } = {
+	shopBuy = ShopPalette.Buy,
+	shopBlocked = ShopPalette.Blocked,
+	shopPanel = ShopPalette.Panel,
+	shopData = ShopPalette.Data,
 	orange = { "FFD826", "FF7E00", "FFF6B8", "FF3D00", "8A3200" },
 	gold = { "FFB300", "E85D00", "FFF6B8", "FFD24A", "8A3200" },
 	navy = { "2B50A4", "101C4A", "8FC4FF", "1B2F70", "070E2A" },
@@ -223,6 +228,7 @@ do
 	skins[hudArt.WindowClose] = skinOf("red", 14)
 	skins[art.Row] = skinOf("navy", 16)
 	skins[art.Buy] = skinOf("orange", 14)
+	skins[art.RobuxBuy] = skinOf("green", 14)
 	skins[art.Equip] = skinOf("green", 14)
 	skins[art.Unequip] = skinOf("red", 14)
 	skins[art.Locked] = skinOf("gray", 14)
@@ -322,6 +328,14 @@ local function draw(target: GuiObject, s: Skin): Frame
 end
 
 -- Pinta um Frame qualquer com o bloco (o conteúdo vai com ZIndex maior).
+function Style.shopCaption(label: TextLabel, buyable: boolean)
+	label.TextColor3 = hex(if buyable then ShopPalette.Ink else ShopPalette.Text)
+	local outline = label:FindFirstChildOfClass("UIStroke")
+	if outline and buyable then
+		outline.Transparency = 1 -- o glifo e o texto escuros já contrastam com a face verde
+	end
+end
+
 function Style.paint(target: GuiObject, themeName: string, radius: number?, glint: boolean?)
 	target.BackgroundTransparency = 1
 	draw(target, skinOf(themeName, radius or 16, glint))
@@ -626,22 +640,6 @@ function Style.recolor(face: Frame, t: Theme)
 	if stroke then
 		stroke.Color = t.Outline
 	end
-end
-
--- Botão-ícone quadrado (coluna de atalhos): emoji grande + nome embaixo.
-function Style.iconButton(name: string, t: Theme, icon: string, text: string): (Frame, TextButton)
-	local holder, hit, face = Style.button(name, t, "")
-	local iconLabel = Style.glyph("Icon", icon)
-	iconLabel.AnchorPoint = Vector2.new(0.5, 0)
-	iconLabel.Position = UDim2.new(0.5, 0, 0, 6)
-	iconLabel.Size = UDim2.new(1, -16, 0.5, 0)
-	iconLabel.Parent = face
-	local caption = Style.label("Caption", text)
-	caption.AnchorPoint = Vector2.new(0.5, 1)
-	caption.Position = UDim2.new(0.5, 0, 1, -4)
-	caption.Size = UDim2.new(1, -6, 0.34, 0) -- alto o bastante para a fonte mínima no celular
-	caption.Parent = face
-	return holder, hit
 end
 
 -- Faixa de grama em blocos (duas cores alternadas) na base de um cabeçalho: o "chão" da ilha dos mapas.

@@ -30,6 +30,18 @@ local TREE = table.freeze({
 })
 
 return table.freeze({
+	Floor = table.freeze({ Delay = 0.11, LiftTime = 0.18, EndTime = 0.27, Count = 7, LowCount = 4 }),
+	Impact = table.freeze({
+		Size = 0.14,
+		Height = 0.4,
+		Spread = 0.27,
+		Lifetime = 0.33,
+		RippleTime = 0.39,
+		RippleSegments = 13,
+		LowSegments = 8,
+		KitCount = 9,
+		LowKitCount = 5,
+	}),
 	Tree = TREE,
 	-- corais: posição (R), Scale = altura (R), Yaw (rad), Mirror = espelha X, Delay (s) depois do central,
 	-- Optional = some na qualidade baixa

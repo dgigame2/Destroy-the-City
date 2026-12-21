@@ -102,7 +102,10 @@ return function(t)
 
 	t.test("rachaduras: fumaça da erupção nunca passa do teto (não tampa a tela)", function()
 		local e = Config.Erupt
-		t.truthy(e.SmokeMax <= 40)
+		t.truthy(e.SmokeMax <= 18)
+		t.truthy(e.SmokeDelay >= 0.08 and e.SmokeDelay <= 0.12)
+		t.truthy(e.Crust.Span < e.Crust.ChipSpread and e.Crust.ChipSpread < 1)
+		t.truthy(e.Crust.GlowTime > e.SmokeDelay)
 		t.truthy(e.LavaSize * 3 < e.SmokeMax)
 	end)
 end

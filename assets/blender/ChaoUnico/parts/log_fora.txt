@@ -1,0 +1,121 @@
+C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\build_chao_unico.py:368: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+raw verts 657728 faces 656111 ramp cells 724
+faces 30 -> after dissolve 26
+tris total 76
+ChaoUnico_00 2 [1645.0, 0.0, 1560.0]
+ChaoUnico_01 3 [1645.0, 0.0, 1559.0]
+ChaoUnico_02 3 [1645.0, 0.0, 1560.0]
+ChaoUnico_03 2 [1645.0, 0.0, 1559.0]
+ChaoUnico_10 2 [1645.0, 0.0, 1560.0]
+ChaoUnico_13 26 [1645.0, 18.05, 1559.0]
+ChaoUnico_20 2 [1645.0, 0.0, 1560.0]
+ChaoUnico_23 26 [1645.0, 18.05, 1559.0]
+ChaoUnico_30 2 [1645.0, 0.0, 1560.0]
+ChaoUnico_31 3 [1645.0, 0.0, 1559.0]
+ChaoUnico_32 3 [1645.0, 0.0, 1560.0]
+ChaoUnico_33 2 [1645.0, 0.0, 1559.0]
+TOTAL 76
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_00.fbx'
+export finished in 0.0226 sec.
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_meshopt_bridge.dll
+18:28:01 | INFO: Starting glTF 2.0 export
+18:28:01 | INFO: Extracting primitive: ChaoUnico_00
+18:28:01 | INFO: Primitives created: 1
+18:28:01 | INFO: Finished glTF 2.0 export in 0.16655397415161133 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_01.fbx'
+export finished in 0.0085 sec.
+18:28:01 | INFO: Starting glTF 2.0 export
+18:28:01 | INFO: Extracting primitive: ChaoUnico_01
+18:28:01 | INFO: Primitives created: 1
+18:28:01 | INFO: Finished glTF 2.0 export in 0.017833948135375977 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_02.fbx'
+export finished in 0.0107 sec.
+18:28:01 | INFO: Starting glTF 2.0 export
+18:28:01 | INFO: Extracting primitive: ChaoUnico_02
+18:28:01 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.08131003379821777 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_03.fbx'
+export finished in 0.0138 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_03
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.012869119644165039 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_10.fbx'
+export finished in 0.0132 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_10
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.019111156463623047 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_13.fbx'
+export finished in 0.0202 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_13
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.01817488670349121 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_20.fbx'
+export finished in 0.0158 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_20
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.015380144119262695 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_23.fbx'
+export finished in 0.0161 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_23
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.01832890510559082 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_30.fbx'
+export finished in 0.0133 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_30
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.01596355438232422 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_31.fbx'
+export finished in 0.0084 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_31
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.016536474227905273 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_32.fbx'
+export finished in 0.0086 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_32
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.012732744216918945 s
+
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_33.fbx'
+export finished in 0.0090 sec.
+18:28:02 | INFO: Starting glTF 2.0 export
+18:28:02 | INFO: Extracting primitive: ChaoUnico_33
+18:28:02 | INFO: Primitives created: 1
+18:28:02 | INFO: Finished glTF 2.0 export in 0.015462636947631836 s
+
+Info: Saved as "ChaoUnico_part_fora.blend"
+OK
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

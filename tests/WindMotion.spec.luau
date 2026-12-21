@@ -1,0 +1,17 @@
+local motion = require("../src/shared/Logic/WindMotion")
+return function(t)
+	t.test("a fachada fica no lado voltado ao jogador, inclusive no centro", function()
+		local box = { 4, -2, 8, 2 }
+		local x, z = motion.face(box, 20, 7)
+		t.equal(x, 8)
+		t.equal(z, 1)
+		x, z = motion.face(box, 6, 0)
+		t.equal(x, 6)
+		t.equal(z, -2)
+	end)
+	t.test("a preparação encurtada encontra o mesmo quadro de impacto", function()
+		t.near(motion.frame(0, 0.72, 0.08), 0)
+		t.near(motion.frame(0.08, 0.72, 0.08), 0.72 * 60)
+		t.near(motion.frame(0.18, 0.72, 0.08), 0.82 * 60)
+	end)
+end

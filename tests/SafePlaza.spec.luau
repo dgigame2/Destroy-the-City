@@ -23,14 +23,16 @@ return function(t)
 		end
 	end)
 
-	t.test("praça segura: decoração só nas laterais (miolo e entradas livres)", function()
-		t.truthy(#plaza.Decor > 8)
-		for _, d in plaza.Decor do
-			t.truthy(SafePlaza.inside(plaza, d.X, d.Z))
-			t.truthy(r(d.X, d.Z) > 0.7)
-			-- nada na frente das quatro entradas (caminhos em cruz)
-			t.truthy(math.abs(d.X - plaza.Center[1]) > 10 and math.abs(d.Z - plaza.Center[2]) > 10)
-		end
+	t.test("praça segura: o layout não oferece decoração", function()
+		t.equal(#plaza.Decor, 0)
+	end)
+
+	t.test("praça segura: rejeita pegadas que cruzam a borda, mesmo com o pivô fora", function()
+		t.truthy(SafePlaza.overlaps(BOUNDS, 0, 0, 0, { 4, 4 }))
+		t.truthy(SafePlaza.overlaps(BOUNDS, 68, 0, 0, { 6, 2 }))
+		t.falsy(SafePlaza.overlaps(BOUNDS, 68, 0, 90, { 6, 2 }))
+		t.falsy(SafePlaza.overlaps(BOUNDS, 60, 60, 0, { 4, 4 }))
+		t.falsy(SafePlaza.overlaps(nil, 0, 0, 0, { 4, 4 }))
 	end)
 
 	t.test("praça segura: uma entrada em cada ponta da elipse", function()
@@ -38,5 +40,14 @@ return function(t)
 		for _, g in plaza.Gates do
 			t.near(r(g.X, g.Z), 1)
 		end
+	end)
+
+	-- A regra do servidor (CityService.inSafeZone) olha só a posição do ATACANTE, não a do alvo.
+	t.test("praça segura: atacante dentro bloqueia, mesmo com alvo logo fora da borda", function()
+		local CityGen = require("../src/shared/Logic/CityGen")
+		t.truthy(CityGen.inSafeZone(BOUNDS, 60, 0)) -- dentro, perto da borda
+		t.truthy(not CityGen.inSafeZone(BOUNDS, 70, 0)) -- alvo colado fora
+		t.truthy(not CityGen.inSafeZone(BOUNDS, 65, 65)) -- canto do retângulo fora da elipse
+		t.truthy(not CityGen.inSafeZone(nil, 0, 0)) -- sem praça: nunca bloqueia
 	end)
 end

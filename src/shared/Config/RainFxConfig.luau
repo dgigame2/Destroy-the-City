@@ -26,20 +26,62 @@ return table.freeze({
 	-- nuvem de reserva (sem a malha no place): bolas escuras achatadas
 	FallbackBalls = 6,
 	FallbackColor = table.freeze({ 70, 76, 94 }),
+	-- anel do alcance no chão: faixa de blocos na borda da zona de dano + disco fraco por dentro (mostra o range da skill)
+	Range = table.freeze({
+		Segments = 64,
+		LowSegments = 32,
+		Width = 0.035, -- espessura da faixa = fração do raio (mínimo MinWidth studs)
+		MinWidth = 1.6,
+		Color = table.freeze({ 150, 205, 255 }),
+		Transparency = 0.25,
+		Pulse = 0.12, -- variação da transparência do anel (pulsa devagar)
+		PulseSeconds = 1.6,
+		FillTransparency = 0.92, -- disco fraco dentro do alcance
+		FillColor = table.freeze({ 90, 150, 235 }),
+	}),
+	-- microdestroços na chuva: pedacinhos dos destroços do jogo (ReplicatedStorage.SkillDebrisMeshes) girando em volta do olho
+	-- e subindo devagar na parede de chuva. Só aparência.
+	Debris = table.freeze({
+		Count = 110,
+		MaxCount = 200,
+		LowShare = 0.5,
+		SizeMin = 0.7, -- studs (maior lado)
+		SizeMax = 2.2,
+		Orbit = 0.35, -- rad/s em volta do centro (sorteado, vários sentidos de variação)
+		Rise = 9, -- studs/s para cima
+		MaxHeight = 70, -- sobe até aqui e volta ao chão
+		Tumble = 3, -- rad/s de giro de cada pedaço
+		Colors = table.freeze({
+			table.freeze({ 117, 136, 143 }),
+			table.freeze({ 76, 92, 105 }),
+			table.freeze({ 84, 112, 104 }),
+			table.freeze({ 161, 111, 66 }),
+		}),
+		FadeFraction = 0.12, -- fração do ciclo (início/fim) em que o pedaço aparece/some
+	}),
 	-- chuva: clones da peça "Rain" do MODELO do tornado Hurricane (ReplicatedStorage.SkillAssets.Hurricane.Rain, MeshPart
 	-- 7,1 x 3,1 x 7,6 com a paleta do Hurricane: os riscos de chuva que giram em volta do tornado). Caem na vertical da
-	-- base da nuvem até o chão e voltam ao topo (pool reciclado). Sem partículas de fumaça, sem névoa, sem respingos.
+	-- base da nuvem até o chão e voltam ao topo (pool reciclado). Sem partículas de fumaça nem névoa; respingos reutilizados no chão.
 	Drops = table.freeze({
 		Model = "Hurricane",
 		Piece = "Rain",
 		Scale = 5, -- x o tamanho da peça no modelo (o tornado lvl 15 usa ~6,7x); 5x = ~36 de largura x 15 de altura
-		Pieces = 70, -- peças ao mesmo tempo em qualidade cheia (x Options.fxScale: Low metade); a queda é longa (~190 studs)
-		MaxPieces = 100, -- teto do pool
+		Pieces = 170, -- peças ao mesmo tempo em qualidade cheia no raio RefRadius (x Options.fxScale: Low metade); a queda é longa (~190 studs)
+		RefRadius = 65, -- raio da zona no nível 15; zonas maiores ganham mais peças (até MaxRadiusBoost x)
+		MaxRadiusBoost = 2.2,
+		MaxPieces = 330, -- teto do pool
+		RimShare = 0.16, -- fração das peças que cai na borda exata do alcance (parede de chuva que mostra o range)
 		Speed = 170, -- studs/s
 		Tilt = 6, -- graus de inclinação da peça (chuva levemente de lado)
 		Spin = 1.2, -- giro máximo em volta do próprio eixo, rad/s (sorteado por peça, para os lados)
-		CenterBias = 0.8, -- 1 = espalha igual pela zona; menor que 1 = mais peças perto do tornado (o que a câmera vê)
-		MaxRadius = 56, -- (era 70; -20%) -- a chuva cobre no máximo esse raio em volta do tornado, studs
+		OuterShare = 2 / 3,
+		LowScale = 0.7,
+		SplashGap = 5,
+		SplashPhase = 0.10,
+		Tint = table.freeze({ 161, 185, 220 }),
+		SplashTint = table.freeze({ 182, 220, 248 }),
+		CenterBias = 0.8, -- distribuição na metade interna do raio
+		MaxRadius = 170, -- 20/12: a chuva cobre o raio REAL da zona de dano (antes travava em 56 e mentia sobre o range), studs
 		Transparency = 0.25, -- a mesma da peça no modelo
 		ReducedMotion = 0.5, -- fração das peças com movimento reduzido
 		ReducedSpeed = 0.5, -- velocidade de queda com movimento reduzido

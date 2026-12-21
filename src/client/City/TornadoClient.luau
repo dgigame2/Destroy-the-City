@@ -34,17 +34,22 @@ local menu = UiConfig.RebirthMenu
 
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local OfferMedallion = require(script.Parent.Parent.Ui.OfferMedallion)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local Feedback = require(script.Parent.Parent.Feedback)
 local QualityTier = require(script.Parent.QualityTier)
 local LevelUpScreen = require(script.Parent.LevelUpScreen)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Options = require(script.Parent.Parent.Options)
 
 local SpinModelConfig = require(Shared.Config.SpinModelConfig)
+local DashLook = require(Shared.Config.WindBurstLookConfig).DustDash
 local TornadoVfx = require(script.Parent.TornadoVfx)
 local GroundFx = require(script.Parent.GroundFx)
 local VisualModels = require(script.Parent.VisualModels)
+local TornadoSkins = require(Shared.Logic.TornadoSkins)
+local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
 
 local TornadoClient = {}
 
@@ -90,6 +95,8 @@ type Orbit = { Attachment: Attachment, Emitter: ParticleEmitter, Height: number 
 type Visual = {
 	Root: Part,
 	Model: Model?,
+	RequestedVariant: string?,
+	SkinAssetRevision: number?,
 	Vfx: TornadoVfx.Vfx?, -- vento próprio do modelo em peças
 	Ground: GroundFx.Fx?, -- área de contato, rajadas e material subindo (um por forma)
 	Strands: { Ribbon },
@@ -115,6 +122,7 @@ type Visual = {
 	Cloud: ParticleEmitter,
 	CloudAt: Attachment,
 	Angle: number,
+	DashLean: Vector3,
 	Level: number,
 	Form: Tornado.Form,
 	Radius: number,
@@ -269,6 +277,7 @@ local function newVisual(own: boolean): Visual
 		CloudAt = cloudAt,
 		-- fwjelaa-ignore: paid-random-no-policy (sorteio só visual; a compra aqui é o SKIP EVOLVE, sem sorteio)
 		Angle = math.random() * math.pi * 2,
+		DashLean = Vector3.zero,
 		Level = 0,
 		Form = cfg.Forms[1],
 		Radius = 0,
@@ -310,8 +319,10 @@ local function updateVisibility(v: Visual)
 end
 
 -- Tamanho, cor e quantidade de partículas: só quando o nível muda (não a cada frame).
-local function resize(v: Visual, level: number, rebirths: number)
+local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 	local form = cfg.Forms[Tornado.form(cfg, level)]
+	local variant = TornadoSkins.modelName(TornadoSkinConfig, form.Name, skin)
+	local revision = if variant then VisualModels.skinRevision() else nil
 	if form ~= v.Form or level < v.Level then
 		for _, orbit in v.Orbits do
 			orbit.Emitter:Clear()
@@ -322,7 +333,9 @@ local function resize(v: Visual, level: number, rebirths: number)
 	end
 	v.Rebirths = rebirths
 	local r = Tornado.radius(cfg, level)
-	if form ~= v.Form or v.Model == nil then
+	if form ~= v.Form or v.Model == nil or variant ~= v.RequestedVariant or revision ~= v.SkinAssetRevision then
+		v.RequestedVariant = variant
+		v.SkinAssetRevision = revision
 		if v.Model then
 			v.Model:Destroy()
 		end
@@ -334,13 +347,26 @@ local function resize(v: Visual, level: number, rebirths: number)
 			GroundFx.destroy(v.Ground)
 			v.Ground = nil
 		end
-		v.Model = VisualModels.clone((form.Name:gsub(" ", "_")))
+		local baseModel = (form.Name:gsub(" ", "_"))
+		local activeVariant = variant
+		local dressed = if variant then VisualModels.cloneSkin(variant) else nil
+		if not dressed then
+			activeVariant = TornadoSkins.fallbackModelName(TornadoSkinConfig, form.Name, skin)
+			dressed = if activeVariant then VisualModels.cloneSkin(activeVariant) else nil
+		end
+		v.Model = dressed or VisualModels.clone(baseModel)
 		if v.Model then
 			v.Model.Parent = v.Root
-			local spin = SpinModelConfig.Models[v.Model.Name]
-			if spin then
-				v.Vfx = TornadoVfx.new(v.Root, spin, v.Own)
-				v.Ground = GroundFx.new(v.Root, v.Model.Name, spin, v.Own)
+			local baseSpin = SpinModelConfig.Models[baseModel]
+			if baseSpin then
+				local spin = if dressed and activeVariant
+					then VisualModels.spinForSkin(activeVariant, dressed, baseSpin)
+					else baseSpin
+				local attachments = if dressed and activeVariant
+					then VisualModels.skinAttachments(activeVariant, dressed)
+					else nil
+				v.Vfx = TornadoVfx.new(v.Root, spin, v.Own, attachments)
+				v.Ground = GroundFx.new(v.Root, baseModel, spin, v.Own)
 			end
 		end
 	end
@@ -522,7 +548,7 @@ local function flash(v: Visual)
 end
 
 -- Nível mudou: EVOLVE anima (a forma nova só aparece em ChangeAt); rebirth dá o clarão; o resto troca na hora.
-local function updateLevel(v: Visual, level: number, rebirths: number, dt: number)
+local function updateLevel(v: Visual, level: number, rebirths: number, dt: number, skin: unknown)
 	if v.EvolveSeconds > 0 then
 		v.EvolveAge += dt
 		if level < v.Level or v.EvolveAge >= v.EvolveSeconds then
@@ -530,6 +556,11 @@ local function updateLevel(v: Visual, level: number, rebirths: number, dt: numbe
 		end
 	end
 	if level == v.Level and rebirths == v.Rebirths then
+		local variant = TornadoSkins.modelName(TornadoSkinConfig, v.Form.Name, skin)
+		local revision = if variant then VisualModels.skinRevision() else nil
+		if variant ~= v.RequestedVariant or revision ~= v.SkinAssetRevision then
+			resize(v, level, rebirths, skin)
+		end
 		return
 	end
 	local changesForm = v.Level > 0 and Tornado.form(cfg, level) ~= Tornado.form(cfg, v.Level)
@@ -542,7 +573,7 @@ local function updateLevel(v: Visual, level: number, rebirths: number, dt: numbe
 		return -- ainda juntando vento
 	end
 	local reborn = v.Rebirths >= 0 and rebirths > v.Rebirths
-	resize(v, level, rebirths)
+	resize(v, level, rebirths, skin)
 	if reborn or (changesForm and animating) then
 		flash(v)
 		gust(v, false, wind.Seconds)
@@ -608,7 +639,7 @@ local function update(dt: number)
 		v.Root.Parent = container()
 		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-		updateLevel(v, level, rebirths, dt)
+		updateLevel(v, level, rebirths, dt, player:GetAttribute(TornadoSkinConfig.Attribute))
 		local r, form = v.Radius, v.Form
 		local h = r * form.Height
 		local bend = r * form.Bend
@@ -616,14 +647,32 @@ local function update(dt: number)
 		v.Angle = (v.Angle + dt * form.Spin * spin * math.pi * 2) % (math.pi * 4) -- duas voltas: as peças usam múltiplos de 0.5
 		v.Root.CFrame = CFrame.new(root.Position - Vector3.new(0, TornadoConfig.RootToGround, 0))
 		if v.Model then
+			local velocity = root.AssemblyLinearVelocity
+			local base = v.Root.CFrame
+			if form.Name == "Dust Devil" and not GuiService.ReducedMotionEnabled then
+				local along = Vector3.new(velocity.X, 0, velocity.Z)
+				local dash = player:GetAttribute("SkillSpeed") ~= nil and along.Magnitude > 1
+				local target = if dash then along.Unit else Vector3.zero
+				v.DashLean = v.DashLean:Lerp(target, 1 - math.exp(-dt / DashLook.LeanSeconds))
+				local lean = v.DashLean
+				local strength = lean.Magnitude
+				if strength > 0.001 then
+					base *= CFrame.fromAxisAngle(
+						Vector3.new(lean.Z, 0, -lean.X) / strength,
+						math.rad(DashLook.LeanDegrees) * strength
+					)
+				end
+			else
+				v.DashLean = Vector3.zero
+			end
 			if v.Vfx then
-				local speed = root.AssemblyLinearVelocity / math.max(Tornado.walkSpeed(cfg, level, rebirths), 1)
-				TornadoVfx.update(v.Vfx, v.Model, v.Root.CFrame, v.Angle, dt, speed.X, speed.Z, v.CameraClose)
+				local speed = velocity / math.max(Tornado.walkSpeed(cfg, level, rebirths), 1)
+				TornadoVfx.update(v.Vfx, v.Model, base, v.Angle, dt, speed.X, speed.Z, v.CameraClose)
 				if v.Ground then
 					GroundFx.update(v.Ground, v.Root.CFrame, dt, speed.X, speed.Z, v.CameraClose, player.Character)
 				end
 			else
-				v.Model:PivotTo(v.Root.CFrame * CFrame.Angles(0, v.Angle, 0))
+				v.Model:PivotTo(base * CFrame.Angles(0, v.Angle, 0))
 			end
 		end
 		if v.HasAura and not v.CameraClose then
@@ -685,11 +734,25 @@ local function portrait(parent: Frame, side: number)
 	inner.ZIndex = 6
 	local tint = Hud.paint(inner, if side == 0 then "storm" else "water", -1, 6, true)
 	local face = tint.Parent :: Frame
+	if side == 0 then
+		-- Moldura clara, fundo calmo: contraste atrás do render sem competir com ele.
+		tint.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromHex("4C8BBC")),
+			ColorSequenceKeypoint.new(0.44, Color3.fromHex("376994")),
+			ColorSequenceKeypoint.new(1, Color3.fromHex("101B3C")),
+		})
+		local rim = Instance.new("UIStroke")
+		rim.Color = Color3.fromHex("AFEAFF")
+		rim.Thickness = 3 * k
+		rim.Transparency = 0.28
+		rim.Parent = face
+	end
 	local view = Instance.new("ImageLabel") -- ícone da forma (render do modelo do jogo)
 	view.Name = if side == 0 then "CurrentForm" else "NextForm"
 	view.AnchorPoint = Vector2.new(0.5, 0.5)
 	view.Position = UDim2.fromScale(0.5, 0.5)
-	view.Size = UDim2.fromOffset(166 * k, 166 * k)
+	local renderSize = (if side == 0 then 178 else 166) * k
+	view.Size = UDim2.fromOffset(renderSize, renderSize)
 	view.BackgroundTransparency = 1
 	view.ScaleType = Enum.ScaleType.Fit
 	view.ZIndex = 7
@@ -763,7 +826,9 @@ local function buildHud()
 	Style.onResize(gui, fitBar)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitBar)
 	fitBar()
-	Hud.block(holder, "Panel", "blue", 101, 0, 756 + E, PANEL_H, 56, 2)
+	local xpPanel = Style.block("Panel", "navy", UDim2.fromOffset(756 + E, PANEL_H), 2, 56)
+	xpPanel.Position = UDim2.fromOffset(101, 0)
+	xpPanel.Parent = holder
 	local track = Menu.frame(holder, 192, if THIN then 52 else 70, 574 + E, if THIN then 52 else 64)
 	track.Name = "XpTrack"
 	track.ZIndex = 3
@@ -771,6 +836,7 @@ local function buildHud()
 	local edge = Instance.new("UIStroke")
 	edge.Color = Color3.fromHex(UiConfig.LowPoly.Light)
 	edge.Thickness = 3
+	edge.Transparency = 0.30
 	edge.Parent = track:FindFirstChild("Base")
 	local FILL_H = if THIN then 44 else 56
 	local clip = Menu.frame(holder, 196, if THIN then 56 else 74, 0, FILL_H)
@@ -780,7 +846,7 @@ local function buildHud()
 	local fill = Menu.frame(clip, 0, 0, 566 + E, FILL_H)
 	fill.Name = "FillArt"
 	fill.ZIndex = 4
-	Hud.paint(fill, "xp", -1, 4, true)
+	Hud.barFill(fill, Color3.fromHex("5FFBFF"), Color3.fromHex("008BD5"), 4)
 	local currentPortrait = portrait(holder, 0)
 	local nextPortrait = portrait(holder, 1)
 	local formText = Hud.caption(holder, "Form", "", 379, if THIN then 26 else 36, 370, if THIN then 40 else 44, 5)
@@ -920,14 +986,16 @@ local function buildHud()
 		actionText.Size = UDim2.new(1, 0, 1, -6)
 	end
 
-	-- SKIP EVOLVE (Robux): no céu entre as moedas (Scrap/Gears) e o retrato atual; só o retrato da próxima forma e o preço
+	-- SKIP EVOLVE (Robux): ícone da forma, nome e preço antes da confirmação nativa.
 	-- produto da faixa de preço do nível (MonetizationConfig.SkipTiers; o servidor confere a faixa paga)
 	local skipProduct = nil
 	local function pickSkip(level: number)
+		skipProduct = nil
 		local key = Prices.skipKey(MonetizationConfig.SkipTiers :: any, level)
 		for _, product in ProductConfig do
 			if product.Key == key then
 				skipProduct = product
+				break
 			end
 		end
 	end
@@ -943,7 +1011,6 @@ local function buildHud()
 	skipBox.Parent = gui
 	local skipScale = Instance.new("UIScale")
 	skipScale.Parent = skipBox
-	local skipTag: GuiObject? = nil -- criado mais abaixo
 	local function placeSkip()
 		local origin = gui.AbsolutePosition
 		local panelScale = holder.AbsoluteSize.X / XW
@@ -955,6 +1022,7 @@ local function buildHud()
 		if UserInputService.TouchEnabled then
 			local k = math.max(hud.SkipMinTouch / SKIP, math.min(0.64, want))
 			skipScale.Scale = k
+
 			local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
 			local portraitMode = w < h
 			local controls = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
@@ -982,18 +1050,12 @@ local function buildHud()
 					rightEdge + UiConfig.Gap + (SKIP + 12) * k / 2 - origin.X,
 					wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap - origin.Y
 				)
-				if skipTag then
-					skipTag.Visible = true
-				end
 				return
 			end
 			skipBox.Position = UDim2.fromOffset(
 				if portraitMode then w * 0.2 else w * 0.44,
 				math.max(cut + 12, holder.AbsolutePosition.Y - origin.Y + holder.AbsoluteSize.Y + 68)
 			)
-			if skipTag then
-				skipTag.Visible = true
-			end
 			return
 		end
 		local box = SKIP + 12
@@ -1035,9 +1097,7 @@ local function buildHud()
 		local half = box * k / 2
 		local x = math.clamp(left + (right - left) * 0.7, left + half, math.max(right - half, left + half))
 		skipScale.Scale = k
-		if skipTag then
-			skipTag.Visible = k * 22 >= 12 -- sem espaço para ler o nome: fica o ícone e o preço
-		end
+
 		skipBox.Position = UDim2.fromOffset(x - origin.X, top + 30 * k - origin.Y)
 	end
 	holder:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
@@ -1059,7 +1119,7 @@ local function buildHud()
 		placeSkip()
 	end)
 	placeSkip()
-	local skipHit, skipShine = Hud.button(skipBox, "offer", 6, 6, SKIP, -1, function()
+	local skipHit = Hud.button(skipBox, "offer", 6, 6, SKIP, -1, function()
 		if skipProduct and skipProduct.ProductId ~= 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
 		else
@@ -1069,38 +1129,29 @@ local function buildHud()
 	skipHit.Name = "SkipEvolve"
 	skipHit.ZIndex = 6
 	skipHit.Visible = false
-	local skipIcon = Instance.new("ImageLabel")
+	OfferMedallion.mount(skipHit, skipBox, gui, SKIP)
+	local defaultSkipIcon = UiConfig.FormIcons.Tornado
+	local skipIcon = Menu.icon(skipHit, defaultSkipIcon, SKIP / 2, 69, 76)
 	skipIcon.Name = "NextForm"
-	skipIcon.BackgroundTransparency = 1
-	-- grande, centrado entre o SKIP EVOLVE e a pílula (a PNG tem ~8% de margem transparente)
-	skipIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	skipIcon.Position = UDim2.new(0.5, 0, 0, 66)
-	skipIcon.Size = UDim2.fromOffset(108, 108)
-	skipIcon.ScaleType = Enum.ScaleType.Fit
 	skipIcon.ZIndex = 8
-	skipIcon.Parent = skipHit
-	-- arco-íris com tornadinhos ao fundo (como o REVIVE & EVOLVE da tela de morte)
-	local skipPrice =
-		Hud.price(skipHit, 134, SKIP - 35, `{Style.Robux} {if skipProduct then skipProduct.PriceLabel else "SOON"}`)
-	local tag = Menu.label(skipHit, SKIP / 2, 6, "SKIP EVOLVE", 18, nil, Color3.fromHex(UiConfig.LowPoly.Gold))
-	tag.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-	tag.ZIndex = 9
-	skipTag = tag
+	local headline = Hud.block(skipHit, "OfferHeadline", "navy", 7, 0, 126, 34, 12, 9)
+	local title = Menu.label(headline, 63, 15, "SKIP EVOLVE", 24, nil, Color3.fromHex("FFF1B6"))
+	Menu.fitText(title, 124)
+	title.Size = UDim2.fromOffset(title.Size.X.Offset, 27)
+	title.TextScaled = true
+	title.ZIndex = 10
+	local pricePill = Menu.frame(skipHit, 16, 104, 108, 32)
+	pricePill.Name = "Price"
+	pricePill.ZIndex = 9
+	local priceTint = Hud.paint(pricePill, "navy", -1, 9)
+	local priceAvailableColor, pricePreviewColor = Hud.colors("robux"), priceTint.Color
+	local priced = false
+	local skipPrice = Menu.label(pricePill, 54, 14, "SOON", 25)
+	Menu.fitText(skipPrice, 106)
+	skipPrice.Size = UDim2.fromOffset(skipPrice.Size.X.Offset, 27)
+	skipPrice.TextScaled = true
+	skipPrice.ZIndex = 10
 	placeSkip()
-	-- animação: pulsa de leve, balança e o arco-íris corre (o UIScale do clique continua no botão)
-	task.spawn(function()
-		local t = 0
-		while skipHit.Parent do
-			t += task.wait(1 / 30)
-			if skipHit.Visible and gui.Enabled and not GuiService.ReducedMotionEnabled then
-				local beat = math.sin(t * 4)
-				skipShine.Offset = Vector2.new(math.sin(t * 1.5) * 0.09, 0)
-				skipIcon.Rotation = beat * 6
-				skipIcon.Size = UDim2.fromOffset(108 + beat * 6, 108 + beat * 6)
-				tag.Rotation = math.sin(t * 2) * 4
-			end
-		end
-	end)
 	-- só aparece depois de UiConfig.SkipEvolveAfter segundos na mesma forma (relógio zera ao trocar de forma)
 	local skipForm, skipSince = 0, os.clock()
 	local function updateSkip(level: number, rebirths: number, covered: boolean)
@@ -1109,19 +1160,29 @@ local function buildHud()
 			skipForm, skipSince = form, os.clock()
 		end
 		pickSkip(level)
-		if skipProduct then
+		local offer = skipProduct
+		local available = offer ~= nil and offer.ProductId ~= 0
+		if available ~= priced then
+			priced = available
+			priceTint.Color = if available then priceAvailableColor else pricePreviewColor
+		end
+		if skipProduct and skipProduct.ProductId ~= 0 then
 			-- preço real do site (Price_<Key>, PriceService); sem ele, o texto da Config
 			skipPrice.Text = `{Style.Robux} {Prices.label(
 				ReplicatedStorage:GetAttribute(Prices.attr(skipProduct.Key)),
 				skipProduct.PriceLabel
 			)}`
+		else
+			skipPrice.Text = "SOON"
 		end
 		local skipTo = Tornado.skipTarget(cfg, level, rebirths)
 		local show = skipTo ~= nil and not covered and os.clock() - skipSince >= UiConfig.SkipEvolveAfter
-		skipHit.Visible = show
-		if skipTo then
-			skipIcon.Image = UiConfig.FormIcons[cfg.Forms[Tornado.form(cfg, skipTo)].Name] or ""
+		if show and skipTo then
+			local target = cfg.Forms[Tornado.form(cfg, skipTo)].Name
+			skipIcon.Image = UiConfig.FormIcons[target] or defaultSkipIcon
 		end
+		skipHit.Visible = show
+		-- Fill não vira nova oferta: só o recibo pode cair nesse fallback do servidor.
 	end
 
 	local function short(n: number): string
@@ -1276,10 +1337,13 @@ local function buildHud()
 			return
 		end
 		asking = true
-		pcall(function()
-			Remotes.func(name):InvokeServer()
+		local ok, accepted = pcall(function()
+			return Remotes.func(name):InvokeServer()
 		end)
 		asking = false
+		if not ok or not accepted then
+			Feedback.play("Denied", { NoNumber = true })
+		end
 	end
 	confirmHit.Activated:Connect(function()
 		if not panel.IsOpen() then
@@ -1301,6 +1365,8 @@ local function buildHud()
 			else
 				openWindow()
 			end
+		else
+			Feedback.play("Denied", { NoNumber = true }) -- EVOLVE/REBIRTH sem XP (tecla R)
 		end
 	end
 	actionHit.Activated:Connect(act)
@@ -1337,8 +1403,18 @@ local function buildHud()
 				else `REBIRTH LVL {cap}`)
 			elseif locked then `NEED {needed} REBIRTHS`
 			else `NEXT: LVL {upcoming.From}`
-		-- barra cheia esperando EVOLVE/REBIRTH: mostra FULL em vez do número
-		label.Text = if evolve or rebirth then "XP FULL" else `XP {short(xp)}/{short(need)}`
+		-- No teto absoluto continua contando XP; não há próxima meta nem outro rebirth.
+		if level >= cap and rebirths >= Tornado.maxRebirths(cfg) then
+			local amount = string.format("%.3g", xp)
+			if xp < 1e12 then
+				local digits = string.reverse(string.format("%.0f", math.floor(xp)))
+				local grouped = string.gsub(digits, "(%d%d%d)", "%1,")
+				amount = string.gsub(string.reverse(grouped), "^,", "")
+			end
+			label.Text = `XP {amount}`
+		else
+			label.Text = if evolve or rebirth then "XP FULL" else `XP {short(xp)}/{short(need)}`
+		end
 		formText.Text = string.upper(form)
 		levelText.Text = `LVL {level}`
 		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
@@ -1401,9 +1477,9 @@ function TornadoClient.init()
 	end
 	Players.PlayerAdded:Connect(watch)
 	local function redraw()
-		for _, v in visuals do
+		for player, v in visuals do
 			if v.Level > 0 then
-				resize(v, v.Level, v.Rebirths)
+				resize(v, v.Level, v.Rebirths, player:GetAttribute(TornadoSkinConfig.Attribute))
 			end
 		end
 	end

@@ -16,11 +16,20 @@ return table.freeze({
 	Light = 10, -- clarão: PointLight (nada na frente da câmera)
 	LightRange = 80,
 	FlashSeconds = 0.3, -- bola de clarão no impacto
-	FlashSize = 0.55, -- diâmetro final = FlashSize x raio da área
+	FlashSize = 0.42, -- diâmetro final = FlashSize x raio da área
 	ShakeRange = 300, -- studs: a tremida some com a distância da câmera
 	White = table.freeze({ 245, 250, 255 }),
 	Blue = table.freeze({ 110, 180, 255 }),
 	Violet = table.freeze({ 150, 100, 255 }),
+	Warning = table.freeze({
+		Sides = 8,
+		Lift = 0.32,
+		Height = 0.09,
+		Width = 0.045,
+		MinWidth = 0.42,
+		DashLength = 0.56,
+		Dark = table.freeze({ 19, 30, 61 }),
+	}),
 	-- nuvem de tempestade em cima do ponto do golpe
 	Cloud = table.freeze({
 		Mesh = "M_CloudV4", -- malha em ReplicatedStorage.Assets (assets/malhas.luau); sem ela vale a nuvem de bolas

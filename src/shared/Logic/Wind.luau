@@ -16,6 +16,11 @@ export type Buff = {
 	Range: number?,
 	TargetsFrom: number?,
 	TargetsTo: number?,
+	LevelGrowth: number?,
+	Threshold: number?,
+	Cap: number?,
+	Cooldown: number?,
+	Falloff: number?,
 }
 
 export type Object = {
@@ -54,6 +59,7 @@ export type Config = {
 	MaxSlots: number,
 	XpCap: number,
 	BonusCap: { [string]: number }?,
+	ObjectEconomy: { ActiveGrace: number, MaxDelta: number, Interval: number, LevelCap: number },
 	DailyKills: number,
 	Login: { LoginPrize },
 	LoginMaxStreak: number,
@@ -61,7 +67,9 @@ export type Config = {
 	GearsPerRebirth: number,
 	GearsStep: number,
 	GearsDrop: number,
-	GearCost: { number },
+	GearCost: { number }, -- Gears por estrela de Event/Exclusive
+	GearCostByRarity: { [string]: { number } }, -- Gears por estrela da coleção normal (por raridade)
+	GearsBarsCap: number, -- teto do multiplicador de barras do Gears do rebirth
 	Merit: { Kills: number, MinClass: number },
 	SaveVersion: number,
 }
@@ -209,6 +217,13 @@ end
 function Wind.starCost(cfg: Config, id: string, stars: number): number
 	local object = Wind.find(cfg, id)
 	local costs = object and cfg.StarCostByRarity[object.Rarity] or cfg.StarCost
+	return costs[stars] or math.huge
+end
+
+-- Gears para ir de `stars`★ para a próxima (forceStar). Raridade sem tabela (Event/Exclusive) segue cfg.GearCost.
+function Wind.gearCost(cfg: Config, id: string, stars: number): number
+	local object = Wind.find(cfg, id)
+	local costs = object and cfg.GearCostByRarity[object.Rarity] or cfg.GearCost
 	return costs[stars] or math.huge
 end
 
@@ -407,6 +422,28 @@ function Wind.canBuy(cfg: Config, data: Data, crate: Crate, rebirths: number): (
 	return false, `Unlocks at Rebirth {crate.Rebirth}`
 end
 
+-- Preflight usado na compra e na dica; a resposta final ainda vem do servidor.
+function Wind.cratePurchaseCost(
+	cfg: Config,
+	data: Data,
+	crate: Crate,
+	amount: number,
+	rebirths: number
+): (number?, string)
+	local can, why = Wind.canBuy(cfg, data, crate, rebirths)
+	if not can then
+		return nil, why
+	end
+	if amount ~= 1 and amount ~= cfg.BuyMany then
+		return nil, "Bad amount"
+	end
+	local cost = crate.Price * amount
+	if data.Scrap < cost then
+		return nil, "Not enough Scrap"
+	end
+	return cost, "OK"
+end
+
 -- A caixa mais nova que o jogador pode comprar (a que a UI põe em destaque); nil = nenhuma.
 function Wind.newestCrate(cfg: Config, data: Data, rebirths: number): Crate?
 	local best: Crate? = nil
@@ -416,6 +453,23 @@ function Wind.newestCrate(cfg: Config, data: Data, rebirths: number): Crate?
 		end
 	end
 	return best
+end
+
+-- Start at an affordable unlocked crate; otherwise show the cheapest unlocked crate.
+function Wind.crateSpotlight(cfg: Config, data: Data, rebirths: number): Crate?
+	local affordable: Crate? = nil
+	local cheapest: Crate? = nil
+	for _, crate in cfg.Crates do
+		if Wind.canBuy(cfg, data, crate, rebirths) then
+			if cheapest == nil or crate.Price < cheapest.Price then
+				cheapest = crate
+			end
+			if Wind.cratePurchaseCost(cfg, data, crate, 1, rebirths) then
+				affordable = crate
+			end
+		end
+	end
+	return affordable or cheapest
 end
 
 local function findCrate(cfg: Config, crateId: string): Crate?
@@ -470,16 +524,9 @@ function Wind.openCrates(
 	if crate == nil then
 		return false, "No such crate"
 	end
-	local can, why = Wind.canBuy(cfg, data, crate, rebirths)
-	if not can then
+	local cost, why = Wind.cratePurchaseCost(cfg, data, crate, amount, rebirths)
+	if not cost then
 		return false, why
-	end
-	if amount ~= 1 and amount ~= cfg.BuyMany then
-		return false, "Bad amount"
-	end
-	local cost = crate.Price * amount
-	if data.Scrap < cost then
-		return false, "Not enough Scrap"
 	end
 	data.Scrap -= cost
 	local results = {}
@@ -495,13 +542,28 @@ function Wind.gearsUnlocked(cfg: Config, rebirths: number): boolean
 end
 
 -- Gears ganhos ao chegar neste nº de rebirths. `bars` = XP no rebirth ÷ XP da barra do nível máximo (1 = barra
--- cheia, 3 = três barras). Sem teto: quanto mais XP acumulado além da barra, mais Gears.
+-- cheia, 3 = três barras). Multiplicador entre 1 e cfg.GearsBarsCap (servidor e prévia do cliente usam esta função).
 function Wind.gearsForRebirth(cfg: Config, rebirths: number, bars: number?): number
 	if not Wind.gearsUnlocked(cfg, rebirths) then
 		return 0
 	end
 	local base = cfg.GearsPerRebirth + cfg.GearsStep * (rebirths - cfg.GearsUnlock)
-	return math.floor(base * math.max(1, bars or 1))
+	return math.floor(base * math.clamp(bars or 1, 1, cfg.GearsBarsCap))
+end
+
+-- A dica e o upgrade real usam a mesma tabela e rejeitam objetos/estrelas invalidos.
+function Wind.starUpgradeCost(cfg: Config, id: string, stars: number?, gears: number): (number?, string)
+	if stars == nil or stars < 1 or stars % 1 ~= 0 or Wind.find(cfg, id) == nil then
+		return nil, "Not owned"
+	end
+	if stars >= cfg.MaxStars then
+		return nil, "Max stars"
+	end
+	local cost = Wind.gearCost(cfg, id, stars)
+	if cost == math.huge or gears < cost then
+		return nil, "Not enough Gears"
+	end
+	return cost, "OK"
 end
 
 -- Gasta Gears para subir 1★ direto. As peças guardadas continuam (e podem subir mais uma).
@@ -510,12 +572,9 @@ function Wind.forceStar(cfg: Config, data: Data, id: string): (boolean, string)
 	if owned == nil then
 		return false, "Not owned"
 	end
-	if owned.Stars >= cfg.MaxStars then
-		return false, "Max stars"
-	end
-	local cost = cfg.GearCost[owned.Stars]
-	if data.Gears < cost then
-		return false, "Not enough Gears"
+	local cost, why = Wind.starUpgradeCost(cfg, id, owned.Stars, data.Gears)
+	if not cost then
+		return false, why
 	end
 	data.Gears -= cost
 	owned.Stars += 1
@@ -571,13 +630,135 @@ function Wind.triggers(data: Data, cfg: Config): { { Id: string, Buff: Buff, Sta
 		local object, owned = Wind.find(cfg, id), data.Owned[id]
 		if object and owned then
 			for _, buff in object.Buffs do
-				if buff.Kind == "Burst" or buff.Kind == "Auto" or buff.Kind == "Scrap" or buff.Kind == "Skill" then
+				if
+					buff.Kind == "Burst"
+					or buff.Kind == "Auto"
+					or buff.Kind == "Scrap"
+					or buff.Kind == "Skill"
+					or buff.Kind == "ScrapPerKill"
+					or buff.Kind == "ScrapIncome"
+					or buff.Kind == "Pressure"
+					or buff.Kind == "ClutchHeal"
+				then
 					table.insert(list, { Id = id, Buff = buff, Stars = owned.Stars })
 				end
 			end
 		end
 	end
 	return list
+end
+
+-- New Object triggers use only a positive server contribution to a direct real building.
+function Wind.qualifyingBuilding(class: number, share: number, alive: boolean, fromObject: boolean): boolean
+	return alive and not fromObject and class >= 1 and share > 0 and share <= 1
+end
+
+function Wind.mailboxScrap(buff: Buff, stars: number, maxStars: number, share: number): number
+	return Wind.value(buff.From or 0, buff.To or 0, stars, maxStars) * math.clamp(share, 0, 1)
+end
+
+function Wind.incomeRate(buff: Buff, stars: number, maxStars: number, level: number, levelCap: number?): number
+	local lv = math.clamp(math.floor(level), 1, levelCap or 24)
+	return Wind.value(buff.From or 0, buff.To or 0, stars, maxStars) * (1 + (buff.LevelGrowth or 0) * (lv - 1))
+end
+
+function Wind.activeIncome(data: Data, cfg: Config, level: number): (string?, number)
+	local winner, rate = nil, 0
+	for _, t in Wind.triggers(data, cfg) do
+		if t.Buff.Kind == "ScrapIncome" then
+			local candidate = Wind.incomeRate(t.Buff, t.Stars, cfg.MaxStars, level, cfg.ObjectEconomy.LevelCap)
+			if candidate > rate or (candidate == rate and winner ~= nil and t.Id < winner) then
+				winner, rate = t.Id, candidate
+			end
+		end
+	end
+	return winner, rate
+end
+
+export type IncomeClock = { Id: string?, Token: any, Now: number, Seconds: number, Credit: number }
+
+function Wind.advanceIncome(
+	old: IncomeClock?,
+	now: number,
+	token: any,
+	id: string?,
+	rate: number,
+	eligible: boolean,
+	policy: { ActiveGrace: number, MaxDelta: number, Interval: number, LevelCap: number }
+): (IncomeClock?, number)
+	if not eligible or id == nil then
+		return nil, 0
+	end
+	if old == nil or old.Id ~= id or old.Token ~= token or now < old.Now then
+		return { Id = id, Token = token, Now = now, Seconds = 0, Credit = 0 }, 0
+	end
+	local delta = math.min(now - old.Now, policy.MaxDelta)
+	old.Now = now
+	local first = math.min(delta, policy.Interval - old.Seconds)
+	local payout = 0
+	old.Seconds += first
+	old.Credit += first * rate / policy.Interval
+	if old.Seconds >= policy.Interval then
+		payout = old.Credit
+		old.Seconds = delta - first
+		old.Credit = old.Seconds * rate / policy.Interval
+	end
+	return old, payout
+end
+
+function Wind.clutchHeal(
+	buff: Buff,
+	stars: number,
+	maxStars: number,
+	hp: number,
+	maxHp: number,
+	now: number,
+	readyAt: number
+): number
+	if maxHp <= 0 or hp <= 0 or hp >= maxHp * (buff.Threshold or 0) or now < readyAt then
+		return 0
+	end
+	return math.min(maxHp * (buff.Cap or 0), (maxHp - hp) * Wind.value(buff.From or 0, buff.To or 0, stars, maxStars))
+end
+
+export type PressureTarget = { Id: number, X: number, Z: number }
+
+-- A narrow forward strip, nearest first with a deterministic id tie-break.
+function Wind.pressureTargets(
+	items: { PressureTarget },
+	x: number,
+	z: number,
+	dx: number,
+	dz: number,
+	range: number,
+	width: number,
+	count: number
+): { number }
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length <= 0 then
+		return {}
+	end
+	dx, dz = dx / length, dz / length
+	local rows = {}
+	for _, item in items do
+		local px, pz = item.X - x, item.Z - z
+		local forward = px * dx + pz * dz
+		local side = math.abs(px * dz - pz * dx)
+		if forward > 0 and forward <= range and side <= width then
+			table.insert(rows, { Id = item.Id, Distance = forward, Side = side })
+		end
+	end
+	table.sort(rows, function(a, b)
+		if a.Distance ~= b.Distance then
+			return a.Distance < b.Distance
+		end
+		return if a.Side ~= b.Side then a.Side < b.Side else a.Id < b.Id
+	end)
+	local ids = {}
+	for i = 1, math.min(count, #rows) do
+		table.insert(ids, rows[i].Id)
+	end
+	return ids
 end
 
 -- Missão diária das peças: conta destruições do dia; ao chegar em DailyKills, cada item que não cai

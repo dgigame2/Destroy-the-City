@@ -1,6 +1,5 @@
 --!strict
--- Raio do Supertornado (números em Config/LightningFxConfig). warn: nuvem escura de tempestade em cima do ponto
--- (sem círculo no chão); strike: a nuvem acende, relâmpago grosso em zigue-zague com halo e galhos, bola de clarão
+-- Raio do Supertornado (números em Config/LightningFxConfig). warn: nuvem escura e marca de mira no ponto; strike: a nuvem acende, relâmpago grosso em zigue-zague com halo e galhos, bola de clarão
 -- e faíscas. Nada de placa no chão nem clarão de tela. A tremida e o som são do Feedback (SkillFx).
 
 local GuiService = game:GetService("GuiService")
@@ -186,8 +185,46 @@ local function fadeCloud(entry: Cloud)
 	end
 end
 
--- aviso: só a nuvem escura se formando em cima do ponto (nada no chão)
+local function markTarget(parent: Instance, center: Vector3, radius: number, seconds: number)
+	local cfg = Config.Warning
+	local warning = Instance.new("Folder")
+	warning.Name = "ThunderStrikeTarget"
+	warning.Parent = parent
+	local at = center + Vector3.yAxis * cfg.Lift
+	local width = math.max(cfg.MinWidth, radius * cfg.Width)
+	local span = radius * math.cos(math.pi / cfg.Sides) - width * 0.5
+	for i = 1, cfg.Sides do
+		local a = i * math.pi * 2 / cfg.Sides
+		local radial = Vector3.new(math.cos(a), 0, math.sin(a))
+		local p = at + radial * span
+		local length = radius * cfg.DashLength
+		local frame = CFrame.lookAt(p, p + Vector3.new(radial.Z, 0, -radial.X))
+		local edge = neon(warning, Vector3.new(width, cfg.Height, length), frame, rgb(cfg.Dark), 0.08)
+		edge.Material = Enum.Material.SmoothPlastic
+		neon(
+			warning,
+			Vector3.new(width * 0.46, cfg.Height, length * 0.82),
+			frame + Vector3.yAxis * cfg.Height,
+			rgb(Config.Blue),
+			0.14
+		)
+	end
+	for _, angle in { 0, math.pi / 2 } do
+		local frame = CFrame.new(at + Vector3.yAxis * cfg.Height) * CFrame.Angles(0, angle, 0)
+		local glint = neon(warning, Vector3.new(width * 0.6, cfg.Height, width * 4), frame, rgb(Config.White), 0.32)
+		if not GuiService.ReducedMotionEnabled then
+			TweenService:Create(glint, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Transparency = 0,
+			}):Play()
+		end
+	end
+	task.delay(seconds, function()
+		warning:Destroy()
+	end)
+end
+
 function LightningFx.warn(parent: Instance, center: Vector3, radius: number, seconds: number)
+	markTarget(parent, center, radius, seconds)
 	local entry = makeCloud(parent, center, radius, seconds)
 	task.delay(seconds + 1, function()
 		fadeCloud(entry) -- segurança: se o golpe não vier, a nuvem some mesmo assim

@@ -12,6 +12,9 @@ local SpinModelConfig = require(Shared.Config.SpinModelConfig)
 local TornadoSway = require(Shared.Logic.TornadoSway)
 local Options = require(script.Parent.Parent.Options)
 
+local SkinMotion = require(Shared.Logic.SkinMotion)
+local VisualModels = require(script.Parent.VisualModels)
+
 local TornadoVfx = {}
 
 local ribbonCfg = SpinModelConfig.Ribbon
@@ -32,6 +35,7 @@ export type Vfx = {
 	Enabled: boolean,
 	Own: boolean,
 	Frame: number,
+	Attachments: { VisualModels.SkinAttachment }?,
 }
 
 local function keys(points: { { number } }, scale: number?): NumberSequence
@@ -47,7 +51,12 @@ local function rgb(c: { number }): Color3
 end
 
 -- root: peça âncora do tornado, sem giro (as fitas ficam presas nela).
-function TornadoVfx.new(root: BasePart, def: SpinModelConfig.Model, own: boolean): Vfx
+function TornadoVfx.new(
+	root: BasePart,
+	def: SpinModelConfig.Model,
+	own: boolean,
+	attachments: { VisualModels.SkinAttachment }?
+): Vfx
 	local strands: { Strand } = {}
 	local count = if own then ribbonCfg.Own else ribbonCfg.Others
 	for i = 1, count do
@@ -122,6 +131,7 @@ function TornadoVfx.new(root: BasePart, def: SpinModelConfig.Model, own: boolean
 		Enabled = true,
 		Frame = 0,
 		Own = own,
+		Attachments = attachments,
 	}
 end
 
@@ -235,6 +245,18 @@ function TornadoVfx.update(
 				* (if piece.Flat then CFrame.identity else tilt)
 				* CFrame.Angles(0, angle * piece.Speed, 0)
 				* CFrame.new(c[1] * unit, c[2] * unit, c[3] * unit)
+		end
+	end
+	if moveBody and vfx.Attachments then
+		local pairBase: CFrame? = nil
+		for _, attached in vfx.Attachments do
+			if attached.Paired and pairBase == nil then
+				local x, z, tilt = stand(vfx)
+				pairBase = base * CFrame.new(x * unit, 0, z * unit) * tilt
+			end
+			local anchor = attached.Anchor
+			local basis = if anchor then anchor.CFrame else (if attached.Paired then pairBase or base else base)
+			attached.Part.CFrame = SkinMotion.pose(basis, attached.Relative, unit)
 		end
 	end
 	setEnabled(vfx, not hidden and not far)

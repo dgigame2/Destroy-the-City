@@ -172,13 +172,13 @@ return table.freeze({
 		CityRate = 1.7,
 		Burst = { Size = 3, City = 2.7, Cap = 60, PerItem = 0.03 },
 	}),
-	-- 10. Maelstrom — Spiral Devastation: redemoinho de água à frente que puxa tudo em espiral e jorra no centro
+	-- 10. Maelstrom — Spiral Devastation: redemoinho de água à frente que puxa tudo em espiral antes de escoar
 	skill({
 		Name = "Spiral Devastation",
 		Look = "Maelstrom", -- visual em Parts (client/City/SkillLooks)
 		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 2 de antes
 		Orbs = table.freeze({ Cap = 30 }), -- recolhe as orbs do dono dentro da zona: até Cap por tick (servidor, OrbService.collectAt)
-		NoDebris = true, -- construções que caem DENTRO da zona (e do estouro final) não deixam destroços nem peças voando (cliente)
+		NoDebris = true, -- construções que caem DENTRO da zona não deixam destroços nem peças voando (cliente)
 		VisualModel = table.freeze({ Name = "Eye_Of_The_Storm", Impact = "Tidal_Surge_Impact", Spin = 4 }),
 		Color = { 0, 168, 150 },
 		Cooldown = 11, -- 17/12: era 17
@@ -188,7 +188,6 @@ return table.freeze({
 		Size = 3.2,
 		CityRate = 1.3,
 		Pull = 60,
-		Burst = { Size = 4, City = 3.6, Cap = 60, PerItem = 0.03 },
 	}),
 	-- 11. Reefbreaker — Coral Crush: o chão racha à frente e o recife sobe, jogando tudo para longe
 	skill({
@@ -243,7 +242,6 @@ return table.freeze({
 		Return = 0.5,
 		Size = 0.9,
 		CityRate = 5.6,
-		Burst = { Size = 2.8, City = 5.6, Cap = 50, PerItem = 0.03 },
 	}),
 	-- 14. Magma Titan — Volcanic Cataclysm: o titã bate no chão, abre fissuras de lava e deixa fogo no caminho
 	skill({

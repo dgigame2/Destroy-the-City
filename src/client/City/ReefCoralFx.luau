@@ -5,6 +5,7 @@
 -- Só Parts (sem malha), só aparência: dano e zona vêm de Logic/Skills. Números em Config/ReefCoralFxConfig.
 -- SkillFx usa quando a skill tem Fx = "ReefCoral"; sem isso fica o visual antigo (Look "Reef" em SkillLooks).
 
+local GuiService = game:GetService("GuiService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.ReefCoralFxConfig)
 local ReefCoral = require(Shared.Logic.ReefCoral)
 local Options = require(script.Parent.Parent.Options)
+local DebrisFx = require(script.Parent.SkillDebrisFx)
 
 local ReefCoralFx = {}
 
@@ -20,9 +22,13 @@ type Branch = { Part: Part, Node: number, Coral: number }
 type Rock = { Part: Part, Turn: Part, Cap: Part?, Index: number }
 type Detail = { Part: BasePart, Kind: string, Index: number, Arm: number?, Order: number }
 
+type Fault = { Crack: Part, Slab: Part, Angle: number, Turn: number }
+export type Floor = { Folder: Folder, Faults: { Fault } }
+
 export type State = {
 	Folder: Folder,
 	Branches: { Branch },
+	Floor: Floor,
 	Rocks: { Rock },
 	Details: { Detail },
 	Corals: { any },
@@ -84,11 +90,75 @@ local function part(folder: Folder, color: Color3, shape: Enum.PartType?): Part
 	return p
 end
 
+function ReefCoralFx.newFloor(parent: Instance, low: boolean): Floor
+	local folder = Instance.new("Folder")
+	folder.Name = "CoralBrokenFloor"
+	folder.Parent = parent
+	local cfg = Config.Floor
+	local count = if low then cfg.LowCount else cfg.Count
+	local faults: { Fault } = {}
+	for i = 1, count do
+		local turn = if i % 2 == 0 then -1 else 1
+		table.insert(faults, {
+			Crack = part(folder, Color3.fromRGB(53, 37, 65)),
+			Slab = part(folder, if turn < 0 then Color3.fromRGB(87, 91, 105) else Color3.fromRGB(113, 107, 117)),
+			Angle = ((i - 1) * 2 * math.pi / count) + turn * 0.14,
+			Turn = turn,
+		})
+	end
+	return { Folder = folder, Faults = faults }
+end
+
+-- Superfície cosmética: pedaços se inclinam ao redor da origem real, sem colisão nem alteração de Terrain.
+function ReefCoralFx.updateFloor(floor: Floor, frame: CFrame, radius: number, t: number, duration: number)
+	local cfg = Config.Floor
+	local reduced = GuiService.ReducedMotionEnabled
+	local close = math.clamp((t - (duration - cfg.EndTime)) / cfg.EndTime, 0, 1)
+	for i, fault in floor.Faults do
+		local rise = math.clamp((t - (i - 1) * 0.011) / cfg.LiftTime, 0, 1)
+		local lift = (1 - (1 - rise) ^ 2) * (1 - close * close)
+		local reach = radius * (0.47 + (i % 3) * 0.07)
+		local cf = frame * CFrame.Angles(0, fault.Angle, 0)
+		local crackLength = reach * math.max(0.07, rise)
+		fault.Crack.Size = Vector3.new(radius * 0.021, 0.08, crackLength)
+		fault.Crack.CFrame = cf * CFrame.new(0, 0.07, -crackLength * 0.59) * CFrame.Angles(0, 0.1 * fault.Turn, 0)
+		fault.Crack.Transparency = if rise > 0 then 0.12 + 0.68 * close else 1
+		local sz = Vector3.new(radius * (0.16 + (i % 3) * 0.07), math.max(0.08, radius * 0.036), radius * 0.18)
+		fault.Slab.Size = sz
+		fault.Slab.CFrame = cf
+			* CFrame.new(sz.X * 0.55, if reduced then 0.1 else sz.Y * 0.5 + radius * 0.04 * lift, -reach * 0.72)
+			* CFrame.Angles(
+				if reduced then 0 else 0.32 * lift,
+				fault.Turn * 0.46,
+				if reduced then 0 else fault.Turn * 0.2 * lift
+			)
+		fault.Slab.Transparency = if rise > 0 then 0.18 + 0.72 * close else 1
+	end
+end
+
+function ReefCoralFx.releaseFloor(floor: Floor)
+	local time = Config.Impact.Lifetime
+	for _, fault in floor.Faults do
+		for _, p in { fault.Slab, fault.Crack } do
+			TweenService:Create(p, TweenInfo.new(time), { Transparency = 1 }):Play()
+		end
+	end
+	Debris:AddItem(floor.Folder, time)
+end
+
 function ReefCoralFx.new(parent: Instance): State
 	local folder = Instance.new("Folder")
 	folder.Name = "ReefCoral"
 	local low = Options.fxScale() < Config.LowFx
-	local state: State = { Folder = folder, Branches = {}, Rocks = {}, Details = {}, Corals = {}, Radius = 1 }
+	local state: State = {
+		Folder = folder,
+		Floor = ReefCoralFx.newFloor(folder, low),
+		Branches = {},
+		Rocks = {},
+		Details = {},
+		Corals = {},
+		Radius = 1,
+	}
 
 	for _, coral in Config.Corals do
 		if low and coral.Optional then
@@ -160,10 +230,20 @@ local function along(mid: Vector3, dir: Vector3, up: Vector3): CFrame
 end
 
 -- `center` = chão no meio da zona, `radius` = raio da zona, `t` = segundos desde o início, (dx, dz) = direção do Q.
-function ReefCoralFx.update(state: State, center: Vector3, radius: number, t: number, dx: number, dz: number)
+function ReefCoralFx.update(
+	state: State,
+	center: Vector3,
+	radius: number,
+	t: number,
+	dx: number,
+	dz: number,
+	duration: number
+)
 	local aim = Vector3.new(dx, 0, dz)
 	-- -Z local = direção do Q, então a frente (+Z) olha para quem soltou
 	local frame = if aim.Magnitude > 0.01 then CFrame.lookAt(center, center + aim) else CFrame.new(center)
+	ReefCoralFx.updateFloor(state.Floor, frame, radius, t, duration)
+	t -= Config.Floor.Delay
 	local R = radius
 	state.Radius = radius
 	local over = Config.Overshoot
@@ -283,6 +363,7 @@ function ReefCoralFx.destroy(state: State)
 	if folder.Parent == nil then
 		return
 	end
+	ReefCoralFx.releaseFloor(state.Floor)
 	local depth = state.Radius * Config.SinkDepth
 	local info = TweenInfo.new(Config.SinkTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	for _, p in folder:GetChildren() do
@@ -294,6 +375,70 @@ function ReefCoralFx.destroy(state: State)
 		end
 	end
 	Debris:AddItem(folder, Config.SinkTime + 0.1)
+end
+
+-- A ruptura reaproveita a cor e o perfil do galho, antes da poeira do solo.
+function ReefCoralFx.impact(parent: Instance, center: Vector3, radius: number)
+	local cfg = Config.Impact
+	local low = Options.fxScale() < Config.LowFx
+	local reduced = GuiService.ReducedMotionEnabled
+	local front = Instance.new("Folder")
+	front.Name = "CoralBreakFront"
+	front.Parent = parent
+	local count = if low then cfg.LowSegments else cfg.RippleSegments
+	local arc = 2 * math.pi / count
+	for i = 1, count do
+		local frame = CFrame.new(center) * CFrame.Angles(0, (i - 1) * arc + math.sin(i * 2.3) * arc * 0.11, 0)
+		local reach = radius * (0.86 + (i % 4) * 0.045)
+		local width = (0.62 + (i % 3) * 0.11) * arc * reach
+		local lip = part(front, Color3.fromRGB(213, 249, 240))
+		lip.Size = Vector3.new(width * 0.34, 0.21, radius * 0.022)
+		lip.CFrame = frame * CFrame.new(0, math.min(1.5, radius * 0.022), -reach * (if reduced then 0.84 else 0.29))
+		lip.Transparency = 0.17
+		local water = part(front, Color3.fromRGB(45, 163, 181))
+		water.Size = Vector3.new(width * 0.34, 0.13, radius * 0.083)
+		water.CFrame = lip.CFrame * CFrame.new(0, -lip.Position.Y + center.Y + 0.1, radius * 0.05)
+		water.Transparency = 0.49
+		local seconds = cfg.RippleTime * (0.88 + (i % 3) * 0.07)
+		for _, segment in { lip, water } do
+			local endAt = frame
+				* CFrame.new(
+					0,
+					if segment == lip then 0.23 else 0.10,
+					-(if segment == lip then reach else reach - radius * 0.07)
+				)
+			TweenService:Create(segment, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CFrame = endAt,
+				Size = Vector3.new(width, segment.Size.Y, segment.Size.Z),
+				Transparency = 1,
+			}):Play()
+		end
+	end
+	Debris:AddItem(front, cfg.RippleTime)
+	DebrisFx.burst(parent, center, radius * 0.68, "Coral", if low then cfg.LowKitCount else cfg.KitCount)
+	for i = 1, if low then 2 else 3 do
+		local a = i * math.pi * 2 / 3
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local shard = Instance.new("WedgePart")
+		shard.Anchored, shard.CanCollide, shard.CanQuery, shard.CanTouch, shard.CastShadow =
+			true, false, false, false, false
+		shard.Material = Enum.Material.SmoothPlastic
+		shard.Color = if i == 1 then TIP else MID
+		local size = math.max(0.1, radius * cfg.Size)
+		shard.Size = Vector3.new(size * 0.52, size, size * 0.58)
+		local start = center + Vector3.new(0, radius * cfg.Height, 0) + dir * (size * 0.4)
+		shard.CFrame = CFrame.lookAt(start, start + dir) * CFrame.Angles(0, 0, a)
+		shard.Parent = parent
+		TweenService
+			:Create(shard, TweenInfo.new(cfg.Lifetime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CFrame = if reduced
+					then shard.CFrame
+					else shard.CFrame + (dir * cfg.Spread + Vector3.yAxis * 0.2) * radius,
+				Transparency = 1,
+			})
+			:Play()
+		Debris:AddItem(shard, cfg.Lifetime)
+	end
 end
 
 return ReefCoralFx

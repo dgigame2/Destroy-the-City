@@ -14,11 +14,23 @@ export type Gift = {
 	Buff: { Mult: number, Seconds: number }?,
 	Crate: string?,
 }
-export type Goal = { Id: string, Kind: string, Target: number, Text: string, XpBar: number, Scrap: number }
+-- Scales = a meta sobe com o nível do tornado na hora do sorteio (contagem de destruição); sem o campo = meta fixa.
+export type Goal = {
+	Id: string,
+	Kind: string,
+	Target: number,
+	Text: string,
+	XpBar: number,
+	Scrap: number,
+	Scales: boolean?,
+}
 export type Config = {
 	Gifts: { Gift },
 	GoalCount: number,
 	ExtraGoalsMax: number,
+	GoalScale: { PerLevel: number, Max: number },
+	GoalRewardExponent: number,
+	GoalGears: number,
 	Goals: { Goal },
 	Stay: { XpBar: number, Cooldown: number, MinPlayed: number },
 }
@@ -26,10 +38,12 @@ export type Config = {
 -- Quests ativas (salvas em PlayerData.Goals). Ids/Progress/Claimed têm o mesmo tamanho. Claimed fica sempre false
 -- (o CLAIM troca a quest na hora); o campo segue por causa do StoreService (troca paga). Rolls = sorteios feitos
 -- (semente do próximo), Rerolls = trocas pagas. Progresso pode ter fração (XpBar, Minutes).
+-- Targets = meta de cada quest, fixada no sorteio pelo nível do tornado (save antigo sem o campo = meta base).
 export type Goals = {
 	Ids: { string },
 	Progress: { number },
 	Claimed: { boolean },
+	Targets: { number }?,
 	Rolls: number,
 	Rerolls: number,
 }
@@ -85,9 +99,37 @@ end
 Retention.find = find
 
 local function empty(): Goals
-	return { Ids = {}, Progress = {}, Claimed = {}, Rolls = 0, Rerolls = 0 }
+	return { Ids = {}, Progress = {}, Claimed = {}, Targets = {}, Rolls = 0, Rerolls = 0 }
 end
 Retention.newGoals = empty
+
+-- Meta da quest para o nível do tornado: base x (1 + PerLevel por nível acima do 1), com teto Max. Fixa = base.
+function Retention.goalTarget(cfg: Config, g: Goal, level: any): number
+	if not g.Scales then
+		return g.Target
+	end
+	local lvl = if type(level) == "number" and level == level then math.max(1, math.floor(level)) else 1
+	local mult = math.min(1 + cfg.GoalScale.PerLevel * (lvl - 1), cfg.GoalScale.Max)
+	return math.floor(g.Target * mult + 0.5)
+end
+
+-- Meta gravada da quest `i` (save antigo sem Targets = meta base).
+local function targetAt(goals: Goals, i: number, g: Goal): number
+	local t = goals.Targets and goals.Targets[i]
+	return if type(t) == "number" then t else g.Target
+end
+Retention.targetAt = targetAt
+
+-- Garante a lista Targets do mesmo tamanho das outras (tabela montada à mão / formato antigo).
+local function targetsOf(cfg: Config, goals: Goals): { number }
+	local targets = goals.Targets or {}
+	goals.Targets = targets
+	for i, id in goals.Ids do
+		local g = find(cfg, id)
+		targets[i] = if g then targetAt(goals, i, g) else 0
+	end
+	return targets
+end
 
 -- Sorteio sem repetir id nem Kind (NUNCA duas quests do mesmo tipo ativas). `avoid` = ids a evitar.
 -- nil = nenhum tipo livre (não acontece: há mais tipos que GoalCount + ExtraGoalsMax; o teste da Config garante).
@@ -126,8 +168,10 @@ function Retention.goalCount(cfg: Config, extra: any): number
 end
 
 -- Sorteia quests até ter `want` (as que já existem ficam como estão; nunca tira). Devolve true se mudou.
-function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number): boolean
+-- `level` = nível do tornado agora: fixa a meta das quests que escalam (goalTarget).
+function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number, level: any): boolean
 	want = math.min(want, #cfg.Goals)
+	local targets = targetsOf(cfg, goals)
 	local changed = false
 	while #goals.Ids < want do
 		local id = pick(cfg, nextRng(goals, seed), goals.Ids, {})
@@ -135,7 +179,9 @@ function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number): 
 			break
 		end
 		table.insert(goals.Ids, id)
-		goals.Progress[#goals.Ids], goals.Claimed[#goals.Ids] = 0, false
+		local n = #goals.Ids
+		goals.Progress[n], goals.Claimed[n] = 0, false
+		targets[n] = Retention.goalTarget(cfg, find(cfg, id) :: Goal, level)
 		changed = true
 	end
 	return changed
@@ -149,8 +195,9 @@ function Retention.progress(cfg: Config, goals: Goals, kind: string, amount: num
 	local changed = false
 	for i, id in goals.Ids do
 		local g = find(cfg, id)
-		if g and g.Kind == kind and goals.Progress[i] < g.Target then
-			goals.Progress[i] = math.min(g.Target, goals.Progress[i] + amount)
+		local target = if g then targetAt(goals, i, g) else 0
+		if g and g.Kind == kind and goals.Progress[i] < target then
+			goals.Progress[i] = math.min(target, goals.Progress[i] + amount)
 			changed = true
 		end
 	end
@@ -158,7 +205,7 @@ function Retention.progress(cfg: Config, goals: Goals, kind: string, amount: num
 end
 
 -- Troca a quest `index` por outra sorteada (progresso 0), sem repetir as ativas nem a que sai.
-local function replace(cfg: Config, goals: Goals, index: number, seed: number): boolean
+local function replace(cfg: Config, goals: Goals, index: number, seed: number, level: any): boolean
 	local current = goals.Ids[index]
 	local others: { string } = {}
 	for i, id in goals.Ids do
@@ -170,44 +217,90 @@ local function replace(cfg: Config, goals: Goals, index: number, seed: number): 
 	if id == nil then
 		return false
 	end
+	local targets = targetsOf(cfg, goals)
 	goals.Ids[index], goals.Progress[index], goals.Claimed[index] = id, 0, false
+	targets[index] = Retention.goalTarget(cfg, find(cfg, id) :: Goal, level)
 	return true
 end
 
--- CLAIM da quest `index` completa: devolve o prêmio ou nil (índice ruim / incompleta). Na MESMA chamada troca a
--- quest por outra sorteada; se o jogador tem mais quests que `want` (VIP acabou), só tira a quest paga.
-function Retention.claimGoal(cfg: Config, goals: Goals, index: any, want: number, seed: number): Goal?
+-- CLAIM da quest `index` completa: devolve a quest paga e a meta dela, ou nil (índice ruim / incompleta). Na MESMA
+-- chamada troca a quest por outra sorteada (meta pelo `level` de agora); se o jogador tem mais quests que `want`
+-- (VIP acabou), só tira a quest paga.
+function Retention.claimGoal(
+	cfg: Config,
+	goals: Goals,
+	index: any,
+	want: number,
+	seed: number,
+	level: any
+): (Goal?, number)
 	if type(index) ~= "number" or index ~= math.floor(index) then
-		return nil
+		return nil, 0
 	end
 	local id = goals.Ids[index]
 	local g = if id then find(cfg, id) else nil
-	if g == nil or goals.Progress[index] < g.Target then
-		return nil
+	if g == nil then
+		return nil, 0
 	end
-	if #goals.Ids > want or not replace(cfg, goals, index, seed) then
+	local target = targetAt(goals, index, g)
+	if goals.Progress[index] < target then
+		return nil, 0
+	end
+	local targets = targetsOf(cfg, goals) -- completa antes de tirar (formato antigo sem Targets)
+	if #goals.Ids > want or not replace(cfg, goals, index, seed, level) then
 		table.remove(goals.Ids, index)
 		table.remove(goals.Progress, index)
 		table.remove(goals.Claimed, index)
+		table.remove(targets, index)
 	end
-	return g
+	return g, target
 end
 
 -- Troca paga (produto GoalReroll): troca a quest `index` por outra (progresso volta a 0). true = trocou.
-function Retention.reroll(cfg: Config, goals: Goals, index: any, seed: number): boolean
+function Retention.reroll(cfg: Config, goals: Goals, index: any, seed: number, level: any): boolean
 	if type(index) ~= "number" or index ~= math.floor(index) or goals.Ids[index] == nil then
 		return false
 	end
-	if not replace(cfg, goals, index, seed) then
+	if not replace(cfg, goals, index, seed, level) then
 		return false
 	end
 	goals.Rerolls += 1
 	return true
 end
 
--- Texto do prêmio para a UI: só Scrap ("+60"). Quest não dá XP (XpBar = 0 na Config).
-function Retention.prize(g: Goal): (string, string)
-	return "+" .. g.Scrap, "Scrap"
+-- Prêmio maior para meta maior, um pouco mais que proporcional: base x (meta / base)^Exponent, inteiro, nunca < base.
+function Retention.goalReward(cfg: Config, base: number, baseTarget: number, target: number): number
+	if base <= 0 or baseTarget <= 0 or target <= baseTarget then
+		return base
+	end
+	return math.max(base, math.floor(base * (target / baseTarget) ^ cfg.GoalRewardExponent + 0.5))
+end
+
+-- Moeda da quest pela POSIÇÃO: ímpar = Scrap, par = Gears (com 2+ quests o jogador vê as duas). Antes dos Gears
+-- abrirem (WindConfig.GearsUnlock) tudo paga Scrap. Não precisa salvar: o CLAIM troca a quest na mesma posição.
+-- shortcut: quando o VIP acaba e a 4ª quest sobe de posição, a moeda dela pode mudar; aceitável (raro).
+function Retention.currency(index: number, gearsOpen: boolean): string
+	return if gearsOpen and index % 2 == 0 then "Gears" else "Scrap"
+end
+
+-- Prêmio da quest `index` (meta `target`): quantidade e moeda ("Scrap" | "Gears"). Quest não dá XP (XpBar = 0).
+function Retention.goalPrize(cfg: Config, g: Goal, target: number, index: number, gearsOpen: boolean): (number, string)
+	local currency = Retention.currency(index, gearsOpen)
+	local base = if currency == "Gears" then cfg.GoalGears else g.Scrap
+	return Retention.goalReward(cfg, base, g.Target, target), currency
+end
+
+-- Texto curto do prêmio para a UI ("+60"); a moeda vira ícone ao lado.
+function Retention.prize(amount: number): string
+	return "+" .. amount
+end
+
+-- Texto da quest com a meta escalada ("Smash 60 small objects" -> "Smash 72 small objects").
+function Retention.goalText(g: Goal, target: number): string
+	if target == g.Target then
+		return g.Text
+	end
+	return (string.gsub(g.Text, tostring(g.Target), tostring(target), 1))
 end
 
 -- Limpa o que veio do save (lixo, tipos errados, ids que saíram da Config, quests já pegas do formato antigo
@@ -228,10 +321,16 @@ function Retention.sanitize(cfg: Config, saved: any): Goals
 			sameKind = sameKind or (find(cfg, other) :: Goal).Kind == (g and g.Kind)
 		end
 		if g and not done and not sameKind then
+			-- meta salva: só aceita entre a base e o teto do GoalScale (fixa = base); sem o campo = base
+			local t = if type(saved.Targets) == "table" then tonumber(saved.Targets[i]) else nil
+			local maxT = Retention.goalTarget(cfg, g, math.huge)
+			local target = if t and t == t then math.clamp(math.floor(t), g.Target, maxT) else g.Target
 			local p = if type(saved.Progress) == "table" then tonumber(saved.Progress[i]) else nil
 			table.insert(out.Ids, id)
-			table.insert(out.Progress, if p and p == p then math.clamp(p, 0, g.Target) else 0)
+			table.insert(out.Progress, if p and p == p then math.clamp(p, 0, target) else 0)
 			table.insert(out.Claimed, false)
+			local targets = out.Targets :: { number }
+			targets[#out.Ids] = target
 		end
 	end
 	local rolls, r = tonumber(saved.Rolls), tonumber(saved.Rerolls)

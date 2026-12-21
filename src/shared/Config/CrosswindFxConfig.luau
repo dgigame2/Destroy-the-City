@@ -19,9 +19,28 @@ return table.freeze({
 	WindMinScale = 0.5,
 	-- giro em voltas/s (o modelo gira as peças com o Speed delas; este é o giro do corpo)
 	Spin = 1.1,
-	-- nasce crescendo e some encolhendo, em fração da duração da skill (0..1)
-	FadeIn = 0.12,
-	FadeOut = 0.15,
-	GrowFrom = 0.3, -- tamanho ao nascer/sumir (fração do final)
+	-- cresce no início e perde opacidade bem no fim (frações da duração)
+	FadeIn = 0.08,
+	FadeOut = 0.035,
+	ClosingStart = 2 / 3, -- coincide com a janela visual de retorno (sem calcular a posição da zona)
+	MouthColor = table.freeze({ 168, 255, 237 }),
+	CompressionLanes = 4,
+	LowCompressionLanes = 2,
+	CompressionSpeed = 4.5,
+	CompressionTint = table.freeze({ 171, 186, 179 }),
+	DustTexture = "rbxasset://textures/particles/smoke_main.dds",
+	DustRate = 12,
+	ImpactSeconds = 0.32,
+	ImpactSegments = 11,
+	LowImpactSegments = 7,
+	ImpactTint = table.freeze({ 214, 255, 251 }),
+	ImpactDebrisCount = 7,
+	LowImpactDebrisCount = 4,
+	MouthHeight = 0.9, -- fração da altura real da boca isolada, não da forma completa
+	MouthSpan = 0.84,
+	MouthArc = math.rad(22),
+	MouthThickness = 0.055,
+	MouthMinAlpha = 0.7, -- mantém os dois sinais mesmo no último quadro de contração
+	GrowFrom = 0.3, -- tamanho ao nascer (fração do tamanho cheio)
 	ReducedSpin = 0.4, -- giro x isto com GuiService.ReducedMotionEnabled (sem crescer/encolher)
 })

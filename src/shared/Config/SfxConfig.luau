@@ -88,5 +88,22 @@ local kinds: { [string]: FeedbackConfig.Kind } = {
 return table.freeze({
 	Kinds = table.freeze(kinds),
 	VolumeJitter = 0.1, -- sons com Jitter > 0 (repetitivos) também variam ±10% de volume a cada disparo
-	MaxSounds = 8, -- teto de sons do Feedback tocando juntos: o 9º é ignorado (evita pilha de som)
+	MaxSounds = 8, -- teto de sons do Feedback tocando juntos (evita pilha de som)
+	-- cheio: som de prioridade maior corta o menor mais antigo (Logic/SfxMix); fora da lista = 1
+	Priority = table.freeze({
+		Hover = 0,
+		Click = 0,
+		Smash = 0,
+		Xp = 0,
+		Evolve = 2,
+		Rebirth = 2,
+		Death = 2,
+		FormChange = 2,
+	}),
+	-- num mesmo clique só um som: se um destes tocar junto, o Click fica mudo
+	OverClick = table.freeze({ Open = true, Close = true, Equip = true, Reward = true, Denied = true }),
+	SameClick = 0.05, -- s
+	-- botão maior que isto nos dois eixos é fundo de janela/tela: sem Hover
+	HoverMaxWidth = 260,
+	HoverMaxHeight = 200,
 })

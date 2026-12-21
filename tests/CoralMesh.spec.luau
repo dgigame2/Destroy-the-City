@@ -1,5 +1,6 @@
 local CoralMesh = require("../src/shared/Logic/CoralMesh")
 local Config = require("../src/shared/Config/CoralMeshFxConfig")
+local FloorConfig = require("../src/shared/Config/ReefCoralFxConfig").Floor
 local SkillConfig = require("../src/shared/Config/SkillConfig")
 
 return function(t)
@@ -54,6 +55,17 @@ return function(t)
 			end
 		end
 		t.truthy(duration > 0)
-		t.truthy(CoralMesh.total(p) <= duration - Config.SinkSeconds)
+		t.truthy(FloorConfig.Delay > 0)
+		t.truthy(FloorConfig.Delay + CoralMesh.total(p) <= duration - Config.SinkSeconds)
+	end)
+
+	t.test("coral malha: ramo principal ainda aparece no ultimo quadro", function()
+		local duration = 1.5
+		local p = Config.Pieces.Galhos_Central
+		local f =
+			CoralMesh.scale(duration, duration, p, Config.Overshoot, Config.SinkSeconds, Config.LastBranchShrink, false)
+		near(f, 0.4)
+		t.truthy(p.Offset[2] * f > Config.LastBranchSink)
+		t.falsy(p.Optional)
 	end)
 end

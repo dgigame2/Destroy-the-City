@@ -29,6 +29,5 @@ Responda em português, simples e direto.
 
 ## Próximo passo combinado (21/11)
 1. Usuário testa no Studio (sozinho e com 2 jogadores) tudo que está marcado "falta testar" na nota.
-2. Limpar a UI antiga do Destroy the City (dinheiro, gemas, UPGRADES, LOBBY, CREATE PARTY).
-3. Calibrar números (`TornadoConfig`), depois monetização (discutir antes), depois página do jogo.
+2. Calibrar números (`TornadoConfig`), depois monetização (discutir antes), depois página do jogo.
 Features novas congeladas até lançar.

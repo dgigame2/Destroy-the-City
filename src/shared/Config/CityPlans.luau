@@ -56,7 +56,7 @@ plans.GardenVillage = {
 	},
 	Zones = {
 		{
-			Name = "GARDEN VILLAGE",
+			Name = "CITY",
 			Rects = { rect(0, 0, 232, 208) },
 			Steps = {
 				{ Cap = 3, Rects = { rect(92, 80, 141, 127) } },
@@ -119,10 +119,15 @@ plans.GardenVillage = {
 		-- Mega Port: cais com contêineres e baía com os navios (o contato com os alvos é em terra)
 		{ Kind = "Asphalt", Rect = rect(120, 206, 226, 236) },
 		{ Kind = "Water", Rect = rect(128, 236, 222, 252), Harbor = true },
+		-- boca do porto (20/12): a faixa de grama/areia ao sul da bacia vira água até o mar (só pinta terra;
+		-- o mar continua Sea). Mesma largura da bacia = mesma largura da boca da GardenBay.
+		{ Kind = "Water", Rect = rect(128, 252, 222, 264) },
 		-- Upper City: morro da Grand Spire (marco da etapa 03; por ora uma SpireTower), longe do centro do mapa
 		{ Kind = "Hill", Rect = rect(246, 166, 278, 198), Levels = 3 },
 	},
 	Rivers = {},
+	-- LayoutVersion 18: rede sem beco (CityGen.tidyStreets) e anel de avenida em volta da praça segura
+	Tidy = { Reach = 16, Trim = 6, Gap = 5, Ring = 3 },
 	Roads = {
 		-- avenidas antigas, agora até a borda nova
 		road(3, { 8, 70 }, { 156, 70 }),
@@ -143,7 +148,7 @@ plans.GardenVillage = {
 		avenue(2, { 79, 104 }, { 98.25, 104 }),
 		road(2, { 98, 104 }, { 103, 104 }),
 		-- (o anel em volta da praça saiu na LayoutVersion 17: ficava dentro do círculo de raio 150;
-		-- as avenidas acima terminam na borda da praça)
+		-- as avenidas acima terminam na borda da praça; v18: o anel volta, gerado fora do círculo por Tidy.Ring)
 		avenue(3, { 62, 134 }, { 120, 134 }, { 150, 131 }, { 162, 120 }, { 162, 70 }),
 		road(2, { 117, 161 }, { 190, 161 }, { 198, 145 }, { 198, 120 }), -- acesso até a borda do Freight, interior restaurado depois do sorteio
 		road(2, { 190, 161 }, { 224, 161 }),
@@ -169,49 +174,51 @@ plans.GardenVillage = {
 		road(2, { 8, 230 }, { 118, 230 }), -- via de tubulações da usina
 		road(2, { 150, 204 }, { 150, 236 }), -- vias do cais
 		road(2, { 178, 204 }, { 178, 236 }),
-		road(2, { 120, 220 }, { 226, 220 }),
+		road(2, { 118, 220 }, { 238, 220 }), -- v18: liga nas duas avenidas (2º acesso ao porto pela x 238)
+		-- LayoutVersion 18 (rede sem beco): bordas de grade que não tinham rua e acessos novos
+		road(3, { 227, 100 }, { 262, 100 }), -- divisa Financial / Upper City (fecha as pontas das x 238 e x 262; o Mega Stadium norte não deixa seguir)
+		road(2, { 98, 178 }, { 118, 178 }), -- 2º acesso do aeroporto (a entrada x 98 morria em z 178)
+		road(2, { 238, 164.6 }, { 298, 164.6 }), -- Upper City: entre as megaconstruções do meio e o morro da Grand Spire
+		road(2, { 227, 79 }, { 227, 204 }), -- borda oeste do Financial/Upper City (as grades supunham uma avenida aqui)
+		road(2, { 238, 222 }, { 298, 222 }), -- Upper City: entre as duas fileiras de megaconstruções do sul
+		road(2, { 269, 204 }, { 269, 222 }),
 	},
 	-- Coordenadas da malha depois da distribuição de alvos.
 	-- Platôs em gramados medidos, na ordem Aeroporto oeste, leste de Garden e Upper City.
 	-- LayoutVersion 17 (praça maior mudou o sorteio): remedidos no gramado livre mais perto do lugar antigo.
+	-- LayoutVersion 18 (rede sem beco): remedidos de novo com `lune run medirplano` (Medium 1 e 3 caíram para raio 10; Normal 2 e Hard 2 mudaram de quadra).
 	PocketTerrain = {
 		[860] = {
-			{ X = 150, Z = 541, Radius = 9, Step = 0.65, Top = 3 },
-			{ X = 503, Z = 309, Radius = 9, Step = 0.55, Top = 4, Round = true },
-			{ X = 735, Z = 655, Radius = 10, Step = 0.65, Top = 4 },
+			{ X = 150, Z = 531, Radius = 9, Step = 0.65, Top = 3 },
+			{ X = 621, Z = 300, Radius = 9, Step = 0.55, Top = 4, Round = true },
+			{ X = 761, Z = 694, Radius = 10, Step = 0.65, Top = 4 },
 		},
 		[942] = {
-			{ X = 158, Z = 606, Radius = 12, Step = 0.65, Top = 4 },
-			{ X = 573, Z = 396, Radius = 10, Step = 0.55, Top = 4, Round = true },
-			{ X = 782, Z = 764, Radius = 11, Step = 0.65, Top = 4 },
+			{ X = 166, Z = 587, Radius = 10, Step = 0.65, Top = 4 },
+			{ X = 573, Z = 397, Radius = 10, Step = 0.55, Top = 4, Round = true },
+			{ X = 777, Z = 773, Radius = 10, Step = 0.65, Top = 4 },
 		},
 		[1034] = {
-			{ X = 151, Z = 668, Radius = 11, Step = 0.65, Top = 3 },
-			{ X = 613, Z = 371, Radius = 11, Step = 0.55, Top = 4, Round = true },
-			{ X = 900, Z = 779, Radius = 10, Step = 0.65, Top = 4 },
+			{ X = 137, Z = 668, Radius = 11, Step = 0.65, Top = 3 },
+			{ X = 600, Z = 431, Radius = 11, Step = 0.55, Top = 4, Round = true },
+			{ X = 885, Z = 807, Radius = 10, Step = 0.65, Top = 4 },
 		},
 	},
 	ServiceAprons = {
 		[860] = {
 			{ X = 759, Z = 122, Kind = "Walk", Cells = 104 }, -- Financial: passagem a pé ao lado das duas fachadas
 			{ X = 793, Z = 473, Kind = "Asphalt", Cells = 638 }, -- Upper City: circulação interna da quadra
-		},
+		}, -- v18: os dois ramais sumiram/entraram na rede (CityGen.tidyStreets); ficam inertes (convertem 0 células)
 	},
 	Links = {
+		-- v18: saíram as ligações cujo vão não existe mais (a rede sem beco já liga essas ruas; `lune run medirplano`
+		-- confere que cada malha tem um pedaço de rua só)
 		[860] = { -- Normal, malha 860 x 746
-			{ Axis = "Z", First = 332, Last = 336, Edge = 819, Width = 4 },
-			{ Axis = "X", First = 666, Last = 670, Edge = 665, Width = 4 },
 			{ Axis = "Z", First = 404, Last = 407, Edge = 97, Width = 4 }, -- coletora oeste do aeroporto
-			{ Axis = "Z", First = 448, Last = 455, Edge = 97, Width = 4 },
 		},
-		[942] = { -- Medium, malha 942 x 818; vias diferentes da Normal
-			{ Axis = "Z", First = 374, Last = 380, Edge = 829, Width = 4 },
-			{ Axis = "X", First = 247, Last = 256, Edge = 122, Width = 4 },
-		},
+		[942] = {}, -- Medium, malha 942 x 818
 		[1034] = { -- Hard, malha 1034 x 898
-			{ Axis = "Z", First = 107, Last = 110, Edge = 292, Width = 4 },
 			{ Axis = "Z", First = 107, Last = 110, Edge = 526, Width = 4 },
-			{ Axis = "Z", First = 336, Last = 338, Edge = 1000, Width = 4 },
 		},
 	},
 	Streets = {

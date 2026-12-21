@@ -3,6 +3,7 @@
 -- Tempos em segundos; giros em voltas por segundo (negativo = sentido contrário).
 return table.freeze({
 	Tag = "ClimateMachine", -- CityWorld põe a tag no modelo; o cliente anima quem tiver ela
+	Height = 93, -- altura em repouso, mantendo a base no pivô da praça
 	Range = 400, -- só anima com a câmera a até X studs da máquina
 	Spin = table.freeze({
 		Funnel = 0.6,

@@ -40,4 +40,20 @@ function FangMesh.rollAxes(rollDeg: number): ({ number }, { number })
 	return { 0, math.cos(r), math.sin(r) }, { 0, -math.sin(r), math.cos(r) }
 end
 
+-- Envelope visual: a aresta chega depois da matéria; a saída é escalonada por presa.
+function FangMesh.alpha(
+	progress: number,
+	index: number,
+	inSeconds: number,
+	inStep: number,
+	outSeconds: number,
+	outStep: number,
+	edgeLag: number
+): number
+	local stagger = math.max(index - 1, 0)
+	local entering = math.clamp((progress - stagger * inStep - edgeLag) / inSeconds, 0, 1)
+	local ending = math.clamp((1 - progress - stagger * outStep) / outSeconds, 0, 1)
+	return entering * entering * (3 - 2 * entering) * ending
+end
+
 return FangMesh

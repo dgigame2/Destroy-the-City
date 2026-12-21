@@ -14,10 +14,15 @@ return table.freeze({
 		WalletRow = 62,
 		WalletHeight = 192,
 		MobileRow = 181,
-		MobileScale = 0.5, -- botões do menu no celular: 48 px reais (alvo mínimo do HUD; 16/12, antes 0,43 = 41 px)
-		MobileScaleTiny = 0.43, -- piso para tela com altura total < TinyBelow (antes de 16/12 era o único: 41 px)
+		MobileScale = 0.5, -- escala alvo da grade: 48 px de toque quando a altura segura deixa
+		MobileScaleTiny = 0.43, -- escala alvo em telas abaixo de TinyBelow; a altura segura ainda pode reduzir
 		TinyBelow = 340,
-		MobileSlotGap = 16, -- celular, fileira única: vão entre botões em px de desenho (x0,5 = 8 px reais)
+		MobileSlotGap = 16, -- vão entre botões no celular (x0,5 = 8 px reais)
+		MobileCompactBelow = 440, -- landscape curto: comprime folgas antes dos alvos
+		MobileCompactGap = 10,
+		MobileCompactShopHeight = 88,
+		LargeTouchBelow = 500, -- acima disso, o anel do analógico padrão é 2x
+		StickVisual = 93, -- base do DynamicThumbstick: centro a 56px do rodapé e raio de 37px
 		MobileWallet = 0.82, -- carteira no celular: fração da escala do menu (mesmo canto, só encolhe)
 		PortraitXp = 0.79,
 		PortraitTop = 10,
@@ -28,13 +33,18 @@ return table.freeze({
 		MenuPad = 22, -- folga à esquerda do bloco: a cesta do SHOP passa ~20 px da borda do botão
 		MenuTop = 26, -- folga em cima do bloco: o selo NEW do SHOP passa ~25 px da borda de cima
 		ShopGap = 16, -- fileira única: vão extra depois do SHOP para o selo NEW não encostar no OBJECTS
-		-- menu da esquerda (celular deitado): bloco 2x3 perto do centro vertical, sem entrar na zona do analógico.
-		-- StickTop = onde a zona começa (fração da altura da tela, igual ao UiLayout.touchZones); Inset = TopbarInset.
-		-- Não cabendo com botões >= MobileScale (tela curta), vira a fileira única de antes.
+		-- menu da esquerda (celular deitado): bloco 2x3 perto do centro vertical, sem cobrir o analógico.
+		-- Em retrato, mantém a folga maior acima da área do analógico; Inset = TopbarInset.
+		-- Em tela curta, a grade encolhe sem mudar a disposição.
 		StickTop = 0.456,
 		Inset = 58,
 		KeyScale = 1.12, -- PC: plaquinhas SKILL/PULL (era 1.36; -18%)
 		KeyGap = 78,
+		-- PC: selos de comando e discos ficam no centro sem reduzir a area de toque.
+		SkillDisk = 54,
+		AttackMouse = 46,
+		AttackDisk = 38,
+		AttackDiskText = 18,
 		TouchBottom = 36,
 		Outline = 4.2,
 		Lift = 4,
@@ -54,6 +64,7 @@ return table.freeze({
 			red = { "FFAC85", "FF584D", "F3001D", "91001C" },
 			blue = { "65B7FF", "1361E8", "0031A3", "001350" },
 			navy = { "2058B2", "093688", "041B5D", "030F39" },
+			robux = { "D4FFA0", "92F33C", "16B53A", "0A5A1E" }, -- pílula de compra disponível
 			key = { "799CDB", "314C8F", "112658", "020E35" },
 			track = { "071332", "041648", "08276B", "183F97" },
 			health = { "FF9A83", "FF393C", "FF0018", "B5001A" },
@@ -106,8 +117,8 @@ return table.freeze({
 		TouchHp = 0.68, -- a vida encolhe no toque (área do analógico)
 		PcHp = 0.87,
 		-- PC: teclinha R do EVOLVE/REBIRTH (arte 54x50 de desenho) com Scale e Margin (px de desenho). Altura do botão =
-		-- 50*Scale + 2*Margin: o respiro da R é o mesmo à esquerda, em cima e embaixo. Wide: largura x1.12 (13/12).
-		PcEvolveKey = table.freeze({ Scale = 0.78, Margin = 9, Wide = 1.12 }),
+		-- 50*Scale + 2*Margin: o respiro da R é o mesmo à esquerda, em cima e embaixo. Wide: multiplicador de largura do botão.
+		PcEvolveKey = table.freeze({ Scale = 0.92, Margin = 11, Wide = 1.28 }),
 		EvolveK = 0.6, -- botão EVOLVE/REBIRTH no PC: fração da arte 412x82
 	}),
 	-- ícones novos (folhas do GPT + renders dos tornados, assets/ui/icons_novos e icons_tornado)
@@ -212,7 +223,7 @@ return table.freeze({
 	Margin = 16,
 	TopbarInset = 58,
 	-- botão SKIP EVOLVE (Robux) só aparece depois de tantos segundos na mesma forma (09/12, a calibrar)
-	SkipEvolveAfter = 120,
+	SkipEvolveAfter = 30,
 	-- "NEW LEVEL!" ao subir de nível: só texto e imagem, sem fundo, no centro da tela (px do mockup do HUD;
 	-- escala = Style.hudScale * Scale, encolhe até não encostar no HUD, nos botões, no anel do analógico e no pulo).
 	-- Layout de cima para baixo: título, nome da forma, imagem da forma, DAMAGE e HP (alturas em px do bloco).
@@ -306,11 +317,11 @@ return table.freeze({
 		Title = 21,
 		Head = 39,
 		HeaderH = 37,
-		Row = 41,
+		Row = 53,
 		Gap = 8,
 		Pad = 11,
 		Name = 16,
-		Bar = 19,
+		Bar = 24,
 		BarText = 15,
 		Arrow = 36,
 		Hit = 44,
@@ -324,7 +335,10 @@ return table.freeze({
 		Slide = 0.2,
 		Icon = 38,
 		Inset = 41,
-		RewardW = 32,
+		RewardW = 60,
+		PrizeText = 15,
+		PrizeIcon = 26, -- ícone da moeda (Scrap/Gears) ao lado do "+N", dentro da coluna RewardW + 2 LabelInset
+		PrizeGap = 2, -- vão entre nome | "+N" | ícone
 		ScrapSize = 17,
 		Check = 14,
 		Scroll = 36,
@@ -366,19 +380,33 @@ return table.freeze({
 		Done = table.freeze({ 120, 255, 90 }),
 		Prize = table.freeze({ 255, 228, 90 }),
 	}),
-	-- aviso "YOU GOT" ao pegar presente/meta/bônus (Ui/RewardsData): camada própria ACIMA das janelas (Menus = 20)
+	-- aviso "YOU GOT +N SCRAP/GEARS" ao pegar presente/meta/bônus (Ui/RewardsData): sem caixa, ícone da moeda num
+	-- disco dourado à esquerda e texto com contorno. Camada própria ACIMA das janelas (Menus = 20). Fica logo ABAIXO
+	-- do banner de região (RegionBanner, embaixo do EVOLVE), para os dois nunca se cobrirem.
 	RewardToast = table.freeze({
 		DisplayOrder = 45, -- acima das janelas (20) e da tela de morte (40), abaixo dos números de feedback (50)
 		Seconds = 2.5,
-		Y = 0.14, -- fração da altura (centro-alto)
-		W = 440,
-		Title = 20,
-		Line = 30,
+		Gap = 10, -- px de tela entre o fundo do banner de região e o topo do aviso
+		Disc = 84, -- diâmetro do disco dourado (px de design)
+		IconK = 0.7, -- ícone da moeda = fração do disco
+		Space = 12, -- vão entre o disco e o texto
+		Title = 26, -- "YOU GOT"
+		Line = 40, -- "+50 SCRAP"
+		TitleStroke = 3,
+		LineStroke = 4,
 		Ref = 540, -- lado menor da tela em que a escala é 1
 		MinScale = 0.7,
 		MaxScale = 1.3,
-		Back = table.freeze({ 16, 26, 51 }),
-		Edge = table.freeze({ 255, 226, 110 }),
+		Gold = table.freeze({ 255, 228, 90 }), -- cor do "YOU GOT"
+		DiscFill = table.freeze({ 255, 190, 40 }),
+		DiscLight = table.freeze({ 255, 238, 150 }), -- topo do degradê do disco
+		DiscEdge = table.freeze({ 150, 86, 16 }),
+		-- brilhinhas (losangos brancos) nos cantos do quadrado do disco, fora do círculo: { x, y, lado } em fração do disco
+		Sparkles = table.freeze({
+			table.freeze({ 0.88, 0.12, 0.16 }),
+			table.freeze({ 0.1, 0.2, 0.11 }),
+			table.freeze({ 0.92, 0.84, 0.1 }),
+		}),
 	}),
 	-- janela REWARDS (Ui/RewardsMenu): raridade do presente pela posição na fila (cor do cartão + tamanho do ícone)
 	RewardsMenu = table.freeze({
@@ -434,96 +462,28 @@ return table.freeze({
 	}),
 	Gap = 12,
 
-	Currency = { W = 210, H = 56 }, -- dinheiro e gemas, empilhados no topo esquerdo
-	IconButton = { W = 88, H = 88 }, -- coluna de atalhos (loja, roleta, recompensas, classes)
-	IconCount = 2,
-	-- Telas baixas (celulares deitados): atalhos em 2 colunas (SHOP e SPIN na primeira, GIFT e CLASS na segunda).
-	-- Decide pela altura da área da interface, que não muda durante o jogo.
+	-- Telas baixas (celulares deitados): a DeathScreen esconde a dica. Altura da área da interface.
 	CompactHeight = 500,
-	Timer = { W = 270, H = 84 }, -- na run: "% EATEN", nome do mapa e barra de progresso
-	TimerTop = 6, -- o relógio sobe para a faixa da barra do Roblox (centro, que fica livre): px do topo da tela
-	Toast = { W = 900, H = 64, Y = 220 },
+	Toast = {
+		W = 900,
+		H = 64,
+		Y = 220,
+		CenterY = 0.32,
+		Enter = 0.24,
+		Hold = 1.3,
+		Exit = 0.24,
+		Lift = 50,
+		IconSize = 38,
+		IconGap = 6,
+	},
 	Combo = { W = 320, H = 60 },
-
-	-- Botões da run (embaixo, centralizados)
-	UpgradesButton = { W = 260, H = 92 },
-	LobbyButton = { W = 200, H = 88 },
-	MatchScale = 0.85, -- UPGRADES e LOBBY um pouco menores que o resto do HUD (nunca abaixo de MinTouch)
-	LeaveConfirmSeconds = 3, -- o botão LOBBY pede um segundo toque dentro desse tempo
-
-	-- Janela padrão (loja, roleta, recompensas)
-	Window = { W = 860, H = 520 }, -- cabe em celulares curtos (640x360) na escala mínima
-	HeaderH = 92,
-	CloseButton = { W = 88, H = 88 },
-	Tab = { W = 180, H = 88 },
-	TabCount = 3, -- ITEMS, CLASSES, ROBUX (upgrades têm janela própria na partida)
-	UpgradeWindow = { W = 860, H = 430 },
-	Card = { W = 190, H = 280 },
-	CardButton = { H = 88 },
-
-	DayTile = { W = 104, H = 150 },
-	ClaimButton = { W = 360, H = 88 },
-	WeeklyPanel = { W = 360, H = 200 },
-
-	-- Janela CREATE PARTY (lobby): coluna da esquerda com mapa, dificuldade, tamanho e botões;
-	-- coluna da direita com as runs salvas. Posições internas em Logic/UiLayout.partyWindow.
-	PartyWindow = { W = 860, H = 520 },
-	PartyColumn = 480,
-	MapArrow = { W = 88, H = 100 },
-	DifficultyButton = { W = 152, H = 88 },
-	StepButton = { W = 88, H = 88 }, -- botões - e + do tamanho da party
-	BackButton = { W = 180, H = 88 },
-	CreateButton = { W = 288, H = 88 },
-	SavedCard = { W = 300, H = 248 },
-	TextRow = 28, -- linha de texto: 28 x escala mínima (0.5) = 14px, a fonte mínima
 	TouchPad = 8, -- folga em volta do botão de pulo do celular (px)
-	MinTextSize = 14, -- igual ao UITextSizeConstraint do Style ("No Tiny Text")
-	WinnerBanner = { W = 1000, H = 160 }, -- vitória da run
-	-- Áreas da cidade: aviso de FRENZY embaixo do progresso e a comemoração ao limpar uma área
-	Frenzy = { W = 300, H = 56 },
-	Celebration = { W = 820, H = 290 },
-	RewardChip = { W = 240, H = 66 },
-	ContinueButton = { W = 300, H = 88, Gap = 16 },
-	-- hotbar dos elementos (client/City/ElementBar): coluna no canto direito, centralizada na altura
-	-- (pedido do usuário, 18/11/2026). Ícone em cima, nome embaixo, número da tecla no canto.
-	ElementButton = { W = 110, H = 110 },
-	ElementCount = 3, -- = #ElementConfig.List (conferido no teste)
-	ConfettiPieces = 60,
 	-- PC (sem toque ou com teclado): HUD mais minimalista. O celular continua com o layout acima.
 	Desktop = table.freeze({
 		HudScale = 0.75, -- multiplica a escala do HUD (janelas não mudam)
-		ElementButton = { W = 100, H = 100 },
 	}),
-	-- mini barra do nível embaixo de cada elemento, com "LV 3" escrito em cima (texto >= fonte mínima no celular)
-	LevelBar = { H = 32, Gap = 4 },
-	-- contratos da run (client/Controllers/ContractsController): painel no canto superior esquerdo, embaixo do
-	-- dinheiro (os atalhos da esquerda somem na run). Texto, não é botão. Cada linha: ícone, texto em cima,
-	-- barra de progresso e prêmio embaixo. Nunca menor que MinW/MinRowH (texto na fonte mínima).
-	Contracts = table.freeze({ W = 330, RowH = 58, Rows = 4, MinW = 250, MinRowH = 40 }),
-	-- escolha da melhoria roguelike (client/Controllers/PerkController): 3 cartas grandes no meio da tela
-	PerkCard = table.freeze({ W = 270, H = 330, Gap = 26, TitleH = 74 }),
-	TimerScale = 0.85, -- progresso da run um pouco menor que o resto do HUD
 	Popup = { W = 520, H = 140 },
-	-- placa flutuante de cada área da cidade (client/Controllers/AreaSignsController), em studs
-	AreaSign = table.freeze({
-		PixelWidth = 150, -- largura na tela (px numa tela de 720 de altura): tamanho fixo, sem zoom gigante
-		Aspect = 0.2, -- altura = largura x isso
-		PillTransparency = 0.3, -- fundo da pílula (0 = sólido)
-		MinScreenScale = 0.6, -- celulares: placa encolhe com a tela até este limite
-		Height = 30, -- quanto fica acima do chão (studs, x escala do jogador ^ GrowExponent)
-		GrowExponent = 0.8,
-		MaxDistance = 6000,
-		TouchPadding = 1.2, -- folga (studs) em volta do corpo: só conta encostar de verdade na barreira
-		WarningCooldown = 2.5, -- segundos entre dois avisos de área bloqueada
-	}),
-	-- borda da área atual (client/Controllers/AreaSignsController): só a barreira da PRÓXIMA área brilha,
-	-- numa altura que acompanha o seu tamanho (não vira um paredão)
-	BarrierGlow = table.freeze({
-		HeightPerScale = 3, -- altura da linha = isso x escala do jogador (sempre acima da barreira)
-		TopLine = 0.4, -- grossura da linha (x escala)
-		Transparency = 0.7, -- parede de luz (a linha do topo é sólida)
-		Color = { 255, 60, 90 },
-	}),
+	EmojiArt = table.freeze({ NameTag = 18, InventoryStar = 18, InventoryGap = 2, StarterStar = 18 }),
 	-- barra de vida do que está apanhando (client/City/TargetBars). Px na tela; Reach em raios e o resto em studs.
 	TargetBar = table.freeze({
 		Max = 8, -- barras ao mesmo tempo

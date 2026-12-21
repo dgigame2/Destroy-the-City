@@ -3,7 +3,8 @@
 --   * presentes por tempo de jogo (só na sessão, não salva), QUESTS rotativas (SALVAS em PlayerData.Goals):
 --     CLAIM paga e troca a quest na hora por outra sorteada,
 --   * vista do login diário (WindService já paga; aqui só expõe os dados),
---   * "fique no jogo" (bônus de XP pequeno, 1x a cada Stay.Cooldown) e "salvar agora" (reusa PlayerData.save).
+
+--   * "salvar agora" (reusa PlayerData.save).
 -- O cliente lê o atributo "Retention" (JSON, ver docs/RETENCAO-UI.md) e chama o RemoteFunction "Retention".
 -- Prêmio é entregue na MESMA chamada que marca como pego (sem yield no meio): nunca entrega duas vezes.
 
@@ -41,7 +42,6 @@ local PUBLISH_EVERY = 0.5 -- progresso de quest agrupado: no máximo 2 atualiza�
 type Runtime = {
 	Played: number, -- segundos jogados na partida (só na sessão)
 	Gifts: { [number]: boolean },
-	LastStay: number?, -- os.clock() do último "fique no jogo"
 	LastSave: number?, -- os.clock() do último "salvar agora" que gravou
 	Saving: boolean,
 	Dirty: boolean,
@@ -60,7 +60,6 @@ local function rt(player: Player): Runtime
 		r = {
 			Played = 0,
 			Gifts = {},
-			LastStay = nil,
 			LastSave = nil,
 			Saving = false,
 			Dirty = false,
@@ -82,10 +81,16 @@ local function goalsOf(player: Player): Retention.Goals?
 	if entry == nil then
 		return nil
 	end
-	if Retention.fill(cfg, entry.Goals, wantOf(player), player.UserId) then
+	if Retention.fill(cfg, entry.Goals, wantOf(player), player.UserId, entry.Level) then
 		rt(player).Dirty = true
 	end
 	return entry.Goals
+end
+
+-- Gears abertos (rebirth WindConfig.GearsUnlock)? Antes disso toda quest paga Scrap.
+local function gearsOpen(player: Player): boolean
+	local entry = PlayerData.get(player)
+	return entry ~= nil and Wind.gearsUnlocked(WindConfig :: any, entry.Rebirths)
 end
 
 local function inMatch(player: Player): boolean
@@ -106,8 +111,6 @@ function RetentionService.state(player: Player): any
 		Gifts = {},
 		Goals = {},
 		Rerolls = if goals then goals.Rerolls else 0,
-		StayWait = Retention.stayWait(cfg, r.Played, r.LastStay, now),
-		StayXpBar = cfg.Stay.XpBar,
 		SaveEvery = cfg.SaveEvery,
 	}
 	for i, gift in cfg.Gifts do
@@ -122,21 +125,24 @@ function RetentionService.state(player: Player): any
 		}
 	end
 	if goals and entry then
+		local open = gearsOpen(player)
 		for i, id in goals.Ids do
 			local g = Retention.find(cfg, id) :: Retention.Goal
-			local prize, prizeKind = Retention.prize(g)
+			local target = Retention.targetAt(goals, i, g)
+			local amount, currency = Retention.goalPrize(cfg, g, target, i, open)
 			out.Goals[i] = {
 				Id = id,
 				Kind = g.Kind,
-				Text = g.Text,
-				Target = g.Target,
+				Text = Retention.goalText(g, target),
+				Target = target,
 				Progress = math.floor(goals.Progress[i] * 10) / 10, -- fração (XpBar, Minutes): 1 casa
-				Done = goals.Progress[i] >= g.Target,
-				Prize = prize,
-				PrizeKind = prizeKind,
+				Done = goals.Progress[i] >= target,
+				Prize = Retention.prize(amount),
+				PrizeKind = currency, -- "Scrap" | "Gears": o cliente põe o ícone certo
 				Claimed = false, -- formato antigo: o CLAIM troca a quest na hora
 				XpBar = g.XpBar,
-				Scrap = g.Scrap,
+				Scrap = if currency == "Scrap" then amount else 0,
+				Gears = if currency == "Gears" then amount else 0,
 			}
 		end
 	end
@@ -234,13 +240,25 @@ local function claimGoal(player: Player, index: any): (boolean, any)
 		return false, "not loaded"
 	end
 	-- confere o progresso real, troca a quest e paga na mesma chamada (sem yield): nunca paga duas vezes
-	local g = Retention.claimGoal(cfg, goals, index, wantOf(player), player.UserId)
+	local entry = PlayerData.get(player) :: any -- goalsOf já garantiu que carregou
+	local open = gearsOpen(player)
+	local g, target = Retention.claimGoal(cfg, goals, index, wantOf(player), player.UserId, entry.Level)
 	if g == nil then
 		return false, "not ready"
 	end
-	local _, xp = grant(player, g.XpBar, g.Scrap)
+	-- moeda e quantidade pela posição/meta que a quest TINHA (o servidor decide; o cliente só pediu o índice)
+	local amount, currency = Retention.goalPrize(cfg, g, target, index, open)
+	local scrap = if currency == "Scrap" then amount else 0
+	local _, xp = grant(player, g.XpBar, scrap)
+	local w = PlayerData.wind(player)
+	if currency == "Gears" and w then
+		w.Gears += amount
+		PlayerData.publishWind(player)
+	end
 	task.spawn(PlayerData.save, player) -- quest paga vai pro save logo (o prêmio junto, mesmo perfil)
-	return reply(player, true, xp, g.XpBar, g.Scrap)
+	local ok, info = reply(player, true, xp, g.XpBar, scrap)
+	info.Gears = if currency == "Gears" then amount else nil
+	return ok, info
 end
 
 -- Produto pago "AllGifts" (o StoreService chama no recibo): pega TODOS os presentes que faltam, ignorando o tempo.
@@ -288,21 +306,6 @@ local function askReroll(player: Player, index: any): (boolean, any)
 	return true, "prompt"
 end
 
--- "Fique no jogo" (menu ESC/sair): só em partida, depois de Stay.MinPlayed jogados e 1x a cada Stay.Cooldown.
-local function claimStay(player: Player): (boolean, any)
-	local r = rt(player)
-	if not inMatch(player) or PlayerData.get(player) == nil then
-		return false, "not ready"
-	end
-	local wait = Retention.stayWait(cfg, r.Played, r.LastStay, os.clock())
-	if wait > 0 then
-		return false, { Wait = wait }
-	end
-	r.LastStay = os.clock()
-	local _, xp = grant(player, cfg.Stay.XpBar, 0)
-	return reply(player, true, xp, cfg.Stay.XpBar, 0)
-end
-
 -- "Salvar agora": reusa PlayerData.save (UpdateAsync com trava, 1 por vez). No máximo 1 save pedido a cada SaveEvery
 -- segundos; dentro da janela devolve "recent" (o último deu certo, o progresso está salvo).
 local function saveNow(player: Player): (boolean, any)
@@ -330,7 +333,6 @@ local ACTIONS: { [string]: number } = table.freeze({
 	gift = #cfg.Gifts,
 	goal = cfg.GoalCount,
 	bonus = 0,
-	stay = 0,
 	login = 0,
 	save = 0,
 	reroll = cfg.GoalCount,
@@ -354,8 +356,6 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 		return claimGift(player, arg)
 	elseif action == "goal" then
 		return claimGoal(player, arg)
-	elseif action == "stay" then
-		return claimStay(player)
 	elseif action == "login" then
 		-- o login também é pago ao entrar; o botão cobre quem ainda não recebeu (idempotente: nil = já pego)
 		local streak, got = WindService.claimLogin(player)
@@ -377,7 +377,8 @@ end
 -- NÃO é chamado por nenhum remote; quem cobra o Robux chama isto depois de entregar. true = trocou.
 function RetentionService.rerollGoal(player: Player, index: number): boolean
 	local goals = goalsOf(player)
-	if goals == nil or not Retention.reroll(cfg, goals, index, player.UserId) then
+	local entry = PlayerData.get(player)
+	if goals == nil or entry == nil or not Retention.reroll(cfg, goals, index, player.UserId, entry.Level) then
 		return false
 	end
 	rt(player).Dirty = true
@@ -431,6 +432,9 @@ local function onPlayer(player: Player)
 	end)
 	player:GetAttributeChangedSignal("PerkLogin"):Connect(function()
 		r.Dirty = true
+	end)
+	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		r.Dirty = true -- Gears abriram: as quests de posição par passam a mostrar Gears
 	end)
 	task.spawn(function()
 		while PlayerData.get(player) == nil and player.Parent do

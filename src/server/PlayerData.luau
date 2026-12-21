@@ -26,6 +26,8 @@ local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Retention = require(Shared.Logic.Retention)
 local LevelUp = require(Shared.Logic.LevelUp)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
+local Tutorial = require(Shared.Logic.Tutorial)
 
 local IS_STUDIO = RunService:IsStudio()
 -- Studio grava em outro store: teste nunca mexe no save dos jogadores de verdade.
@@ -55,12 +57,13 @@ export type Data = {
 	Settings: Settings.Data,
 	FormBest: number, -- maior forma já alcançada (só sobe): a tela NEW LEVEL só vale na 1ª vez de cada forma
 	Goals: Retention.Goals, -- metas do dia (UTC) e progresso; save antigo sem o campo = padrão
-	Tutorial: boolean, -- já fez o 1º EVOLVE: só sobe (false -> true), nunca volta
+	Tutorial: boolean, -- chegou ao TutorialConfig.RevealLevel (ou rebirth): só sobe (false -> true), nunca volta
 }
 
 local PlayerData = {}
 
 local data: { [Player]: Data } = {}
+local sessionBundlePasses: { [Player]: { [string]: boolean } } = {}
 -- Token da trava de quem carregou com sucesso. Sem token = sem save (load falhou ou trava perdida).
 local tokens: { [Player]: string } = {}
 -- Save final pedido (saiu ou servidor fechando): o perfil CONGELA. Nada mais muda (XP, Scrap, compras, prêmios),
@@ -113,8 +116,10 @@ local function merge(entry: Data, saved: any)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
 	entry.Goals = Retention.sanitize(RetentionConfig :: any, saved.Goals)
-	-- save antigo sem o campo: quem já passou do nível 1 (ou fez rebirth) já sabe jogar
-	entry.Tutorial = saved.Tutorial == true or entry.Level > 1 or entry.Rebirths > 0
+	-- save antigo sem o campo: quem já passou do nível 1 (ou fez rebirth) já sabe jogar. Com o campo false, quem saiu
+	-- no meio (nível < RevealLevel) continua o tutorial.
+	local flag = if type(saved.Tutorial) == "boolean" then saved.Tutorial else nil
+	entry.Tutorial = Tutorial.doneAtLoad(flag, entry.Level, entry.Rebirths, TutorialConfig.RevealLevel)
 	if type(saved.Receipts) == "table" then
 		for _, receipt in saved.Receipts do
 			if type(receipt) == "string" then
@@ -147,12 +152,45 @@ function PlayerData.publishWind(player: Player)
 	player:SetAttribute("Gears", w.Gears)
 end
 
--- Compras permanentes: atributo "Perks" (JSON). O PerkService calcula os efeitos quando ele muda.
-function PlayerData.publishPerks(player: Player)
+-- A posse do passe é mantida só na sessão; o save de Developer Products continua separado.
+function PlayerData.effectivePerks(player: Player): Perks.Data?
 	local entry = data[player]
-	if entry then
-		player:SetAttribute("Perks", HttpService:JSONEncode(entry.Perks))
+	if not entry then
+		return nil
 	end
+	local owned = sessionBundlePasses[player]
+	if not owned then
+		return entry.Perks
+	end
+	local perks = table.clone(entry.Perks)
+	perks.Bundles = table.clone(entry.Perks.Bundles)
+	for id, value in owned do
+		if value then
+			perks.Bundles[id] = true
+		end
+	end
+	return perks
+end
+
+function PlayerData.publishPerks(player: Player)
+	local perks = PlayerData.effectivePerks(player)
+	if perks then
+		player:SetAttribute("Perks", HttpService:JSONEncode(perks))
+	end
+end
+
+function PlayerData.setBundlePass(player: Player, bundle: string, owned: boolean)
+	if not editable(player) then
+		return
+	end
+	local active = sessionBundlePasses[player]
+	if (active ~= nil and active[bundle] == true) == owned then
+		return
+	end
+	active = active or {}
+	active[bundle] = if owned then true else nil
+	sessionBundlePasses[player] = if next(active) then active else nil
+	PlayerData.publishPerks(player)
 end
 
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
@@ -316,6 +354,18 @@ local releasing: { [Player]: boolean } = {} -- saves finais em andamento; o Bind
 local shutdownAt: number? = nil -- prazo do fechamento do servidor (nil = não está fechando)
 -- UserId com save final ainda tentando gravar: quem volta para ESTE servidor espera, senão carregaria o save velho
 local pendingFinal: { [number]: boolean } = {}
+local studioResetOnLeave: { [Player]: boolean } = {}
+
+function PlayerData.queueStudioReset(player: Player): "queued" | "temporary" | "unavailable"
+	if not IS_STUDIO or editable(player) == nil then
+		return "unavailable"
+	end
+	if tokens[player] == nil then
+		return "temporary" -- esta sessao nao tem save; nao invente uma trava para zerar o perfil
+	end
+	studioResetOnLeave[player] = true
+	return "queued"
+end
 
 -- Save final: congela o perfil, grava (insistindo até o prazo), solta a trava e esquece o jogador
 -- (uma vez só, mesmo saindo enquanto o servidor fecha).
@@ -326,11 +376,16 @@ local function release(player: Player, shutdown: number?)
 	releasing[player] = true
 	closing[player] = true
 	pendingFinal[player.UserId] = true
+	if studioResetOnLeave[player] then
+		studioResetOnLeave[player] = nil
+		data[player] = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
+	end
 	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
 		-- só acontece com o DataStore fora do ar durante todo o prazo: fica o último save que deu certo
 		warn("[PlayerData] FINAL SAVE FAILED for", player.Name, "- kept the last successful save")
 	end
 	data[player] = nil
+	sessionBundlePasses[player] = nil
 	tokens[player] = nil
 	closing[player] = nil
 	releasing[player] = nil
@@ -356,8 +411,8 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
 	entry.FormBest = LevelUp.raise(TornadoConfig :: Tornado.Config, entry.FormBest, level)
 	player:SetAttribute("FormBest", entry.FormBest)
-	-- 1º EVOLVE (ou rebirth) = tutorial feito; só sobe
-	if not entry.Tutorial and (level > 1 or rebirths > 0) then
+	-- chegou ao fim do tutorial (TutorialConfig.RevealLevel) ou fez rebirth = tutorial feito; só sobe
+	if not entry.Tutorial and (level >= TutorialConfig.RevealLevel or rebirths > 0) then
 		entry.Tutorial = true
 		player:SetAttribute("TutorialDone", true)
 	end

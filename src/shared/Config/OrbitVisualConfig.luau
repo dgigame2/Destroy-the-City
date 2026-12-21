@@ -2,6 +2,28 @@
 -- Visuals only. Legacy box models remain the fallback when the prefabs are absent.
 -- Cow, Shark and BabyDragon must face +X in their exported rest pose (object attack actors).
 return table.freeze({
+	ReviewLeadSeconds = 0.08,
+	ObjectMotion = table.freeze({
+		ContactCap = 6,
+		ValueBytes = 160000,
+		ChunkBytes = 120000,
+		TotalBytes = 360000,
+		MaxChunks = 3,
+		CacheCount = 4,
+		LowCacheCount = 2,
+		QueueCount = 6,
+		RetrySeconds = 12,
+		MaxMeshes = 12,
+		MaxTriangles = 9000,
+		LowTriangles = 9000,
+		MaxActive = 3,
+		LowActive = 1,
+		MaxTracks = 96,
+		LowTracks = 48,
+		RemoteTracks = 54,
+		RemoteDistance = 240,
+		WatchdogMargin = 0.25,
+	}),
 	Prefabs = table.freeze({
 		ATM = "DE_Orbit_ATM",
 		ArmoredTruck = "DE_Orbit_ArmoredTruck",

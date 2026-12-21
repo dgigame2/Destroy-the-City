@@ -12,6 +12,8 @@ local ShopMotion = {}
 type Showcase = {
 	Title: TextLabel?,
 	Hero: ImageLabel?,
+	Ambient: Frame?,
+	LobbyPortrait: ImageLabel?,
 	Icons: { ImageLabel },
 	Forms: { ImageLabel }?,
 	Price: GuiButton?,
@@ -74,31 +76,6 @@ local function sparkle(card: Frame, at: UDim2, diameter: number): UIScale
 end
 
 -- Faixa estreita, atras dos textos e com as pontas fora do painel no repouso.
-local function sheen(target: GuiObject): UIGradient
-	local inset = c.Inset * 2
-	local f = layer(target, "Sheen", UDim2.fromScale(0.5, 0.5), UDim2.new(1, -inset, 1, -inset))
-	f.BackgroundColor3 = Color3.new(1, 1, 1)
-	f.BackgroundTransparency = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, c.Radius)
-	corner.Parent = f
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = c.Angle
-	gradient.Offset = Vector2.new(-1, 0)
-	gradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.36, 1),
-		NumberSequenceKeypoint.new(0.46, c.Shine),
-		NumberSequenceKeypoint.new(0.49, 1),
-		NumberSequenceKeypoint.new(0.52, 1),
-		NumberSequenceKeypoint.new(0.54, c.Shine),
-		NumberSequenceKeypoint.new(0.56, 1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	gradient.Parent = f
-	return gradient
-end
-
 function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 	local root = pane.Parent :: GuiObject
 	local running = false
@@ -194,6 +171,47 @@ function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 			reveal(icon, Logic.delay(i, #forms, c.Stagger, c.Cascade), false)
 		end
 	end
+	local ambient = spec.Ambient
+	if ambient then
+		local scale = Instance.new("UIScale")
+		scale.Parent = ambient
+		track(
+			TweenService:Create(
+				ambient,
+				TweenInfo.new(22, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1),
+				{ Rotation = 360 }
+			),
+			function()
+				ambient.Rotation = 0
+			end
+		)
+		track(
+			TweenService:Create(
+				scale,
+				TweenInfo.new(3.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ Scale = 1.035 }
+			),
+			function()
+				scale.Scale = 1
+			end
+		)
+	end
+	-- A arte do preview flutua so enquanto a janela do lobby esta visivel. Sua sombra, preco e textos ficam fixos.
+	local portrait = spec.LobbyPortrait
+	if portrait then
+		local home = portrait.Position
+		track(
+			TweenService:Create(
+				portrait,
+				TweenInfo.new(2.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{ Position = home - UDim2.fromOffset(0, 5), Rotation = 2 }
+			),
+			function()
+				portrait.Position = home
+				portrait.Rotation = 0
+			end
+		)
+	end
 	local hero = spec.Hero
 	if hero then
 		spin(sun(card, hero, false), 1)
@@ -209,26 +227,12 @@ function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 			hero.Rotation = -c.Lean
 		end)
 	end
-	local title = spec.Title
-	if title then
-		local color = Color3.fromRGB(unpack(c.TitleTint))
-		local gradient = Instance.new("UIGradient")
-		gradient.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-			ColorSequenceKeypoint.new(0.5, color),
-			ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
-		})
-		gradient.Parent = title
-		local gleam = TweenInfo.new(c.Float, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-		track(TweenService:Create(gradient, gleam, { Offset = Vector2.new(1, 0) }), function()
-			gradient.Offset = Vector2.new(-1, 0)
-		end)
+	-- Movimento decorativo pertence ao modelo, nunca ao preço ou ao texto informativo.
+	if hero then
 		for _, side in { -1, 1 } do
-			local size = if hero then hero.Size.X.Offset else title.Size.Y.Offset
-			local pos = if hero
-				then hero.Position + UDim2.fromOffset(side * size * c.SparkX, -side * size * c.SparkY)
-				else title.Position + UDim2.fromOffset(side * card.Size.X.Offset * c.TitleFlank, 0)
-			local star = sparkle(card, pos, if hero then size * c.SparkSize else size * c.TitleSpark)
+			local size = hero.Size.X.Offset
+			local pos = hero.Position + UDim2.fromOffset(side * size * c.SparkX, -side * size * c.SparkY)
+			local star = sparkle(card, pos, size * c.SparkSize)
 			local twinkle = TweenInfo.new(
 				c.SparkTime,
 				Enum.EasingStyle.Sine,
@@ -240,17 +244,6 @@ function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 			track(TweenService:Create(star, twinkle, { Scale = 1 }), function()
 				star.Scale = 0
 			end)
-		end
-		local function sweep(target: GuiObject, delay: number)
-			local band = sheen(target)
-			local glide = TweenInfo.new(c.Sheen, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, delay)
-			track(TweenService:Create(band, glide, { Offset = Vector2.new(1, 0) }), function()
-				band.Offset = Vector2.new(-1, 0)
-			end)
-		end
-		sweep(card, c.Rest)
-		if spec.Price then
-			sweep(spec.Price, c.Rest + c.Sheen)
 		end
 	end
 

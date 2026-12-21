@@ -1,0 +1,22 @@
+C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\build_chao_unico.py:368: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+raw verts 657728 faces 656111 ramp cells 724
+faces 163539 -> after dissolve 958
+tris total 4443
+ChaoUnico_11 4442 [1645.0, 0.25, 1559.0]
+TOTAL 4442
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_11.fbx'
+export finished in 0.0226 sec.
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_meshopt_bridge.dll
+18:34:45 | INFO: Starting glTF 2.0 export
+18:34:45 | INFO: Extracting primitive: ChaoUnico_11
+18:34:46 | INFO: Primitives created: 1
+18:34:46 | INFO: Finished glTF 2.0 export in 0.08941817283630371 s
+
+Info: Saved as "ChaoUnico_part_11.blend"
+OK
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

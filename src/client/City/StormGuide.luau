@@ -16,6 +16,7 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 
 local StormGuide = {}
 
@@ -23,7 +24,7 @@ local SPACING = 10 -- studs entre setas (escala com o tamanho do tornado)
 local MAX_ARROWS = 7
 local SPEED = 16 -- studs/s que as setas andam
 local STOP = 12 -- para de desenhar a tão perto da orb (mais o raio do tornado)
-local TEXT = "⚡ STORM ORB! Follow the arrows: 2x XP"
+local TEXT = "STORM ORB! Follow the arrows: 2x XP"
 
 local stormTier = OrbConfig.Tiers[OrbConfig.Buff.StormTier]
 local color = Color3.fromRGB(stormTier.Color[1], stormTier.Color[2], stormTier.Color[3])
@@ -58,7 +59,7 @@ function StormGuide.init()
 		label.TextColor3 = color
 		label.TextStrokeTransparency = 0
 		label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-		label.Parent = gui
+		SvgIcons.arrow(gui, label, 0)
 		return part
 	end
 
@@ -71,7 +72,9 @@ function StormGuide.init()
 	Remotes.event(Remotes.Names.Events.OrbAlert).OnClientEvent:Connect(function(x: number?, z: number?)
 		if x and z then
 			target = Vector3.new(x, 0, z)
-			InterfaceController.toast(TEXT, color, true)
+			if not player:GetAttribute("TutorialActive") then
+				InterfaceController.toast(TEXT, color, true, "StormOrb", "\u{26A1}")
+			end
 		else
 			target = nil
 			hideAll()
@@ -82,7 +85,8 @@ function StormGuide.init()
 		local goal = target
 		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if goal == nil or root == nil then
+		if goal == nil or root == nil or player:GetAttribute("TutorialActive") then
+			hideAll()
 			return
 		end
 		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1

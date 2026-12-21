@@ -41,6 +41,7 @@ end
 
 StoreService.init()
 BundleStock.init()
+require(script.LimitedBundlePassService).start()
 require(script.PerkService).start() -- compras permanentes, game passes, name tag e opções salvas
 require(script.PaidRandom).start() -- política do Roblox para caixa paga (falha = bloqueia)
 require(script.PriceService).start() -- preço real do site nos atributos Price_<Key>

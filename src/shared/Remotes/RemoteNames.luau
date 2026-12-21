@@ -33,6 +33,7 @@ return table.freeze({
 	}),
 	Functions = table.freeze({
 		CitySnapshot = "CitySnapshot", -- cliente -> servidor: () -> buffer Protocol.Snapshot (entrada/seq perdido)
+		BeginBundlePassPurchase = "BeginBundlePassPurchase", -- (bundle) -> (prompt aberto, motivo?): slot reservado no servidor
 		BundleStock = "BundleStock", -- () -> { [chave do bundle] = quantas cópias ainda restam }
 		Rebirth = "Rebirth", -- () -> sucesso (o servidor confere nível máximo, barra cheia e rebirths)
 		Evolve = "Evolve", -- () -> sucesso (sobe todos os níveis pagos; o servidor confere)
@@ -41,6 +42,7 @@ return table.freeze({
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
 		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
 		Retention = "Retention",
+		EquipSkin = "EquipSkin", -- (skin) -> (sucesso, motivo?): seleção cosmética; servidor confere o bundle
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),
 })

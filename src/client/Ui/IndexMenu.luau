@@ -21,8 +21,10 @@ local Tornado = require(Shared.Logic.Tornado)
 local Pvp = require(Shared.Logic.Pvp)
 local Skills = require(Shared.Logic.Skills)
 local Wind = require(Shared.Logic.Wind)
+local ObjectDisplay = require(Shared.Logic.ObjectDisplay)
 
 local Menu = require(script.Parent.Menu)
+local SkinsMenu = require(script.Parent.SkinsMenu)
 
 local icons = MonetizationConfig.Icons
 local tcfg = TornadoConfig :: Tornado.Config
@@ -52,17 +54,56 @@ local DESCRIPTIONS = {
 -- nomes que não cabem no botão (palavra única longa): quebra em 2 linhas
 local BUTTON_NAMES: { [string]: string } = { Supertornado = "Super\nTornado" }
 
-local FORM_ROWS = math.ceil(#TornadoConfig.Forms / 4) -- botões das formas, 4 por linha
-local CARD_Y = 8 -- o cartão de detalhes fica em cima (sempre visível); os botões das formas vêm embaixo
-local GRID_Y = CARD_Y + 250 + 14 -- primeira linha de botões
-
 local IndexMenu = {}
 
 local function short(n: number): string
 	return if n >= 1000 then string.format("%.1fK", n / 1000) else tostring(math.floor(n + 0.5))
 end
 
-local function forms(pane: ScrollingFrame)
+-- The Menu tab remains the selection/layout marker. The fixed host is a sibling,
+-- so the inner ScrollingFrames never have a disabled scrolling ancestor.
+local function anchoredPane(tab: ScrollingFrame, name: string, inset: number): (Frame, (boolean) -> ())
+	local fixed = Instance.new("Frame")
+	fixed.Name = name
+	fixed.BackgroundTransparency = 1
+	fixed.ClipsDescendants = true
+	fixed.ZIndex = tab.ZIndex
+	fixed.Parent = tab.Parent
+	local showing = true
+	local function sync()
+		fixed.Position = tab.Position + UDim2.fromOffset(0, inset)
+		fixed.Size = tab.Size - UDim2.fromOffset(0, inset)
+		fixed.Visible = tab.Visible and showing
+	end
+	for _, key in { "Position", "Size", "Visible" } do
+		tab:GetPropertyChangedSignal(key):Connect(sync)
+	end
+	sync()
+	return fixed, function(value: boolean)
+		showing = value
+		sync()
+	end
+end
+
+local function verticalPane(parent: Instance, name: string): ScrollingFrame
+	local box = Instance.new("ScrollingFrame")
+	box.Name = name
+	box.BackgroundTransparency = 1
+	box.BorderSizePixel = 0
+	box.Active = true
+	box.ScrollingEnabled = true
+	box.ScrollingDirection = Enum.ScrollingDirection.Y
+	box.ScrollBarThickness = 8
+	box.ScrollBarImageColor3 = Color3.fromRGB(143, 196, 255)
+	box.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+	box.AutomaticCanvasSize = Enum.AutomaticSize.None
+	box.ClipsDescendants = true
+	box.ZIndex = 2
+	box.Parent = parent
+	return box
+end
+
+local function forms(pane: Frame)
 	local stats = {}
 	for index, form in TornadoConfig.Forms do
 		local level = form.From
@@ -87,70 +128,149 @@ local function forms(pane: ScrollingFrame)
 		best.Size = math.max(best.Size, s.Size)
 	end
 
+	local grid = verticalPane(pane, "FormsCatalog")
+	local detail = verticalPane(pane, "FormStats")
+	local selected = 1
+	local compact: boolean? = nil
+	local detailsOpen = false
 	local picks: { TextButton } = {}
-	local detail = Menu.frame(pane, 0, 0, PW + 12, GRID_Y + FORM_ROWS * 112 + 30)
-	local function show(index: number)
-		for i, button in picks do
-			Menu.repaint(button, if i == index then "purple" else "navy", 14)
-		end
-		detail:ClearAllChildren()
-		local s = stats[index]
-		local card = Menu.block(detail, "navy", 6, CARD_Y, PW, 250, 18, true)
-		local art = Menu.block(card, "purple", 12, 12, 160, 160, 20)
-		Menu.icon(art, UiConfig.FormIcons[s.Name], 80, 78, 142)
-		Menu.label(card, 92, 192, `LVL {s.Level}`, 20)
-		Menu.label(card, 92, 220, if s.Rebirths == 0 then "FREE" else `REBIRTH {s.Rebirths}`, 14, "c", YELLOW)
-		Menu.label(card, 188, 24, string.upper(s.Name), 26, "l")
+	local back = Menu.button(pane, "purple", 6, 5, 126, 36, 10)
+	back.Name = "Back"
+	back.Activated:Connect(function()
+		detailsOpen = false
+		grid.Visible = true
+		detail.Visible = false
+		back.Visible = false
+	end)
+	back.Visible = false
+	Menu.label(back, 63, Menu.mid(36), "BACK", 13)
+
+	local function drawStats()
+		Menu.clear(detail)
+		detail.CanvasPosition = Vector2.zero
+		local s = stats[selected]
+		local wide = not compact
+		local width = if wide then 208 else PW - 16
+		local artSize = if wide then 66 else 82
+		local card = Menu.block(detail, "navy", 3, 4, width, if wide then 290 else 264, 16, true)
+		local art = Menu.block(card, "purple", 12, 12, artSize, artSize, 14)
+		Menu.icon(art, UiConfig.FormIcons[s.Name], artSize / 2, Menu.mid(artSize), artSize - 10)
+		local titleX = artSize + 22
+		local title = Menu.label(card, titleX, 23, string.upper(s.Name), if wide then 12 else 23, "l")
+		Menu.fitText(title, width - titleX)
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		local level = Menu.label(card, titleX, 49, "LVL " .. s.Level, if wide then 13 else 18, "l", YELLOW)
+		Menu.fitText(level, width - titleX)
+		local access = if s.Rebirths == 0 then "FREE" else "REBIRTH " .. s.Rebirths
+		local unlock = Menu.label(card, titleX, 70, access, if wide then 10 else 13, "l", LIGHT)
+		Menu.fitText(unlock, width - titleX)
+
 		local bars = {
-			-- vida e dano crescem muito rápido: a barra usa raiz para as primeiras formas aparecerem
 			{ "HP", s.Hp / best.Hp, 0.35, "red", short(s.Hp) },
 			{ "DAMAGE/S", s.Dps / best.Dps, 0.35, "orange", short(s.Dps) },
 			{ "SPEED", s.Speed / best.Speed, 1, "green", string.format("%.1f", s.Speed) },
 			{ "SIZE", s.Size / best.Size, 1, "purple", short(s.Size) },
 		}
 		for j, bar in bars do
-			local y = 50 + (j - 1) * 36
-			Menu.label(card, 188, y + 13, bar[1] :: string, 14, "l")
-			local track = Menu.block(card, "dark", 306, y, 140, 26, 9)
+			local y = (if wide then 88 else 97) + (j - 1) * (if wide then 34 else 29)
+			local trackStart = if wide then 0 else 108
+			local caption = Menu.label(card, 12, y + 8, bar[1] :: string, if wide then 10 else 14, "l")
+			Menu.fitText(caption, if wide then 111 else 103)
+			local value = Menu.label(card, width - 12, y + 8, bar[5] :: string, if wide then 12 else 14)
+			value.AnchorPoint = Vector2.new(1, 0.5)
+			local wy = if wide then y + 17 else y + 2
+			local ww = if wide then width - 24 else width - 188
+			local track = Menu.block(card, "dark", 12 + trackStart, wy, ww, if wide then 7 else 15, -1)
 			local part = math.max(0.1, (bar[2] :: number) ^ (bar[3] :: number))
-			Menu.block(track, bar[4] :: string, 0, 0, math.floor(140 * part), 26, 9)
-			Menu.label(card, 456, y + 13, bar[5] :: string, 15, "l")
+			Menu.block(track, bar[4] :: string, 0, 0, math.floor(ww * part), if wide then 7 else 15, -1)
 		end
-		local skill = Menu.block(card, "navy", 188, 196, PW - 202, 44, 12)
-		Menu.icon(skill, icons.Damage, 24, 22, 34)
-		Menu.label(skill, 50, 22, `{string.upper(s.Skill.Name)} · {s.Skill.Cooldown}s`, 14, "l")
+		local skillText = string.upper(s.Skill.Name) .. " · " .. s.Skill.Cooldown .. "s"
+		local insetY = if wide then 231 else 216
+		local skill = Menu.block(card, "purple", 10, insetY, width - 20, 36, 9)
+		Menu.icon(skill, icons.Damage, 17, Menu.mid(36), 24)
+		local skillLabel = Menu.label(skill, 34, Menu.mid(36), skillText, if wide then 10 else 14, "l")
+		Menu.fitText(skillLabel, width - 50)
+		skillLabel.TextScaled = true
+		local hint = Menu.label(card, width / 2, if wide then 278 else 257, "Stats at unlock level", 10, nil, LIGHT)
+		Menu.fitText(hint, width - 12)
+		detail.CanvasSize = UDim2.fromOffset(0, insetY + (if wide then 69 else 59))
 	end
-	for index, s in stats do
-		local button = Menu.button(
-			pane,
-			"navy",
-			6 + ((index - 1) % 4) * 134,
-			GRID_Y + ((index - 1) // 4) * 112,
-			126,
-			104,
-			14,
-			function()
-				show(index)
+
+	local function visibility()
+		local staged = compact == true and detailsOpen
+		grid.Visible = not staged
+		detail.Visible = compact ~= true or staged
+		back.Visible = staged
+	end
+
+	local function pick(index: number)
+		selected = index
+		for i, button in picks do
+			Menu.repaint(button, if i == index then "purple" else "navy", 14)
+		end
+		if compact then
+			detailsOpen = true
+		end
+		visibility()
+		drawStats()
+	end
+
+	local function layout()
+		local cam = Workspace.CurrentCamera
+		local width = if cam then cam.ViewportSize.X else 0
+		local narrow = IndexLayout.isNarrow(width, IndexConfig)
+		if compact == narrow then
+			return
+		end
+		compact = narrow
+		detailsOpen = false
+		local saved = grid.CanvasPosition
+		Menu.clear(grid)
+		table.clear(picks)
+		local gridWidth = if narrow then PW + 4 else 314
+		grid.Position = UDim2.fromOffset(6, 0)
+		grid.Size = UDim2.new(0, gridWidth, 1, 0)
+		detail.Position = if narrow then UDim2.fromOffset(6, 46) else UDim2.fromOffset(326, 0)
+		detail.Size = UDim2.new(0, if narrow then PW + 4 else 219, 1, if narrow then -46 else 0)
+		local cells, height = IndexLayout.grid(gridWidth - 16, #stats, if narrow then 4 else 3, 96, 6)
+		for i, s in stats do
+			local c = cells[i]
+			local button = Menu.button(
+				grid,
+				if i == selected then "purple" else "navy",
+				c.X,
+				c.Y,
+				c.W,
+				c.H,
+				14,
+				function()
+					pick(i)
+				end
+			)
+			Menu.icon(button, UiConfig.FormIcons[s.Name], c.W / 2, 34, if narrow then 59 else 51)
+			local name = Menu.label(button, c.W / 2, 73, string.upper(BUTTON_NAMES[s.Name] or s.Name), 11)
+			name.AutomaticSize = Enum.AutomaticSize.None
+			name.Size = UDim2.fromOffset(c.W - 8, 32)
+			name.TextWrapped = true
+			name.TextScaled = true
+			local limit = name:FindFirstChildOfClass("UITextSizeConstraint")
+			if limit then
+				limit.MinTextSize = 9
+				limit.MaxTextSize = 14
 			end
-		)
-		Menu.icon(button, UiConfig.FormIcons[s.Name], 63, 36, 64)
-		-- nome em até 2 linhas (quebra nos espaços; palavra única longa cabe em 1 linha)
-		local name = Menu.label(button, 63, 85, string.upper(BUTTON_NAMES[s.Name] or s.Name), 10.5)
-		name.AutomaticSize = Enum.AutomaticSize.None
-		name.Size = UDim2.fromOffset(120, 34)
-		name.TextWrapped = true
-		name.TextScaled = true -- encolhe só o necessário para caber em 2 linhas
-		local limit = name:FindFirstChildOfClass("UITextSizeConstraint") -- o piso padrão do Style.heavy é 14: não encolhia
-		if limit then
-			limit.MinTextSize = 8
-			limit.MaxTextSize = 14
+			picks[i] = button
 		end
-		name.TextXAlignment = Enum.TextXAlignment.Center
-		name.TextYAlignment = Enum.TextYAlignment.Center
-		table.insert(picks, button)
+		grid.CanvasSize = UDim2.fromOffset(0, height + 8)
+		grid.CanvasPosition = saved
+		visibility()
+		drawStats()
 	end
-	Menu.label(pane, PW / 2, GRID_Y + FORM_ROWS * 112 + 12, "Stats at the level where the form unlocks", 12, "c", LIGHT)
-	show(1)
+
+	layout()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
+	end
 end
 
 local MAX_REBIRTH_ROWS = Tornado.maxRebirths(tcfg)
@@ -297,11 +417,14 @@ local function paragraph(parent: Instance, y: number, w: number, text: string, s
 end
 
 -- INDEX > OBJECTS: catálogo (72%) + detalhe persistente (28%); no celular estreito, lista e detalhe em etapas.
-local function objects(pane: ScrollingFrame)
+local function objects(tab: ScrollingFrame)
 	local lc = IndexConfig :: any
-	pane.CanvasSize = UDim2.fromScale(0, 1) -- a janela não rola: o catálogo e o detalhe rolam por dentro
-	pane.ScrollingEnabled = false
-	local list = WindConfig.Objects
+	tab.ScrollingEnabled = false
+	tab.ScrollBarThickness = 0
+	tab.CanvasSize = UDim2.new()
+	tab.Active = false
+	local pane = anchoredPane(tab, "ObjectsContent", 0)
+	local list = ObjectDisplay.sorted(WindConfig.Objects, WindConfig.RarityRank)
 	local ids = {}
 	for _, object in list do
 		table.insert(ids, object.Id)
@@ -312,7 +435,8 @@ local function objects(pane: ScrollingFrame)
 	local render: () -> ()
 
 	-- conteúdo do detalhe de um objeto dentro de `body` (largura w); `big` = texto grande do celular
-	local function fill(body: GuiObject, w: number, object: WindConfig.Object, found: boolean, big: boolean): number
+	local function fill(body: GuiObject, w: number, object: WindConfig.Object, entry: Wind.Owned?, big: boolean): number
+		local found = entry ~= nil
 		local theme = (lc.Rarity :: any)[object.Rarity] or "gray"
 		local art = if big then 140 else 96
 		local frame = Menu.block(body, theme, (w - art) / 2, 0, art, art, 18)
@@ -331,7 +455,9 @@ local function objects(pane: ScrollingFrame)
 		Menu.fitText(chipText, w)
 		y += chipH + 8
 		local size = if big then lc.Narrow.Text else 11
-		y = paragraph(body, y, w, if found then object.Text else "Not found yet", size, Color3.new(1, 1, 1)) + 6
+		local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+		local text = if entry then ObjectDisplay.describe(object, entry.Stars, level, true) else "Not found yet"
+		y = paragraph(body, y, w, text, size, Color3.new(1, 1, 1)) + 6
 		y = paragraph(body, y, w, string.upper(sourceText(object)), size - 1, YELLOW)
 		local progress =
 			Wind.progress(WindConfig :: any, { Owned = ownedObjects(), Kills = killCounts() } :: any, object.Id)
@@ -354,7 +480,9 @@ local function objects(pane: ScrollingFrame)
 		if old and old:IsA("ScrollingFrame") then
 			scroll = old.CanvasPosition
 		end
-		Menu.clear(pane)
+		for _, child in pane:GetChildren() do
+			child:Destroy()
+		end
 		local owned = ownedObjects()
 		local viewport = (Workspace.CurrentCamera :: Camera).ViewportSize
 		local narrow = IndexLayout.isNarrow(viewport.X, lc)
@@ -396,17 +524,10 @@ local function objects(pane: ScrollingFrame)
 		end
 
 		local function scrollBox(x: number, w: number, canvasH: number): ScrollingFrame
-			local box = Instance.new("ScrollingFrame")
-			box.Name = "Catalog"
-			box.BackgroundTransparency = 1
-			box.BorderSizePixel = 0
+			local box = verticalPane(pane, "Catalog")
 			box.Position = UDim2.fromOffset(x, top)
 			box.Size = UDim2.new(0, w, 1, -top)
 			box.CanvasSize = UDim2.fromOffset(0, canvasH)
-			box.ScrollBarThickness = 8
-			box.ScrollingDirection = Enum.ScrollingDirection.Y
-			box.ZIndex = 2
-			box.Parent = pane
 			return box
 		end
 
@@ -422,7 +543,7 @@ local function objects(pane: ScrollingFrame)
 			local box = scrollBox(6 + sideW, PW + 6 - sideW, 0)
 			box.Name = "Detail"
 			local body = Menu.frame(box, 14, 6, PW - sideW - 32, 10)
-			local used = fill(body, PW - sideW - 32, list[selected], owned[list[selected].Id] ~= nil, true)
+			local used = fill(body, PW - sideW - 32, list[selected], owned[list[selected].Id], true)
 			box.CanvasSize = UDim2.fromOffset(0, used + 12)
 			return
 		end
@@ -458,10 +579,10 @@ local function objects(pane: ScrollingFrame)
 					row,
 					90,
 					60,
-					if have then string.upper(object.Rarity) else "NOT FOUND YET",
+					string.upper(object.Rarity) .. (if have then "" else " · NOT FOUND"),
 					mode.Text,
 					"l",
-					YELLOW
+					rgb(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
 				)
 				Menu.fitText(sub, c.W - 100)
 				sub.AnchorPoint = Vector2.new(0, 0.5)
@@ -479,10 +600,7 @@ local function objects(pane: ScrollingFrame)
 		local box = scrollBox(6, catalog.W, height + 4)
 		local panel = Menu.block(pane, "navy", 6 + detail.X, top, detail.W, 10, 16)
 		panel.Size = UDim2.new(0, detail.W, 1, -top)
-		local body = Instance.new("ScrollingFrame")
-		body.Name = "Body"
-		body.BackgroundTransparency = 1
-		body.BorderSizePixel = 0
+		local body = verticalPane(panel, "Body")
 		body.Position = UDim2.fromOffset(8, 10)
 		body.Size = UDim2.new(1, -16, 1, -20)
 		body.ScrollBarThickness = 4
@@ -493,7 +611,7 @@ local function objects(pane: ScrollingFrame)
 				child:Destroy()
 			end
 			local content = Menu.frame(body, 6, 0, detail.W - 28, 10)
-			local used = fill(content, detail.W - 28, list[selected], owned[list[selected].Id] ~= nil, false)
+			local used = fill(content, detail.W - 28, list[selected], owned[list[selected].Id], false)
 			body.CanvasSize = UDim2.fromOffset(0, used + 4)
 		end
 		for i, object in list do
@@ -503,12 +621,22 @@ local function objects(pane: ScrollingFrame)
 				pick(i)
 				showDetail()
 			end)
-			local icon = Menu.icon(tile, object.Icon, c.W / 2, 38, 56)
+			local icon = Menu.icon(tile, object.Icon, c.W / 2, 30, 48)
 			if not have then
 				icon.ImageColor3 = rgb(lc.Silhouette)
 			end
-			local name = Menu.label(tile, c.W / 2, 82, if have then string.upper(object.Name) else "???", 10.5)
+			local name = Menu.label(tile, c.W / 2, 65, if have then string.upper(object.Name) else "???", 10.5)
 			Menu.fitText(name, c.W)
+			local rarity = Menu.label(
+				tile,
+				c.W / 2,
+				84,
+				string.upper(object.Rarity),
+				10.5,
+				nil,
+				rgb(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
+			)
+			Menu.fitText(rarity, c.W)
 			table.insert(rings, ring(tile))
 		end
 		pick(selected)
@@ -518,6 +646,11 @@ local function objects(pane: ScrollingFrame)
 
 	render()
 	localPlayer:GetAttributeChangedSignal("Wind"):Connect(render)
+	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
+		if pane.Visible then
+			render()
+		end
+	end)
 	local camera = Workspace.CurrentCamera :: Camera
 	local wasNarrow = IndexLayout.isNarrow(camera.ViewportSize.X, IndexConfig :: any)
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
@@ -530,19 +663,85 @@ local function objects(pane: ScrollingFrame)
 	end)
 end
 
-function IndexMenu.build(): Menu.Window
+function IndexMenu.build(openBundle: (string) -> ()): (Menu.Window, (string?, boolean?) -> ())
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local window = Menu.window("INDEX", icons.Index, {
-		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = GRID_Y + FORM_ROWS * 112 + 40 },
+		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 0 },
 		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = 400 },
 	}, 760, 584, "purple")
-	forms(window.Panes[1])
+	local pane = window.Panes[1]
+	local tabsHeight = 60
+	local formsBody, showForms = anchoredPane(pane, "FormsContent", tabsHeight)
+	local skinsBody = Menu.frame(pane, 0, tabsHeight, PW + 12, SkinsMenu.Height)
+	skinsBody.Visible = false
+	forms(formsBody)
+	local showing = false
+	local wardrobeOnly = false
+	local function active()
+		return window.Root.Visible and pane.Visible and showing
+	end
+	local refresh = SkinsMenu.build(skinsBody, active, function()
+		return not wardrobeOnly
+	end, openBundle)
+	local function showSkins(on: boolean, prefer: string?)
+		if showing ~= on then
+			pane.CanvasPosition = Vector2.zero
+		end
+		showing = on
+		showForms(not on)
+		pane.ScrollingEnabled = on
+		pane.ScrollBarThickness = if on then 8 else 0
+		skinsBody.Visible = on
+		local inset = if wardrobeOnly then 0 else tabsHeight
+		skinsBody.Position = UDim2.fromOffset(0, inset)
+		pane.CanvasSize = if on then UDim2.fromOffset(0, inset + SkinsMenu.Height) else UDim2.new()
+		refresh(prefer)
+	end
+	local buttons: { TextButton } = {}
+	local function choose(on: boolean, prefer: string?)
+		showSkins(on, prefer)
+		for i, button in buttons do
+			Menu.repaint(button, if (i == 2) == on then "purple" else "navy", 12)
+		end
+	end
+	for i, label in { "FORMS", "SKINS" } do
+		local button = Menu.button(pane, "navy", 6 + (i - 1) * 272, 4, 264, 48, 12, function()
+			choose(i == 2, nil)
+		end)
+		Menu.label(button, 132, Menu.mid(48), label, 15)
+		buttons[i] = button
+	end
+	local function restrict(only: boolean)
+		wardrobeOnly = only
+		window.SetTabsVisible(not only)
+		for _, button in buttons do
+			button.Visible = not only
+		end
+	end
+	choose(false, nil)
+	pane:GetPropertyChangedSignal("Visible"):Connect(function()
+		refresh(nil)
+	end)
+	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.Root.Visible and wardrobeOnly then
+			restrict(false)
+			choose(false, nil)
+		else
+			refresh(nil)
+		end
+	end)
 	rebirths(window.Panes[2])
 	skills(window.Panes[3])
 	objects(window.Panes[4])
-	return window
+	return window,
+		function(prefer: string?, early: boolean?)
+			window.SelectTab(1)
+			restrict(early == true)
+			choose(true, prefer)
+			window.Open()
+		end
 end
 
 return IndexMenu

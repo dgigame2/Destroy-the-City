@@ -7,32 +7,47 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local BundleInventory = require(Shared.Logic.BundleInventory)
 local Remotes = require(Shared.Remotes)
 
 local CACHE_SECONDS = 20
 
 local BundleStock = {}
+local LimitedBundlePass = require(script.Parent.LimitedBundlePassService)
 
-local store = DataStoreService:GetDataStore("BundleSold")
+-- pcall: em place não publicado GetDataStore dá erro e derrubaria o servidor inteiro (os usos já são pcall)
+local _, store = pcall(function()
+	return DataStoreService:GetDataStore("BundleSold")
+end)
 local cached: { [string]: number } = {}
-local cachedAt = 0
+local cachedAt = -math.huge
 
--- Quantas cópias restam de cada bundle. Se o DataStore falhar, usa o último valor (ou o limite inteiro).
+-- Não anuncia o limite inteiro se nunca conseguiu ler o saldo. Em erro, mantém a última leitura válida.
 function BundleStock.remaining(): { [string]: number }
 	if os.clock() - cachedAt > CACHE_SECONDS then
 		cachedAt = os.clock()
 		for _, bundle in MonetizationConfig.Bundles do
+			if bundle.PassMode or bundle.Limit <= 0 then
+				continue
+			end
 			local ok, value = pcall(function()
 				return store:GetAsync(bundle.Key)
 			end)
 			if ok then
-				cached[bundle.Key] = tonumber(value) or 0
+				local count = if value == nil then 0 else BundleInventory.count(value)
+				if count ~= nil then
+					cached[bundle.Key] = math.max(count, cached[bundle.Key] or 0)
+				end
 			end
 		end
 	end
 	local result = {}
 	for _, bundle in MonetizationConfig.Bundles do
-		result[bundle.Key] = math.max(bundle.Limit - (cached[bundle.Key] or 0), 0)
+		if bundle.PassMode then
+			result[bundle.Key] = LimitedBundlePass.remaining(bundle)
+		else
+			result[bundle.Key] = BundleInventory.remaining(bundle.Limit, cached[bundle.Key])
+		end
 	end
 	return result
 end

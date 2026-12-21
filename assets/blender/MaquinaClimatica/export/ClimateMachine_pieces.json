@@ -1,0 +1,1128 @@
+{
+ "before_meshes": 171,
+ "before_tris": 6372,
+ "before_max": 480,
+ "after_meshes": 46,
+ "after_tris": 6372,
+ "after_max": 1308,
+ "bounds_lo": [
+  -3.618,
+  -3.618,
+  0.0
+ ],
+ "bounds_hi": [
+  3.618,
+  3.618,
+  6.494
+ ],
+ "pieces": {
+  "Static_GrayLight": {
+   "mat": "MC_GrayLight",
+   "tris": 640,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.835
+   ],
+   "size": [
+    7.2367,
+    7.2367,
+    3.67
+   ],
+   "merged_verts": 24,
+   "internal_faces_removed": 0
+  },
+  "Static_GrayMid": {
+   "mat": "MC_GrayMid",
+   "tris": 268,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.105
+   ],
+   "size": [
+    6.5375,
+    6.5375,
+    3.65
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Static_Orange": {
+   "mat": "MC_Orange",
+   "tris": 1308,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.4504
+   ],
+   "size": [
+    5.8274,
+    5.8274,
+    4.0506
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Static_BlueDark": {
+   "mat": "MC_BlueDark",
+   "tris": 552,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.6783
+   ],
+   "size": [
+    3.7478,
+    5.173,
+    3.2565
+   ],
+   "merged_verts": 24,
+   "internal_faces_removed": 0
+  },
+  "Anim_Sphere": {
+   "mat": "MC_CyanShell",
+   "tris": 80,
+   "origin": [
+    0.0,
+    0.0,
+    2.18
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.18
+   ],
+   "size": [
+    2.8151,
+    2.96,
+    2.96
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_CrystalTop": {
+   "mat": "MC_CoreCrystal",
+   "tris": 20,
+   "origin": [
+    0.0,
+    0.0,
+    2.64
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.64
+   ],
+   "size": [
+    1.351,
+    1.56,
+    0.92
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_CrystalBot": {
+   "mat": "MC_CoreCrystal",
+   "tris": 20,
+   "origin": [
+    0.0,
+    0.0,
+    1.72
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.72
+   ],
+   "size": [
+    1.351,
+    1.56,
+    0.92
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Static_CyanGlow": {
+   "mat": "MC_CyanGlow",
+   "tris": 288,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    3.7025
+   ],
+   "size": [
+    3.3095,
+    3.3095,
+    0.4694
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Lens_0": {
+   "mat": "MC_CyanGlow",
+   "tris": 28,
+   "origin": [
+    1.6325,
+    1.6325,
+    4.158
+   ],
+   "center": [
+    1.6325,
+    1.6325,
+    4.158
+   ],
+   "size": [
+    0.4808,
+    0.4808,
+    0.4748
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_0_0": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    1.7937,
+    1.7937,
+    4.3362
+   ],
+   "center": [
+    1.7937,
+    1.7937,
+    4.3362
+   ],
+   "size": [
+    0.8967,
+    0.8967,
+    0.8747
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_0_1": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    2.2669,
+    2.2669,
+    4.8591
+   ],
+   "center": [
+    2.2669,
+    2.2669,
+    4.8591
+   ],
+   "size": [
+    0.7513,
+    0.7513,
+    0.7329
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_0_2": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    2.7402,
+    2.7402,
+    5.382
+   ],
+   "center": [
+    2.7402,
+    2.7402,
+    5.382
+   ],
+   "size": [
+    0.5009,
+    0.5009,
+    0.4886
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Lens_1": {
+   "mat": "MC_CyanGlow",
+   "tris": 28,
+   "origin": [
+    -1.6325,
+    1.6325,
+    4.158
+   ],
+   "center": [
+    -1.6325,
+    1.6325,
+    4.158
+   ],
+   "size": [
+    0.4808,
+    0.4808,
+    0.4748
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_1_0": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    -1.7937,
+    1.7937,
+    4.3362
+   ],
+   "center": [
+    -1.7937,
+    1.7937,
+    4.3362
+   ],
+   "size": [
+    0.8967,
+    0.8967,
+    0.8747
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_1_1": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    -2.2669,
+    2.2669,
+    4.8591
+   ],
+   "center": [
+    -2.2669,
+    2.2669,
+    4.8591
+   ],
+   "size": [
+    0.7513,
+    0.7513,
+    0.7329
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_1_2": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    -2.7402,
+    2.7402,
+    5.382
+   ],
+   "center": [
+    -2.7402,
+    2.7402,
+    5.382
+   ],
+   "size": [
+    0.5009,
+    0.5009,
+    0.4886
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Lens_2": {
+   "mat": "MC_CyanGlow",
+   "tris": 28,
+   "origin": [
+    -1.6325,
+    -1.6325,
+    4.158
+   ],
+   "center": [
+    -1.6325,
+    -1.6325,
+    4.158
+   ],
+   "size": [
+    0.4808,
+    0.4808,
+    0.4748
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_2_0": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    -1.7937,
+    -1.7937,
+    4.3362
+   ],
+   "center": [
+    -1.7937,
+    -1.7937,
+    4.3362
+   ],
+   "size": [
+    0.8967,
+    0.8967,
+    0.8747
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_2_1": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    -2.2669,
+    -2.2669,
+    4.8591
+   ],
+   "center": [
+    -2.2669,
+    -2.2669,
+    4.8591
+   ],
+   "size": [
+    0.7513,
+    0.7513,
+    0.7329
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_2_2": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    -2.7402,
+    -2.7402,
+    5.382
+   ],
+   "center": [
+    -2.7402,
+    -2.7402,
+    5.382
+   ],
+   "size": [
+    0.5009,
+    0.5009,
+    0.4886
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Lens_3": {
+   "mat": "MC_CyanGlow",
+   "tris": 28,
+   "origin": [
+    1.6325,
+    -1.6325,
+    4.158
+   ],
+   "center": [
+    1.6325,
+    -1.6325,
+    4.158
+   ],
+   "size": [
+    0.4808,
+    0.4808,
+    0.4748
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_3_0": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    1.7937,
+    -1.7937,
+    4.3362
+   ],
+   "center": [
+    1.7937,
+    -1.7937,
+    4.3362
+   ],
+   "size": [
+    0.8967,
+    0.8967,
+    0.8747
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_3_1": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    2.2669,
+    -2.2669,
+    4.8591
+   ],
+   "center": [
+    2.2669,
+    -2.2669,
+    4.8591
+   ],
+   "size": [
+    0.7513,
+    0.7513,
+    0.7329
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ring_3_2": {
+   "mat": "MC_WindRing",
+   "tris": 64,
+   "origin": [
+    2.7402,
+    -2.7402,
+    5.382
+   ],
+   "center": [
+    2.7402,
+    -2.7402,
+    5.382
+   ],
+   "size": [
+    0.5009,
+    0.5009,
+    0.4886
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Funnel": {
+   "mat": "MC_Tornado",
+   "tris": 480,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    4.9238
+   ],
+   "size": [
+    2.5759,
+    2.5481,
+    2.2725
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_0": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    0.7943,
+    0.0,
+    4.7
+   ],
+   "center": [
+    0.7943,
+    0.0,
+    4.7
+   ],
+   "size": [
+    0.0628,
+    0.0642,
+    0.0919
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_1": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    -0.7935,
+    0.7269,
+    4.8792
+   ],
+   "center": [
+    -0.7935,
+    0.7269,
+    4.8792
+   ],
+   "size": [
+    0.119,
+    0.1046,
+    0.1641
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_2": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    0.0928,
+    -1.0572,
+    5.0391
+   ],
+   "center": [
+    0.0928,
+    -1.0572,
+    5.0391
+   ],
+   "size": [
+    0.0955,
+    0.1095,
+    0.1344
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_3": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    0.6371,
+    0.831,
+    5.1826
+   ],
+   "center": [
+    0.6371,
+    0.831,
+    5.1826
+   ],
+   "size": [
+    0.0801,
+    0.0735,
+    0.1056
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_4": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    -1.0157,
+    -0.1797,
+    5.2622
+   ],
+   "center": [
+    -1.0157,
+    -0.1797,
+    5.2622
+   ],
+   "size": [
+    0.1626,
+    0.1439,
+    0.1296
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_5": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    1.1048,
+    -0.7028,
+    5.3389
+   ],
+   "center": [
+    1.1048,
+    -0.7028,
+    5.3389
+   ],
+   "size": [
+    0.0954,
+    0.1102,
+    0.1363
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_6": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    -0.3356,
+    1.2485,
+    5.4333
+   ],
+   "center": [
+    -0.3356,
+    1.2485,
+    5.4333
+   ],
+   "size": [
+    0.0871,
+    0.0814,
+    0.1046
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_7": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    -0.5906,
+    -1.1371,
+    5.576
+   ],
+   "center": [
+    -0.5906,
+    -1.1371,
+    5.576
+   ],
+   "size": [
+    0.0518,
+    0.0536,
+    0.064
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_8": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    1.1938,
+    0.4359,
+    5.7171
+   ],
+   "center": [
+    1.1938,
+    0.4359,
+    5.7171
+   ],
+   "size": [
+    0.1067,
+    0.1084,
+    0.188
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_9": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    -1.435,
+    0.5924,
+    5.8269
+   ],
+   "center": [
+    -1.435,
+    0.5924,
+    5.8269
+   ],
+   "size": [
+    0.1072,
+    0.1066,
+    0.1038
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_10": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    0.652,
+    -1.3934,
+    5.8955
+   ],
+   "center": [
+    0.652,
+    -1.3934,
+    5.8955
+   ],
+   "size": [
+    0.068,
+    0.0774,
+    0.0872
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_11": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    0.4561,
+    1.4538,
+    5.9631
+   ],
+   "center": [
+    0.4561,
+    1.4538,
+    5.9631
+   ],
+   "size": [
+    0.122,
+    0.1224,
+    0.2092
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Static_HazardDark": {
+   "mat": "MC_HazardDark",
+   "tris": 96,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.5312
+   ],
+   "size": [
+    6.0316,
+    6.0316,
+    0.4145
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Static_HazardCyan": {
+   "mat": "MC_HazardCyan",
+   "tris": 544,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.5522
+   ],
+   "size": [
+    5.9792,
+    5.9792,
+    0.3544
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ribbon_0": {
+   "mat": "MC_Ribbon",
+   "tris": 356,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    -0.1818,
+    -0.0867,
+    4.9248
+   ],
+   "size": [
+    2.1181,
+    2.3058,
+    1.9555
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ribbon_1": {
+   "mat": "MC_Ribbon",
+   "tris": 356,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    -0.1943,
+    -0.111,
+    5.0499
+   ],
+   "size": [
+    2.1689,
+    2.4323,
+    1.8055
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Ribbon_2": {
+   "mat": "MC_Ribbon",
+   "tris": 356,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "center": [
+    -0.0708,
+    0.096,
+    4.8748
+   ],
+   "size": [
+    2.0989,
+    1.9077,
+    1.7555
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_12": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    -1.2805,
+    -0.742,
+    6.0698
+   ],
+   "center": [
+    -1.2805,
+    -0.742,
+    6.0698
+   ],
+   "size": [
+    0.1206,
+    0.0908,
+    0.1221
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_13": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    1.6603,
+    -0.3651,
+    6.2056
+   ],
+   "center": [
+    1.6603,
+    -0.3651,
+    6.2056
+   ],
+   "size": [
+    0.0893,
+    0.0684,
+    0.1014
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_14": {
+   "mat": "MC_Magenta",
+   "tris": 8,
+   "origin": [
+    -0.9355,
+    1.3308,
+    6.3407
+   ],
+   "center": [
+    -0.9355,
+    1.3308,
+    6.3407
+   ],
+   "size": [
+    0.0796,
+    0.058,
+    0.0526
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  },
+  "Anim_Particle_15": {
+   "mat": "MC_ParticleCyan",
+   "tris": 8,
+   "origin": [
+    -0.1997,
+    -1.5404,
+    6.425
+   ],
+   "center": [
+    -0.1997,
+    -1.5404,
+    6.425
+   ],
+   "size": [
+    0.1028,
+    0.1302,
+    0.139
+   ],
+   "merged_verts": 0,
+   "internal_faces_removed": 0
+  }
+ },
+ "materials": {
+  "MC_BlueDark": {
+   "rgb": [
+    45,
+    62,
+    99
+   ],
+   "roughness": 0.5,
+   "alpha": 1.0,
+   "emission": 0.0
+  },
+  "MC_CoreCrystal": {
+   "rgb": [
+    53,
+    234,
+    240
+   ],
+   "roughness": 0.25,
+   "alpha": 1.0,
+   "emission": 2.2
+  },
+  "MC_CyanGlow": {
+   "rgb": [
+    34,
+    232,
+    240
+   ],
+   "roughness": 0.3,
+   "alpha": 1.0,
+   "emission": 1.2
+  },
+  "MC_CyanShell": {
+   "rgb": [
+    40,
+    216,
+    255
+   ],
+   "roughness": 0.2,
+   "alpha": 0.4,
+   "emission": 0.4
+  },
+  "MC_GrayLight": {
+   "rgb": [
+    190,
+    195,
+    200
+   ],
+   "roughness": 0.65,
+   "alpha": 1.0,
+   "emission": 0.0
+  },
+  "MC_GrayMid": {
+   "rgb": [
+    112,
+    120,
+    130
+   ],
+   "roughness": 0.65,
+   "alpha": 1.0,
+   "emission": 0.0
+  },
+  "MC_HazardCyan": {
+   "rgb": [
+    34,
+    208,
+    224
+   ],
+   "roughness": 0.8,
+   "alpha": 1.0,
+   "emission": 0.4
+  },
+  "MC_HazardDark": {
+   "rgb": [
+    11,
+    15,
+    22
+   ],
+   "roughness": 0.9,
+   "alpha": 1.0,
+   "emission": 0.0
+  },
+  "MC_Magenta": {
+   "rgb": [
+    255,
+    51,
+    204
+   ],
+   "roughness": 0.2,
+   "alpha": 1.0,
+   "emission": 3.0
+  },
+  "MC_Orange": {
+   "rgb": [
+    232,
+    122,
+    36
+   ],
+   "roughness": 0.55,
+   "alpha": 1.0,
+   "emission": 0.0
+  },
+  "MC_ParticleCyan": {
+   "rgb": [
+    34,
+    238,
+    255
+   ],
+   "roughness": 0.2,
+   "alpha": 1.0,
+   "emission": 3.0
+  },
+  "MC_Ribbon": {
+   "rgb": [
+    184,
+    240,
+    250
+   ],
+   "roughness": 0.2,
+   "alpha": 0.68,
+   "emission": 1.2
+  },
+  "MC_Tornado": {
+   "rgb": [
+    159,
+    232,
+    245
+   ],
+   "roughness": 0.3,
+   "alpha": 0.52,
+   "emission": 0.8
+  },
+  "MC_WindRing": {
+   "rgb": [
+    111,
+    184,
+    216
+   ],
+   "roughness": 0.3,
+   "alpha": 0.45,
+   "emission": 0.5
+  }
+ }
+}

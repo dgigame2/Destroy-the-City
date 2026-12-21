@@ -8,6 +8,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local COMBINED_TAG = require(Shared.Config.MonetizationConfig).CombinedBundleTag
 local Tornado = require(Shared.Logic.Tornado)
 
 local Style = require(script.Parent.Parent.Ui.Style)
@@ -20,6 +21,7 @@ local COLORS: { [string]: { Color3 } } = {
 	ROOKIE = { Color3.fromRGB(190, 255, 120), Color3.fromRGB(40, 190, 70) },
 	SWEET = { Color3.fromRGB(255, 190, 230), Color3.fromRGB(80, 220, 255) },
 	DRAGON = { Color3.fromRGB(255, 120, 255), Color3.fromRGB(110, 60, 255) },
+	[COMBINED_TAG] = { Color3.fromRGB(255, 190, 230), Color3.fromRGB(147, 103, 255) },
 	VIP = { Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 160, 0) },
 }
 
@@ -76,14 +78,16 @@ local function update()
 		local colors = COLORS[text] or COLORS.VIP
 		if tag.Label.Text ~= text then
 			tag.Label.Text = text
+			tag.Gui.Size = UDim2.fromOffset(if text == COMBINED_TAG then 190 else 140, 22)
 			tag.Gradient.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, colors[1]),
 				ColorSequenceKeypoint.new(0.5, colors[2]),
 				ColorSequenceKeypoint.new(1, colors[1]),
 			})
 		end
-		-- só a DRAGON é animada
-		tag.Gradient.Offset = if text == "DRAGON" then Vector2.new(spin * 2 - 1, 0) else Vector2.zero
+		tag.Gradient.Offset = if text == "DRAGON" or text == COMBINED_TAG
+			then Vector2.new(spin * 2 - 1, 0)
+			else Vector2.zero
 	end
 end
 

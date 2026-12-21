@@ -33,6 +33,7 @@ local PullFx = require(script.Parent.PullFx)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Options = require(script.Parent.Parent.Options)
 
 local PvpClient = {}
@@ -119,6 +120,9 @@ end
 local function releasePull(direction: Vector3)
 	chargeInput = nil
 	PullFx.charging(false)
+	if localPlayer:GetAttribute("TutorialPullUsed") ~= true then
+		localPlayer:SetAttribute("TutorialPullUsed", true) -- local: o TutorialClient para de ensinar o PULL
+	end
 	-- sempre avisa o servidor (mesmo na recarga): ele solta a carga e a lentidão
 	if myRoot() then
 		local now = os.clock()
@@ -193,6 +197,9 @@ local function special(fromButton: boolean?)
 	if not ok or type(name) ~= "string" then
 		return
 	end
+	if localPlayer:GetAttribute("TutorialSkillUsed") ~= true then
+		localPlayer:SetAttribute("TutorialSkillUsed", true)
+	end
 	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local _, def = Skills.forForm(SkillConfig, Tornado.form(tcfg, level))
 	local cooldown = def.Cooldown * ((localPlayer:GetAttribute("PerkCooldown") :: number?) or 1)
@@ -236,31 +243,88 @@ local HP_COLOR = Color3.fromRGB(235, 70, 70)
 local LOCKED_COLOR = Color3.fromRGB(170, 175, 185)
 local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 
--- Mouse da tecla ATTACK.
+-- Mouse e recarga ocupam o mesmo centro na tecla ATTACK.
 local function mouseIcon(parent: GuiObject): ImageLabel
-	local icon = Style.art("Mouse", UiConfig.Icons.AttackMouse, UDim2.fromOffset(56, 56), 7)
+	local lp = UiConfig.LowPoly
+	local icon = Style.art("Mouse", UiConfig.Icons.AttackMouse, UDim2.fromOffset(lp.AttackMouse, lp.AttackMouse), 7)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Parent = parent
 	return icon
 end
 
--- Preto da recarga: cobre a tecla inteira e desce até sumir. Retorna quem atualiza (fração que falta, 0 a 1).
-local function cooldownCover(key: GuiObject): (number) -> ()
-	local cover = Instance.new("Frame")
-	cover.Name = "Cooldown"
-	cover.AnchorPoint = Vector2.new(0, 1)
-	cover.Position = UDim2.fromScale(0, 1)
-	cover.BackgroundColor3 = Color3.new(0, 0, 0)
-	cover.BackgroundTransparency = 0.35
-	cover.BorderSizePixel = 0
-	cover.ZIndex = 6
+-- Recarga: disco preto (redondo, centro `center`, caixa `size`) que esvazia de cima para baixo.
+-- Retorna quem atualiza (fração que falta, 0 a 1).
+local function cooldownCover(key: GuiObject, center: UDim2, size: UDim2, layer: number?): (number) -> ()
+	local holder = Instance.new("Frame")
+	holder.Name = "Cooldown"
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = center
+	holder.Size = size
+	holder.BackgroundTransparency = 1
+	holder.ZIndex = layer or 6
+	holder.Visible = false
+	local square = Instance.new("UIAspectRatioConstraint") -- celular: tecla retangular, disco no lado menor
+	square.Parent = holder
+	-- o recorte baixa com a fração; o disco dentro dele fica sempre do tamanho da caixa, preso embaixo
+	local clip = Instance.new("Frame")
+	clip.Name = "Clip"
+	clip.AnchorPoint = Vector2.new(0, 1)
+	clip.Position = UDim2.fromScale(0, 1)
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.ZIndex = holder.ZIndex
+	clip.Parent = holder
+	local disk = Instance.new("Frame")
+	disk.Name = "Disk"
+	disk.AnchorPoint = Vector2.new(0, 1)
+	disk.Position = UDim2.fromScale(0, 1)
+	disk.BackgroundColor3 = Color3.new(0, 0, 0)
+	disk.BackgroundTransparency = 0.35
+	disk.BorderSizePixel = 0
+	disk.ZIndex = holder.ZIndex
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 11)
-	corner.Parent = cover
-	cover.Parent = key
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = disk
+	disk.Parent = clip
+	holder.Parent = key
 	return function(fraction: number)
-		cover.Size = UDim2.fromScale(1, math.clamp(fraction, 0, 1))
+		local f = math.clamp(fraction, 0, 1)
+		holder.Visible = f > 0
+		if f > 0 then
+			clip.Size = UDim2.fromScale(1, f)
+			disk.Size = UDim2.fromScale(1, 1 / f)
+		end
+	end
+end
+
+-- Desktop: colore só a parte de baixo da tecla, sem disco atrás nem trocar a letra por um número.
+local function keyCooldownFill(label: TextLabel): (number) -> ()
+	local ink = label:Clone()
+	ink.Name = "CooldownTint"
+	ink.AnchorPoint = Vector2.new(0, 1)
+	ink.Position = UDim2.fromScale(0, 1)
+	ink.TextColor3 = Color3.fromRGB(179, 161, 213)
+	ink.ZIndex = label.ZIndex + 1
+
+	local clip = Instance.new("Frame")
+	clip.Name = "CooldownFill"
+	clip.AnchorPoint = Vector2.new(0, 1)
+	clip.Position = UDim2.fromScale(0, 1)
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.ZIndex = ink.ZIndex
+	clip.Visible = false
+	ink.Parent = clip
+	clip.Parent = label
+	return function(fraction: number)
+		local f = math.clamp(fraction, 0, 1)
+		clip.Visible = f > 0
+		if f > 0 then
+			ink.Text = label.Text
+			clip.Size = UDim2.fromScale(1, f)
+			ink.Size = UDim2.fromScale(1, 1 / f)
+		end
 	end
 end
 
@@ -381,7 +445,7 @@ local function buildHud(): () -> ()
 	-- sem pulo no jogo: PULL (antes BLAST) no canto de baixo à direita e SKILL ao lado. Tecla turquesa com vento
 	if touch then
 		local blast = Style.artButton("BurstButton", "", "", UDim2.new(), 40)
-		Hud.paint(blast, "cyan", 15, 4)
+		Style.paint(blast, "cyan", 15)
 		blast.AnchorPoint = Vector2.new(1, 1)
 		blast.Parent = gui
 		table.insert(
@@ -397,7 +461,7 @@ local function buildHud(): () -> ()
 		name.Position = UDim2.new(0.5, 0, 1, 2)
 		name.Size = UDim2.fromOffset(90, 24)
 		name.Parent = blast
-		local blastCover = cooldownCover(blast)
+		local blastCover = cooldownCover(blast, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
 		RunService.RenderStepped:Connect(function()
 			blastCover((nextBurst - os.clock()) / pcfg.Burst.Cooldown)
 		end)
@@ -413,17 +477,24 @@ local function buildHud(): () -> ()
 	local keySize = if touch then UDim2.fromOffset(hud.TouchKey.W, hud.TouchKey.H) else UDim2.fromOffset(68, 58)
 	local function plate(name: string, y: number): Frame
 		local skill = name == "SKILL"
-		local block = Hud.block(keysHolder, name .. "Plate", if skill then "skill" else "cyan", 0, y, 260, 70, 22, 4)
+		local block = Style.block(name .. "Plate", if skill then "purple" else "cyan", UDim2.fromOffset(260, 70), 4, 22)
+		block.Position = UDim2.fromOffset(0, y)
+		block.Parent = keysHolder
 		local text = Hud.caption(block, name .. "Name", "", 132, 33, 112, 29, 4)
 		text.Text = name
-		local icon =
-			Style.art("Icon", if skill then hudArt.SkillIcon else hudArt.BlastIcon, UDim2.fromOffset(61, 61), 8)
+		local iconSize = if skill then 61 else 70
+		local icon = Style.art(
+			"Icon",
+			if skill then hudArt.SkillIcon else hudArt.BlastIcon,
+			UDim2.fromOffset(iconSize, iconSize),
+			8
+		)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromOffset(220, 33)
+		icon.Position = UDim2.fromOffset(if skill then 220 else 222, if skill then 33 else 35)
 		icon.Parent = block
 		return block
 	end
-	local qHit, qText = Style.artButton("SpecialButton", "", "", keySize, 32)
+	local qHit, qText = Style.artButton("SpecialButton", "", "", keySize, if touch then 32 else 27)
 	qText.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	qHit.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(0.5, 0.5)
 	qHit.Position = if touch then UDim2.new(1, -130, 1, -112) else UDim2.fromOffset(41, 33)
@@ -433,17 +504,42 @@ local function buildHud(): () -> ()
 			touchButtons,
 			{ qHit, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(196, UiConfig.LowPoly.TouchBottom) } :: any
 		)
-		Hud.paint(qHit, "skill", 15, 4)
+		Style.paint(qHit, "purple", 15)
 		fitHud()
 	else
-		Hud.block(qHit, "Key", "key", 10, 5, 48, 48, 10, 5)
+		qText.AnchorPoint = Vector2.new(0.5, 0.5)
+		Menu.fitText(qText, 48)
+		qText.Size = UDim2.fromOffset(36, 34)
+		qText.TextScaled = true
+		local outline = qText:FindFirstChildOfClass("UIStroke")
+		if outline then
+			outline.Thickness = 3.6
+		end
 	end
 	qHit.Activated:Connect(function()
 		special(true)
 	end)
-	local skillCover = cooldownCover(qHit)
+	local skillCover = if touch
+		then cooldownCover(qHit, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
+		else keyCooldownFill(qText)
+	local skillTime: TextLabel? = nil
+	if not touch then
+		local badge = Style.hudText(qHit, "SkillCooldownSeconds", 0, 0, 46, 15, 2)
+		badge.Position = UDim2.new(0.5, 0, 0.5, 25)
+		badge.Active = false
+		badge.Visible = false
+		skillTime = badge
+	end
 	RunService.RenderStepped:Connect(function()
-		skillCover((nextSpecial - os.clock()) / specialCooldown)
+		local remaining = nextSpecial - os.clock()
+		skillCover(if specialCooldown > 0 then remaining / specialCooldown else 0)
+		if skillTime then
+			local text = if remaining > 0 then `{math.ceil(remaining)}s` else ""
+			if skillTime.Text ~= text then
+				skillTime.Text = text
+				skillTime.Visible = text ~= ""
+			end
+		end
 	end)
 	if touch then
 		local skillIcon = Style.art("Icon", hudArt.SkillIcon, UDim2.fromScale(0.62, 0.72), 8)
@@ -469,18 +565,20 @@ local function buildHud(): () -> ()
 		click.Position = UDim2.fromOffset(41, 33)
 		click.Parent = plate("ATTACK", UiConfig.LowPoly.KeyGap)
 		local icon = mouseIcon(click)
-		local attackCover = cooldownCover(click)
-		local attackTime = Style.hudText(click, "Time", 34, 28, 68, 32, 4)
+		local lp = UiConfig.LowPoly
+		local attackCover =
+			cooldownCover(click, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(lp.AttackDisk, lp.AttackDisk), 8)
+		local attackTime = Style.hudText(click, "Time", 34, 28, 68, 27, 3)
+		local diskTime = Style.hudText(click, "DiskTime", 0, 0, lp.AttackDisk, lp.AttackDiskText, 2)
+		diskTime.Position = UDim2.fromScale(0.5, 0.5)
 		RunService.RenderStepped:Connect(function()
 			local left = nextBurst - os.clock()
 			attackCover(left / pcfg.Burst.Cooldown)
-			-- tecla trocada no Settings: no lugar do mouse aparece o nome dela
+			-- Tecla personalizada aparece no mesmo centro quando o ataque está pronto.
 			local mouse = Options.get().Keys.Blast == "MouseButton1"
-			icon.Visible = left <= 0 and mouse
-			attackTime.Text = if left > 0
-				then string.format("%.1f", left)
-				elseif mouse then ""
-				else Options.keyText("Blast")
+			icon.Visible = mouse
+			diskTime.Text = if left > 0 then string.format("%.1f", left) else ""
+			attackTime.Text = if left > 0 or mouse then "" else Options.keyText("Blast")
 		end)
 	end
 
@@ -496,17 +594,18 @@ local function buildHud(): () -> ()
 			extra ..= ` · +{math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)}% XP {math.ceil(boostLeft)}s`
 		end
 		hpText.Text = `HP {hp}/{math.ceil((localPlayer:GetAttribute("MaxHp") :: number?) or 0)}{extra}`
-		local remaining = nextSpecial - os.clock()
-		qText.Text = if remaining > 0
-			then tostring(math.ceil(remaining))
-			elseif touch then ""
-			else Options.keyText("Skill")
-		qText.Position = UDim2.fromOffset(0, if remaining > 0 then 0 else -2) -- o rabo do Q desce: sobe para o centro
+		if touch then
+			local remaining = nextSpecial - os.clock()
+			qText.Text = if remaining > 0 then tostring(math.ceil(remaining)) else ""
+		else
+			qText.Text = Options.keyText("Skill")
+			qText.Position = UDim2.new(0.5, 0, 0.5, if qText.Text == "Q" then -1 else 0)
+		end
 	end
 end
 
 -- nível + vida em cima do tornado dos outros
-type Tag = { Gui: BillboardGui, Label: TextLabel, Fill: Frame }
+type Tag = { Gui: BillboardGui, Label: TextLabel, Fill: Frame, Crown: Frame, Lock: Frame }
 local tags: { [Player]: Tag } = {}
 
 local function tagFor(player: Player): Tag
@@ -519,14 +618,31 @@ local function tagFor(player: Player): Tag
 	gui.Size = UDim2.fromOffset(110, 34)
 	gui.AlwaysOnTop = false
 	gui.ResetOnSpawn = false
+	local header = Instance.new("Frame")
+	header.Name = "TagHeader"
+	header.BackgroundTransparency = 1
+	header.Size = UDim2.new(1, 0, 0, 20)
+	header.Parent = gui
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 2)
+	list.Parent = header
+	local lock = SvgIcons.badge(header, "Lock", Style.label("Fallback", "\u{1F512}", 16), UiConfig.EmojiArt.NameTag)
+	local crown = SvgIcons.badge(header, "Crown", Style.label("Fallback", "\u{1F451}", 16), UiConfig.EmojiArt.NameTag)
+	crown.LayoutOrder = 1
 	local label = Style.label("Level", "", 16)
-	label.Size = UDim2.new(1, 0, 0, 20)
-	label.Parent = gui
+	label.LayoutOrder = 2
+	label.Size = UDim2.fromOffset(0, 20)
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Parent = header
 	local back, fill = bar(gui, "Hp", HP_COLOR)
 	back.Position = UDim2.fromOffset(5, 22)
 	back.Size = UDim2.new(1, -10, 0, 8)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	tag = { Gui = gui, Label = label, Fill = fill }
+	tag = { Gui = gui, Label = label, Fill = fill, Crown = crown, Lock = lock }
 	tags[player] = tag
 	return tag
 end
@@ -574,8 +690,9 @@ local function updateTags()
 		local rebirthsTheirs = (player:GetAttribute("Rebirths") :: number?) or 0
 		local open =
 			Pvp.canFight(pcfg, mine, level, fightUntil - Workspace:GetServerTimeNow(), rebirthsMine, rebirthsTheirs)
-		local crownText = if king == player.UserId then "👑 " else ""
-		tag.Label.Text = `{if open then "" else "🔒 "}{crownText}LV {level}`
+		tag.Crown.Visible = king == player.UserId
+		tag.Lock.Visible = not open
+		tag.Label.Text = `LV {level}`
 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR
 		tag.Fill.Size = UDim2.fromScale(ratioOf(player), 1)
 	end

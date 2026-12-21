@@ -15,8 +15,7 @@ end
 -- temas que o Style (client/Ui/Style) pede pelo nome
 local USED_THEMES = { "Sky", "Sea", "Grass", "Sand", "Roof", "Violet", "Blossom", "Sunset", "Stone", "Paper", "Night" }
 -- cores de texto que as telas usam (Style.Colors.X)
-local USED_TEXT =
-	{ "White", "Gold", "Cream", "Danger", "Gem", "Cash", "Track", "Fill", "LevelFill", "Badge", "Ray", "Combo" }
+local USED_TEXT = { "White", "Gold", "Cream", "Danger", "Track", "Fill", "LevelFill", "Badge", "Combo" }
 
 return function(t)
 	t.test("paleta: todo tema usado existe com Top, Bottom e Outline válidos", function()
@@ -27,12 +26,9 @@ return function(t)
 		end
 	end)
 
-	t.test("paleta: cores de texto, lobby, desastres e confete são RGB válidos", function()
+	t.test("paleta: cores de texto, desastres e confete são RGB válidos", function()
 		for _, name in USED_TEXT do
 			t.truthy(isRgb(PaletteConfig.Text[name]), name)
-		end
-		for name, c in PaletteConfig.Lobby do
-			t.truthy(isRgb(c), name)
 		end
 		for _, id in { "Meteor", "Tornado", "Lightning" } do
 			t.truthy(isRgb(PaletteConfig.Disasters[id]), id)

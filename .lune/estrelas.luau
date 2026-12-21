@@ -230,7 +230,7 @@ local function trajectory(v: Variant, p: Profile, seed: number)
 			return false
 		end
 		local object = Wind.find(cfg, id) :: any
-		local raw = cfg.GearCost[owned.Stars]
+		local raw = Wind.gearCost(cfg, id, owned.Stars)
 		local cost = if rank[object.Rarity] >= rank.Rare and rank[object.Rarity] <= rank.Mythic
 			then math.ceil(raw * (1 + v.GearMult))
 			else raw
@@ -239,6 +239,7 @@ local function trajectory(v: Variant, p: Profile, seed: number)
 		end
 		local c2 = copy(cfg)
 		c2.GearCost = { [owned.Stars] = 0 } -- o custo já foi cobrado aqui; forceStar só promove
+		c2.GearCostByRarity = {} -- sem tabela por raridade: gearCost cai no GearCost zerado acima
 		data.Gears -= cost
 		local gears = data.Gears
 		Wind.forceStar(c2, data, id)
@@ -348,8 +349,8 @@ local function trajectory(v: Variant, p: Profile, seed: number)
 			for _ = 1, 20 do
 				local pickId, pickCost = nil, math.huge
 				for id, owned in data.Owned do
-					if owned.Stars < cfg.MaxStars and cfg.GearCost[owned.Stars] < pickCost then
-						pickId, pickCost = id, cfg.GearCost[owned.Stars]
+					if owned.Stars < cfg.MaxStars and Wind.gearCost(cfg, id, owned.Stars) < pickCost then
+						pickId, pickCost = id, Wind.gearCost(cfg, id, owned.Stars)
 					end
 				end
 				if pickId == nil or not gearStar(pickId) then

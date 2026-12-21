@@ -59,6 +59,15 @@ function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?,
 			warn(string.format("[MapEdits] %d edições sem construção (o gerador mudou?): ignoradas", missing))
 		end
 	end
+	if layout.SafeZone then
+		local kept = {}
+		for _, p in layout.Placements do
+			if not SafePlaza.overlaps(layout.SafeZone, p.X, p.Z, p.Rotation, Templates[p.Template].Footprint) then
+				table.insert(kept, p)
+			end
+		end
+		layout.Placements = kept
+	end
 	return layout
 end
 
@@ -76,10 +85,8 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
--- Praça segura (Logic/SafePlaza): cúpula, anel neon no chão (a borda exata da proteção do servidor),
--- caminhos em cruz, monumento de vento no centro e bancos/canteiros/postes nas laterais (o aviso da SAFE ZONE é do cliente).
--- Tudo cenário: sem colisão nem consulta (não é alvo e não bloqueia o tornado).
-local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instance)
+-- Praça segura: limite visual e um único ponto de referência no centro.
+local function drawSafeZone(layout: CityGen.Layout, parent: Instance)
 	local bounds, y = layout.SafeZone, layout.SafeZoneY
 	if not bounds or not y then
 		return
@@ -129,17 +136,13 @@ local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instan
 		)
 		edge.Material = Enum.Material.Neon
 	end
-	-- caminhos em cruz (piso mais claro), do centro até as entradas
 	local path = Color3.fromRGB(238, 232, 222)
-	part("SafeZonePath", Vector3.new(rx * 2, 0.1, art.PathWidth), CFrame.new(x, y + 0.05, z), path).Material =
-		Enum.Material.SmoothPlastic
-	part("SafeZonePath", Vector3.new(art.PathWidth, 0.1, rz * 2), CFrame.new(x, y + 0.05, z), path).Material =
-		Enum.Material.SmoothPlastic
 	-- Máquina Climática no centro (SkillAssets.ClimateMachine: pivô na base, peças sem colisão no próprio rbxmx);
 	-- sem as malhas carregadas, fica o monumento de vento antigo
 	local machine = Builder.prefab("ClimateMachine")
 	if machine then
 		local model = machine:Clone()
+		model:ScaleTo(model:GetScale() * MachineFxConfig.Height / model:GetExtentsSize().Y)
 		model:PivotTo(CFrame.new(x, y, z))
 		model:AddTag(MachineFxConfig.Tag) -- o cliente anima (client/City/MachineFx)
 		model.Parent = folder
@@ -158,21 +161,6 @@ local function drawSafeZone(map: MapInfo, layout: CityGen.Layout, parent: Instan
 				cyan
 			)
 			blade.Material = Enum.Material.Neon
-		end
-	end
-	-- bancos, canteiros e postes nas laterais
-	for _, item in plaza.Decor do
-		local template = Templates[item.Template]
-		if template then
-			local cframe = CFrame.new(item.X, y, item.Z) * CFrame.Angles(0, math.rad(item.Rotation), 0)
-			local model = Builder.build(template, map.Palette, 1, cframe)
-			for _, piece in model:GetDescendants() do
-				if piece:IsA("BasePart") then
-					piece.CanQuery = false
-					piece.CanCollide = false
-				end
-			end
-			model.Parent = folder
 		end
 	end
 end
@@ -262,7 +250,7 @@ function CityWorld.terrain(
 	local ground = Instance.new("Folder")
 	ground.Name = "Ground"
 	ground.Parent = parent
-	drawSafeZone(map, layout, ground)
+	drawSafeZone(layout, ground)
 	if not singleStreets then
 		drawAvenues(map, layout, ground)
 	end
@@ -371,6 +359,9 @@ function CityWorld.terrain(
 	decor.Name = "Decor"
 	decor.Parent = ground
 	for _, item in terrain.Decor do
+		if SafePlaza.overlaps(layout.SafeZone, item.X, item.Z, item.Rotation, Templates[item.Template].Footprint) then
+			continue
+		end
 		local cframe = CFrame.new(item.X, item.Y, item.Z) * CFrame.Angles(0, math.rad(item.Rotation), 0)
 		local model = Builder.build(Templates[item.Template], map.Palette, item.Variant, cframe)
 		for _, part in model:GetDescendants() do

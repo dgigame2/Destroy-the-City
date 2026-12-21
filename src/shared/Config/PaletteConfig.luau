@@ -42,13 +42,10 @@ return table.freeze({
 		Gold = { 255, 229, 120 }, -- nome do mapa, combo, avisos bons
 		Cream = { 255, 248, 214 }, -- subtítulos
 		Danger = { 255, 140, 130 }, -- avisos ruins, expira
-		Gem = { 196, 238, 255 },
-		Cash = { 214, 255, 196 },
 		Track = { 43, 58, 103 }, -- fundo de barras de progresso
 		Fill = { 255, 214, 80 }, -- barra de progresso
 		LevelFill = { 140, 236, 120 },
 		Badge = { 236, 72, 80 }, -- bolinha "!" nos atalhos
-		Ray = { 255, 240, 170 }, -- raios de luz atrás da vitória
 		Combo = { 255, 166, 80 },
 	}),
 
@@ -91,51 +88,6 @@ return table.freeze({
 	}),
 
 	Aim = table.freeze({ Ok = { 255, 229, 120 }, Far = { 255, 130, 120 } }),
-
-	-- placas das áreas da cidade (mundo 3D)
-	AreaSign = table.freeze({
-		Pill = { 22, 26, 40 }, -- fundo da pílula (escuro translúcido)
-		Locked = { 255, 96, 104 }, -- contorno de cada estado
-		Current = { 126, 230, 92 },
-		Cleared = { 200, 208, 224 },
-	}),
-
-	-- ilha do lobby: mesmas cores do Garden Village (MapConfig) para o lobby ter a vibe dos mapas
-	Lobby = table.freeze({
-		Grass = { 104, 214, 64 },
-		GrassDark = { 88, 198, 52 },
-		Sand = { 244, 224, 160 },
-		Dirt = { 150, 98, 60 },
-		DirtDark = { 128, 82, 50 },
-		-- praça e caminhos um tom abaixo: lisos (sem textura) o claro estourava com a luz do lobby
-		Stone = { 186, 190, 212 },
-		Path = { 212, 202, 178 },
-		-- cidadezinha em volta do parque: asfalto azulado, calçada clara e faixa amarela
-		Hedge = { 84, 186, 60 },
-		-- árvores de blocos: folha (multiplica a textura) e tronco
-		Leaves = { 150, 214, 110 },
-		Trunk = { 122, 82, 50 },
-		PathBorder = { 196, 186, 166 },
-		Road = { 78, 84, 98 },
-		Sidewalk = { 218, 214, 204 },
-		RoadLine = { 255, 214, 80 },
-		-- fonte da praça: pedra creme, detalhes um tom abaixo e água azul-piscina
-		FountainStone = { 222, 206, 178 },
-		FountainTrim = { 190, 170, 140 },
-		FountainWater = { 92, 206, 236 },
-		Wood = { 170, 110, 60 },
-		Red = { 223, 70, 80 },
-		White = { 250, 248, 240 },
-		Blue = { 62, 155, 234 },
-		Gold = { 255, 214, 80 },
-		Purple = { 138, 90, 224 },
-		Neon = { 134, 236, 239 },
-		ShopWindow = { 150, 220, 255 },
-		Hub = { 120, 126, 142 },
-		Board = { 43, 58, 103 },
-		Floor = { 230, 186, 104 },
-		SignText = { 255, 229, 120 },
-	}),
 
 	Confetti = table.freeze({
 		{ 255, 146, 130 },

@@ -1,0 +1,93 @@
+[
+  {
+    "nome": "Coroa",
+    "escolha": "Coroa_B",
+    "png": "PNG/Coroa.png",
+    "sha256_png": "f071f6165756d22eb40c42e4da2a9e29730b252deccf916d484cba5946d7cfc5",
+    "svg": "SVG/Coroa.svg"
+  },
+  {
+    "nome": "Cadeado",
+    "escolha": "Cadeado_A",
+    "png": "PNG/Cadeado.png",
+    "sha256_png": "1a09d66a2a75043bfbf3c548f17cbdc421e8669662f7397ac13274fc991e3d43",
+    "svg": "SVG/Cadeado.svg"
+  },
+  {
+    "nome": "StormOrb",
+    "escolha": "StormOrb_A",
+    "png": "PNG/StormOrb.png",
+    "sha256_png": "eeefd80d3af1825508f57c24f480d4e4c26c9da36d5cfd902e5ba562ab90d66d",
+    "svg": "SVG/StormOrb.svg"
+  },
+  {
+    "nome": "Recompensa",
+    "escolha": "Recompensa_A",
+    "png": "PNG/Recompensa.png",
+    "sha256_png": "2e39bea576cb2c1a225b191e698e3c832d6d543a96bec79dea2580ca27bd3b1f",
+    "svg": "SVG/Recompensa.svg"
+  },
+  {
+    "nome": "SafeZone",
+    "escolha": "SafeZone_A",
+    "png": "PNG/SafeZone.png",
+    "sha256_png": "f74c25ac65d7984a741d7238e7e996f5630cfa790d6ea9d8bf71ff9e1e8125cf",
+    "svg": "SVG/SafeZone.svg"
+  },
+  {
+    "nome": "EstrelaCheia",
+    "escolha": "EstrelaCheia_A",
+    "png": "PNG/EstrelaCheia.png",
+    "sha256_png": "1180e6935918cdaa02d798be79f31e900dca330cd04a748c079b2aa62f41d837",
+    "svg": "SVG/EstrelaCheia.svg"
+  },
+  {
+    "nome": "EstrelaVazia",
+    "escolha": "EstrelaVazia_A",
+    "png": "PNG/EstrelaVazia.png",
+    "sha256_png": "e81fa9040a420ed3313f548df3bb5e4e13d069b00d951e3f715a044a1d9555ad",
+    "svg": "SVG/EstrelaVazia.svg"
+  },
+  {
+    "nome": "SetaCima",
+    "escolha": "Chevron claro com haste central",
+    "png": "PNG/SetaCima.png",
+    "sha256_png": "452ff6a8932602a1b67bb57d50a83c88d6f4bfcd6001a9bf665656b46c21874c",
+    "svg": "SVG/SetaCima.svg"
+  },
+  {
+    "nome": "SetaDireita",
+    "escolha": "Chevron claro com haste central",
+    "png": "PNG/SetaDireita.png",
+    "sha256_png": "ab13001f1510fbc8995f4018ed457cb208a299e9cea2fdbbd1c1ac1670187bbf",
+    "svg": "SVG/SetaDireita.svg"
+  },
+  {
+    "nome": "SetaBaixo",
+    "escolha": "Chevron claro com haste central",
+    "png": "PNG/SetaBaixo.png",
+    "sha256_png": "5ce5a1b1ed018a54bcba875c3e308ebf9a9f730331d545a29860fc9d69a27a24",
+    "svg": "SVG/SetaBaixo.svg"
+  },
+  {
+    "nome": "SetaEsquerda",
+    "escolha": "Chevron claro com haste central",
+    "png": "PNG/SetaEsquerda.png",
+    "sha256_png": "d7a352a3d07b4a4d8fd77f4af73c2eb3ad85e5a3b37dbe4af3e0e75185e3346f",
+    "svg": "SVG/SetaEsquerda.svg"
+  },
+  {
+    "nome": "Cow",
+    "escolha": "Original aprovado",
+    "png": "PNG/Cow.png",
+    "sha256_png": "f455c03906f07c8c87c0a6cf8fdc8ea5c4158b636b1ca608a73aba040c9b095e",
+    "rbxassetid_atual": "rbxassetid://96742033925236"
+  },
+  {
+    "nome": "Shark",
+    "escolha": "Original aprovado",
+    "png": "PNG/Shark.png",
+    "sha256_png": "21179aa7df56c17283dfdfe53894da20eddefa8c696bf0522e8bfd66b08faf52",
+    "rbxassetid_atual": "rbxassetid://101358537322478"
+  }
+]

@@ -1,9 +1,9 @@
 local IconConfig = require("../src/shared/Config/IconConfig")
 local ElementConfig = require("../src/shared/Config/ElementConfig")
 
--- emojis que o HUD mostra como ícone (Screens: moedas e atalhos; UpgradesController)
+-- emojis com imagem no IconConfig
 
-local HUD = { "💵", "💎", "🏆", "🛒", "🎡", "🎁", "⚔️", "⏱️", "🎯", "⭐" }
+local HUD = { "🏆", "🛒", "🎁", "⏱️", "🎯", "⭐" }
 
 return function(t)
 	t.test("ícones: todo id é um asset do Roblox", function()

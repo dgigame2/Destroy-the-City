@@ -6,6 +6,7 @@
 -- laranja e da poeira gigantes do burst antigo; nada cobre a tela). Só aparência, sem física.
 -- Faltando qualquer malha da qualidade usada, new devolve nil / available é false e o SkillFx usa o visual antigo.
 
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +16,7 @@ local Config = require(Shared.Config.MagmaCrackFxConfig)
 local MagmaCracks = require(Shared.Logic.MagmaCracks)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
+local DebrisFx = require(script.Parent.SkillDebrisFx)
 
 local MagmaCrackFx = {}
 
@@ -26,7 +28,7 @@ type Piece = {
 	Base: Vector3,
 	Offset: Vector3,
 	Start: number,
-	Glow: Color3?, -- cor do Neon (Lava/Brasa); nil = rocha com textura
+	Glow: Color3?, -- cor do Neon (Lava/Brasa); nil = rocha fosca
 	Last: number, -- último fator de abertura aplicado (evita mexer no Size à toa)
 }
 
@@ -195,7 +197,7 @@ function MagmaCrackFx.new(parent: Instance, low: boolean): State?
 		part.Massless = true
 		part.CastShadow = false
 		part.Material = (Enum.Material :: any)[kind.Material]
-		part.TextureID = if kind.Textured then Config.Texture else ""
+		part.TextureID = ""
 		part.Color = rgb(kind.Color)
 		part.Transparency = 1
 		part.Parent = folder
@@ -211,7 +213,7 @@ function MagmaCrackFx.new(parent: Instance, low: boolean): State?
 				open.Delay,
 				open.Seconds
 			),
-			Glow = if kind.Textured then nil else rgb(kind.Color),
+			Glow = if kind.Material == "Neon" then rgb(kind.Color) else nil,
 			Last = -1,
 		})
 	end
@@ -290,42 +292,58 @@ function MagmaCrackFx.destroy(state: State)
 	state.Folder:Destroy()
 end
 
--- pedra que sobe e cai (tween em duas metades), some no fim
-local function rock(parent: Instance, from: Vector3, size: number, spread: number, rise: number, seconds: number)
-	local e = Config.Erupt
-	local c = Instance.new("Part")
-	c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
-	c.Massless = true
-	c.Material = Enum.Material.Basalt
-	c.Color = rgb(e.RockColor)
-	c.Size = Vector3.new(size, size * (0.6 + math.random() * 0.4), size * (0.7 + math.random() * 0.3))
-	c.Position = from
-	c.Orientation = Vector3.new(math.random(360), math.random(360), 0)
-	c.Parent = parent
-	local a = math.random() * math.pi * 2
-	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-	local apex = from + dir * spread * 0.5 + Vector3.new(0, rise, 0)
-	local land = from + dir * spread
-	local up = TweenService:Create(c, TweenInfo.new(seconds * 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = apex,
-		Orientation = Vector3.new(math.random(360), math.random(360), math.random(360)),
-	})
-	up.Completed:Once(function()
-		local down = TweenService:Create(
-			c,
-			TweenInfo.new(seconds * 0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Position = land }
-		)
-		down.Completed:Once(function()
-			local fade = TweenService:Create(c, TweenInfo.new(0.4), { Transparency = 1 })
-			fade.Completed:Once(function()
-				c:Destroy()
-			end)
-			fade:Play()
+-- O primeiro rasgo e as placas desalinhadas só existem no cliente.
+local function rupture(parent: Instance, center: Vector3, radius: number, yaw: number, low: boolean)
+	local cfg = Config.Erupt.Crust
+	local reduced = GuiService.ReducedMotionEnabled
+	local folder = Instance.new("Folder")
+	folder.Name = "MagmaRupture"
+	folder.Parent = parent
+	local root = CFrame.new(center) * CFrame.Angles(0, yaw, 0)
+	local span = radius * cfg.Span
+	local count = if low then 2 else 4
+	for i = 1, count do
+		local side = if i % 2 == 0 then 1 else -1
+		local line = root * CFrame.Angles(0, (i - 1) * 2 * math.pi / count + side * 0.16, 0)
+		local along = span * (0.62 + (i % 3) * 0.12)
+		local crack = invisible(folder, Vector3.new(span * 0.11, 0.13, along))
+		crack.Name = "HotFault"
+		crack.CFrame = line * CFrame.new(side * span * 0.041, 0.13, -along * 0.44)
+		crack.Material = Enum.Material.Neon
+		crack.Color = rgb(Config.Kinds.Lava.Color)
+		crack.Transparency = 0.11
+		TweenService:Create(crack, TweenInfo.new(cfg.GlowTime), {
+			Color = rgb(Config.Kinds.Brasa.Color),
+			Transparency = 1,
+		}):Play()
+
+		local slab = Instance.new("WedgePart")
+		slab.Name = "RaisedCrust"
+		slab.Anchored, slab.CanCollide, slab.CanQuery, slab.CanTouch, slab.CastShadow = true, false, false, false, false
+		slab.Material = Enum.Material.Slate
+		slab.Color = rgb(Config.Kinds.Rocha.Color)
+		slab.Size = Vector3.new(span * 0.33, math.max(0.19, span * 0.1), along * 0.82)
+		local ground = line * CFrame.new(side * span * 0.24, slab.Size.Y * 0.39, -along * 0.50)
+		slab.CFrame = ground * CFrame.Angles(0, side * 0.32, 0)
+		slab.Parent = folder
+		local lift = if reduced then 0 else span * cfg.Lift
+		local raised = slab.CFrame
+			* CFrame.new(side * span * 0.09, lift, 0)
+			* CFrame.Angles(if reduced then 0 else -0.22, 0, if reduced then 0 else side * 0.29)
+		TweenService:Create(slab, TweenInfo.new(cfg.LiftTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = raised,
+		}):Play()
+		task.delay(cfg.LiftTime, function()
+			if slab.Parent == nil then
+				return
+			end
+			TweenService:Create(slab, TweenInfo.new(cfg.FallTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				CFrame = ground - Vector3.yAxis * slab.Size.Y * 0.38,
+				Transparency = 1,
+			}):Play()
 		end)
-		down:Play()
-	end)
-	up:Play()
+	end
+	Debris:AddItem(folder, math.max(cfg.GlowTime, cfg.LiftTime + cfg.FallTime))
 end
 
 -- jato de lava + fumaça num ponto (scale: 1 = central)
@@ -337,7 +355,12 @@ local function jet(parent: Instance, at: Vector3, fit: number, scale: number, la
 	local speed = math.sqrt(fit) * scale
 	lava(holder, e.LavaSize * fit * scale, e.LavaSpeed[1] * speed, e.LavaSpeed[2] * speed, e.Gravity):Emit(lavaCount)
 	local s0 = math.min(e.SmokeSize * fit * scale, e.SmokeMax / e.SmokeGrow)
-	smoke(holder, s0, math.min(s0 * e.SmokeGrow, e.SmokeMax), 2.6, 18 * speed):Emit(smokeCount)
+	local fume = smoke(holder, s0, math.min(s0 * e.SmokeGrow, e.SmokeMax), 2.6, 18 * speed)
+	task.delay(e.SmokeDelay, function()
+		if holder.Parent then
+			fume:Emit(smokeCount)
+		end
+	end)
 	task.delay(3.2, function()
 		holder:Destroy()
 	end)
@@ -349,6 +372,7 @@ function MagmaCrackFx.erupt(parent: Instance, center: Vector3, zoneRadius: numbe
 	local e = Config.Erupt
 	local fit = MagmaCracks.fit(zoneRadius, Config.ModelRadius, Config.Span)
 	local fx = Options.fxScale()
+	rupture(parent, center, zoneRadius, yaw, low)
 	-- centro: jato grande, faíscas e clarão (luz, não peça Neon na frente da câmera)
 	local main = jet(parent, center, fit, 1, MagmaCracks.count(e.Lava, fx, 6), MagmaCracks.count(e.Smoke, fx, 2))
 	sparks(main, 0.5 * fit, 1.4, 60 * math.sqrt(fit), 50):Emit(MagmaCracks.count(e.Embers, fx, 4))
@@ -361,16 +385,7 @@ function MagmaCrackFx.erupt(parent: Instance, center: Vector3, zoneRadius: numbe
 	light.Parent = main
 	TweenService:Create(light, TweenInfo.new(e.LightSeconds), { Brightness = 0 }):Play()
 	-- pedras voando (poucas e pequenas)
-	for _ = 1, MagmaCracks.count(e.Rocks, fx, 2) do
-		rock(
-			parent,
-			center + Vector3.new(0, 1, 0),
-			(e.RockSize[1] + math.random() * (e.RockSize[2] - e.RockSize[1])) * fit,
-			zoneRadius * e.RockSpread * (0.3 + math.random() * 0.7),
-			(e.RockRise[1] + math.random() * (e.RockRise[2] - e.RockRise[1])) * fit,
-			1.1 + math.random() * 0.4
-		)
-	end
+	DebrisFx.burst(parent, center, zoneRadius * e.Crust.ChipSpread, "Magma", MagmaCracks.count(e.Crust.Chips, fx, 3))
 	-- jatos nos veios, do centro para fora
 	local every = if low then e.LowJetEvery else 1
 	local lavaCount = MagmaCracks.count(e.JetLava, fx, 3)

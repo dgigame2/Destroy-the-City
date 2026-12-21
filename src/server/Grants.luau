@@ -87,7 +87,7 @@ local function giveBundle(player: Player, id: string): string
 			return repeated(player, w)
 		end
 		entry.Perks.Bundles[id] = true
-		if bundle.Object then
+		if bundle.Object and not entry.Perks.PassBundleGrants[id] then
 			Wind.addCopy(WindConfig :: any, w, bundle.Object)
 		end
 		PlayerData.publishWind(player)
@@ -95,6 +95,28 @@ local function giveBundle(player: Player, id: string): string
 		return bundle.Name
 	end
 	return ""
+end
+
+-- Só LimitedBundlePassService chama após comprovar posse permanente no Roblox.
+function Grants.confirmBundlePass(player: Player, bundle: MonetizationConfig.Bundle): boolean
+	local entry = PlayerData.get(player)
+	local w = PlayerData.wind(player)
+	if not entry or not w then
+		return false
+	end
+	local first = entry.Perks.PassBundleGrants[bundle.Key] ~= true
+	if first then
+		entry.Perks.PassBundleGrants[bundle.Key] = true
+		if bundle.Object and not entry.Perks.Bundles[bundle.Key] then
+			Wind.addCopy(WindConfig :: any, w, bundle.Object)
+			PlayerData.publishWind(player)
+		end
+	end
+	PlayerData.setBundlePass(player, bundle.Key, true)
+	if first then
+		task.spawn(PlayerData.save, player)
+	end
+	return true
 end
 
 local function giveStarter(player: Player): string

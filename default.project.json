@@ -10,6 +10,45 @@
 			"SkillAssets": {
 				"$path": "assets/skills"
 			},
+			"WindMotionClips": {
+				"$className": "Folder",
+				"BabyDragon": {
+					"$path": "assets/objects-motion-production/BabyDragon"
+				},
+				"CargoShip": {
+					"$path": "assets/blender/WindMotion/Studio/CargoShip.txt"
+				},
+				"Crane": {
+					"$path": "assets/blender/WindMotion/Studio/Crane.txt"
+				},
+				"Helicopter": {
+					"$path": "assets/blender/WindMotion/Studio/Helicopter.txt"
+				},
+				"Hydrant": {
+					"$path": "assets/blender/WindMotion/Studio/Hydrant.txt"
+				},
+				"Jet": {
+					"$path": "assets/blender/WindMotion/Studio/Jet.txt"
+				},
+				"MiniBlackHole": {
+					"$path": "assets/blender/WindMotion/Studio/MiniBlackHole.txt"
+				},
+				"Plane": {
+					"$path": "assets/objects-motion-production/Plane"
+				},
+				"Rocket": {
+					"$path": "assets/blender/WindMotion/Studio/Rocket.txt"
+				},
+				"Satellite": {
+					"$path": "assets/blender/WindMotion/Studio/Satellite.txt"
+				},
+				"Shark": {
+					"$path": "assets/blender/WindMotion/Studio/Shark.txt"
+				},
+				"Skyscraper": {
+					"$path": "assets/blender/WindMotion/Studio/Skyscraper.txt"
+				}
+			},
 			"PlaceRole": {
 				"$className": "StringValue",
 				"$properties": {

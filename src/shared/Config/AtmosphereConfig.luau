@@ -2,7 +2,7 @@
 -- Mapa "vasto": névoa por tier + horizonte falso (Logic/Horizon, client/City/HorizonClient).
 -- Todos os números são ESTIMATIVA: calibrar olhando no Studio (distâncias em studs a partir da borda da grade).
 --   Fog: multiplica a densidade do Atmosphere do bioma (MapConfig Lighting.AtmosphereDensity) e soma Haze.
---        Mais névoa no Low = o que está longe some antes (esconde a borda do mapa e o LOD).
+--        Low = mesma névoa do Medium (21/12: com mais que isso o celular parecia dentro de um nevoeiro).
 --   Ring: faixa (a partir da borda da grade) onde ficam os silhuetas, por tipo de borda do bioma.
 --   Counts: silhuetas por tier (Skyline = prédios em caixa; Hills = morros em degraus de 2 peças).
 --   Tone: 0..1 entre AtmosphereColor (0, claro) e AtmosphereDecay (1, escuro); Near/Far = tom da peça mais perto/longe da faixa.
@@ -13,7 +13,7 @@ export type Band = { Inner: number, Outer: number }
 
 return table.freeze({
 	Fog = table.freeze({
-		Low = table.freeze({ DensityMul = 1.7, HazeAdd = 0.7 }),
+		Low = table.freeze({ DensityMul = 1.35, HazeAdd = 0.45 }),
 		Medium = table.freeze({ DensityMul = 1.35, HazeAdd = 0.45 }),
 		High = table.freeze({ DensityMul = 1.15, HazeAdd = 0.25 }),
 	}),

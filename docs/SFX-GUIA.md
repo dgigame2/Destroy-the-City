@@ -8,14 +8,15 @@ Três caminhos de som no cliente (o servidor não toca nenhum som):
 
 | Onde | API | Como toca | Limite |
 |---|---|---|---|
-| `src/client/Feedback.luau` + `Config/FeedbackConfig.luau` | `Sound` (antiga) | cria um `Sound` novo em `SoundService.FeedbackSounds` a cada toque, destrói no fim; sempre 2D | só `MinGap` por tipo; **sem limite global** |
+| `src/client/Feedback.luau` + `Config/FeedbackConfig.luau` | `Sound` (antiga) | cria um `Sound` novo em `SoundService.FeedbackSounds` a cada toque, destrói no fim; sempre 2D | `MinGap` por tipo + teto global com prioridade |
 | `src/client/City/OrbClient.luau` + `Config/OrbConfig.luau` | `AudioPlayer -> Wire -> AudioDeviceOutput` (nova) | pool de 3 vozes; 2D | até 6 sons por lote, espaçados 0.07 s |
 | `src/client/City/CrowdClient.luau` + `Config/CrowdConfig.luau` | `AudioPlayer` em loop (nova) | 2D, volume pela distância câmera → pessoa gritando | 1 loop só |
 | `src/client/City/TornadoJuice.luau` (vento) | `Sound` em loop | 2D, volume/tom pelo nível | 1 loop só |
 
 API do Feedback: `Feedback.play(kind, { Gui?, World?, Amount?, Text?, NoNumber?, Pitch?, Strength? })`.
 `World` só posiciona o número e o tremor; o som continua 2D.
-Todo `GuiButton` do PlayerGui toca `Click` sozinho (`Feedback.init`).
+Todo `GuiButton` do PlayerGui toca `Click` sozinho e `Hover` com o mouse (`Feedback.init`); janelas (`Ui/Motion.panel`) tocam `Open`/`Close`. Num mesmo clique só um som: Open/Close/Equip/Reward/Denied calam o Click.
+UI (FeedbackConfig): Hover = switch.wav agudo e baixo; Open/Close = swoosh.wav agudo/médio; Equip = ping (desequipar mais grave).
 
 Volume: todo som multiplica por `Options.volume("Sfx")` (vento usa `Options.volume("Wind")`).
 Isso já inclui Master e Mute. No padrão vale 1.0; no máximo ~1.39. Não existe slider de música (não há música).
@@ -54,15 +55,12 @@ Sons em uso:
 | Pessoas em pânico | `CrowdClient.luau:487` | `rbxassetid://9114012583` "Crowd Panic 2" (Pro Sound Effects, licenciado pelo Roblox) | 0.08–0.9 pela distância | |
 | Vento do tornado (loop) | `TornadoJuice.luau:72` | `rbxasset://sounds/action_falling.ogg` | 0.12 → 0.45 com o nível | 1.15 → 0.7 com o nível |
 
-Tipos definidos e **nunca chamados** (sobra do Destroy the City): Eat, Cast, Chain, Level, Buy, Fail, Coins, Gems, Spin, TierUp, Burst, Contract, Perk, ZoneClear.
-Não apagar sem combinar: o teste `tests/Feedback.spec.luau` lista os tipos.
-
 ## 3. Regras
 
 1. **Número no Config.** Id, volume e pitch ficam em `FeedbackConfig` (ou `OrbConfig`/`CrowdConfig`). Nunca no código.
 2. **Variar o tom.** Som que toca muito (quebra, orb, clique) tem `Jitter` 0.03–0.08. Som que é "símbolo" (level up, rebirth, kill) fica **sem** jitter: o jogador aprende o som.
 3. **Sequência sobe o tom.** Golpes seguidos sobem ~4% cada, com teto (já feito em Smash e orbs). Dá a sensação de combo.
-4. **Limite de sons ao mesmo tempo.** Todo som novo usa `MinGap` (≥ 0.05 s). Sons em lote (orbs) têm teto por lote. Risco aberto: o Feedback não tem teto global.
+4. **Limite de sons ao mesmo tempo.** Todo som novo usa `MinGap` (≥ 0.05 s). Sons em lote (orbs) têm teto por lote. O Feedback tem teto global com prioridade (`SfxConfig.MaxSounds`).
 5. **Volume por categoria.** Todo som multiplica por `Options.volume("Sfx")` (ou `"Wind"`). Som sem isso ignora o slider: proibido.
 6. **Mistura.** As suas ações mais altas; os outros jogadores mais baixos; UI bem mais baixa que a destruição (clique 0.25, XP 0.08).
 7. **2D vs posicional.** Tudo do seu tornado é 2D (a câmera fica longe do tornado). Hoje até a destruição perto é 2D, filtrada pela distância (`HearReach`). Som posicional só para coisas dos outros, se um dia for preciso.
@@ -116,7 +114,7 @@ Todos: ElevenLabs `eleven_text_to_sound_v2`, 1 take, plano Free, 10/12/2026, 50 
 | PullCharge | pull_charge.ogg | 118612587197831 | take 1 (0,8–1,86 s: sucção crescendo), passa-baixa 2,6 kHz, -20 LUFS, 1,06 s | segurando o PULL; `:Stop()` ao soltar |
 | PullRelease | pull_release.ogg | 116794863831520 | take 2: "Game sound effect, 1.5 seconds: wind suction building up steadily for 1 second (low rumbling inhale of air, growing stronger), then a bigger deep punchy air burst release. Dry, no reverb, no high-pitched tones." Saiu só o estouro (1 s); passa-baixa 2,2 kHz (centroide 2346 Hz), 0,95 s | soltar o PULL carregado |
 
-Teto global: `SfxConfig.MaxSounds = 8` sons do Feedback ao mesmo tempo (o 9º é ignorado).
+Teto global: `SfxConfig.MaxSounds = 8` sons do Feedback ao mesmo tempo. Cheio, um som de prioridade maior (`SfxConfig.Priority`: Evolve, Rebirth, Death, FormChange) corta o menor mais antigo (`Logic/SfxMix`); mudo não ocupa vaga.
 `Feedback.play` aceita `Volume` (multiplica; som de outro jogador mais baixo pela distância) e devolve o `Sound` (para parar a carga do PULL). PULL: 2 gerações (100 créditos), 11/12.
 Sem som ainda: fim do Twin Cyclones (propositalmente sem explosão), skill pronta. Game pass agora dispara `RewardGranted` (PerkService.confirmPass) e toca `Reward`.
 

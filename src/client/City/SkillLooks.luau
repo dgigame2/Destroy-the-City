@@ -10,11 +10,11 @@ local Workspace = game:GetService("Workspace")
 
 local GuiService = game:GetService("GuiService")
 local SkillMeshConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.SkillMeshConfig)
-local WhirlpoolConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WhirlpoolFxConfig)
-local AshfallConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.AshfallFxConfig)
+local AshfallFx = require(script.Parent.AshfallFx)
+local MaelstromFx = require(script.Parent.MaelstromFx)
 local WindBurstLook = require(ReplicatedStorage:WaitForChild("Shared").Config.WindBurstLookConfig)
+local DebrisFx = require(script.Parent.SkillDebrisFx)
 local CrosswindFx = require(script.Parent.CrosswindFx)
-local GroundHoleFx = require(script.Parent.GroundHoleFx)
 local FangMeshFx = require(script.Parent.FangMeshFx)
 local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
@@ -35,6 +35,8 @@ local templates: { [string]: MeshPart } = {}
 
 -- Chame no início (em task.spawn). Se alguma malha falhar, o visual cai nas peças simples.
 function SkillLooks.preload()
+	DebrisFx.preload()
+	MaelstromFx.preload()
 	for name, def in SkillMeshConfig do
 		local ok, mesh = pcall(function()
 			return AssetService:CreateMeshPartAsync(Content.fromUri(def.MeshId))
@@ -77,7 +79,7 @@ local function scaled(m: MeshPart, name: string, k: number)
 end
 
 export type Look = {
-	Update: (center: Vector3, radius: number, t: number, index: number, progress: number) -> (),
+	Update: (center: Vector3, radius: number, t: number, index: number, progress: number, pinch: Vector3?) -> (),
 	Destroy: () -> (),
 }
 
@@ -250,14 +252,17 @@ local BREEZE_RND = { 0.7, 1, 0.45, 0.85, 0.6, 0.95 }
 builders.Breeze = function(parent)
 	local ribbons: { MeshPart } = {}
 	local trails: { Trail } = {}
-	local rc, tc = WindBurstLook.Ribbon.Color, WindBurstLook.Trail.Color
-	local ribbonColor, trailColor = rgb(rc[1], rc[2], rc[3]), rgb(tc[1], tc[2], tc[3])
-	for _ = 1, #BREEZE_LAT do
-		local m = solid(parent, "WindBurstArc", ribbonColor, Enum.Material[WindBurstLook.Ribbon.Material], 0.5)
+	local ribbon, trail = WindBurstLook.Ribbon, WindBurstLook.Trail
+	local rc, hc, tc = ribbon.Color, ribbon.FrontColor, trail.Color
+	local trailColor = rgb(tc[1], tc[2], tc[3])
+	local low = QualityTier.current().Name == "Low"
+	for i = 1, if low then ribbon.LowCount else #BREEZE_LAT do
+		local tint = if i == 1 then hc else rc
+		local m = solid(parent, "WindBurstArc", rgb(tint[1], tint[2], tint[3]), Enum.Material[ribbon.Material], 1)
 		if m then
 			table.insert(ribbons, m)
 			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-			a0.Position, a1.Position = Vector3.new(0, 1.8, 0), Vector3.new(0, -1.8, 0)
+			a0.Position, a1.Position = Vector3.new(0, trail.HalfHeight, 0), Vector3.new(0, -trail.HalfHeight, 0)
 			a0.Parent, a1.Parent = m, m
 			local tr = Instance.new("Trail")
 			tr.Enabled = Options.trails()
@@ -278,7 +283,7 @@ builders.Breeze = function(parent)
 		end
 	end
 	local leaves: { MeshPart } = {}
-	for _ = 1, 12 do
+	for _ = 1, if low then WindBurstLook.LowLeaves else WindBurstLook.Leaves do
 		local m = solid(parent, "WindLeaf", rgb(174, 213, 129), Enum.Material.SmoothPlastic, 0)
 		if m then
 			table.insert(leaves, m)
@@ -341,7 +346,7 @@ builders.Breeze = function(parent)
 			local ahead0 = radius * (2.6 + 2.2 * run) -- andando sai mais à frente
 			local tl = 0.3 - 0.12 * run -- e dispara mais cedo (mais rápida)
 			local cp = math.clamp(p / tl, 0, 1)
-			local fade = 1 -- sem fade: quem faz sumir é o burst do fim (SkillFx.onEnd)
+			local tailFade = math.clamp((p - ribbon.TailFadeAt) / (1 - ribbon.TailFadeAt), 0, 1)
 			for i, m in ribbons do
 				local rnd, lat = BREEZE_RND[i], BREEZE_LAT[i]
 				local pl = math.clamp((p - tl - (i - 1) * 0.004) / 0.45, 0, 1)
@@ -353,30 +358,32 @@ builders.Breeze = function(parent)
 				local launch = center
 					+ dir * (ahead0 + radius * (2.6 + 1.6 * run) * el)
 					+ side * lat * radius * (0.05 + 0.1 * el)
+				local rise = 0.6 + (if i % 2 == 0 then -1 else 1) * ribbon.Gap * el
 				local at = gather:Lerp(launch, el)
 					- dir * radius * 0.3 * (i - 1) -- feixe comprido, não bola
-					+ Vector3.new(0, radius * 0.6 + math.sin(t * 7 + i * 2) * radius * 0.1, 0)
+					+ Vector3.yAxis * radius * (rise + math.sin(t * 7 + i * 2) * 0.1)
 					+ side * math.sin(t * 9 + i * 1.9) * radius * 0.2 * (0.4 + el) -- instável, em colapso
 				pos[i] = at
-				local vis = math.min(1, cp * 1.5) * fade
+				local vis = math.min(1, cp * 1.5)
+				local alpha = if i == 1 then ribbon.FrontAlpha else ribbon.TailAlpha * (1 - ribbon.TailFade * tailFade)
 				local k = radius * (1.3 + 0.5 * rnd) / SkillMeshConfig.WindBurstArc.Size[1]
 				local sz = SkillMeshConfig.WindBurstArc.Size
 				local grow = (0.3 + 0.7 * cp) * (1 + 0.3 * el)
 				m.Size = Vector3.new(sz[1] * k * 1.3, sz[2] * k * 1.1, sz[3] * k * 0.5) * grow -- esticada na direção do voo
-				m.Transparency = 1 - (WindBurstLook.Ribbon.BaseAlpha + WindBurstLook.Ribbon.RandAlpha * rnd) * vis
+				m.Transparency = 1 - alpha * vis
 				local yaw = math.sin(t * 6 + i * 2.3) * 0.35 + lat * 0.15 * el
 				local roll = math.rad(30 + 40 * rnd) * (if lat < 0 then -1 else 1) + math.sin(t * 11 + i * 1.3) * 0.7
 				m.CFrame = CFrame.lookAt(at, at + dir)
 					* CFrame.Angles(0, yaw, 0)
 					* CFrame.Angles(0, 0, roll)
 					* CFrame.Angles(0, math.rad(90), 0)
-				trails[i].Enabled = pl > 0 and fade > 0.05 and Options.trails()
+				trails[i].Enabled = i <= trail.Count and pl > 0 and (i == 1 or tailFade < 0.75) and Options.trails()
 			end
 			if pos[1] then
 				SkillLooks.Head, SkillLooks.HeadT = pos[1], os.clock() -- o burst do fim estoura onde o feixe está
 			end
-			if p > tl and fade > 0.2 and t >= nextDebris and pos[1] then
-				nextDebris = t + 0.07
+			if p > tl and t >= nextDebris and pos[1] then
+				nextDebris = t + (if low then WindBurstLook.LowDebrisCadence else WindBurstLook.DebrisCadence)
 				kick(pos[(math.random(#ribbons))], radius, dir)
 				shakeAt(pos[1], 0.35, 0.14) -- trepida enquanto passa
 			end
@@ -384,7 +391,7 @@ builders.Breeze = function(parent)
 			for j, m in leaves do
 				local base = pos[(j - 1) % math.max(n, 1) + 1] or center
 				local a = t * 6 + j * 1.9
-				scaled(m, "WindLeaf", radius * 0.9 * math.min(1, cp * 1.5) * fade)
+				scaled(m, "WindLeaf", math.max(radius * 0.9 * math.min(1, cp * 1.5), 0.01))
 				m.CFrame = CFrame.new(
 					base
 						- dir * radius * 0.3 * ((j - 1) // math.max(n, 1) + 1)
@@ -413,14 +420,16 @@ end
 -- 2. Dust Devil — Dust Dash: o PRÓPRIO tornado do jogador corre (SpeedBoost no servidor); aqui só a poeira que ele
 -- arrasta (fumaça de partículas) e pedras; sem fade, burst de chão onde ele para.
 builders.Dust = function(parent)
-	local brown = rgb(140, 98, 57)
+	local cfg = WindBurstLook.DustDash
+	local low = QualityTier.current().Name == "Low"
 	local tracker = make(parent, Vector3.one, rgb(233, 196, 106), Enum.Material.SmoothPlastic, 1)
-	local trail = smokeEmitter(tracker, rgb(222, 196, 150), 1.6, 3, 9) -- cauda larga que fica para trás
+	local trail = smokeEmitter(tracker, rgb(222, 196, 150), 1.6, 3, 9)
+	trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, cfg.TrailStartTransparency),
+		NumberSequenceKeypoint.new(0.6, cfg.TrailAgedTransparency),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	local lead = smokeEmitter(tracker, rgb(244, 226, 187), 0.9, 2, 6) -- ponta densa e clara
-	local rocks: { Part } = {}
-	for _ = 1, 8 do
-		table.insert(rocks, make(parent, Vector3.one, brown, Enum.Material.Slate, 0))
-	end
 	local last: Vector3? = nil
 	local dir = Vector3.new(1, 0, 0)
 	local scale = 1
@@ -443,38 +452,22 @@ builders.Dust = function(parent)
 			last = center
 			local p = math.clamp(progress or 0, 0, 1)
 			local go = if p > 0 then 1 else 0
-			local side = Vector3.new(-dir.Z, 0, dir.X)
-			tracker.Position = center + Vector3.new(0, radius * 0.4, 0)
-			trail.Rate = pq((12 + 70 * go) * math.clamp(radius / 6, 0.5, 4))
-			lead.Rate = pq(45 * go * math.clamp(radius / 6, 0.5, 4))
-			for i, r in rocks do
-				local a = t * 5 + i * 0.8
-				r.Size = Vector3.one * radius * (0.12 + 0.05 * (i % 3))
-				r.CFrame = CFrame.new(
-					center
-						- dir * radius * (0.4 + 0.3 * i) * go
-						+ side * math.sin(a) * radius * 0.7
-						+ Vector3.new(0, radius * (0.3 + 0.5 * math.abs(math.cos(a))), 0)
-				) * CFrame.Angles(a, a * 1.3, 0)
-			end
+
+			tracker.Position = center - dir * radius * cfg.SmokeBack + Vector3.yAxis * radius * cfg.SmokeLift
+			local density = math.clamp(radius / 6, 0.5, 4) * (if low then cfg.LowDensity else 1)
+			trail.Rate = pq(cfg.TrailRate * go * density)
+			lead.Rate = pq(cfg.LeadRate * go * density)
 			SkillLooks.Head, SkillLooks.HeadT = center, os.clock()
 			if go == 1 and t >= nextKick then -- destruição ao longo do caminho
-				nextKick = t + 0.08
-				dustPuff(parent, center - dir * radius * math.random() + Vector3.new(0, 0.5, 0), radius * 1.1, 0.8)
+				nextKick = t + (if low then cfg.LowKickCadence else cfg.KickCadence)
+				dustPuff(
+					parent,
+					center - dir * radius * math.random() + Vector3.yAxis * 0.5,
+					radius * cfg.PuffScale,
+					cfg.PuffLife
+				)
 				shakeAt(center, 0.35, 0.14)
-				local c =
-					make(parent, Vector3.one * radius * (0.1 + math.random() * 0.12), brown, Enum.Material.Slate, 0)
-				c.Position = center + Vector3.new(0, 0.5, 0)
-				TweenService:Create(c, TweenInfo.new(0.6, Enum.EasingStyle.Quad), {
-					Position = center
-						+ side * (math.random() - 0.5) * radius * 3
-						+ dir * radius * math.random() * 2
-						+ Vector3.new(0, radius * (0.6 + math.random()), 0),
-					Transparency = 1,
-				}):Play()
-				task.delay(0.7, function()
-					c:Destroy()
-				end)
+				DebrisFx.kick(parent, center - dir * radius * 0.48, dir, radius)
 			end
 		end,
 		Destroy = function()
@@ -482,9 +475,6 @@ builders.Dust = function(parent)
 			task.delay(2, function()
 				tracker:Destroy() -- a fumaça que sobrou termina de dissipar
 			end)
-			for _, r in rocks do
-				r:Destroy()
-			end
 		end,
 	}
 end
@@ -882,556 +872,8 @@ builders.Hole = function(parent)
 	}
 end
 
--- Ashfall: erupção de fumaça de partículas (textura de fumaça do engine, AshfallFxConfig): explosão no início para todos os lados,
--- coluna central, saia rasteira, brasas/faíscas e depois fumaça mais fraca que acompanha a zona e some. Tudo em partículas, sem blocos.
-local function ashEmitter(
-	parent: Instance,
-	life: { number },
-	size0: number,
-	size1: number,
-	speed: { number },
-	drag: number
-): ParticleEmitter
-	local ac = AshfallConfig
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = SMOKE
-	local c0, c1 = ac.Color[1], ac.Color[2]
-	e.Color = ColorSequence.new(rgb(c0[1], c0[2], c0[3]), rgb(c1[1], c1[2], c1[3]))
-	e.Lifetime = NumberRange.new(life[1], life[2])
-	e.Size = NumberSequence.new(size0, size1)
-	local keys = {}
-	for _, k in ac.Transparency do
-		table.insert(keys, NumberSequenceKeypoint.new(k[1], k[2]))
-	end
-	e.Transparency = NumberSequence.new(keys)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-ac.RotSpeed, ac.RotSpeed)
-	e.Speed = NumberRange.new(speed[1], speed[2])
-	e.Drag = drag
-	e.LightEmission = 0
-	e.LightInfluence = 1
-	e.Orientation = Enum.ParticleOrientation.FacingCamera
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Rate = 0
-	e.Parent = parent
-	return e
-end
-
-local function ashfallSmoke(parent: Instance)
-	local ac = AshfallConfig
-	local reduced = GuiService.ReducedMotionEnabled
-	local lowQ = QualityTier.current().Name == "Low"
-	local n = Options.fxScale() * (if lowQ then ac.LowScale else 1) * (if reduced then ac.ReducedScale else 1)
-	local holders: { Part } = {}
-	local function smokeHolder(): Part
-		local h = Instance.new("Part")
-		h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
-		h.Transparency = 1
-		h.Size = Vector3.one
-		h.Parent = parent
-		table.insert(holders, h)
-		return h
-	end
-	local started = false
-	local stopped = false
-	local columnPart: Part, sustainPart: Part
-	local columnEm: ParticleEmitter, sustainEm: ParticleEmitter
-	local cloudPart: Part, cloudEm: ParticleEmitter
-	local skirts: { { part: Part, em: ParticleEmitter, a: number } } = {}
-	local emberPart: Part?
-	local emberEm: ParticleEmitter?
-	local nextPulse = 0
-	local spots: { { part: Part, em: ParticleEmitter, frac: number } } = {}
-	local spotOffsets: { Vector3 } = {} -- posição de cada ponto em relação ao centro da zona (re-sorteada a cada sopro)
-	local function rollSpots(radius: number)
-		local j = ac.Spots.Jitter
-		for i, s in spots do
-			local a = math.random() * math.pi * 2
-			local d = math.clamp(s.frac + (math.random() * 2 - 1) * j, 0.05, ac.Spots.MaxFrac) * radius
-			spotOffsets[i] = Vector3.new(math.cos(a) * d, radius * 0.1, math.sin(a) * d)
-		end
-	end
-	local sparkEm: ParticleEmitter?
-	-- uma onda da explosão inicial: frac = fração das partículas (a 1ª onda leva também as brasas e faíscas)
-	local function burstWave(frac: number, first: boolean)
-		local cl, co, sk = ac.Cloud, ac.Column, ac.Skirt
-		cloudEm:Emit(math.ceil(cl.Count * n * frac))
-		columnEm:Emit(math.ceil(co.Count * n * frac))
-		for _, s in skirts do
-			s.em:Emit(math.ceil(sk.PerHolder * n * frac))
-		end
-		if first and emberEm then
-			emberEm:Emit(math.ceil(ac.Embers.Count * n))
-		end
-		if first and sparkEm then
-			sparkEm:Emit(math.ceil(ac.Sparks.Count * n))
-		end
-	end
-	-- ponto do disco: olha para fora do centro (a fumaça deriva para fora)
-	local function placeSpot(part: Part, center: Vector3, offset: Vector3)
-		local at = center + offset
-		part.CFrame = CFrame.lookAt(at, at + Vector3.new(offset.X, 0, offset.Z))
-	end
-	local function start(center: Vector3, radius: number)
-		started = true
-		local r = radius
-		local cl, co, sk, su = ac.Cloud, ac.Column, ac.Skirt, ac.Sustain
-		-- clarão curto
-		local flash = make(
-			parent,
-			Vector3.one * r * ac.Flash.From,
-			rgb(ac.Flash.Color[1], ac.Flash.Color[2], ac.Flash.Color[3]),
-			Enum.Material.Neon,
-			ac.Flash.Transparency,
-			Enum.PartType.Ball
-		)
-		flash.Position = center + Vector3.new(0, r * 0.3, 0)
-		local tw = TweenService:Create(
-			flash,
-			TweenInfo.new(ac.Flash.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Size = Vector3.one * r * ac.Flash.To, Transparency = 1 }
-		)
-		tw.Completed:Once(function()
-			flash:Destroy()
-		end)
-		tw:Play()
-		if not reduced then
-			shakeAt(center, ac.Shake.Amount, ac.Shake.Seconds)
-		end
-		-- nuvem para todos os lados
-		cloudPart = smokeHolder()
-		cloudPart.Position = center + Vector3.new(0, r * 0.35, 0)
-		cloudEm = ashEmitter(
-			cloudPart,
-			cl.Life,
-			cl.SizeStart * r,
-			cl.SizeEnd * r,
-			{ cl.SpeedMin * r, cl.SpeedMax * r },
-			cl.Drag
-		)
-		cloudEm.Acceleration = Vector3.new(0, cl.Lift * r, 0)
-		-- coluna central (cogumelo)
-		columnPart = smokeHolder()
-		columnEm = ashEmitter(
-			columnPart,
-			co.Life,
-			co.SizeStart * r,
-			co.SizeEnd * r,
-			{ co.SpeedMin * r, co.SpeedMax * r },
-			co.Drag
-		)
-		columnEm.SpreadAngle = Vector2.new(co.Spread, co.Spread)
-		columnEm.Acceleration = Vector3.new(0, co.Lift * r, 0)
-		columnEm.Rate = co.Rate * n
-		-- saia rasteira: pequenos jatos horizontais em volta
-		for i = 1, sk.Holders do
-			local a = i / sk.Holders * math.pi * 2
-			local from = center + Vector3.new(0, r * sk.Height, 0)
-			local h = smokeHolder()
-			h.CFrame = CFrame.lookAt(from, from + Vector3.new(math.cos(a), 0, math.sin(a)))
-			local e =
-				ashEmitter(h, sk.Life, sk.SizeStart * r, sk.SizeEnd * r, { sk.SpeedMin * r, sk.SpeedMax * r }, sk.Drag)
-			e.EmissionDirection = Enum.NormalId.Front
-			e.SpreadAngle = Vector2.new(sk.SpreadV, sk.SpreadH)
-			e.Acceleration = Vector3.new(0, sk.Lift * r, 0) -- sobe devagar enquanto se espalha
-			table.insert(skirts, { part = h, em = e, a = a })
-		end
-		-- brasas escuras e faíscas fracas (nada disso no Low)
-		if not lowQ then
-			local eh = smokeHolder()
-			eh.Position = center + Vector3.new(0, r * 0.3, 0)
-			local em = ac.Embers
-			local be = ashEmitter(eh, em.Life, em.Size, em.Size * 0.4, { em.SpeedMin * r, em.SpeedMax * r }, em.Drag)
-			be.Color = ColorSequence.new(rgb(em.Color[1], em.Color[2], em.Color[3]))
-			be.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(0.7, 0.2),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			be.Acceleration = Vector3.new(0, -em.Gravity, 0)
-			emberPart, emberEm = eh, be
-			local sp = ac.Sparks
-			local se = ashEmitter(eh, sp.Life, sp.Size, sp.Size * 0.3, { sp.SpeedMin * r, sp.SpeedMax * r }, sp.Drag)
-			se.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-			se.Color = ColorSequence.new(rgb(sp.Color[1], sp.Color[2], sp.Color[3]))
-			se.LightEmission = sp.LightEmission
-			se.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0),
-				NumberSequenceKeypoint.new(0.6, 0.3),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			se.Acceleration = Vector3.new(0, -sp.Gravity, 0)
-			sparkEm = se
-		end
-		-- fumaça que continua saindo da zona
-		sustainPart = smokeHolder()
-		sustainEm = ashEmitter(
-			sustainPart,
-			su.Life,
-			su.SizeStart * r,
-			su.SizeEnd * r,
-			{ su.SpeedMin * r, su.SpeedMax * r },
-			su.Drag
-		)
-		sustainEm.Acceleration = Vector3.new(0, su.Lift * r, 0)
-		-- pontos de emissão espalhados no disco (anéis interno/médio/externo): fumaça no raio todo, não só no centro
-		local sp = ac.Spots
-		for _, spotRing in sp.Rings do
-			for _ = 1, spotRing[2] do
-				local h = smokeHolder()
-				local e = ashEmitter(
-					h,
-					sp.Life,
-					sp.SizeStart * r,
-					sp.SizeEnd * r,
-					{ sp.SpeedMin * r, sp.SpeedMax * r },
-					sp.Drag
-				)
-				e.Acceleration = Vector3.new(0, sp.Lift * r, 0)
-				e.EmissionDirection = Enum.NormalId.Front -- a peça olha para fora do centro: deriva radial
-				e.SpreadAngle = Vector2.new(sp.Spread, sp.Spread)
-				table.insert(spots, { part = h, em = e, frac = spotRing[1] })
-			end
-		end
-	end
-	return {
-		Update = function(center, radius, t, _, progress)
-			if not started then
-				start(center, radius)
-				rollSpots(radius)
-				nextPulse = t + ac.Pulse.Interval
-				-- explosão em ondas rápidas (0 s, 0,15 s, 0,35 s)
-				for i, w in ac.Waves do
-					if i == 1 then
-						burstWave(w[2], true)
-					else
-						task.delay(w[1], function()
-							if not stopped then
-								burstWave(w[2], false)
-							end
-						end)
-					end
-				end
-			end
-			local su = ac.Sustain
-			columnPart.Position = center + Vector3.new(0, radius * 0.2, 0)
-			if t > ac.Column.Seconds then
-				columnEm.Rate = 0
-			end
-			sustainPart.Position = center + Vector3.new(0, radius * 0.25, 0)
-			local fade = math.clamp((1 - progress) / (1 - su.FullUntil), 0, 1)
-			sustainEm.Rate = su.Rate * n * fade
-			-- mini erupções: a cada ~Interval s um sopro de fumaça em todos os lados + coluna subindo (reusa os emissores da explosão)
-			local pu = ac.Pulse
-			if t >= nextPulse and progress < pu.Until then
-				nextPulse = t + pu.Interval * (0.85 + math.random() * 0.3)
-				rollSpots(radius) -- pontos de emissão mudam de lugar a cada sopro
-				for _ = 1, math.min(pu.Spots, #spots) do -- mini erupções em pontos aleatórios do raio
-					local i = math.random(#spots)
-					placeSpot(spots[i].part, center, spotOffsets[i])
-					spots[i].em:Emit(math.ceil(pu.PerSpot * n))
-				end
-				local up = Vector3.new(0, radius * 0.2, 0)
-				cloudPart.Position = center + Vector3.new(0, radius * 0.35, 0)
-				cloudEm:Emit(math.ceil(pu.Cloud * n))
-				columnEm:Emit(math.ceil(pu.Column * n))
-				for _, s in skirts do
-					s.em:Emit(math.ceil(pu.PerHolder * n))
-				end
-				if emberEm and emberPart and math.random() < pu.EmberChance then
-					emberPart.Position = center + Vector3.new(0, radius * 0.3, 0)
-					emberEm:Emit(math.ceil(pu.Embers * n))
-				end
-				columnPart.Position = center + up
-			end
-			for i, s in spots do
-				placeSpot(s.part, center, spotOffsets[i])
-				s.em.Rate = ac.Spots.Rate * n * fade
-			end
-			local from = center + Vector3.new(0, radius * ac.Skirt.Height, 0)
-			for _, s in skirts do
-				s.part.CFrame = CFrame.lookAt(from, from + Vector3.new(math.cos(s.a), 0, math.sin(s.a)))
-			end
-		end,
-		Destroy = function()
-			stopped = true
-			-- para de soltar e deixa as partículas já no ar terminarem a vida antes de apagar
-			for _, h in holders do
-				for _, e in h:GetChildren() do
-					if e:IsA("ParticleEmitter") then
-						e.Rate = 0
-					end
-				end
-			end
-			task.delay(ac.CleanupSeconds, function()
-				for _, h in holders do
-					h:Destroy()
-				end
-			end)
-		end,
-	}
-end
-
--- 9. Ashfall: erupção de fumaça de partículas (ashfallSmoke); o visual antigo (nuvem e fuligem) só se isso falhar
-builders.Ashfall = function(parent)
-	local ok, fx = pcall(ashfallSmoke, parent)
-	if ok then
-		return fx
-	end
-	local greys = { rgb(58, 58, 60), rgb(92, 92, 94), rgb(138, 138, 140), rgb(30, 30, 30) }
-	local clouds = {}
-	for i = 1, 9 do
-		table.insert(
-			clouds,
-			make(
-				parent,
-				Vector3.one,
-				greys[(i - 1) % #greys + 1],
-				Enum.Material.SmoothPlastic,
-				0.25,
-				Enum.PartType.Ball
-			)
-		)
-	end
-	local soot = make(parent, Vector3.one, rgb(30, 30, 30), Enum.Material.SmoothPlastic, 0.35, Enum.PartType.Cylinder)
-	local puffs: { MeshPart } = {}
-	for i = 1, 6 do
-		local m = solid(parent, "AshCloud", greys[(i - 1) % #greys + 1], Enum.Material.SmoothPlastic, 0.2)
-		if m then
-			table.insert(puffs, m)
-		end
-	end
-	if #puffs > 0 then -- malha do Blender no lugar das bolas
-		for _, c in clouds do
-			c:Destroy()
-		end
-		clouds = {}
-	end
-	local ash = make(parent, Vector3.one, rgb(60, 60, 60), Enum.Material.SmoothPlastic, 1)
-	local particles = emitter(ash, rgb(70, 70, 72), 45, 2.2, 3, 0.7)
-	particles.Acceleration = Vector3.new(0, -7, 0)
-	return {
-		Update = function(center, radius, t, _, _)
-			for i, c in clouds do
-				local a = t * 0.5 + i * (math.pi * 2 / #clouds)
-				local d = radius * (0.35 + 0.35 * ((i % 3) / 2))
-				local s = radius * (0.9 + 0.35 * math.sin(t * 1.3 + i))
-				c.Size = Vector3.one * s
-				c.Position = center
-					+ Vector3.new(math.cos(a) * d, radius * (0.45 + 0.2 * math.sin(t + i)), math.sin(a) * d)
-			end
-			for i, m in puffs do
-				local a = t * 0.4 + i * (math.pi * 2 / #puffs)
-				scaled(m, "AshCloud", radius * (0.55 + 0.1 * math.sin(t + i)))
-				local dist = radius * 0.5
-				local up = radius * (0.35 + 0.12 * math.sin(t * 1.2 + i))
-				m.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * dist, up, math.sin(a) * dist))
-					* CFrame.Angles(0, -a + i, 0)
-			end
-			flatDisc(soot, center, radius)
-			ash.Size = Vector3.new(radius * 1.6, 0.5, radius * 1.6)
-			ash.Position = center + Vector3.new(0, radius * 1.3, 0)
-		end,
-		Destroy = function()
-			for _, c in clouds do
-				c:Destroy()
-			end
-			for _, m in puffs do
-				m:Destroy()
-			end
-			soot:Destroy()
-			ash:Destroy()
-		end,
-	}
-end
-
--- true se alguma malha do redemoinho 3D (WhirlpoolFxConfig.Models) está em ReplicatedStorage.Assets
-function SkillLooks.hasWhirlpool(): boolean
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	for _, m in WhirlpoolConfig.Models do
-		if assets and assets:FindFirstChild(m.Mesh) then
-			return true
-		end
-	end
-	return false
-end
-
--- 10. Maelstrom: poça de água e destroços entrando em espiral que aperta, com um funil pequeno no meio
-builders.Maelstrom = function(parent)
-	-- redemoinho 3D (Whirlpool_v2); nil se a malha não está em Assets (aí vale o visual antigo)
-	local wc = WhirlpoolConfig
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	-- primeira malha da lista que existe em Assets (V3, depois V2); nenhuma = visual antigo
-	local whirlSrc: MeshPart? = nil
-	local model = wc.Models[1]
-	for _, m in wc.Models do
-		local found = assets and assets:FindFirstChild(m.Mesh)
-		if found and found:IsA("MeshPart") then
-			whirlSrc, model = found, m
-			break
-		end
-	end
-	local whirl: MeshPart? = nil
-	if whirlSrc then
-		local w = whirlSrc:Clone()
-		w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = true, false, false, false, false
-		w.Material = (Enum.Material :: any)[wc.Material]
-		w.Reflectance = wc.Reflectance
-		w.Color = Color3.new(1, 1, 1)
-		w.TextureID = model.Texture
-		w.Transparency = wc.Transparency
-		w.Size = Vector3.one * 0.05 -- o 1º Update põe o tamanho certo (sem transparência, não pode piscar no tamanho cheio)
-		w.Parent = parent
-		whirl = w
-	end
-	local spinSpeed = wc.SpinSpeed * (if GuiService.ReducedMotionEnabled then wc.ReducedMotionSpin else 1)
-	local srcSize = if whirlSrc then whirlSrc.Size else Vector3.one
-	local boxOffset = Vector3.new(model.BoxOffset[1], model.BoxOffset[2], model.BoxOffset[3])
-	local baseRot =
-		CFrame.Angles(math.rad(wc.BaseRotationDeg[1]), math.rad(wc.BaseRotationDeg[2]), math.rad(wc.BaseRotationDeg[3]))
-	local lowQ = QualityTier.current().Name == "Low"
-	local holeOn = whirl ~= nil and wc.Ground.Enabled and not lowQ
-	local depthScale = model.DepthScale
-	local hole: GroundHoleFx.Hole? = nil
-	local ringPieces: { Part } = {}
-	if whirl then
-		local n = if lowQ then wc.Ring.LowCount else wc.Ring.Count
-		local rc = wc.Ring.Color
-		for _ = 1, n do
-			local piece = make(
-				parent,
-				Vector3.one * 0.05,
-				rgb(rc[1], rc[2], rc[3]),
-				(Enum.Material :: any)[wc.Material],
-				wc.Ring.Transparency,
-				Enum.PartType.Ball
-			)
-			piece.Reflectance = wc.Reflectance
-			piece.CastShadow = false
-			table.insert(ringPieces, piece)
-		end
-	end
-	local base = if whirl then nil else ring(parent, rgb(0, 168, 150), Enum.Material.Glass)
-	local core = if whirl then nil else ring(parent, rgb(72, 202, 228), Enum.Material.Neon)
-	local swirlMesh = if whirl
-		then nil
-		else solid(parent, "MaelstromSpiral", rgb(0, 168, 150), Enum.Material.Glass, 0.25)
-	local pieces: { Part } = {}
-	for i = 1, (if whirl then 0 else 16) do -- com o redemoinho 3D: sem tábuas/pneus/espuma falsos orbitando
-		local kind = i % 3
-		local p = if kind == 0
-			then make(parent, Vector3.new(2.2, 0.35, 0.6), rgb(120, 80, 45), Enum.Material.Wood, 0) -- tábua
-			elseif kind == 1 then make(
-				parent,
-				Vector3.one,
-				rgb(255, 255, 255),
-				Enum.Material.Neon,
-				0.2,
-				Enum.PartType.Ball
-			) -- espuma
-			else make(
-				parent,
-				Vector3.new(1.2, 1.2, 0.6),
-				rgb(35, 35, 40),
-				Enum.Material.SmoothPlastic,
-				0,
-				Enum.PartType.Cylinder
-			) -- pneu
-		table.insert(pieces, p)
-	end
-	-- com o redemoinho 3D: sem o funil de discos translúcido (parecia um tornado por cima do disco)
-	local discs = if whirl then {} else funnel(parent, rgb(0, 168, 150), 6)
-	local spray = make(parent, Vector3.one, rgb(255, 255, 255), Enum.Material.SmoothPlastic, 1)
-	local foam = emitter(spray, rgb(235, 250, 255), 60, 1.1, 10, 0.5)
-	foam.Acceleration = Vector3.new(0, -14, 0)
-	foam.LightEmission = 0.5
-	return {
-		Update = function(center, radius, t, _, progress)
-			spray.Size = Vector3.new(radius * 0.8, 0.5, radius * 0.8)
-			spray.Position = center + Vector3.new(0, 1.5, 0)
-			if whirl then
-				-- fade in/out: transparência e tamanho; a escala segue o raio da zona
-				local fadeIn = math.clamp(progress / wc.FadeIn, 0, 1)
-				local fadeOut = math.clamp((1 - progress) / wc.FadeOut, 0, 1)
-				local f = math.min(fadeIn, fadeOut)
-				local k = radius * 2 / model.MeshWidth * (wc.StartScale + (1 - wc.StartScale) * f)
-				local kv = k * depthScale -- só o eixo vertical é achatado; o diâmetro fica
-				-- chão: abre o buraco quando o redemoinho está inteiro; fecha quando começa a sumir
-				if holeOn then
-					if f >= 1 and hole == nil then
-						hole = GroundHoleFx.open(center, radius)
-					elseif f < 1 and hole ~= nil then
-						GroundHoleFx.close(hole)
-						hole = nil
-					end
-				end
-				whirl.Size = Vector3.new(srcSize.X * k, srcSize.Y * kv, srcSize.Z * k)
-				for i, p in ringPieces do
-					local a = i / #ringPieces * math.pi * 2
-						+ (if GuiService.ReducedMotionEnabled then 0 else t * wc.Ring.Spin)
-					local r = radius * wc.Ring.Radius
-					local s = wc.Ring.Size * (0.7 + 0.6 * ((i * 7) % 5) / 4) * f
-					p.Size = Vector3.one * s
-					p.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * r, wc.Ring.Height, math.sin(a) * r))
-				end
-				-- gira em volta do eixo vertical que passa pela origem do Blender, no sentido da espiral dos destroços
-				-- origem (borda) = chão + RimGap; só o miolo afunda
-				whirl.CFrame = CFrame.new(center + Vector3.new(0, model.Gap, 0))
-					* CFrame.Angles(0, -t * spinSpeed, 0)
-					* baseRot
-					* CFrame.new(boxOffset.X * k, boxOffset.Y * kv, boxOffset.Z * k)
-			else
-				flatDisc(base :: Part, center, radius, 0.1)
-				flatDisc(core :: Part, center, radius * 0.45, 0.2)
-			end
-			if swirlMesh then
-				scaled(swirlMesh, "MaelstromSpiral", radius * 2 / SkillMeshConfig.MaelstromSpiral.Size[1])
-				swirlMesh.CFrame = CFrame.new(center + Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, t * 3, 0)
-			end
-			for i, p in pieces do
-				local phase = (t * 0.45 + i / #pieces) % 1
-				local r = radius * (1 - phase) -- anda para dentro em espiral
-				local a = i * 2.4 + t * 2.5 + phase * 5
-				p.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * r, 0.6 + (1 - phase) * 0.5, math.sin(a) * r))
-					* CFrame.Angles(0, -a, 0)
-				if p.Shape == Enum.PartType.Ball then
-					p.Size = Vector3.one * (0.5 + 0.8 * (1 - phase))
-				end
-			end
-			if #discs > 0 then
-				placeFunnel(discs, center, radius * 0.4, radius * 1.1, t, 4)
-			end
-		end,
-		Destroy = function()
-			if base then
-				base:Destroy()
-			end
-			if core then
-				core:Destroy()
-			end
-			if hole then
-				GroundHoleFx.close(hole)
-				hole = nil
-			end
-			if whirl then
-				whirl:Destroy()
-			end
-			for _, p in ringPieces do
-				p:Destroy()
-			end
-			if swirlMesh then
-				swirlMesh:Destroy()
-			end
-			spray:Destroy()
-			for _, p in pieces do
-				p:Destroy()
-			end
-			for _, d in discs do
-				d:Destroy()
-			end
-		end,
-	}
-end
+builders.Ashfall = AshfallFx.new
+builders.Maelstrom = MaelstromFx.new
 
 -- 11. Coral Crush: chão rachado e recife vermelho-laranja subindo no centro
 builders.Reef = function(parent)
@@ -1542,7 +984,7 @@ builders.Crosswind = function(parent)
 	local old: Look? = nil
 	local tried = false
 	return {
-		Update = function(center, radius, t, index, progress)
+		Update = function(center, radius, t, index, progress, pinch)
 			if not tried then
 				tried = true
 				model = CrosswindFx.new(parent, index)
@@ -1551,7 +993,7 @@ builders.Crosswind = function(parent)
 				end
 			end
 			if model then
-				CrosswindFx.update(model, center, radius, progress)
+				CrosswindFx.update(model, center, radius, progress, pinch)
 			elseif old then
 				old.Update(center, radius, t, index, progress)
 			end
@@ -1647,15 +1089,15 @@ builders.Fang = function(parent)
 	a1.Position = Vector3.new(0, 1.5, 0)
 	a1.Parent = smoke
 	local trail = Instance.new("Trail")
-	trail.Enabled = Options.trails()
+	trail.Enabled = Options.trails() and QualityTier.current().Name ~= "Low" and not GuiService.ReducedMotionEnabled
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
-	trail.Lifetime = 0.6
+	trail.Lifetime = 0.19
 	trail.Color = ColorSequence.new(rgb(138, 43, 226))
 	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
 	trail.Parent = smoke
 	return {
-		Update = function(center, radius, t, index, _)
+		Update = function(center, radius, t, index, progress)
 			local len = radius * 3.2
 			local lift = radius * (0.6 + 0.9 * (0.5 + 0.5 * math.sin(t * 2 + index * 1.7)))
 			local at = center + Vector3.new(0, lift, 0)
@@ -1664,9 +1106,11 @@ builders.Fang = function(parent)
 			local ang = t * 3.2 + index * math.pi * 2 / 5
 			local look = CFrame.lookAt(at, at + Vector3.new(-math.sin(ang), 0.3, math.cos(ang)))
 			if fangMesh then
-				FangMeshFx.update(fangMesh, look, len, t, index)
+				FangMeshFx.update(fangMesh, look, len, t, index, progress, center.Y)
 			elseif meshBody and meshGlow then
 				local k = len / SkillMeshConfig.ObsidianFang.Size[1]
+				meshBody.Transparency = 1 - FangMeshFx.opacity(progress, index)
+				meshGlow.Transparency = 1 - 0.60 * FangMeshFx.opacity(progress, index, true)
 				scaled(meshBody, "ObsidianFang", k)
 				scaled(meshGlow, "ObsidianFang", k * 1.08)
 				-- a ponta da malha está em +X e a base na origem: recua meio comprimento e vira +X para a frente
@@ -1674,13 +1118,16 @@ builders.Fang = function(parent)
 				meshBody.CFrame = cf
 				meshGlow.CFrame = cf
 			else
+				body.Transparency = 1 - FangMeshFx.opacity(progress, index)
+				glow.Transparency = 1 - 0.65 * FangMeshFx.opacity(progress, index, true)
 				body.Size = Vector3.new(radius * 0.8, radius * 0.9, len)
 				glow.Size = Vector3.new(radius * 0.4, radius * 1.0, len * 1.05)
 				body.CFrame = look
 				glow.CFrame = look
 			end
 			smoke.Size = Vector3.one
-			smoke.CFrame = look * CFrame.new(0, 0, len * 0.5)
+			smoke.CFrame = look
+			particles.Rate = 30 * FangMeshFx.opacity(progress, index, true)
 		end,
 		Destroy = function()
 			body:Destroy()
@@ -1944,20 +1391,14 @@ end
 function SkillLooks.burst(look: string, center: Vector3, radius: number, strength: number, noShake: boolean?): boolean
 	local parent = Workspace:FindFirstChild("SkillFx") or Workspace
 	local seconds = 0.45 + 0.1 * strength
-	if look == "Maelstrom" and SkillLooks.hasWhirlpool() then
-		return true -- redemoinho 3D: sem explosão no fim (tremida, chão estourando, poeira, anel); só o fade de tamanho
+	if look == "Maelstrom" or look == "Fang" then
+		return true
 	end
 	if look == "Ashfall" then
-		return true -- a erupção de fumaça é no início; no fim só some (sem pedaços escuros, poeira nem anel)
+		AshfallFx.finish(parent, center, radius)
+		return true
 	end
-	if
-		look == "Ashfall"
-		or look == "Maelstrom"
-		or look == "Reef"
-		or look == "Crosswind"
-		or look == "Fang"
-		or look == "Magma"
-	then
+	if look == "Magma" then
 		-- chão e objetos estourando + tremida + poeira, igual às skills novas (o burst específico vem depois)
 		if not noShake then
 			shakeAt(center, 1.4, 0.8)
@@ -2033,31 +1474,12 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 			fadeOut(s, seconds, { Size = Vector3.new(radius * 3, 0.1, 0.1) })
 		end
 	elseif look == "Dust" then
-		radius = radius * 2 * SkillLooks.Scale
-		if SkillLooks.Head and os.clock() - SkillLooks.HeadT < 1 and (SkillLooks.Head - center).Magnitude < 200 then
-			center = Vector3.new(SkillLooks.Head.X, center.Y, SkillLooks.Head.Z)
-		end
-		shakeAt(center, 1.5, 0.9)
-		groundBurst(parent, center, radius)
-		for h = 0, 4 do -- nuvem de poeira enorme subindo
-			local a = h * 1.3
-			dustPuff(
-				parent,
-				center + Vector3.new(math.cos(a), h * 0.3, math.sin(a)) * radius * 0.4,
-				radius * (1.4 - h * 0.1),
-				1.1 + h * 0.15
-			)
-		end
-		shockRing(parent, center, radius * 1.8, rgb(233, 196, 106), seconds * 1.2)
-		shockRing(parent, center, radius * 1.1, rgb(244, 226, 187), seconds)
-		chunks(parent, center, radius * 1.4, rgb(140, 98, 57), 14, radius * 1.1, seconds * 1.3)
+		local cfg = WindBurstLook.DustDash
+		shakeAt(center, 1, 0.32)
+		dustPuff(parent, center + Vector3.yAxis * 0.5, radius * cfg.ImpactPuff, cfg.ImpactLife)
+		DebrisFx.burst(parent, center, radius * cfg.ImpactSpread, "Dust", cfg.ImpactCount)
 	elseif look == "Twin" or look == "Eye" or look == "Tide" or look == "Inferno" or look == "Hole" then
 		radius = radius * (if look == "Eye" then 1.2 else 1.8) * SkillLooks.Scale
-		if look ~= "Eye" and look ~= "Hole" and look ~= "Twin" then
-			if SkillLooks.Head and os.clock() - SkillLooks.HeadT < 1 and (SkillLooks.Head - center).Magnitude < 200 then
-				center = Vector3.new(SkillLooks.Head.X, center.Y, SkillLooks.Head.Z)
-			end
-		end
 		shakeAt(center, 1.5, 0.9)
 		groundBurst(parent, center, radius)
 		local c1, c2, dustCol
@@ -2068,7 +1490,7 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 		elseif look == "Tide" then
 			c1, c2 = rgb(32, 178, 170), rgb(255, 255, 255)
 		elseif look == "Inferno" then
-			c1, c2 = rgb(255, 69, 0), rgb(255, 215, 0)
+			c1, c2 = rgb(245, 77, 18), rgb(255, 166, 74)
 		else
 			c1, c2 = rgb(138, 43, 226), rgb(216, 191, 216)
 		end
@@ -2080,12 +1502,26 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 		end
 		shockRing(parent, center, radius * 1.6, c1, seconds * 1.2)
 		shockRing(parent, center, radius * 1.0, c2, seconds)
-		for h = 0, 3 do
-			dustPuff(parent, center + Vector3.new(0, h * radius * 0.35, 0), radius * (1.2 - h * 0.1), 1 + h * 0.15)
+		local inferno = look == "Inferno"
+		for h = 0, (if inferno then 0 else 3) do
+			dustPuff(
+				parent,
+				center + Vector3.new(0, h * radius * 0.35, 0),
+				radius * (if inferno then 0.52 else 1.2 - h * 0.1),
+				if inferno then 0.65 else 1 + h * 0.15
+			)
 		end
 		task.delay(0.12, function() -- segundo pulso
 			shockRing(parent, center, radius * 2.2, c2, seconds * 1.3)
-			chunks(parent, center, radius * 1.4, dustCol, 14, radius * 1.2, seconds * 1.3)
+			chunks(
+				parent,
+				center,
+				radius * 1.4,
+				dustCol,
+				if inferno then 5 else 14,
+				radius * (if inferno then 0.55 else 1.2),
+				seconds * 1.3
+			)
 		end)
 		for i = 1, 10 do -- riscos radiais
 			local s = make(parent, Vector3.new(radius * 1.2, 0.25, 0.25), c2, Enum.Material.Neon, 0.1)
@@ -2095,32 +1531,23 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 		if look == "Inferno" then -- bola de fogo
 			local holderPart = make(parent, Vector3.one, c1, Enum.Material.SmoothPlastic, 1)
 			holderPart.Position = center + Vector3.new(0, radius * 0.4, 0)
-			fireEmitter(holderPart, 1.2, radius * 1.2, radius * 3):Emit(math.ceil(24 * Options.fxScale()))
+			fireEmitter(holderPart, 0.85, radius * 0.66, radius * 1.55):Emit(math.ceil(15 * Options.fxScale()))
 			task.delay(1.5, function()
 				holderPart:Destroy()
 			end)
-		end
-	elseif look == "Maelstrom" then
-		-- visual antigo (sem a malha): jato de água sobe no centro e joga os destroços para os lados
-		if not SkillLooks.hasWhirlpool() then
-			local jet = make(parent, Vector3.one, rgb(210, 245, 255), Enum.Material.Neon, 0.15, Enum.PartType.Cylinder)
-			jet.CFrame = CFrame.new(center + Vector3.new(0, radius * 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90))
-			jet.Size = Vector3.new(radius * 0.8, radius * 0.4, radius * 0.4)
-			fadeOut(jet, seconds, {
-				Size = Vector3.new(radius * 2.6, radius * 0.7, radius * 0.7),
-				Position = center + Vector3.new(0, radius * 1.3, 0),
-			})
-			shockRing(parent, center, radius, rgb(72, 202, 228), seconds)
-			chunks(parent, center, radius, rgb(120, 80, 45), 10, radius * 0.9, seconds)
 		end
 	elseif look == "Reef" then
 		shockRing(parent, center, radius, rgb(231, 84, 54), seconds)
 		chunks(parent, center, radius, rgb(231, 84, 54), 8, radius * 0.9, seconds)
 		chunks(parent, center, radius * 0.8, rgb(46, 58, 66), 6, radius * 0.7, seconds)
 	elseif look == "Crosswind" then
-		-- as duas rajadas se chocam no centro: estrela branca e onda
-		shockRing(parent, center, radius, rgb(255, 255, 255), seconds)
-		for i = 1, 8 do
+		-- A pinça acaba num único acento, sem uma nuvem cobrindo o centro.
+		local color = rgb(230, 255, 255)
+		local core = make(parent, Vector3.one * radius * 0.13, color, Enum.Material.Neon, 0.18, Enum.PartType.Ball)
+		core.Position = center + Vector3.yAxis * radius * 0.12
+		fadeOut(core, 0.18, { Size = Vector3.one * radius * 0.42 })
+		shockRing(parent, center, radius, color, seconds)
+		for i = 1, 4 do
 			local s = make(parent, Vector3.new(radius * 1.6, 0.2, 0.5), rgb(255, 255, 255), Enum.Material.Neon, 0.1)
 			s.CFrame = CFrame.new(center + Vector3.new(0, 1, 0)) * CFrame.Angles(0, i * math.pi / 4, 0)
 			fadeOut(s, seconds, { Size = Vector3.new(radius * 2.6, 0.2, 0.2) })

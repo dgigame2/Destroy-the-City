@@ -330,8 +330,8 @@ local function refreshHighlights()
 	end
 end
 
--- Orb mais perto de (x, z) no chão (dica de parado do TutorialClient): posição e a peça do núcleo, ou nil.
-function OrbClient.nearest(x: number, z: number): (Vector3?, BasePart?)
+-- Orb mais perto de (x, z) no chão (dicas do TutorialClient): posição, a peça do núcleo e o tipo (OrbConfig.Tiers), ou nil.
+function OrbClient.nearest(x: number, z: number): (Vector3?, BasePart?, number?)
 	local best: Orb? = nil
 	local bestDistance = math.huge
 	for _, orb in orbs do
@@ -341,9 +341,19 @@ function OrbClient.nearest(x: number, z: number): (Vector3?, BasePart?)
 		end
 	end
 	if best == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
-	return best.Base, best.Core
+	return best.Base, best.Core, best.Tier
+end
+
+-- A orb deste núcleo ainda está no chão (não foi pega nem sumiu)?
+function OrbClient.alive(core: BasePart): boolean
+	for _, orb in orbs do
+		if orb.Core == core then
+			return true
+		end
+	end
+	return false
 end
 
 function OrbClient.init()

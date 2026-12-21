@@ -83,31 +83,40 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			local done = d < login.Day or (d == login.Day and not login.Claimable)
 			local today = d == login.Day
 			local theme = if done then "green" elseif today then "purple" else "navy"
-			local card = Menu.block(pane, theme, x, 2, cw, 126, 14, today)
-			local head = Menu.block(card, if today then "dark" else "navy", 5, 5, cw - 10, 24, 9)
-			Menu.label(head, (cw - 10) / 2, 12, `DAY {d}`, 13, "c", if today then YELLOW else LIGHT)
+			local card = Menu.block(pane, theme, x, 2, cw, 142, 14, today)
+			local head = Menu.block(card, if today then "dark" else "navy", 5, 6, cw - 10, 26, 9)
+			local dayText =
+				Menu.label(head, (cw - 10) / 2, Menu.mid(26), `DAY {d}`, 12, "c", if today then YELLOW else LIGHT)
+			Menu.fitText(dayText, cw - 10)
+			dayText.Size = UDim2.fromOffset(dayText.Size.X.Offset, 19)
+			dayText.TextScaled = true
 			local prize = login.Cards[d]
-			Menu.icon(card, prize.Icon, cw / 2, if d == login.Days then 60 else 58, if d == login.Days then 72 else 66) -- ícone grande; o dia 7 (2 caixas na arte) ocupa a largura toda
-			Menu.fitText(Menu.label(card, cw / 2, 98, prize.Short, 13), cw)
+			Menu.icon(card, prize.Icon, cw / 2, 66, if d == login.Days then 66 else 61)
+			local prizeText = Menu.label(card, cw / 2, 111, prize.Short, 13)
+			Menu.fitText(prizeText, cw)
+			prizeText.TextScaled = true
 			if done then
-				Menu.label(card, cw / 2, 114, "DONE", 13, "c", GREEN)
+				Menu.label(card, cw / 2, 130, "DONE", 12, "c", GREEN)
 			elseif today then
-				Menu.label(card, cw / 2, 114, "TODAY", 13, "c", YELLOW)
+				Menu.label(card, cw / 2, 130, "TODAY", 12, "c", YELLOW)
 			end
 		end
 		-- sequência
 		local trackW = PW - 12
-		local track = Menu.block(pane, "dark", 6, 130, trackW, 16, 8)
+		local track = Menu.block(pane, "dark", 6, 149, trackW, 28, 8)
 		if streak > 0 then
-			Menu.block(track, "purple", 0, 0, math.max(16, math.floor(trackW * streak / login.Days)), 16, 8)
+			Menu.block(track, "purple", 0, 0, math.max(16, math.floor(trackW * streak / login.Days)), 28, 8)
 		end
-		Menu.label(track, trackW / 2, 8, `STREAK {streak} / {login.Days}`, 12)
+		local streakText = Menu.label(track, trackW / 2, Menu.mid(28), `STREAK {streak} / {login.Days}`, 12)
+		Menu.fitText(streakText, trackW)
+		streakText.Size = UDim2.fromOffset(streakText.Size.X.Offset, 19)
+		streakText.TextScaled = true
 		-- o servidor paga o login ao entrar; o clique cobre quem ainda não recebeu (servidor ignora se já pego)
 		local button = Menu.button(
 			pane,
 			if login.Claimable then "purple" else "gray",
 			PW / 2 - 140,
-			150,
+			185,
 			280,
 			40,
 			14,
@@ -119,7 +128,7 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 		)
 		local text = if login.Claimable then `CLAIM  {login.TodayText}` else `TOMORROW  {login.TomorrowText}`
 		Menu.fitText(Menu.label(button, 140, 20, text, 14), 280)
-		pane.CanvasSize = UDim2.fromOffset(0, 196)
+		pane.CanvasSize = UDim2.fromOffset(0, 233)
 	end
 
 	local function drawGifts(s: RewardsData.Snapshot)
@@ -142,7 +151,7 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			else
 				tile = Menu.block(pane, if gift.State == "claimed" then "gray" else band, x, y, tw, th, 14)
 			end
-			-- A arte do presente tem prioridade; a caixa so entra se o presente ainda nao tiver arte.
+			-- A arte do presente tem prioridade; o icone do premio (caixa ou buff) so entra se o presente nao tiver arte.
 			local size = g.Icon
 			local art = (icons :: any)[`Gift{i}`] or s.GiftIcon[i] or icons.Gift
 			local icon = Menu.icon(tile, art, th / 2, Menu.mid(th), size)

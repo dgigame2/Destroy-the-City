@@ -13,11 +13,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Wind = require(Shared.Logic.Wind)
+local WindMotion = require(Shared.Logic.WindMotion)
 local Rewards = require(Shared.Logic.Rewards)
 local Tornado = require(Shared.Logic.Tornado)
 local MatchCity = require(Shared.Logic.MatchCity)
 local RateLimit = require(Shared.Logic.RateLimit)
 local WindConfig = require(Shared.Config.WindConfig)
+local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -35,7 +37,15 @@ local cfg = (WindConfig :: any) :: Wind.Config
 local tcfg = TornadoConfig :: Tornado.Config
 local AUTO_TICK = 0.5 -- segundos entre as checagens dos buffs Auto
 
-type Runtime = { Kills: number, Bursts: { [string]: number }, NextAuto: { [string]: number }, NextHealFx: number }
+type Runtime = {
+	Kills: number,
+	Bursts: { [string]: number },
+	NextAuto: { [string]: number },
+	NextHealFx: number,
+	NextClutch: number,
+	LastDirectKill: number,
+	Income: Wind.IncomeClock?,
+}
 local runtime: { [Player]: Runtime } = {}
 local busy: { [Player]: boolean } = {} -- dano de um objeto em andamento: as quedas dele não disparam outro efeito
 local rng = Random.new()
@@ -43,14 +53,22 @@ local rng = Random.new()
 local function rt(player: Player): Runtime
 	local r = runtime[player]
 	if r == nil then
-		r = { Kills = 0, Bursts = {}, NextAuto = {}, NextHealFx = 0 }
+		r = {
+			Kills = 0,
+			Bursts = {},
+			NextAuto = {},
+			NextHealFx = 0,
+			NextClutch = 0,
+			LastDirectKill = -math.huge,
+			Income = nil,
+		}
 		runtime[player] = r
 	end
 	return r
 end
 
-local function say(player: Player, text: string)
-	Remotes.event(Remotes.Names.Events.Notice):FireClient(player, text)
+local function say(player: Player, text: string, icon: string?)
+	Remotes.event(Remotes.Names.Events.Notice):FireClient(player, text, icon)
 end
 
 local function fx(player: Player, id: string, x: number, z: number, radius: number)
@@ -94,11 +112,72 @@ local function radiusOf(player: Player): number
 end
 
 -- Dano de um objeto: as construções que caírem dão XP/Scrap normalmente, mas não disparam outro efeito.
-local function strike(player: Player, x: number, z: number, radius: number, seconds: number, limit: number?): number
+local function strike(
+	player: Player,
+	x: number,
+	z: number,
+	radius: number,
+	seconds: number,
+	limit: number?,
+	hitIds: { number }?,
+	onlyTarget: number?
+): number
 	busy[player] = true
-	local ok, count = pcall(TornadoService.hitCity, player, x, z, radius, dpsOf(player) * seconds, limit)
+	local ok, count = pcall(
+		TornadoService.hitCity,
+		player,
+		x,
+		z,
+		radius,
+		dpsOf(player) * seconds,
+		limit,
+		nil,
+		hitIds,
+		true,
+		onlyTarget
+	)
 	busy[player] = nil
 	return if ok then count else 0
+end
+
+local function objectStrike(
+	player: Player,
+	id: string,
+	x: number,
+	z: number,
+	radius: number,
+	seconds: number,
+	limit: number,
+	fxRadius: number
+)
+	-- Only record existing successful hits for visual placement; the strike is unchanged.
+	local clips = ReplicatedStorage:FindFirstChild("WindMotionClips")
+	local ids: { number }? = if WindMotion.supported(id) and clips and clips:FindFirstChild(id) then {} else nil
+	strike(player, x, z, radius, seconds, limit, ids)
+	if not ids then
+		fx(player, id, x, z, fxRadius)
+		return
+	end
+	local contacts = {}
+	local origin = if player.Character then player.Character:GetPivot().Position else Vector3.new(x, 0, z)
+	local layout = CityService.layout()
+	for _, target in ids do
+		if #contacts >= OrbitVisualConfig.ObjectMotion.ContactCap then
+			break
+		end
+		local info = CityService.info(target)
+		local placement = layout and layout.Placements[target]
+		if placement and info then
+			local px, pz = WindMotion.face(info.Box, origin.X, origin.Z)
+			local floor = placement.Y or 0
+			table.insert(contacts, Vector3.new(px, floor + math.clamp(origin.Y - floor, 0, info.Height), pz))
+		end
+	end
+	if #contacts == 0 then
+		fx(player, id, x, z, fxRadius)
+		return
+	end
+	Remotes.unreliable(Remotes.Names.Unreliable.WindFx):FireAllClients(player.UserId, id, x, z, fxRadius, contacts)
 end
 
 local function announce(player: Player, id: string, result: string)
@@ -108,7 +187,7 @@ local function announce(player: Player, id: string, result: string)
 	if result == "new" then
 		say(player, `NEW OBJECT: {name}!`)
 	elseif result == "star" and owned then
-		say(player, `{name} → {owned.Stars}★`)
+		say(player, `{name} → {owned.Stars}`, "StarFull")
 	elseif result == "piece" then -- só "new", "star" e "piece" chegam aqui (a cidade não rola objeto no 5★)
 		say(player, `+1 {name} piece`)
 	end
@@ -124,8 +203,74 @@ local function perk(player: Player, attribute: string): number
 	return ((player:GetAttribute(attribute) :: number?) or 1) * event
 end
 
+-- Require the live server-side character, outside the protected plaza, for new Object triggers.
+local function activeRoot(player: Player): BasePart?
+	if not aliveInMatch(player) then
+		return nil
+	end
+	local char = player.Character
+	if not char then
+		return nil
+	end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local p = root.Position
+	return if CityService.inSafeZone(p.X, p.Z) then nil else root
+end
+
+local function pressure(
+	player: Player,
+	root: BasePart,
+	cx: number,
+	cz: number,
+	buff: Wind.Buff,
+	stars: number,
+	id: string
+)
+	local r = radiusOf(player)
+	local range, width = r * (buff.Range or 0), r * (buff.Radius or 0)
+	local offset = Vector3.new(cx - root.Position.X, 0, cz - root.Position.Z)
+	local direction = if offset.Magnitude > 0.01 then offset.Unit else root.CFrame.LookVector
+	local targets = {}
+	for _, target in CityService.query(cx, cz, math.sqrt(range ^ 2 + width ^ 2), math.huge) do
+		local info = CityService.info(target)
+		if info and info.Class >= 1 then
+			local box = info.Box
+			local x, z = (box[1] + box[3]) / 2, (box[2] + box[4]) / 2
+			if not CityService.inSafeZone(x, z) then
+				table.insert(targets, { Id = target, X = x, Z = z })
+			end
+		end
+	end
+	local count = math.round(Wind.value(buff.TargetsFrom or 2, buff.TargetsTo or 3, stars, cfg.MaxStars))
+	local ids = Wind.pressureTargets(targets, cx, cz, direction.X, direction.Z, range, width, count)
+	for i, target in ids do
+		strike(player, cx, cz, 0, (buff.Seconds or 0) * (buff.Falloff or 1) ^ (i - 1), 1, nil, target)
+	end
+	if #ids > 0 then
+		fx(player, id, cx, cz, width)
+	end
+end
+
+local function incomeTick(player: Player, data: Wind.Data, r: Runtime, root: BasePart?, now: number)
+	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+	local id, rate = Wind.activeIncome(data, cfg, level)
+	local policy = cfg.ObjectEconomy
+	local active = root ~= nil and now - r.LastDirectKill <= policy.ActiveGrace
+	local award
+	r.Income, award = Wind.advanceIncome(r.Income, now, root, id, rate, active, policy)
+	if award > 0 and id and root then
+		data.Scrap += award * perk(player, "PerkScrap")
+		player:SetAttribute("Scrap", math.floor(data.Scrap))
+		fx(player, id, root.Position.X, root.Position.Z, 0)
+	end
+end
+
 -- Cada construção que caiu com parte deste jogador.
-local function onKill(player: Player, id: number, info: MatchCity.Info, share: number)
+local function onKill(player: Player, id: number, info: MatchCity.Info, share: number, fromObject: boolean?)
 	local w = PlayerData.wind(player)
 	if w == nil or not unlocked(player) then
 		return
@@ -162,6 +307,7 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 		announce(player, got, "piece")
 		changed = true
 	end
+	local hpBeforeHeal = (player:GetAttribute("Hp") :: number?) or 0
 	local heal = (player:GetAttribute("WindHeal") :: number?) or 0
 	if heal > 0 and info.Class >= 1 and aliveInMatch(player) then
 		local hp = player:GetAttribute("Hp") :: number
@@ -174,13 +320,38 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 			fx(player, "FoodCart", 0, 0, 0)
 		end
 	end
-	if not busy[player] then
+	if not busy[player] and not fromObject then
 		local r = rt(player)
+		local root = activeRoot(player)
+		local now = os.clock()
+		local eligible = Wind.qualifyingBuilding(info.Class, share, root ~= nil, false)
+		if eligible then
+			r.LastDirectKill = now
+		end
 		r.Kills += 1
 		local cx, cz = (info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2
 		for _, t in Wind.triggers(w, cfg) do
 			local buff = t.Buff
-			if buff.Kind == "Scrap" and r.Kills % (buff.Every or 10) == 0 then
+			if buff.Kind == "ScrapPerKill" and eligible then
+				w.Scrap += Wind.mailboxScrap(buff, t.Stars, cfg.MaxStars, share) * perk(player, "PerkScrap")
+				fx(player, t.Id, cx, cz, 0)
+			elseif buff.Kind == "ClutchHeal" and eligible then
+				local hp = (player:GetAttribute("Hp") :: number?) or 0
+				local maxHp = (player:GetAttribute("MaxHp") :: number?) or 0
+				local gain = Wind.clutchHeal(buff, t.Stars, cfg.MaxStars, hpBeforeHeal, maxHp, now, r.NextClutch)
+				if gain > 0 then
+					r.NextClutch = now + (buff.Cooldown or 0)
+					player:SetAttribute("Hp", math.min(maxHp, hp + gain))
+					fx(player, t.Id, cx, cz, 0)
+				end
+			elseif buff.Kind == "Pressure" and eligible and root then
+				local n = (r.Bursts[t.Id] or 0) + 1
+				local every = math.round(Wind.value(buff.EveryFrom or 9, buff.EveryTo or 6, t.Stars, cfg.MaxStars))
+				r.Bursts[t.Id] = if n >= every then 0 else n
+				if n >= every then
+					pressure(player, root, cx, cz, buff, t.Stars, t.Id)
+				end
+			elseif buff.Kind == "Scrap" and r.Kills % (buff.Every or 10) == 0 then
 				local amount = Wind.value(buff.From or 0, buff.To or 0, t.Stars, cfg.MaxStars)
 				w.Scrap += amount * perk(player, "PerkScrap")
 				fx(player, t.Id, cx, cz, 0)
@@ -208,15 +379,17 @@ local function autoTick()
 	local now = os.clock()
 	for _, player in Players:GetPlayers() do
 		local w = PlayerData.wind(player)
+		local r = rt(player)
 		if w == nil or #w.Equipped == 0 or not aliveInMatch(player) or not unlocked(player) then
+			r.Income = nil
 			continue
 		end
+		incomeTick(player, w, r, activeRoot(player), now)
 		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root == nil then
 			continue
 		end
-		local r = rt(player)
 		for _, t in Wind.triggers(w, cfg) do
 			local buff = t.Buff
 			if buff.Kind ~= "Auto" or now < (r.NextAuto[t.Id] or 0) then
@@ -229,8 +402,7 @@ local function autoTick()
 				local period = Wind.value(buff.PeriodFrom or 12, buff.PeriodTo or 8, t.Stars, cfg.MaxStars)
 				r.NextAuto[t.Id] = now + period
 				local cx, cz = (info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2
-				strike(player, cx, cz, 1, buff.Seconds or 1, 1)
-				fx(player, t.Id, cx, cz, 0)
+				objectStrike(player, t.Id, cx, cz, 1, buff.Seconds or 1, 1, 0)
 			end
 		end
 	end
@@ -247,8 +419,7 @@ local function onSkillUsed(player: Player, x: number, z: number, dx: number, dz:
 		if buff.Kind == "Skill" then
 			local n = math.round(Wind.value(buff.TargetsFrom or 1, buff.TargetsTo or 3, t.Stars, cfg.MaxStars))
 			local ax, az = x + dx * radius * 2, z + dz * radius * 2
-			strike(player, ax, az, radius * 2, buff.Seconds or 1, n)
-			fx(player, t.Id, ax, az, radius * 2)
+			objectStrike(player, t.Id, ax, az, radius * 2, buff.Seconds or 1, n, radius * 2)
 		end
 	end
 end
@@ -291,14 +462,19 @@ local function equip(player: Player, id: unknown): (boolean, string)
 	if not unlocked(player) then
 		return false, "Unlocks at Rebirth 1"
 	end
+	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+	local previousIncome = Wind.activeIncome(w, cfg, level)
 	local ok, reason = Wind.equip(w, id)
 	if ok then
+		if previousIncome ~= Wind.activeIncome(w, cfg, level) then
+			rt(player).Income = nil
+		end
 		PlayerData.publishWind(player)
 	end
 	return ok, reason
 end
 
-local function star(player: Player, id: unknown): (boolean, string)
+local function star(player: Player, id: unknown): (boolean, string, Wind.Owned?)
 	local w = PlayerData.wind(player)
 	if w == nil or type(id) ~= "string" or not allowed(player) then
 		return false, "Try again"
@@ -307,11 +483,15 @@ local function star(player: Player, id: unknown): (boolean, string)
 		return false, `Gears unlock at Rebirth {cfg.GearsUnlock}`
 	end
 	local ok, reason = Wind.forceStar(cfg, w, id)
-	if ok then
-		PlayerData.publishWind(player)
-		task.spawn(PlayerData.save, player)
+	if not ok then
+		return false, reason
 	end
-	return ok, reason
+	-- The final stars may also include automatic promotions from already collected pieces.
+	local upgraded = w.Owned[id]
+	local snapshot = { Stars = upgraded.Stars, Pieces = upgraded.Pieces }
+	PlayerData.publishWind(player)
+	task.spawn(PlayerData.save, player)
+	return true, reason, snapshot
 end
 
 -- Comandos de teste e entrega de compra: dá uma cópia (ou estrelas) e publica.
@@ -412,7 +592,17 @@ local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
 		applyBonus(player)
 	end)
+	player:GetAttributeChangedSignal("Hp"):Connect(function()
+		if not aliveInMatch(player) then
+			local r = rt(player)
+			r.Income = nil
+			r.LastDirectKill = -math.huge
+		end
+	end)
 	player.CharacterAdded:Connect(function()
+		local r = rt(player)
+		r.Income = nil
+		r.LastDirectKill = -math.huge
 		task.defer(applyBonus, player)
 	end)
 	applyBonus(player)

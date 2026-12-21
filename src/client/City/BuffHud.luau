@@ -137,7 +137,8 @@ function BuffHud.init()
 	offer.Name = "Offer"
 	offer.Visible = false
 	local offerId = 0
-	local buy = Menu.button(offer, "green", 0, 0, look.W, look.Offer, 16, function()
+	local offerAvailable = false
+	local buy = Menu.button(offer, "gray", 0, 0, look.W, look.Offer, 16, function()
 		if offerId > 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, offerId)
 		else
@@ -241,7 +242,12 @@ function BuffHud.init()
 		local seconds = tier and tier.Seconds
 		offerText.Text = if seconds then `{label}  {seconds}s` else label
 		offerId = if type(id) == "number" then id else 0
-		buyText.Text = if offerId > 0 then "BUY" else "SOON"
+		local available = offerId > 0
+		if available ~= offerAvailable then
+			offerAvailable = available
+			Menu.repaint(buy, if available then "green" else "gray", 16)
+		end
+		buyText.Text = if available then "BUY" else "SOON"
 		if offerId > 0 then
 			task.spawn(function()
 				local ok, info =

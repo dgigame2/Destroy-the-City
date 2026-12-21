@@ -52,7 +52,10 @@ local function findOverlaps(boxes, limit)
 					buckets[key] = bucket
 				end
 				for _, other in bucket do
-					if CityBoxes.overlaps(b, boxes[other], TOL) then
+					if
+						not (b.Owner == "costa" and boxes[other].Owner == "costa")
+						and CityBoxes.overlaps(b, boxes[other], TOL)
+					then
 						table.insert(problems, `{b.Owner}:{b.Role} x {boxes[other].Owner}:{boxes[other].Role}`)
 						if #problems >= limit then
 							return problems
@@ -67,7 +70,9 @@ local function findOverlaps(boxes, limit)
 		local big = (b.Max[1] - b.Min[1]) > HASH * 20 or (b.Max[3] - b.Min[3]) > HASH * 20
 		if big then
 			for other, c in boxes do
-				if other ~= index and CityBoxes.overlaps(b, c, TOL) then
+				-- parede invisível da costa (20 studs) com outra da costa: sobrepor não faz mal
+				local bothCoast = b.Owner == "costa" and c.Owner == "costa"
+				if other ~= index and not bothCoast and CityBoxes.overlaps(b, c, TOL) then
 					table.insert(problems, `{b.Owner}:{b.Role} x {c.Owner}:{c.Role}`)
 					if #problems >= limit then
 						return problems
@@ -287,7 +292,7 @@ return function(t)
 								and math.abs(s.Pos[3] - z) < s.Size[3] / 2
 							then
 								t.near(s.Pos[2] + s.Size[2] / 2, y)
-								t.near(s.Pos[2] - s.Size[2] / 2, 0)
+								t.near(s.Pos[2] - s.Size[2] / 2, -CityConfig.FloorDepth)
 								solid = not s.Ghost
 							end
 						end
@@ -390,6 +395,11 @@ return function(t)
 					t.truthy(#layout.Barriers == 0)
 					for _, target in layout.Placements do
 						t.truthy(not CityGen.inSafeZone(safe, target.X, target.Z))
+						-- nem o terreno do alvo encosta na elipse (ponto das células mais perto do centro)
+						local c = target.Cells
+						local x0, z0 = CityGen.cellToWorld(layout.Grid, CityConfig.CellSize, c[1], c[2])
+						local x1, z1 = CityGen.cellToWorld(layout.Grid, CityConfig.CellSize, c[3], c[4])
+						t.truthy(not CityGen.inSafeZone(safe, math.clamp(cx, x0, x1), math.clamp(cz, z0, z1)))
 					end
 					-- sem água dentro da praça (a baía do Mega Port, etapa 02, fica longe dela)
 					local grid = layout.Grid

@@ -15,6 +15,11 @@ return table.freeze({
 	Roll = -90, -- graus em volta do eixo de voo (comprimento): deita a lâmina (plano largo paralelo ao chão); +90 = ponta curva para FORA da órbita, -90 = para o centro
 	Yaw = -90, -- graus em volta do Y: -X (ponta) vira -Z (frente). Se a presa voar de costas, use 90
 	FlipYaw = 180, -- giro extra em volta do eixo vertical pelo centro do corpo (a ponta passa a apontar para o lado oposto, para fora do tornado); 0 = como antes
+	ProfileTilt = 10,
+	Reveal = table.freeze({ In = 0.05, InStep = 0.011, Out = 0.095, OutStep = 0.013, EdgeLag = 0.017 }),
+	LocalRoll = 7,
+	LocalRollRate = 2.4,
+	NearFloor = table.freeze({ Interval = 0.19, Height = 0.3, Size = 0.026, Lifetime = 0.2 }),
 	LowFx = 0.6, -- Options.fxScale() abaixo disto (qualidade Low = 0,5): sem peças Optional e sem fumaça
 	Pieces = table.freeze({
 		Corpo = table.freeze({
@@ -30,7 +35,7 @@ return table.freeze({
 		}),
 		Arestas = table.freeze({
 			Material = "Neon", -- brilho roxo; sem textura (Neon ignora a paleta)
-			Color = table.freeze({ 190, 120, 255 }),
+			Color = table.freeze({ 222, 119, 255 }),
 			Textured = false,
 			Transparency = 0,
 			Offset = table.freeze({ 0.015, 0.05, -0.001 }),

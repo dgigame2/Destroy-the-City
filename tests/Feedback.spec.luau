@@ -4,22 +4,8 @@ local Shake = require("../src/shared/Logic/Shake")
 
 -- ações do jogo que precisam de feedback (cada uma tem que existir no FeedbackConfig)
 local ACTIONS = {
-	"Cast",
-	"Contract",
-	"Perk",
-	"Chain",
-	"Level",
-	"Eat",
 	"Click",
-	"Buy",
-	"Fail",
-	"Coins",
-	"Gems",
 	"Reward",
-	"Spin",
-	"TierUp",
-	"ZoneClear",
-	"Burst", -- fim de uma leva grande de destruição
 	"Smash", -- tornado
 	"Crash",
 	"Xp",
@@ -35,7 +21,14 @@ local ACTIONS = {
 	"WindFx",
 	"LevelUpSlam",
 	"LevelUpRow",
+	"Hover", -- UI
+	"Open",
+	"Close",
+	"Equip",
 }
+
+-- sons de UI: sem tremida e sem número
+local SOUND_ONLY = { Click = true, Hover = true, Open = true, Close = true, Equip = true }
 
 return function(t)
 	for _, name in ACTIONS do
@@ -45,14 +38,14 @@ return function(t)
 			t.truthy(type(kind.Sound.Id) == "string" and #kind.Sound.Id > 0)
 			t.truthy(kind.Sound.Volume > 0 and kind.Sound.Volume <= 1)
 			-- o clique não treme nada (girar a janela quebrava o recorte da rolagem)
-			if kind ~= FeedbackConfig.Kinds.Click then
+			if not SOUND_ONLY[name] then
 				t.truthy((kind.Shake.Camera or 0) > 0 or (kind.Shake.Ui or 0) > 0)
 			end
 			t.truthy(kind.Shake.Seconds > 0 and kind.Shake.Seconds <= 1)
 			t.truthy(type(kind.Number.Format) == "string" and #kind.Number.Format > 0)
 			-- número escondido só onde o usuário pediu (clique e prêmio)
 			if kind.Number.Hidden then
-				t.truthy(name == "Click" or name == "Reward")
+				t.truthy(SOUND_ONLY[name] or name == "Reward")
 			end
 			-- o formato aceita um número inteiro
 			t.truthy(type(string.format(kind.Number.Format, 12)) == "string")
@@ -90,18 +83,17 @@ return function(t)
 		t.truthy(FeedbackConfig.NumberSeconds < 1)
 	end)
 
-	t.test("ações frequentes: som baixo e com intervalo mínimo (comer e dinheiro)", function()
-		for _, name in { "Eat", "Coins", "Click" } do
+	t.test("ações frequentes: som baixo e com intervalo mínimo (quebra pequena, XP e clique)", function()
+		for _, name in { "Smash", "Xp", "Click" } do
 			local s = FeedbackConfig.Kinds[name].Sound
 			t.truthy(s.Volume <= 0.3 and s.MinGap > 0)
 		end
-		t.truthy(FeedbackConfig.Kinds.Coins.Sound.Volume < FeedbackConfig.Kinds.Eat.Sound.Volume)
 	end)
 
 	t.test("shake: tremores seguidos não passam do teto", function()
 		local v = 0
 		for _ = 1, 100 do
-			v = Shake.add(v, FeedbackConfig.Kinds.Eat.Shake.Camera :: number, FeedbackConfig.MaxCameraShake)
+			v = Shake.add(v, FeedbackConfig.Kinds.Smash.Shake.Camera :: number, FeedbackConfig.MaxCameraShake)
 		end
 		t.near(v, FeedbackConfig.MaxCameraShake)
 	end)

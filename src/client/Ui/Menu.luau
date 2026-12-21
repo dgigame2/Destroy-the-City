@@ -26,6 +26,8 @@ export type Window = {
 	IsOpen: () -> boolean,
 	OnOpen: (() -> ())?,
 	OnTab: ((number) -> ())?, -- janela "shared": as abas só rolam o painel único até a seção
+	SelectTab: (number) -> (),
+	SetTabsVisible: (boolean) -> (),
 	Mark: (number) -> (), -- só pinta a aba ativa (sem trocar de painel)
 }
 
@@ -271,6 +273,14 @@ function Menu.window(
 		end
 	end
 	window.Mark = mark
+	window.SelectTab = choose
+	local tabsVisible = true
+	window.SetTabsVisible = function(visible: boolean)
+		tabsVisible = visible
+		for _, button in buttons do
+			button.Visible = tabsVisible
+		end
+	end
 	for i, tab in tabs do
 		local button = Menu.button(root, body, 32, 100 + (i - 1) * Menu.TabStep, 140, 52, 13, function()
 			choose(i)
@@ -320,7 +330,7 @@ function Menu.window(
 			button.Size = UDim2.fromOffset(tabW, 52)
 			local art = tabArt[i]
 			if compact then
-				button.Visible = #tabs > 1
+				button.Visible = tabsVisible and #tabs > 1
 				button.Position = UDim2.fromOffset(32 + tabW / 2 + (i - 1) * (tabW + gap), 98 + 26)
 				if art.Icon then
 					art.Icon.Position = UDim2.fromOffset(tabW / 2, 17)
@@ -331,7 +341,7 @@ function Menu.window(
 				art.Caption.TextXAlignment = Enum.TextXAlignment.Center
 				Menu.fitText(art.Caption, tabW - 6)
 			else
-				button.Visible = true
+				button.Visible = tabsVisible
 				button.Position = UDim2.fromOffset(32 + 70, 100 + (i - 1) * Menu.TabStep + 26)
 				if art.Icon then
 					art.Icon.Position = UDim2.fromOffset(24, Menu.mid(52))

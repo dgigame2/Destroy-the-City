@@ -127,15 +127,17 @@ local function build()
 		end
 	end
 	local evolveProduct = find("ReviveEvolve")
-	local evolve = Menu.button(holder, "purple", 30, 146, 440, 80, 16, function()
+	local evolveAvailable = evolveProduct ~= nil and evolveProduct.ProductId ~= 0
+	local evolve = Menu.button(holder, if evolveAvailable then "green" else "purple", 30, 146, 440, 80, 16, function()
 		buy(evolveProduct)
 	end)
-	shine = Style.rainbow(evolve)
+	shine = if evolveAvailable then nil else Style.rainbow(evolve)
 	Menu.label(evolve, 220, 28, "REVIVE & EVOLVE", 18)
 	evolvePrice = Menu.label(evolve, 220, 56, "", 12)
 	table.insert(subtitles, evolvePrice :: TextLabel)
 	local product = find("Revive")
-	local revive = Menu.button(holder, "purple", 30, 238, 440, 70, 14, function()
+	local reviveAvailable = product ~= nil and product.ProductId ~= 0
+	local revive = Menu.button(holder, if reviveAvailable then "green" else "purple", 30, 238, 440, 70, 14, function()
 		buy(product)
 	end)
 	Menu.label(revive, 220, 24, "REVIVE HERE", 16)
@@ -277,7 +279,7 @@ local function onKilled(victim: any, boostSeconds: any)
 	Feedback.play("Kill", { World = if root then root.Position else nil, NoNumber = true })
 	if boostSeconds > 0 then
 		local share = math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)
-		InterfaceController.toast(`+{share}% destroy XP for {math.floor(boostSeconds)}s`)
+		InterfaceController.toast(`+{share}% destroy XP for {math.floor(boostSeconds)}s`, nil, true)
 	end
 end
 

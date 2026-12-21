@@ -324,6 +324,21 @@ add("daily", function(player, arg)
 	return `Daily reset: claimed day {WindService.claimLogin(player) or "?"}`
 end)
 
+if RunService:IsStudio() then
+	add("resetdata", function(player, arg)
+		if arg ~= nil then
+			return "Use: /resetdata (your Studio save only)"
+		end
+		local status = PlayerData.queueStudioReset(player)
+		if status == "queued" then
+			return "Studio reset queued. Stop and press Play again to start the tutorial."
+		elseif status == "temporary" then
+			return "This Play has no save. Stop and press Play again to start fresh."
+		end
+		return "Profile not loaded. Try again in a moment."
+	end)
+end
+
 add("help", function()
 	return table.concat(order, "  ")
 end)

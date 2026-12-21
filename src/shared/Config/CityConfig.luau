@@ -7,7 +7,7 @@ local SlimTowerConfig = if script then require(script.Parent.SlimTowerConfig) el
 
 return table.freeze({
 	-- Mudou as plantas/geração das cidades? Aumente ao mudar (marca a versão; hoje nada lê nem salva cidade, o progresso do jogador não é afetado).
-	LayoutVersion = 17, -- 17: praça segura com raio 150 (CityPlans.GardenVillage.SafeZone), sem o anel de rua
+	LayoutVersion = 18, -- 18: rede de ruas sem beco (CityGen.tidyStreets) + anel de avenida fora da praça segura; 17: praça raio 150
 	-- Praça segura (Logic/SafePlaza + City/CityWorld): cúpula, anel no chão, placas, monumento e caminhos.
 	SafeZoneArt = table.freeze({
 		Height = 34, -- altura mínima da cúpula
@@ -23,16 +23,13 @@ return table.freeze({
 	SafePlaza = table.freeze({
 		Spawns = 8,
 		SpawnRing = 0.45,
-		DecorRing = 0.86,
-		DecorStep = 12,
-		GateGap = 16,
-		DecorCycle = table.freeze({ "Bench", "Lamp", "Bush", "Flowers", "Bench", "FlowerPot" }),
 	}),
 	AvenueArt = table.freeze({
 		Corner = 22, -- comprimento cortado de cada lado do vertice, em studs
 		Segments = 6,
-		SurfaceLift = 0.025,
-		BaseLift = 0.012,
+		-- folgas acima da calçada: abaixo de ~0.1 a câmera longe pisca (meio-fio/avenida sobre grama e calçada)
+		SurfaceLift = 0.1,
+		BaseLift = 0.1,
 		Thickness = 0.045,
 		MarkLength = 6,
 		MarkGap = 9,
@@ -96,6 +93,9 @@ return table.freeze({
 	PropChance = 0.05, -- chance de outro objeto (lixeira, banco, hidrante...) numa célula de calçada
 
 	BaseDepth = 18, -- espessura da terra embaixo do chão (aparece como beirada na costa)
+	-- topo da terra fica FloorDepth abaixo de 0 e as placas de chão descem até ele: com a terra em 0 e a grama em
+	-- 0.05, a câmera alta/longe perdia precisão de profundidade e o marrom piscava por cima do verde
+	FloorDepth = 0.5,
 	BaseCheckCells = 4, -- xadrez da terra (células)
 	-- Mar (Logic/CityTerrain): a superfície vem do bioma (SeaLevel)
 	ShallowCells = 6, -- água clara até tantas células da costa
@@ -162,6 +162,7 @@ return table.freeze({
 	-- Barreiras entre áreas da cidade (somem quando a área de antes é toda comida)
 	BarrierHeight = 10, -- parte visível (campo de força)
 	BarrierThickness = 0.6,
+	CoastThickness = 20, -- parede invisível da costa (borda do mapa): 20 studs, só para o lado do mar
 	ColliderHeight = 2000, -- parte invisível em cima: ninguém passa por cima
 	SpawnsPerZone = 10,
 

@@ -1,34 +1,117 @@
 --!strict
 -- Passos do tutorial do core loop e dica de "parado" (puro, testável no Lune; o TutorialClient desenha).
--- Passos: destroy (1ª destruição) -> fill (encher a barra) -> evolve (tocar EVOLVE) -> recap (resumo) -> off.
--- O save só guarda `Done` (sobe e nunca desce). Quem já fez nunca vê o tutorial de novo.
+-- Passos: destroy (1ª destruição) -> fill (encher a barra) -> evolve (tocar EVOLVE) -> recap (resumo) -> play (níveis
+-- seguintes, joga em paz com dicas curtas) -> off ao chegar no RevealLevel. O save só guarda `Done` (sobe e nunca desce).
+-- Quem já fez nunca vê o tutorial de novo.
 
 local UiLayout = require("./UiLayout")
+local Wind = require("./Wind")
 
 local Tutorial = {}
 
-export type Stage = "off" | "destroy" | "fill" | "evolve" | "recap"
+export type Stage = "off" | "destroy" | "fill" | "evolve" | "recap" | "play"
 
 export type State = {
-	Done: boolean, -- salvo: já fez o 1º EVOLVE (ou save antigo com nível > 1)
-	Evolved: boolean, -- evoluiu nesta sessão (mostra o resumo uma vez)
-	RecapElapsed: number, -- segundos desde o EVOLVE
+	Done: boolean, -- tutorial acabou (chegou ao RevealLevel, rebirth, ou save antigo)
+	Evolved: boolean, -- evoluiu nesta sessão (mostra o resumo depois de cada EVOLVE)
+	RecapElapsed: number, -- segundos desde o último EVOLVE
 	Destroyed: boolean, -- destruiu algo nesta sessão
 	CanEvolve: boolean,
 	Level: number,
 	Xp: number,
 }
 
--- Em qual passo está. Quem já fez antes (Done) e não evoluiu agora: off.
-function Tutorial.stage(s: State, recapSeconds: number): Stage
-	if s.Evolved then
-		return if s.RecapElapsed < recapSeconds then "recap" else "off"
+-- XP do próprio jogador também é suficiente para sair da seta inicial (inclusive uma orb em um rejoin).
+function Tutorial.firstGuide(done: boolean, destroyed: boolean, level: number, xp: number): boolean
+	return not done and not destroyed and level <= 1 and xp <= 0
+end
+
+-- Não manda abrir uma caixa paga se ela estiver indisponível ou se faltar Scrap.
+function Tutorial.objectTip(
+	onFirstUnlock: boolean,
+	equipped: boolean,
+	owned: boolean,
+	restricted: boolean,
+	affordable: boolean
+): ("equip" | "crate" | "scrap")?
+	if not onFirstUnlock or equipped then
+		return nil
 	end
+	if owned then
+		return "equip"
+	end
+	if restricted then
+		return nil
+	end
+	return if affordable then "crate" else "scrap"
+end
+
+function Tutorial.affordableCrate(
+	cfg: Wind.Config,
+	rebirths: number,
+	scrap: number,
+	legacy: boolean,
+	restricted: boolean
+): Wind.Crate?
+	if restricted then
+		return nil
+	end
+	local access = { Legacy = legacy, Scrap = scrap }
+	for _, crate in cfg.Crates do
+		if Wind.cratePurchaseCost(cfg, access :: any, crate, 1, rebirths) then
+			return crate
+		end
+	end
+	return nil
+end
+
+function Tutorial.gearUpgradeReady(cfg: Wind.Config, rebirths: number, gears: number, owned: any): boolean
+	if not Wind.unlocked(cfg, rebirths) or not Wind.gearsUnlocked(cfg, rebirths) or type(owned) ~= "table" then
+		return false
+	end
+	for id, item in owned do
+		if
+			type(id) == "string"
+			and type(item) == "table"
+			and type(item.Stars) == "number"
+			and Wind.starUpgradeCost(cfg, id, item.Stars, gears)
+		then
+			return true
+		end
+	end
+	return false
+end
+
+function Tutorial.introDone(key: string, objectsOpened: boolean, questsOpened: boolean, gearsUpgraded: boolean): boolean
+	if key == "Objects" then
+		return objectsOpened
+	elseif key == "Quests" then
+		return questsOpened
+	elseif key == "Gears" then
+		return gearsUpgraded
+	end
+	return false
+end
+
+-- Tutorial já feito ao carregar? `flag` = o salvo (nil = save antigo sem o campo: quem passou do nível 1 já sabe jogar).
+-- Chegar ao RevealLevel ou fazer rebirth também conta (o servidor marca nessa hora).
+function Tutorial.doneAtLoad(flag: boolean?, level: number, rebirths: number, revealLevel: number): boolean
+	return flag == true or rebirths > 0 or level >= revealLevel or (flag == nil and level > 1)
+end
+
+-- Em qual passo está. Feito (Done): off. A barra cheia sempre pede EVOLVE; depois de cada EVOLVE, o resumo.
+function Tutorial.stage(s: State, recapSeconds: number): Stage
 	if s.Done then
 		return "off"
 	end
 	if s.CanEvolve then
 		return "evolve"
+	end
+	if s.Evolved and s.RecapElapsed < recapSeconds then
+		return "recap"
+	end
+	if s.Level > 1 then
+		return "play"
 	end
 	-- destruiu ou já tem XP (orb conta): hora de encher a barra
 	if s.Destroyed or s.Xp > 0 then
@@ -48,7 +131,7 @@ function Tutorial.unlocked(schedule: { { Key: string, At: number } }, t: number)
 	return out
 end
 
--- Dica de parado: ainda parado há `still` s, nos primeiros níveis, sem menu aberto. No tutorial só no passo "fill"
+-- Dica de parado: ainda parado há `still` s, nos primeiros níveis, sem menu aberto. No tutorial só no "fill"/"play"
 -- (no "destroy" as setas do FirstGuide já guiam; no "evolve"/"recap" o objetivo é o botão).
 function Tutorial.shouldHint(
 	still: number,
@@ -58,12 +141,34 @@ function Tutorial.shouldHint(
 	menuOpen: boolean,
 	stage: Stage
 ): boolean
-	return (stage == "off" or stage == "fill") and not menuOpen and level <= maxLevel and still >= stillSeconds
+	return (stage == "off" or stage == "fill" or stage == "play")
+		and not menuOpen
+		and level <= maxLevel
+		and still >= stillSeconds
 end
 
 -- Parado ou não: a distância andada desde a última amostra só conta acima do limite (ruído do tornado).
 function Tutorial.moved(dx: number, dz: number, minDistance: number): boolean
 	return dx * dx + dz * dz >= minDistance * minDistance
+end
+
+-- Cada alvo conta somente enquanto permanece no conjunto de contatos do jogador.
+-- Começa na primeira amostra, não credita o tempo antes de encostar.
+function Tutorial.skillContact(
+	previous: { [number]: number }?,
+	targets: { number },
+	now: number,
+	seconds: number
+): ({ [number]: number }, boolean)
+	local current = {}
+	for _, id in targets do
+		local since = (previous and previous[id]) or now
+		if now - since >= seconds then
+			return {}, true
+		end
+		current[id] = since
+	end
+	return current, false
 end
 
 -- Orb ou construção? Distâncias em studs (nil = não existe). Orb ganha se estiver até `ratio` x a distância
@@ -143,6 +248,121 @@ function Tutorial.place(
 		k -= 0.05
 	end
 	return nil, topY, minK
+end
+
+-- Micro tutorial de orb: orb do tipo ainda não ensinado, a até `radius` studs, nos primeiros níveis, fora do
+-- "destroy"/"evolve"/"recap" (lá o objetivo é outro).
+function Tutorial.orbTip(
+	level: number,
+	maxLevel: number,
+	dist: number?,
+	radius: number,
+	seen: boolean,
+	stage: Stage
+): boolean
+	return dist ~= nil
+		and dist <= radius
+		and not seen
+		and level <= maxLevel
+		and (stage == "fill" or stage == "play" or stage == "off")
+end
+
+-- Apresentações que um rebirth abre: as de `Rebirth` em (before, after]. Só na passagem (quem entra já com o rebirth
+-- não vê de novo). Lista na ordem do Config.
+function Tutorial.intros(list: { { Rebirth: number } }, before: number, after: number): { number }
+	local out = {}
+	for i, item in list do
+		if item.Rebirth > before and item.Rebirth <= after then
+			table.insert(out, i)
+		end
+	end
+	return out
+end
+
+export type Rect = { X: number, Y: number, W: number, H: number }
+
+-- FOCO: buraco = alvo (x, y, w, h) + pad, cortado na tela. Devolve o buraco e as 4 faixas que escurecem o resto
+-- (cima, baixo, esquerda, direita), sem se sobrepor.
+function Tutorial.focusRects(
+	vw: number,
+	vh: number,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	pad: number
+): (Rect, { Rect })
+	-- Snap the shared edges outward to whole pixels so scaled HUD targets cannot leave a seam between shades.
+	local x0, y0 = math.clamp(math.floor(x - pad), 0, vw), math.clamp(math.floor(y - pad), 0, vh)
+	local x1, y1 = math.clamp(math.ceil(x + w + pad), x0, vw), math.clamp(math.ceil(y + h + pad), y0, vh)
+	local hole = { X = x0, Y = y0, W = x1 - x0, H = y1 - y0 }
+	return hole,
+		{
+			{ X = 0, Y = 0, W = vw, H = y0 },
+			{ X = 0, Y = y1, W = vw, H = vh - y1 },
+			{ X = 0, Y = y0, W = x0, H = y1 - y0 },
+			{ X = x1, Y = y0, W = vw - x1, H = y1 - y0 },
+		}
+end
+
+-- Seta do FOCO (centro ax, ay; rotação do "▼": 0 aponta para baixo, 180 para cima, 90 para a esquerda, -90 para a
+-- direita) e legenda (centro cx, cy) do lado do buraco com mais espaço: embaixo ou em cima; se não couber, do lado.
+function Tutorial.focusArrow(
+	vw: number,
+	vh: number,
+	hole: Rect,
+	size: number,
+	capW: number,
+	capH: number,
+	gap: number
+): (number, number, number, number, number)
+	local midX, midY = hole.X + hole.W / 2, hole.Y + hole.H / 2
+	local function clampX(x: number, half: number): number
+		return math.clamp(x, half + gap, math.max(half + gap, vw - half - gap))
+	end
+	local need = gap * 3 + size + capH
+	local below, above = vh - (hole.Y + hole.H), hole.Y
+	if math.max(below, above) >= need then
+		if below >= above then
+			local ay = hole.Y + hole.H + gap + size / 2
+			return clampX(midX, size / 2), ay, 180, clampX(midX, capW / 2), ay + size / 2 + gap + capH / 2
+		end
+		local ay = hole.Y - gap - size / 2
+		return clampX(midX, size / 2), ay, 0, clampX(midX, capW / 2), ay - size / 2 - gap - capH / 2
+	end
+	-- do lado: seta encostada no buraco, legenda embaixo da seta (ou em cima, se não couber)
+	local right, left = vw - (hole.X + hole.W), hole.X
+	local ax, rot
+	if right >= left then
+		ax, rot = hole.X + hole.W + gap + size / 2, 90
+	else
+		ax, rot = hole.X - gap - size / 2, -90
+	end
+	local ay = math.clamp(midY, size / 2 + gap, math.max(size / 2 + gap, vh - size / 2 - gap))
+	local cy = ay + size / 2 + gap + capH / 2
+	if cy + capH / 2 > vh - gap then
+		cy = ay - size / 2 - gap - capH / 2
+	end
+	local cx = if rot == 90
+		then math.max(ax - size / 2 + capW / 2, hole.X + hole.W + gap + capW / 2)
+		else math.min(ax + size / 2 - capW / 2, hole.X - gap - capW / 2)
+	return ax, ay, rot, clampX(cx, capW / 2), cy
+end
+
+-- Nascimento no tutorial: pontos em volta da caixa {minX, minZ, maxX, maxZ} (4 lados e 4 cantos), afastados `dist`
+-- da caixa, do mais perto ao mais longe de (ox, oz) (a praça: o jogador nasce do lado de quem vem do centro).
+function Tutorial.spawnSpots(box: { number }, dist: number, ox: number, oz: number): { { number } }
+	local cx, cz = (box[1] + box[3]) / 2, (box[2] + box[4]) / 2
+	local spots = {}
+	for _, d in { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local x = if d[1] < 0 then box[1] - dist elseif d[1] > 0 then box[3] + dist else cx
+		local z = if d[2] < 0 then box[2] - dist elseif d[2] > 0 then box[4] + dist else cz
+		table.insert(spots, { x, z })
+	end
+	table.sort(spots, function(a, b)
+		return (a[1] - ox) ^ 2 + (a[2] - oz) ^ 2 < (b[1] - ox) ^ 2 + (b[2] - oz) ^ 2
+	end)
+	return spots
 end
 
 return Tutorial

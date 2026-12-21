@@ -1,0 +1,9 @@
+DISASTER EVOLUTION — ÍCONES LISOS A/B
+
+SVG/ contém 22 fontes vetoriais editáveis: paths e formas em camadas, viewBox 128, sem imagens embutidas e sem fundo.
+PNG/ contém as respectivas rasterizações em 256×256 RGBA com transparência real.
+Método: SVG com contorno externo (paint-order: stroke) e render em Edge headless, como em icons/render.mjs. Paleta atual do projeto: Ink #0A0F24. Sem studs.
+As setas nas quatro direções são rotações do mesmo mestre de cada alternativa. Estrela cheia e vazia foram desenhadas em par.
+PNG/Artes aprovadas/ contém Cow e Shark, copiados sem nenhuma alteração dos PNGs atuais em assets/ui/icons_approved. Não há SVG desses dois no checkout.
+Cow: rbxassetid://96742033925236. Shark: rbxassetid://101358537322478. Na integração, mantenha esses IDs quando for possível.
+As artes novas são alternativas A/B; nada foi importado no Studio, integrado ao HUD ou publicado.

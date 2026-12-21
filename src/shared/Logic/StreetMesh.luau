@@ -3,7 +3,7 @@
 -- Lugar: Workspace.BakedMap.Streets (Folder). Atributos da pasta: StreetsLayoutVersion (= CityConfig.LayoutVersion),
 -- BakedMap (id do mapa) e BakedScale (escala), iguais aos do BakedMap.
 -- MeshParts Anchored: StreetAsphalt_<n> (rua+asfalto+faixas na textura), StreetWalk_<n> (calçada/meio-fio),
--- StreetRunway_<n> (Runway e asfalto do porto). Valores esperados das peças: ver docs/EDITAR-MAPA.md ("Ruas únicas").
+-- StreetRunway_<n> (Runway e asfalto do porto).
 
 export type Meta = { LayoutVersion: any, Map: any, Scale: any }
 

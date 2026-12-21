@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Prices = require(Shared.Logic.Prices)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ProductConfig = require(Shared.Config.ProductConfig)
+local Ledger = require(Shared.Logic.LimitedPassLedger)
 
 local PriceService = {}
 
@@ -38,8 +39,17 @@ function PriceService.start()
 			task.spawn(fetch, pass.Key, pass.PassId, Enum.InfoType.GamePass)
 		end
 	end
+	local passKeys = {}
+	for _, bundle in MonetizationConfig.Bundles do
+		if bundle.PassMode then
+			passKeys[bundle.Key] = true
+			if Ledger.enabled(bundle.PassMode, bundle.PassLaunchEnabled, bundle.GamePassId) then
+				task.spawn(fetch, bundle.Key, bundle.GamePassId :: number, Enum.InfoType.GamePass)
+			end
+		end
+	end
 	for _, product in ProductConfig do
-		if product.ProductId ~= 0 then
+		if product.ProductId ~= 0 and not passKeys[product.Key] then
 			task.spawn(fetch, product.Key, product.ProductId, Enum.InfoType.Product)
 		end
 	end

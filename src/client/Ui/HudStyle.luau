@@ -112,6 +112,33 @@ function Hud.paint(target: GuiObject, theme: string, radius: number, z: number, 
 	return g
 end
 
+-- A barra encolhe junto do progresso, mas o relevo sempre ocupa a mesma fração da altura.
+function Hud.barColors(top: Color3, bottom: Color3): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, top:Lerp(white, 0.3)),
+		ColorSequenceKeypoint.new(0.18, top),
+		ColorSequenceKeypoint.new(0.75, top:Lerp(bottom, 0.65)),
+		ColorSequenceKeypoint.new(1, bottom),
+	})
+end
+
+function Hud.barFill(target: GuiObject, top: Color3, bottom: Color3, z: number): (UIGradient, Frame)
+	target.BackgroundTransparency = 1
+	local lip = layer(target, "FillLip", -1, z, 0, 0)
+	lip.BackgroundColor3 = bottom:Lerp(ink, 0.45)
+	local face = layer(lip, "FillFace", -1, z, 0, 0)
+	face.Size = UDim2.fromScale(1, 0.81)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = Hud.barColors(top, bottom)
+	gradient.Parent = face
+	local shine = layer(face, "TopShine", -1, z, 0, 0)
+	shine.Position = UDim2.fromScale(0.06, 0.13)
+	shine.Size = UDim2.fromScale(0.88, 0.14)
+	shine.BackgroundTransparency = 0.52
+	return gradient, lip
+end
+
 function Hud.block(
 	parent: GuiObject,
 	name: string,
@@ -191,8 +218,9 @@ function Hud.shortcut(hit: GuiButton, id: string, title: string): ImageLabel
 	return icon
 end
 
-function Hud.price(button: GuiButton, w: number, y: number, amount: string): TextLabel
-	local pill = Hud.block(button, "Price", "navy", (button.Size.X.Offset - w) / 2, y, w, 46, -1, 9)
+function Hud.price(button: GuiButton, w: number, y: number, amount: string, robuxAvailable: boolean?): TextLabel
+	local theme = if robuxAvailable then "robux" else "navy"
+	local pill = Hud.block(button, "Price", theme, (button.Size.X.Offset - w) / 2, y, w, 46, -1, 9)
 	local price = Menu.label(pill, w / 2, 21, amount, 25)
 	Menu.fitText(price, w - 4)
 	price.TextScaled = true

@@ -1,138 +1,102 @@
 --!strict
--- Erupção de fumaça do Ashfall (client/City/SkillLooks, ashfallSmoke). Só aparência: dano, alcance, duração e recarga ficam em SkillConfig.
--- Tudo é ParticleEmitter com a textura de fumaça do engine. Tamanhos e velocidades marcados "xR" são múltiplos do raio da zona.
--- (As malhas M_Ash* / Ash_*_v3.glb ficam em Assets e no malhas.luau, sem uso: a bola de fumaça foi reprovada em 13/12.)
-
+-- Client-only VFX. No settings here alter gameplay hitbox, damage or cast length.
+local engineDust = "rbxasset://textures/particles/smoke_main.dds"
+local billow = "rbxassetid://85697916741379"
 return table.freeze({
-	-- mesmas cores mais escuras do Ash Twister (paleta do ashtwister.py: BLACK 14161A, SMOKE 2E3A3F): começa preta e clareia um pouco no fim da vida
-	Color = table.freeze({ table.freeze({ 20, 22, 26 }), table.freeze({ 46, 58, 63 }) }),
-	-- {fração da vida, transparência}
-	Transparency = table.freeze({
-		table.freeze({ 0, 1 }),
-		table.freeze({ 0.12, 0.35 }),
-		table.freeze({ 0.6, 0.5 }),
-		table.freeze({ 1, 1 }),
+	Textures = table.freeze({ "rbxassetid://70620148242875", billow, billow, Fleck = "rbxassetid://137548478653033" }),
+	EngineDust = engineDust,
+	Color = { Color3.fromRGB(89, 94, 101), Color3.fromRGB(181, 185, 191) },
+	Floor = { Color3.fromRGB(102, 106, 112), Color3.fromRGB(197, 201, 206) },
+	Foreground = { Color3.fromRGB(138, 143, 150), Color3.fromRGB(218, 221, 225) },
+	Band = table.freeze({
+		{
+			Count = 4,
+			Low = 2,
+			Life = { 0.30, 0.60 },
+			Size = { 0.29, 0.67 },
+			Speed = { 0.69, 1.09 },
+			Rate = 18,
+			Opacity = 0.57,
+			Spread = 13,
+			Gravity = 0.05,
+			Roll = { -14, 14 },
+		},
+		{
+			Count = 4,
+			Low = 3,
+			Life = { 0.59, 0.90 },
+			Size = { 0.29, 0.62 },
+			Speed = { 0.19, 0.40 },
+			Rate = 12,
+			Opacity = 0.56,
+			Spread = 23,
+			Gravity = 0.09,
+			Roll = { -51, -17 },
+		},
+		{
+			Count = 2,
+			Low = 0,
+			Life = { 0.49, 0.74 },
+			Size = { 0.24, 0.48 },
+			Speed = { 0.14, 0.32 },
+			Rate = 6,
+			Opacity = 0.43,
+			Spread = 31,
+			Gravity = 0.06,
+			Roll = { 13, 37 },
+		},
 	}),
-	RotSpeed = 25, -- graus/s (±)
-	-- explosão inicial em ondas: {atraso s, fração das partículas}
-	Waves = table.freeze({ table.freeze({ 0, 0.4 }), table.freeze({ 0.15, 0.3 }), table.freeze({ 0.35, 0.3 }) }),
-	-- explosão: nuvem para todos os lados, velocidade alta que freia (Drag) e a fumaça sobe e se espalha
-	Cloud = table.freeze({
-		Count = 120,
-		Life = table.freeze({ 6, 8 }),
-		SizeStart = 0.4, -- xR
-		SizeEnd = 1.3,
-		SpeedMin = 1.8, -- xR
-		SpeedMax = 3.8,
-		Drag = 1.5,
-		Lift = 0.5, -- xR, aceleração para cima (a nuvem sobe)
+	Streaks = table.freeze({
+		Count = 3,
+		ReducedCount = 2,
+		Rate = 10,
+		Radius = 0.88,
+		Height = 0.22,
+		Size = { 0.046, 0.024 },
+		Speed = { 0.55, 0.91 },
+		Gravity = 0.24,
 	}),
-	-- coluna central subindo forte (cogumelo/erupção)
-	Column = table.freeze({
-		Count = 70,
-		Life = table.freeze({ 6, 8 }),
-		SizeStart = 0.35,
-		SizeEnd = 1.1,
-		SpeedMin = 4,
-		SpeedMax = 7.5,
-		Drag = 1.1,
-		Lift = 0.4,
-		Spread = 16, -- graus
-		Rate = 60, -- partículas/s extras durante Seconds
-		Seconds = 0.7,
+	Concrete = table.freeze({
+		Count = 7,
+		MidCount = 4,
+		LowCount = 2,
+		Radius = 0.87,
+		BaseHeight = 0.12,
+		SpreadHeight = 0.47,
+		Size = { 0.030, 0.051 },
+		Color = { Color3.fromRGB(83, 87, 92), Color3.fromRGB(183, 187, 192) },
 	}),
-	-- onda rasteira pelo chão: jatos horizontais em volta
-	Skirt = table.freeze({
-		Holders = 12,
-		PerHolder = 8,
-		Life = table.freeze({ 4, 6 }),
-		SizeStart = 0.4,
-		SizeEnd = 1.2,
-		SpeedMin = 3,
-		SpeedMax = 5.5,
-		Drag = 1.5,
-		Lift = 0.2, -- xR, sobe devagar enquanto se espalha
-		SpreadV = 12, -- graus (cima/baixo)
-		SpreadH = 28, -- graus (lados)
-		Height = 0.15, -- xR acima do chão
+	View = table.freeze({
+		Edge = 1,
+		Deep = 0.47,
+		MaxHeight = 0.95,
+		EdgeHeight = 0.20,
+		FullWeight = 0.42,
+		FocusCap = 0.86,
+		FocusZoomNear = 1.55,
+		FocusZoomFar = 3.8,
+		CullFloor = 330,
+		CullRadius = 5.4,
 	}),
-	-- fumaça que continua saindo depois da explosão, acompanha a zona e diminui até sumir
-	Sustain = table.freeze({
-		Rate = 24, -- partículas/s no centro (os pontos do disco, abaixo, somam mais); volume cheio até FullUntil
-		FullUntil = 0.85, -- fração da duração com taxa cheia; só nos últimos 15% cai até 0
-		Life = table.freeze({ 2.5, 3.5 }),
-		SizeStart = 0.45, -- xR (era 0,25)
-		SizeEnd = 1.4, -- (era 0,8)
-		SpeedMin = 0.4,
-		SpeedMax = 1.2,
-		Drag = 1.2,
-		Lift = 0.35,
+	Grade = table.freeze({
+		StaleSeconds = 0.6,
+		FadeIn = 5,
+		FadeOut = 4.5,
+		Snap = 0.008,
+		Density = 0.36,
+		Haze = 1.25,
+		StartDistance = 12,
+		Contrast = 0.05,
+		Saturation = -0.12,
+		Tint = Color3.fromRGB(210, 215, 222),
+		Blur = 0.65,
+		WindVolume = 0.14,
+		WindSpeed = 0.83,
+		HighGain = -15,
+		MidGain = -3,
+		ShakeFrequency = 3.2,
+		ShakeAngle = math.rad(0.12),
+		FirstPersonDistance = 1,
 	}),
-	-- mini erupções durante o ataque (reusam os emissores da explosão com menos partículas)
-	Pulse = table.freeze({
-		Interval = 0.85, -- s entre sopros (varia ±15%)
-		Until = 0.8, -- fração da duração em que ainda pulsa
-		Cloud = 6, -- nuvem no centro
-		Column = 4, -- coluna central
-		PerHolder = 1, -- por jato da saia rasteira
-		Spots = 4, -- quantos pontos do disco fazem mini erupção por sopro (posições re-sorteadas)
-		PerSpot = 5, -- partículas por ponto
-		Embers = 8,
-		EmberChance = 0.5, -- chance de brasas em cada sopro (Medium+)
-	}),
-	-- pontos de emissão espalhados no disco do raio da zona (anéis interno, médio e externo); re-sorteados a cada sopro
-	Spots = table.freeze({
-		Rings = table.freeze({
-			table.freeze({ 0.3, 3 }),
-			table.freeze({ 0.6, 4 }),
-			table.freeze({ 0.9, 5 }),
-			table.freeze({ 1.2, 4 }), -- anel externo, além do raio de dano
-		}), -- {fração do raio, pontos}
-		MaxFrac = 1.45, -- teto da distância (xR) depois do sorteio
-		Jitter = 0.15, -- xR de sorteio em volta da posição do anel
-		Rate = 4.5, -- partículas/s por ponto
-		Life = table.freeze({ 2.5, 3.5 }),
-		SizeStart = 0.35, -- xR
-		SizeEnd = 1.0,
-		SpeedMin = 0.7,
-		SpeedMax = 1.8,
-		Spread = 60, -- graus; a peça olha para fora, então a deriva é radial,
-		Drag = 1.2,
-		Lift = 0.35,
-	}),
-	-- cinzas escuras que sobem e caem (Medium+)
-	Embers = table.freeze({
-		Count = 28,
-		Life = table.freeze({ 2, 3 }),
-		Size = 0.5, -- studs
-		SpeedMin = 1.5,
-		SpeedMax = 3.5,
-		Drag = 0.8,
-		Gravity = 6, -- studs/s²
-		Color = table.freeze({ 40, 38, 36 }),
-	}),
-	-- poucas faíscas laranja fracas (Medium+)
-	Sparks = table.freeze({
-		Count = 10,
-		Life = table.freeze({ 1, 1.6 }),
-		Size = 0.35,
-		SpeedMin = 2,
-		SpeedMax = 4,
-		Drag = 0.6,
-		Gravity = 10,
-		Color = table.freeze({ 255, 140, 50 }),
-		LightEmission = 0.4,
-	}),
-	-- clarão curto no início (esfera translúcida que cresce e some)
-	Flash = table.freeze({
-		From = 0.3, -- xR
-		To = 1.3,
-		Seconds = 0.22,
-		Transparency = 0.6,
-		Color = table.freeze({ 255, 206, 150 }),
-	}),
-	Shake = table.freeze({ Amount = 1.2, Seconds = 0.7 }), -- só sem "reduzir movimento"
-	LowScale = 0.5, -- fração das partículas no Low
-	ReducedScale = 0.5, -- fração das partículas com "reduzir movimento" (explosão menor)
-	CleanupSeconds = 7.5, -- depois de parar, apaga as peças de emissão (vida máxima das partículas + folga)
+	FadeSeconds = 0.92,
 })

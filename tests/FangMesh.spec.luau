@@ -50,4 +50,15 @@ return function(t)
 		near(c0[2], 1)
 		near(t0[2], 0)
 	end)
+	t.test("presa malha: matéria antes da aresta e dissolução uma a uma", function()
+		local function alpha(p: number, i: number, lag: number): number
+			return FangMesh.alpha(p, i, 0.05, 0.01, 0.09, 0.014, lag)
+		end
+		t.truthy(alpha(0.03, 1, 0) > alpha(0.03, 1, 0.017))
+		t.truthy(alpha(0.035, 1, 0) > alpha(0.035, 5, 0))
+		near(alpha(0.4, 5, 0.017), 1)
+		t.truthy(alpha(0.94, 1, 0) > alpha(0.94, 5, 0))
+		near(alpha(1, 1, 0), 0)
+		near(alpha(1, 5, 0.017), 0)
+	end)
 end

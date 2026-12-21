@@ -17,7 +17,6 @@
 --   Override = classe fixa de um modelo. PerClass = dano que sobra por classe acima da forma.
 --   Prop = objetos pequenos (classe 0): XP por modelo ou categoria; vida = XP x HpPerXp.
 --   Heal = sem dano por Delay s, a construção recupera Share da vida máxima a cada Every s.
--- VictorySeconds = tempo da comemoração antes de voltar ao lobby.
 
 return table.freeze({
 	Milestones = table.freeze({ 0.25, 0.5, 0.75, 1 }),
@@ -154,10 +153,4 @@ return table.freeze({
 		}),
 		Heal = table.freeze({ Delay = 5, Every = 0.5, Share = 0.1 }),
 	}),
-	VictorySeconds = 8,
-	-- dinheiro da partida por destruição: Value × PerValue; quem destrói fica com DestroyerShare e o resto é
-	-- dividido entre a party inteira (D5: com 4 jogadores o dinheiro não fica 4× menor). PROVISÓRIO.
-	Money = table.freeze({ PerValue = 1, DestroyerShare = 0.6 }),
-	-- gemas extras de cada marco (25, 50 e 75%) em fração das gemas da vitória: somam +30% (AUDITORIA §11)
-	MilestoneGems = table.freeze({ 0.1, 0.1, 0.1, 0 }),
 })

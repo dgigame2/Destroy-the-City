@@ -1,11 +1,13 @@
 --!strict
 -- Dados da aba REWARDS, vindos da retenção (servidor/RetentionService): o atributo "Retention" (JSON) no jogador
 -- e o RemoteFunction "Retention" (ação, arg). A UI (RewardsMenu, RewardsController) só usa snapshot(), claim(),
--- save(), stay() e onChanged(); não conhece a origem dos números.
+-- save() e onChanged(); não conhece a origem dos números.
 
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,11 +22,20 @@ local Tornado = require(Shared.Logic.Tornado)
 local Remotes = require(Shared.Remotes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local Style = require(script.Parent.Style)
 
 local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
 
-export type Goal = Rewards.Goal & { Index: number, Text: string, Prize: string, Short: string, Kind: string? } -- Short: "+100" (painel QUESTS)
+-- Short: "+100" (painel QUESTS); Currency: "Scrap" | "Gears" (ícone ao lado do Short)
+export type Goal = Rewards.Goal & {
+	Index: number,
+	Text: string,
+	Prize: string,
+	Short: string,
+	Kind: string?,
+	Currency: string,
+}
 export type Snapshot = {
 	Ready: boolean, -- false = o servidor ainda não mandou nada (perfil carregando)
 	Login: {
@@ -37,13 +48,11 @@ export type Snapshot = {
 	},
 	Gifts: { Rewards.Gift },
 	GiftPrize: { string },
-	GiftIcon: { [number]: string }, -- só presente com caixa (arte dela)
+	GiftIcon: { [number]: string }, -- ícone do prêmio: arte da caixa ou do buff de XP
 	GiftBand: { [number]: string }, -- "Base" | "Crate" | "Big" (cor do cartão)
 	Next: Rewards.Gift?,
 	Goals: { Goal },
 	Bonus: { Ready: boolean, Claimed: boolean, Prize: string }?,
-	StayPrize: string, -- prêmio de "fique no jogo" (ESC)
-	StayLeft: number, -- segundos até poder pegar de novo (estimativa; o servidor confere)
 	Prize: boolean, -- bolinha vermelha
 	PrizeCount: number, -- número do selo do REWARDS
 	FirstEvolved: boolean, -- depois do 1º EVOLVE a vitrine do Starter Pack aparece
@@ -90,6 +99,21 @@ local function loginDay(day: number, mult: number): (string, string, string)
 	return MonetizationConfig.Icons[pile], `{prize.Scrap}`, `{prize.Scrap} SCRAP`
 end
 
+-- Ícone do prêmio sem moeda (presente/toast): arte da caixa, senão o ícone do buff de XP; nil = nenhum dos dois.
+local function prizeIcon(prize: any): string?
+	for _, crate in WindConfig.Crates do
+		if crate.Id == prize.Crate then
+			return crate.Icon
+		end
+	end
+	local buff = prize.Buff
+	if type(buff) == "table" and type(buff.Mult) == "number" then
+		local icons = UiConfig.BuffHud.Icons
+		return if buff.Mult < 2 then icons.XpLow else icons.Xp
+	end
+	return nil
+end
+
 function RewardsData.snapshot(): Snapshot
 	local s = decode("Retention")
 	local perks = decode("Perks")
@@ -103,8 +127,6 @@ function RewardsData.snapshot(): Snapshot
 		Next = nil,
 		Goals = {},
 		Bonus = nil,
-		StayPrize = "",
-		StayLeft = math.huge,
 		Prize = false,
 		PrizeCount = 0,
 		FirstEvolved = Tornado.form(tcfg, level()) > 1,
@@ -120,10 +142,9 @@ function RewardsData.snapshot(): Snapshot
 		claimed[i] = gift.Claimed == true
 		snapshot.GiftPrize[i] = Rewards.prizeText(gift.XpBar, gift.Scrap, gift.Buff, gift.Crate)
 		snapshot.GiftBand[i] = if i == #s.Gifts then "Big" elseif gift.Crate then "Crate" else "Base"
-		for _, crate in WindConfig.Crates do
-			if crate.Id == gift.Crate then
-				snapshot.GiftIcon[i] = crate.Icon
-			end
+		local icon = prizeIcon(gift)
+		if icon then
+			snapshot.GiftIcon[i] = icon
 		end
 	end
 	snapshot.Gifts = Rewards.gifts(unlock, played, claimed)
@@ -137,8 +158,11 @@ function RewardsData.snapshot(): Snapshot
 			Progress = math.min(goal.Progress, goal.Target),
 			Target = goal.Target,
 			Claimed = goal.Claimed == true,
-			Prize = Rewards.prizeText(goal.XpBar, goal.Scrap),
-			Short = if type(goal.Prize) == "string" then goal.Prize else `+{goal.Scrap or 0}`, -- quests só dão Scrap
+			Prize = if goal.PrizeKind == "Gears"
+				then `+{goal.Gears or 0} GEARS`
+				else Rewards.prizeText(goal.XpBar, goal.Scrap),
+			Short = if type(goal.Prize) == "string" then goal.Prize else `+{goal.Scrap or 0}`, -- "+N"; a moeda é o ícone
+			Currency = if goal.PrizeKind == "Gears" then "Gears" else "Scrap", -- quest paga Scrap OU Gears
 		})
 	end
 	if s.Bonus then
@@ -148,8 +172,6 @@ function RewardsData.snapshot(): Snapshot
 			Prize = Rewards.prizeText(s.Bonus.XpBar, s.Bonus.Scrap),
 		}
 	end
-	snapshot.StayPrize = Rewards.prizeText(s.StayXpBar or 0, 0)
-	snapshot.StayLeft = math.max((s.StayWait or 0) - math.max(Workspace:GetServerTimeNow() - (s.At or 0), 0), 0)
 	-- o login é pago sozinho ao entrar (servidor); aqui só mostra o dia e o bônus
 	local login = s.Login
 	if login then
@@ -196,15 +218,156 @@ local function invoke(action: string, arg: any?): (boolean, any)
 	return success == true, info
 end
 
--- Aviso "YOU GOT" com tudo que o servidor devolveu (XpBar, Scrap, Buff, Crate, Got), uma linha por item. Camada própria
+-- Aviso "YOU GOT" com tudo que o servidor devolveu (XpBar, Scrap, Gears, Buff, Crate, Got), uma linha por item, sem
+-- caixa: ícone da moeda (Scrap ou Gears) num disco dourado à esquerda + texto com contorno. Camada própria
 -- (UiConfig.RewardToast.DisplayOrder) ACIMA das janelas: o toast do NoticesUI (DisplayOrder 0) ficava atrás da REWARDS.
 local toastGui: ScreenGui? = nil
-local toastText: TextLabel? = nil
+local toastRow: Frame? = nil
+local toastBody: TextLabel? = nil
+local toastDisc: Frame? = nil
+local toastIcon: ImageLabel? = nil
 local toastFit: UIScale? = nil
 local toastToken = 0
+local currencyBurst: CanvasGroup? = nil
+local currencyBurstRotation: Tween? = nil
+local currencyBurstFade: Tween? = nil
+local CURRENCY_BURST_ANGLE = -8
+
+local function rgb(t: { number }): Color3
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+-- Uma camada decorativa dentro do disco: não entra na lista nem muda a margem do texto.
+local function makeCurrencyBurst(disc: Frame): CanvasGroup
+	local burst = Instance.new("CanvasGroup")
+	burst.Name = "CurrencySunburst"
+	burst.Size = UDim2.fromScale(1, 1)
+	burst.BackgroundTransparency = 1
+	burst.Visible = false
+	burst.ZIndex = 1
+	burst.Parent = disc
+
+	for i = 0, 6 do
+		local ray = Instance.new("Frame")
+		ray.AnchorPoint = Vector2.new(0.5, 0.5)
+		ray.Position = UDim2.fromScale(0.5, 0.5)
+		ray.Size = UDim2.fromScale(if i % 2 == 0 then 0.075 else 0.041, if i % 2 == 0 then 0.94 else 0.87)
+		ray.Rotation = i * 180 / 7
+		ray.BorderSizePixel = 0
+		ray.BackgroundColor3 = if i % 2 == 0 then Color3.fromRGB(255, 245, 182) else Color3.fromRGB(232, 147, 31)
+		ray.Parent = burst
+
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.16, 0.28),
+			NumberSequenceKeypoint.new(0.5, 0.55),
+			NumberSequenceKeypoint.new(0.84, 0.28),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = ray
+	end
+
+	return burst
+end
+
+local function stopCurrencyBurst()
+	local rotation, fade = currencyBurstRotation, currencyBurstFade
+	currencyBurstRotation, currencyBurstFade = nil, nil
+	if rotation then
+		rotation:Cancel()
+		rotation:Destroy()
+	end
+	if fade then
+		fade:Cancel()
+		fade:Destroy()
+	end
+end
+
+local function showCurrencyBurst(disc: Frame, visible: boolean, seconds: number)
+	stopCurrencyBurst()
+	local burst = currencyBurst
+	if burst and burst.Parent ~= disc then
+		burst = nil
+		currencyBurst = nil
+	end
+	if visible and burst == nil then
+		burst = makeCurrencyBurst(disc)
+		currencyBurst = burst
+	end
+	if burst == nil then
+		return
+	end
+	burst.Visible = visible
+	burst.GroupTransparency = 0
+	burst.Rotation = CURRENCY_BURST_ANGLE
+	if not visible then
+		return
+	end
+
+	-- O fade termina antes do ScreenGui apagar; o disco e o ícone não perdem opacidade.
+	local fadeSeconds = math.min(0.55, seconds * 0.45)
+	local endAt = seconds - math.min(0.08, seconds * 0.1)
+	local fade = TweenService:Create(
+		burst,
+		TweenInfo.new(fadeSeconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, endAt - fadeSeconds),
+		{ GroupTransparency = 1 }
+	)
+	currencyBurstFade = fade
+	if not GuiService.ReducedMotionEnabled then
+		burst.Rotation = CURRENCY_BURST_ANGLE - 34
+		local rotation = TweenService:Create(
+			burst,
+			TweenInfo.new(endAt, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out),
+			{ Rotation = CURRENCY_BURST_ANGLE }
+		)
+		currencyBurstRotation = rotation
+		rotation:Play()
+	end
+	fade:Play()
+end
+
+-- texto com contorno preto (sem caixa: o contorno é que dá leitura sobre o jogo)
+local function toastLabel(parent: Instance, order: number, size: number, color: Color3, thickness: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.AutomaticSize = Enum.AutomaticSize.XY
+	label.Size = UDim2.new()
+	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+	label.TextSize = size
+	label.TextColor3 = color
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.LayoutOrder = order
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(0, 0, 0)
+	stroke.Thickness = thickness
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Parent = label
+	label.Parent = parent
+	return label
+end
+
+-- Topo do aviso (px da ScreenGui): logo abaixo do banner de região (City/RegionBanner), que fica embaixo do EVOLVE.
+-- Mesma conta do banner (âncora + altura x escala), feita mesmo com o banner fora da tela: os dois nunca se cobrem.
+local function toastTop(gui: ScreenGui): number
+	local band = UiConfig.RegionBanner
+	local hud = gui.Parent and gui.Parent:FindFirstChild("TornadoHud")
+	local found = hud and hud:FindFirstChild("Evolve", true)
+	local evolve = if found and found:IsA("GuiObject") then found :: GuiObject else nil
+	local top = if evolve
+		then evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + band.Gap
+		else gui.AbsoluteSize.Y * 0.28
+	-- altura do banner: nome + 4 + linha de baixo, mais 6 da faixa escura que passa da borda de baixo
+	local height = (band.Name + 4 + band.Info + 6) * math.max(Style.hudScale(gui), band.MinScale)
+	return top + height + UiConfig.RewardToast.Gap
+end
+
 local function showGot(info: any)
 	local look = UiConfig.RewardToast
 	local lines = {}
+	local hasScrap = (info.Scrap or 0) > 0
+	local hasGears = (info.Gears or 0) > 0
 	if info.Crate then
 		table.insert(lines, "CRATE")
 	end
@@ -214,8 +377,11 @@ local function showGot(info: any)
 	if info.Buff then
 		table.insert(lines, Rewards.buffText(info.Buff))
 	end
-	if (info.Scrap or 0) > 0 then
+	if hasScrap then
 		table.insert(lines, `+{info.Scrap} SCRAP`)
+	end
+	if hasGears then
+		table.insert(lines, `+{info.Gears} GEARS`)
 	end
 	if info.Got then
 		table.insert(lines, tostring(info.Got))
@@ -230,59 +396,114 @@ local function showGot(info: any)
 		gui.DisplayOrder = look.DisplayOrder
 		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		local box = Instance.new("Frame")
-		box.Name = "Box"
-		box.AnchorPoint = Vector2.new(0.5, 0)
-		box.Position = UDim2.fromScale(0.5, look.Y)
-		box.AutomaticSize = Enum.AutomaticSize.Y
-		box.Size = UDim2.fromOffset(look.W, 0)
-		box.BackgroundColor3 = Color3.fromRGB(look.Back[1], look.Back[2], look.Back[3])
-		box.BackgroundTransparency = 0.08
-		box.Parent = gui
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0, 16)
-		round.Parent = box
-		local edge = Instance.new("UIStroke")
-		edge.Color = Color3.fromRGB(look.Edge[1], look.Edge[2], look.Edge[3])
-		edge.Thickness = 3
-		edge.Parent = box
-		local pad = Instance.new("UIPadding")
-		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 12)
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
-		pad.Parent = box
+		-- linha: [disco com ícone] [YOU GOT / +50 SCRAP], centrada na tela, tamanho automático (sem caixa)
+		local row = Instance.new("Frame")
+		row.Name = "Row"
+		row.AnchorPoint = Vector2.new(0.5, 0)
+		row.AutomaticSize = Enum.AutomaticSize.XY
+		row.Size = UDim2.new()
+		row.BackgroundTransparency = 1
+		row.Parent = gui
+		local rowList = Instance.new("UIListLayout")
+		rowList.FillDirection = Enum.FillDirection.Horizontal
+		rowList.VerticalAlignment = Enum.VerticalAlignment.Center
+		rowList.SortOrder = Enum.SortOrder.LayoutOrder
+		rowList.Padding = UDim.new(0, look.Space)
+		rowList.Parent = row
 		local scale = Instance.new("UIScale")
-		scale.Parent = box
+		scale.Parent = row
 		toastFit = scale
-		local text = Instance.new("TextLabel")
-		text.Name = "Text"
-		text.BackgroundTransparency = 1
-		text.AutomaticSize = Enum.AutomaticSize.Y
-		text.Size = UDim2.fromScale(1, 0)
-		text.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-		text.TextSize = look.Line
-		text.TextWrapped = true
-		text.RichText = true
-		text.TextColor3 = Color3.new(1, 1, 1)
-		text.Parent = box
-		toastText = text
+		toastRow = row
+		local disc = Instance.new("Frame")
+		disc.Name = "Disc"
+		disc.Size = UDim2.fromOffset(look.Disc, look.Disc)
+		disc.BackgroundColor3 = Color3.new(1, 1, 1)
+		disc.LayoutOrder = 1
+		disc.Parent = row
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = disc
+		local shine = Instance.new("UIGradient")
+		shine.Rotation = 90
+		shine.Color = ColorSequence.new(rgb(look.DiscLight), rgb(look.DiscFill))
+		shine.Parent = disc
+		local rim = Instance.new("UIStroke")
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Color = rgb(look.DiscEdge)
+		rim.Thickness = 4
+		rim.Parent = disc
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Icon"
+		icon.BackgroundTransparency = 1
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Size = UDim2.fromScale(look.IconK, look.IconK)
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.ZIndex = 2
+		icon.Parent = disc
+		for _, spark in look.Sparkles do -- losangos brancos dentro do quadrado do disco (não aumentam o retângulo)
+			local dot = Instance.new("Frame")
+			dot.Name = "Sparkle"
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(spark[1], spark[2])
+			dot.Size = UDim2.fromScale(spark[3], spark[3])
+			dot.Rotation = 45
+			dot.BackgroundColor3 = Color3.new(1, 1, 1)
+			dot.BorderSizePixel = 0
+			dot.ZIndex = 3
+			dot.Parent = disc
+		end
+		toastDisc = disc
+		toastIcon = icon
+		local column = Instance.new("Frame")
+		column.Name = "Text"
+		column.AutomaticSize = Enum.AutomaticSize.XY
+		column.Size = UDim2.new()
+		column.BackgroundTransparency = 1
+		column.LayoutOrder = 2
+		column.Parent = row
+		local columnList = Instance.new("UIListLayout")
+		columnList.SortOrder = Enum.SortOrder.LayoutOrder
+		columnList.Parent = column
+		local title = toastLabel(column, 1, look.Title, rgb(look.Gold), look.TitleStroke)
+		title.Text = "YOU GOT"
+		toastBody = toastLabel(column, 2, look.Line, Color3.new(1, 1, 1), look.LineStroke)
 		gui.Enabled = false
 		gui.Parent = localPlayer:WaitForChild("PlayerGui")
 		toastGui = gui
+		gui.Destroying:Once(function()
+			if toastGui == gui then
+				toastToken += 1
+				stopCurrencyBurst()
+				toastGui, toastBody, toastRow, toastDisc, toastIcon, toastFit, currencyBurst =
+					nil, nil, nil, nil, nil, nil, nil
+			end
+		end)
 	end
 	local gui = toastGui :: ScreenGui
 	local view = Workspace.CurrentCamera.ViewportSize
-	local gold = look.Edge
-	if toastFit and toastText then
+	if toastFit and toastBody and toastRow and toastDisc and toastIcon then
 		toastFit.Scale = math.clamp(math.min(view.X, view.Y) / look.Ref, look.MinScale, look.MaxScale)
-		toastText.Text = `<font color="rgb({gold[1]},{gold[2]},{gold[3]})" size="{look.Title}">YOU GOT</font>\n`
-			.. table.concat(lines, "\n")
+		toastBody.Text = table.concat(lines, "\n")
+		-- ícone da moeda do prêmio (Scrap primeiro); sem moeda: o da caixa ou do buff (presentes); só XP fica sem disco
+		local art = if hasScrap
+			then WindConfig.Art.ScrapIcon
+			elseif hasGears then WindConfig.Art.GearIcon
+			else prizeIcon(info)
+		toastDisc.Visible = art ~= nil
+		toastIcon.Image = art or ""
+		showCurrencyBurst(toastDisc, hasScrap or hasGears, look.Seconds)
+		toastRow.Position = UDim2.new(0.5, 0, 0, toastTop(gui))
 	end
 	toastToken += 1
 	local token = toastToken
 	gui.Enabled = true
 	task.delay(look.Seconds, function()
 		if toastToken == token then
-			gui.Enabled = false
+			stopCurrencyBurst()
+			if gui.Parent ~= nil then
+				gui.Enabled = false
+			end
 		end
 	end)
 end
@@ -307,6 +528,8 @@ function RewardsData.claim(kind: string, index: number?, onPaid: ((info: any) ->
 				onPaid(info)
 			end
 			showGot(info)
+		else
+			Feedback.play("Denied", { NoNumber = true })
 		end
 		notify()
 	end)
@@ -322,15 +545,6 @@ end
 function RewardsData.save(): boolean
 	local ok = invoke("save")
 	return ok
-end
-
--- "Fique no jogo": (pegou, texto do prêmio ou segundos de espera).
-function RewardsData.stay(): (boolean, any)
-	local ok, info = invoke("stay")
-	if ok and type(info) == "table" then
-		return true, Rewards.prizeText(info.XpBar or 0, info.Scrap or 0)
-	end
-	return false, if type(info) == "table" then info.Wait else nil
 end
 
 -- Muda quando o servidor publica (pegar prêmio, meta andou) ou depois de um pedido. O tempo passando a UI lê

@@ -1,8 +1,6 @@
 --!strict
--- Botão do STARTER PACK embaixo das DAILY GOALS (mesmo tamanho e efeitos do SKIP EVOLVE: arco-íris, nome grande,
--- ícone que pulsa e pílula do preço).
--- Clicar abre a janela com tudo que vem no pack, o preço e o botão de comprar ("SOON" enquanto o produto não tem
--- Id). Some depois de comprado (perks.Starter) e durante o tutorial (RewardsConfig.TutorialFlag).
+-- Atalho do Starter Pack embaixo das DAILY GOALS: icone e titulo estaveis, com preco ou previa.
+-- A area de toque e a busca de espaco sao as mesmas durante o jogo.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
@@ -18,13 +16,14 @@ local ProductConfig = require(Shared.Config.ProductConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
+local Prices = require(Shared.Logic.Prices)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local OfferMedallion = require(script.Parent.Parent.Ui.OfferMedallion)
 local Style = require(script.Parent.Parent.Ui.Style)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
-local QualityTier = require(script.Parent.QualityTier)
 
 local look = UiConfig.StarterHud
 local icons = MonetizationConfig.Icons
@@ -97,6 +96,8 @@ function StarterHud.init()
 	gui.Parent = playerGui
 
 	local pack = MonetizationConfig.Starter
+	local offer = product()
+	local available = offer ~= nil and offer.ProductId ~= 0
 	local window = Menu.window(
 		"STARTER PACK",
 		icons.StarterPack,
@@ -108,21 +109,27 @@ function StarterHud.init()
 	window.OnOpen = function()
 		Menu.clear(pane)
 		local item = product()
-		local onSale = item ~= nil and item.ProductId ~= 0
-		StarterCard.draw(pane, owned(), onSale, function(card)
-			local button = Menu.button(card, if onSale then "green" else "gray", PW / 2 - 120, 312, 240, 50, 11, buy)
-			Menu.label(button, 120, 23, if onSale then `{Style.Robux} {pack.Price}` else "SOON", 17)
+		local have = owned()
+		local onSale = not have and item ~= nil and item.ProductId ~= 0
+		StarterCard.draw(pane, have, onSale, function(card)
+			local theme = if onSale then "shopBuy" else "shopBlocked"
+			local button = Menu.button(card, theme, PW / 2 - 120, 312, 240, 50, 11, if onSale then buy else nil)
+			local caption = if have then "OWNED" elseif onSale then `BUY  {Style.Robux} {pack.Price}` else "COMING SOON"
+			local label = Menu.label(button, 120, Menu.mid(50), caption, 17)
+			Menu.fitText(label, 230)
+			label.TextScaled = true
+			Style.shopCaption(label, onSale)
 			return button
 		end)
 	end
 
-	-- botão no estilo do SKIP EVOLVE: arco-íris, rótulo amarelo em cima, ícone que balança e pílula com o preço
+	-- Conserva o mesmo disco clicavel e a mesma caixa usada pela busca de espaco.
 	local W, H, TOP = look.W, look.H, look.Top
-	local holder = Menu.frame(gui, 0, 0, W + 12, H + 32 + TOP) -- nome em cima + disco + pílula que sai pela base
+	local holder = Menu.frame(gui, 0, 0, W + 12, H + 32 + TOP)
 	holder.Name = "StarterButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button, shine = Hud.button(holder, "offer", 6, TOP + 6, W, -1, function()
+	local button = Hud.button(holder, "offer", 6, TOP + 6, W, -1, function()
 		if window.IsOpen() then
 			window.Close()
 		else
@@ -131,30 +138,36 @@ function StarterHud.init()
 	end)
 	button.Name = "StarterPack"
 	button.ZIndex = 6
-	local icon = Menu.icon(button, icons.StarterPack, W / 2, H * 0.54, 100)
+	OfferMedallion.mount(button, holder, gui, W)
+	local iconSize = 92
+	local icon = Menu.icon(button, icons.StarterPack, W / 2, H * 0.54, iconSize)
 	icon.ZIndex = 8
-	Hud.price(button, 124, H - 34, `{Style.Robux} {pack.Price}`)
-	local tag = Menu.label(button, W / 2, 9, "STARTER\nPACK", 19, nil, Color3.fromHex(UiConfig.LowPoly.Gold))
-	tag.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-	tag.LineHeight = 0.89
-	tag.ZIndex = 10
-	-- animação (mesmo custo do SKIP: 1 laço leve só com o botão visível). Tier Low: sem balanço, arco-íris parado.
-	task.spawn(function()
-		local t = 0
-		while button.Parent do
-			local low = QualityTier.current().Name == "Low"
-			t += task.wait(if low then 1 / 15 else 1 / 30)
-			if gui.Enabled and holder.Visible and not GuiService.ReducedMotionEnabled then
-				local beat = math.sin(t * 4)
-				if not low then
-					shine.Offset = Vector2.new(math.sin(t * 1.5) * 0.09, 0)
-					icon.Rotation = beat * 4
-					icon.Size = UDim2.fromOffset(100 + beat * 4, 100 + beat * 4)
-					tag.Rotation = math.sin(t * 2) * 4
-				end
-			end
-		end
-	end)
+	local priceAttr = Prices.attr(pack.Key)
+	local advertised = if offer then offer.PriceLabel else pack.Price
+	local function badgePrice(): string
+		local price = if available
+			then Prices.label(ReplicatedStorage:GetAttribute(priceAttr), advertised)
+			else advertised
+		return `{Style.Robux} {price}`
+	end
+	local priceTag = Hud.price(button, 124, H - 28, badgePrice(), available)
+	if available then
+		local priceWatch = ReplicatedStorage:GetAttributeChangedSignal(priceAttr):Connect(function()
+			priceTag.Text = badgePrice()
+		end)
+		gui.Destroying:Once(function()
+			priceWatch:Disconnect()
+		end)
+	end
+	local nameplate = Hud.block(button, "Nameplate", "navy", 4, -15, W - 8, 49, 12, 9)
+	local tag = Style.heavy("Title", "STARTER\nPACK", 25)
+	tag.TextColor3 = Color3.fromHex("FFF1B6")
+	tag.TextWrapped = false
+	tag.LineHeight = 0.87
+	tag.Size = UDim2.new(1, -8, 1, 0)
+	tag.Position = UDim2.fromOffset(4, 0)
+	tag.ZIndex = 11
+	tag.Parent = nameplate
 
 	-- lugar: procura por varredura (não por conta fixa) o ponto livre mais perto de "embaixo das DAILY GOALS, encostado
 	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido), o SKIP EVOLVE e, no

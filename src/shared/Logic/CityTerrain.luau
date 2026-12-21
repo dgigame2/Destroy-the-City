@@ -174,9 +174,19 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any, sin
 			local kind = surface(i)
 			local n = cfg.Checker[kind]
 			local port = grid.Harbor
-			local shallow = kind == "Water"
-				and port
-				and math.min(x - port[1], port[3] - 1 - x, z - port[2], port[4] - 1 - z) < cfg.ShallowCells
+			-- água clara só perto da borda: lados e fundo da bacia e, na boca aberta para o mar, perto do mar (igual ao mar)
+			local shallow = false
+			if kind == "Water" and port then
+				local edge = math.min(x - port[1], port[3] - 1 - x, z - port[2])
+				if z >= port[4] then
+					local k = 0
+					while z + k < d and grid.Kind[(z + k) * w + x + 1] == "Water" do
+						k += 1
+					end
+					edge = math.min(edge, k - 1)
+				end
+				shallow = edge < cfg.ShallowCells
+			end
 			-- zonas do fim (jogador gigante): quadrados maiores (menos peças, mesmo visual na escala dele)
 			if n and grid.Zone[i] >= cfg.BigCheckerZone then
 				n *= 2
@@ -241,12 +251,12 @@ local function cityGround(out: { Slab }, grid: Grid, biome: Biome, cfg: any, sin
 					end
 				end
 				local kind = surface(i)
-				-- chão abaixo de 0 (rio rebaixado): lâmina fina no fundo; o resto começa em 0
+				-- chão abaixo de 0 (rio rebaixado): lâmina fina no fundo; o resto começa em -FloorDepth (topo da terra)
 				local h = grid.Height[i]
 				local s = slab(
 					kind,
 					(x - w / 2) * size,
-					if h < 0 then h - cfg.SunkLayer else 0,
+					if h < 0 then h - cfg.SunkLayer else -cfg.FloorDepth,
 					(z - d / 2) * size,
 					(x1 + 1 - w / 2) * size,
 					h,
@@ -605,7 +615,7 @@ local function base(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 		end
 		-- embaixo do rio rebaixado a terra para antes (a lâmina de água fica em cima dela)
 		local h = grid.Height[i]
-		local top = if h < 0 then h - cfg.SunkLayer else 0
+		local top = if h < 0 then h - cfg.SunkLayer else -cfg.FloorDepth
 		local tag = if coastal then tostring((x // check + z // check) % 2) else "0"
 		local byTop = baseKeys[tag]
 		local key = byTop[top]
@@ -637,10 +647,12 @@ end
 -- Segue o recorte real do cais (inclusive as duas pontas das ruas). Uma face e uma
 -- lâmina de espuma por trecho reto. As duas ficam acima da água e abaixo do piso seco.
 local function quay(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
-	local r = grid.Harbor
-	if not r then
+	local port = grid.Harbor
+	if not port then
 		return
 	end
+	-- até a borda sul: a boca do porto (água da planta até o mar) ganha o mesmo cais; água com mar não tem cais
+	local r = { port[1], port[2], port[3], grid.Depth }
 	local size, style = cfg.CellSize, cfg.Harbor
 	local function emit(x: number, z: number, dx: number, dz: number, nx: number, nz: number, y: number)
 		local function band(name: string, from: number, to: number, top: number, color: RGB)
@@ -662,7 +674,8 @@ local function quay(out: { Slab }, grid: Grid, biome: Biome, cfg: any)
 					local x, z = if horizontal then j else fixed, if horizontal then fixed else j
 					local i = z * grid.Width + x + 1
 					local neighbor = i - sign * (if horizontal then grid.Width else 1)
-					if j < r[a + 2] and grid.Kind[i] == "Water" and grid.Kind[neighbor] ~= "Water" then
+					local other = grid.Kind[neighbor]
+					if j < r[a + 2] and grid.Kind[i] == "Water" and other ~= "Water" and other ~= "Sea" then
 						start = start or j
 					elseif start then
 						local edge = fixed + (if sign < 0 then 1 else 0)

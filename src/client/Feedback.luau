@@ -1,7 +1,7 @@
 --!strict
 -- Feedback triplo de toda ação (Config/FeedbackConfig): SOM + SHAKE + NÚMERO pequeno, sempre juntos.
---   Feedback.play("Buy", { Gui = botão, Amount = 120 })     -- na UI: balança o botão e o número sai dele
---   Feedback.play("Eat", { World = posição, Amount = 5 })  -- no mundo: treme a câmera e o número sai do lugar
+--   Feedback.play("LevelUpRow", { Gui = rótulo })            -- na UI: balança o rótulo e o número sai dele
+--   Feedback.play("Xp", { World = posição, Amount = 5 })    -- no mundo: treme a câmera e o número sai do lugar
 -- Todo botão do jogo ganha o feedback de "Click" sozinho (Feedback.init escuta o PlayerGui).
 
 local Players = game:GetService("Players")
@@ -9,12 +9,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FeedbackConfig = require(Shared.Config.FeedbackConfig)
 local SfxConfig = require(Shared.Config.SfxConfig)
 local Shake = require(Shared.Logic.Shake)
+local SfxMix = require(Shared.Logic.SfxMix)
+local Motion = require(script.Parent.Ui.Motion)
 local Style = require(script.Parent.Ui.Style)
 local Options = require(script.Parent.Options)
 
@@ -37,6 +40,7 @@ export type Target = {
 }
 
 local lastSound: { [string]: number } = {}
+local lastOverClick = 0
 local cameraShake = 0
 local cameraStart = 0
 local cameraSeconds = 0.1
@@ -62,16 +66,30 @@ local function playSound(kind: string, spec: FeedbackConfig.Sound, pitch: number
 	if now - (lastSound[kind] or 0) < spec.MinGap then
 		return nil
 	end
-	if #soundFolder:GetChildren() >= SfxConfig.MaxSounds then
+	local master = Options.volume("Sfx")
+	if master <= 0 then
+		return nil -- mudo não ocupa vaga
+	end
+	local priority = (SfxConfig.Priority :: { [string]: number })[kind] or 1
+	local playing = soundFolder:GetChildren()
+	local priorities = {}
+	for i, other in playing do
+		priorities[i] = (other:GetAttribute("Priority") :: number?) or 1
+	end
+	local slot = SfxMix.slot(priorities, priority, SfxConfig.MaxSounds)
+	if slot == nil then
 		return nil -- teto global: rajada + acerto + skill não empilham sem limite
+	elseif slot > 0 then
+		playing[slot]:Destroy()
 	end
 	lastSound[kind] = now
 	local sound = Instance.new("Sound")
 	sound.SoundId = spec.Id
 	-- som repetitivo (Jitter > 0) também varia um pouco de volume; som "símbolo" (Jitter 0) não
 	local variation = if spec.Jitter > 0 then 1 + (math.random() * 2 - 1) * SfxConfig.VolumeJitter else 1
-	sound.Volume = spec.Volume * volume * variation * Options.volume("Sfx")
+	sound.Volume = spec.Volume * volume * variation * master
 	sound.PlaybackSpeed = spec.Pitch * pitch + (math.random() * 2 - 1) * spec.Jitter
+	sound:SetAttribute("Priority", priority)
 	sound.Parent = soundFolder
 	sound:Play()
 	sound.Ended:Once(function()
@@ -218,6 +236,9 @@ function Feedback.play(kind: string, target: Target): Sound?
 		warn("[Feedback] tipo desconhecido:", kind)
 		return nil
 	end
+	if (SfxConfig.OverClick :: { [string]: boolean })[kind] then
+		lastOverClick = os.clock()
+	end
 	local sound = playSound(kind, spec.Sound, target.Pitch or 1, target.Volume or 1)
 	if spec.Shake.Camera then
 		shakeCamera(spec.Shake.Camera * (target.Strength or 1), spec.Shake.Seconds)
@@ -249,7 +270,21 @@ local function hookButton(item: Instance)
 	if item:IsA("GuiButton") and not item:GetAttribute("FeedbackHooked") then
 		item:SetAttribute("FeedbackHooked", true)
 		item.Activated:Connect(function()
-			Feedback.play("Click", { Gui = visualOf(item) })
+			-- um quadro depois: se o clique abriu/fechou janela ou foi recusado, só aquele som toca
+			task.delay(0, function()
+				if os.clock() - lastOverClick > SfxConfig.SameClick then
+					Feedback.play("Click", { Gui = visualOf(item) })
+				end
+			end)
+		end)
+		item.MouseEnter:Connect(function()
+			local size = item.AbsoluteSize
+			if
+				UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+				and (size.X <= SfxConfig.HoverMaxWidth or size.Y <= SfxConfig.HoverMaxHeight)
+			then
+				Feedback.play("Hover", { NoNumber = true })
+			end
 		end)
 	end
 end
@@ -257,6 +292,9 @@ end
 function Feedback.init()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	numberGui.Parent = playerGui
+	Motion.onPanel = function(kind: string)
+		Feedback.play(kind, { NoNumber = true })
+	end
 	for _, item in playerGui:GetDescendants() do
 		hookButton(item)
 	end

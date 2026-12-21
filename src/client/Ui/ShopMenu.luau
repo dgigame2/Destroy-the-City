@@ -11,12 +11,20 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local BundleInventory = require(Shared.Logic.BundleInventory)
+local Ledger = require(Shared.Logic.LimitedPassLedger)
+local Prices = require(Shared.Logic.Prices)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
+local BundleFormArt = require(Shared.Config.BundleFormArtConfig)
+local TornadoSkins = require(Shared.Logic.TornadoSkins)
 local Remotes = require(Shared.Remotes)
 
+local VisualModels = require(script.Parent.Parent.City.VisualModels)
 local Style = require(script.Parent.Style)
+local ShopPalette = require(Shared.Config.ShopPalette)
 local Menu = require(script.Parent.Menu)
 local ShopMotion = require(script.Parent.ShopMotion)
 local StarterCard = require(script.Parent.StarterCard)
@@ -31,6 +39,8 @@ local LIGHT = Color3.fromRGB(228, 244, 255)
 local ShopMenu = {}
 
 local stock: { [string]: number } = {} -- cópias que restam de cada bundle (o servidor conta)
+local stockChecked = false
+local STOCK_REFRESH_SECONDS = 10
 
 local function decoded(attribute: string): any
 	local text = localPlayer:GetAttribute(attribute)
@@ -44,8 +54,62 @@ local function decoded(attribute: string): any
 end
 
 local PRICE_SIZE = 17 -- todos os preços e botões do Shop com o mesmo tamanho de texto
+local CONFIRM_SECONDS = 3
+local pending: { Button: GuiButton, Hint: Frame }? = nil
+
+local function cancelConfirm()
+	local current = pending
+	pending = nil
+	if current then
+		current.Hint:Destroy()
+	end
+end
+
+local function passBundle(key: string): MonetizationConfig.Bundle?
+	for _, bundle in MonetizationConfig.Bundles do
+		if bundle.Key == key and bundle.PassMode then
+			return bundle
+		end
+	end
+	return nil
+end
 
 local function buyProduct(key: string)
+	local pass = passBundle(key)
+	if pass then
+		if not Ledger.enabled(pass.PassMode, pass.PassLaunchEnabled, pass.GamePassId) then
+			InterfaceController.toast("COMING SOON")
+			return
+		end
+		if type(ReplicatedStorage:GetAttribute(Prices.attr(key))) ~= "number" then
+			InterfaceController.toast("PRICE UNAVAILABLE")
+			return
+		end
+		if stock[key] == nil then
+			InterfaceController.toast("STOCK UNAVAILABLE")
+			return
+		end
+		if stock[key] <= 0 then
+			InterfaceController.toast("SOLD OUT")
+			return
+		end
+		task.spawn(function()
+			local ok, opened, reason = pcall(function()
+				return Remotes.func(Remotes.Names.Functions.BeginBundlePassPurchase):InvokeServer(key)
+			end)
+			if not ok or not opened then
+				InterfaceController.toast(
+					if reason == "sold_out"
+						then "SOLD OUT"
+						elseif reason == "owned" then "ALREADY OWNED"
+						elseif reason == "unconfigured" then "COMING SOON"
+						elseif reason == "prompt_pending" or reason == "reserved_elsewhere" then "CHECKOUT ALREADY OPEN"
+						else "PURCHASE UNAVAILABLE"
+				)
+			end
+		end)
+		return
+	end
 	if stock[key] == 0 then
 		InterfaceController.toast("SOLD OUT")
 		return
@@ -69,16 +133,56 @@ local function priceButton(
 	price: string,
 	owned: boolean,
 	onSale: boolean,
-	onClick: () -> ()
+	onClick: () -> (),
+	blockedText: string?
 )
-	local theme = if owned then "gray" elseif onSale then "green" else "gray"
-	local button = Menu.button(parent, theme, x, y, w, h, 11, if owned then nil else onClick)
-	local text = if owned then "OWNED" else `{Style.Robux} {price}` -- sem id no site: o clique avisa COMING SOON
-	Menu.label(button, w / 2, h / 2 - 2, text, PRICE_SIZE)
+	local buyable = not owned and onSale
+	local theme = if buyable then "shopBuy" else "shopBlocked"
+	local button = Menu.button(parent, theme, x, y, w, h, 11)
+	if not owned then
+		button.Activated:Connect(function()
+			if not onSale or (pending and pending.Button == button) then
+				cancelConfirm()
+				onClick()
+				return
+			end
+			cancelConfirm()
+			local hint = Style.block("BuyConfirm", "shopData", UDim2.fromOffset(w + 12, 28), 12, 8)
+			hint.AnchorPoint = Vector2.new(0.5, 1)
+			hint.Position = UDim2.new(0.5, 0, 0, -3)
+			local label = Style.heavy("Text", "CLICK AGAIN TO BUY!", 13)
+			label.Size = UDim2.new(1, -6, 1, -2)
+			label.Position = UDim2.fromOffset(3, 0)
+			label.ZIndex = 13
+			label.Parent = hint
+			hint.Parent = button
+			local current = { Button = button, Hint = hint }
+			pending = current
+			task.delay(CONFIRM_SECONDS, function()
+				if pending == current then
+					cancelConfirm()
+				end
+			end)
+		end)
+	end
+	local text = if owned then "OWNED" elseif buyable then `BUY  {Style.Robux} {price}` else blockedText or "COMING SOON"
+	local label = Menu.label(button, w / 2, Menu.mid(h), text, PRICE_SIZE)
+	Menu.fitText(label, w)
+	label.Size = UDim2.fromOffset(label.Size.X.Offset, math.min(label.Size.Y.Offset, h - 12))
+	label.TextScaled = true
+	Style.shopCaption(label, buyable)
 	return button
 end
 
 local function productOnSale(key: string): boolean
+	local pass = passBundle(key)
+	if pass then
+		local left = stock[key]
+		return Ledger.enabled(pass.PassMode, pass.PassLaunchEnabled, pass.GamePassId)
+			and left ~= nil
+			and left > 0
+			and type(ReplicatedStorage:GetAttribute(Prices.attr(key))) == "number"
+	end
 	for _, product in ProductConfig do
 		if product.Key == key then
 			return product.ProductId ~= 0
@@ -88,6 +192,10 @@ local function productOnSale(key: string): boolean
 end
 
 local function priceOf(key: string): string
+	local pass = passBundle(key)
+	if pass then
+		return Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(key)), "SOON")
+	end
 	for _, product in ProductConfig do
 		if product.Key == key then
 			return product.PriceLabel
@@ -96,42 +204,67 @@ local function priceOf(key: string): string
 	return "?"
 end
 
-local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
+local BUNDLE_HEIGHT = 356
+local BUNDLE_GAP = 14
+local GALAXY_EXTRA_HEIGHT = 90 -- duas fileiras de formas e uma linha só para objeto/preço
+
+local function bundleHeight(hasObject: boolean): number
+	return BUNDLE_HEIGHT + (if hasObject then GALAXY_EXTRA_HEIGHT else 0)
+end
+
+local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any, manageSkin: (string) -> ()): number
 	local y = 6
 	for _, bundle in MonetizationConfig.Bundles do
 		local extra = bundle.Object ~= nil
-		local h = 322 -- lista de vantagens termina em 244; a linha de baixo (objeto e preço) fica livre
-		local card = Menu.block(pane, bundle.Color, 6, y, PW, h, 18, true)
+		local h = bundleHeight(extra)
+		local lower = if extra then GALAXY_EXTRA_HEIGHT else 0
+		local card = Menu.block(pane, "shopPanel", 6, y, PW, h, 18, false)
 		local title = Menu.label(card, 16, 24, bundle.Name, 24, "l")
 		local forms: { ImageLabel } = {}
 		local bonuses: { ImageLabel } = {}
-		local tag = Menu.block(card, "orange", PW - 148, 10, 132, 28, 9)
+		local ready: { [string]: boolean } = {}
+		local readyCount = 0
+		local isGalaxy = bundle.Skin == "Dragon"
+		local legacyBreeze = false
+		for _, form in TornadoConfig.Forms do
+			local prefab = TornadoSkins.modelName(TornadoSkinConfig, form.Name, bundle.Skin)
+			local fallback = TornadoSkins.fallbackModelName(TornadoSkinConfig, form.Name, bundle.Skin)
+			if prefab and VisualModels.hasSkin(prefab) then
+				ready[form.Name] = true
+				readyCount += 1
+			elseif isGalaxy and fallback and VisualModels.hasSkin(fallback) then
+				legacyBreeze = true
+			end
+		end
+		local tag = Menu.block(card, "shopData", PW - 148, 10, 132, 28, 9)
 		Menu.fitText(Menu.label(tag, 66, 13, bundle.Tag, 12), tag.Size.X.Offset)
-		local skin = if extra then UiConfig.ShopArt.GalaxyDragon else UiConfig.ShopArt.CandySwirl
+		local bundleArt = if isGalaxy then BundleFormArt.Dragon else BundleFormArt.Candy
+		local skin = if isGalaxy and not ready.Breeze
+			then UiConfig.ShopArt.GalaxyDragon
+			else bundleArt.Breeze or UiConfig.ShopArt.CandySwirl
 		local hero =
 			Menu.icon(card, skin, if extra then 88 else 96, if extra then 90 else 98, if extra then 96 else 110)
-		if extra then
-			-- a linha de baixo é do objeto + preço: as formas ficam embaixo do tornado
-			-- 2 fileiras de 7 sob o tornado (coluna da esquerda, antes das vantagens em x=190)
-			for k, form in TornadoConfig.Forms do
-				forms[k] =
-					Menu.icon(card, UiConfig.FormIcons[form.Name], 22 + (k - 1) % 7 * 24, 158 + (k - 1) // 7 * 26, 22)
+		local availability = if readyCount == 0
+			then (if legacyBreeze then "CLASSIC BREEZE" else "SKIN PREVIEW")
+			elseif readyCount == 1 and ready.Breeze then "BREEZE SKIN AVAILABLE"
+			else string.format("%d FORMS READY", readyCount)
+		Menu.label(card, if extra then 88 else 96, 160, availability, 11)
+		local formSize, formStep = 36, 44
+		local perRow = math.ceil(#TornadoConfig.Forms / 2)
+		for k, form in TornadoConfig.Forms do
+			local asset = bundleArt[form.Name]
+			if not asset or (isGalaxy and not ready[form.Name]) then
+				continue
 			end
-		else
-			-- linha de baixo livre: tornado grande em cima e todas as formas em 2 fileiras na caixa de baixo
-			Menu.label(card, 96, 160, `ALL {#TornadoConfig.Forms} FORMS`, 12)
-			local formSize, formStep = 30, 44
-			local perRow = math.ceil(#TornadoConfig.Forms / 2)
-			for k, form in TornadoConfig.Forms do
-				local col, row = (k - 1) % perRow, (k - 1) // perRow
-				forms[k] = Menu.icon(
-					card,
-					UiConfig.FormIcons[form.Name],
-					14 + formSize / 2 + col * formStep,
-					262 + row * 36,
-					formSize
-				)
-			end
+			local col, row = (k - 1) % perRow, (k - 1) // perRow
+			forms[k] = Menu.icon(
+				card,
+				asset,
+				14 + formSize / 2 + col * formStep,
+				(if extra then 275 else 262) + row * (if extra then 40 else 36),
+				formSize
+			)
+			forms[k].Name = "Preview_" .. (form.Name:gsub(" ", "_"))
 		end
 		-- vantagens em grade: skin | XP, dano | scrap, e a name tag num bloco largo embaixo
 		local colW = (PW - 202 - 8) / 2
@@ -141,9 +274,14 @@ local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
 			local ph = if wide then 50 else 64
 			local x = 190 + if wide then 0 else (k - 1) % 2 * (colW + 8)
 			local py = 48 + if wide then 144 else (k - 1) // 2 * 72
-			local line = Menu.block(card, "navy", x, py, w, ph, 10)
+			local line = Menu.block(card, "shopData", x, py, w, ph, 10)
 			bonuses[k] = Menu.icon(line, perk.Icon, 24, ph / 2, 30)
-			local text = Menu.paragraph(line, 46, 4, w - 52, ph - 8, perk.Text, 12)
+			local availability = if readyCount == 0
+				then (if legacyBreeze then "SKIN: CLASSIC BREEZE" else "SKIN: PREVIEW ONLY FOR NOW")
+				elseif readyCount == 1 and ready.Breeze then "SKIN: BREEZE (MORE FORMS LATER)"
+				else string.format("SKIN: %d FORMS READY", readyCount)
+			local copy = if k == 1 then availability else perk.Text
+			local text = Menu.paragraph(line, 46, 4, w - 52, ph - 8, copy, 12)
 			text.TextYAlignment = Enum.TextYAlignment.Center
 			local constraint = text:FindFirstChildOfClass("UITextSizeConstraint")
 			if constraint then
@@ -154,27 +292,30 @@ local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
 			text.TextColor3 = Color3.new(1, 1, 1)
 		end
 		local owned = perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true
-		local left = stock[bundle.Key]
-		-- faixa vermelha na coluna da esquerda (não encosta nas vantagens): edição limitada e quantas cópias restam
+		local left = if bundle.Limit > 0 then stock[bundle.Key] else nil
 		local soldOut = left == 0
-		local banner =
-			Menu.block(card, if soldOut then "gray" else "red", 24, if extra then 204 else 178, 156, 48, 10, true)
-		Menu.fitText(
-			Menu.label(banner, 78, if soldOut then 24 else 16, if soldOut then "SOLD OUT" else "LIMITED", 11.5),
-			banner.Size.X.Offset
-		)
-		if not soldOut then
-			local remaining = Menu.label(
-				banner,
-				78,
-				33,
-				if left ~= nil then `{left}/{bundle.Limit} LEFT` else `ONLY {bundle.Limit}`,
-				10.5
-			)
-			Menu.fitText(remaining, banner.Size.X.Offset)
+		local fraction, stockCopy = BundleInventory.bar(bundle.Limit, left, stockChecked)
+		if stockCopy then
+			local banner = Menu.block(card, "shopData", 24, if extra then 204 else 178, 156, 48, 10)
+			Menu.fitText(Menu.label(banner, 78, 9, "LIMITED STOCK", 10), 156)
+			local track = Menu.frame(banner, 10, 19, 136, 8)
+			track.BackgroundTransparency = 0
+			track.BackgroundColor3 = Color3.fromHex(ShopPalette.StockTrack)
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = track
+			if fraction and fraction > 0 then
+				local fill = Menu.frame(track, 0, 0, 0, 0)
+				fill.Size = UDim2.fromScale(fraction, 1)
+				fill.BackgroundTransparency = 0
+				fill.BackgroundColor3 = Color3.fromHex(ShopPalette.Stock)
+				local fillRound = round:Clone()
+				fillRound.Parent = fill
+			end
+			Menu.fitText(Menu.label(banner, 78, 35, stockCopy, 9.5), 156)
 		end
 		if extra then
-			local box = Menu.block(card, "purple", 14, 252, 322, 58, 12)
+			local box = Menu.block(card, "shopData", 14, 252 + lower, 322, 58, 12)
 			for _, object in WindConfig.Objects do
 				if object.Id == bundle.Object then
 					table.insert(bonuses, Menu.icon(box, object.Icon, 30, 29, 48))
@@ -190,14 +331,19 @@ local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
 			end
 		end
 		local price: GuiButton? = nil
-		if left == 0 and not owned then
-			local sold = Menu.button(card, "gray", PW - 180, 254, 164, 54, 11)
-			Menu.label(sold, 82, 25, "SOLD OUT", PRICE_SIZE)
+		if owned then
+			local manage = Menu.button(card, "shopData", PW - 180, 254 + lower, 164, 54, 11, function()
+				manageSkin(bundle.Skin)
+			end)
+			Menu.fitText(Menu.label(manage, 82, Menu.mid(54), "MANAGE SKIN", 13), 164)
+		elseif left == 0 then
+			local sold = Menu.button(card, "shopBlocked", PW - 180, 254 + lower, 164, 54, 11)
+			Style.shopCaption(Menu.label(sold, 82, Menu.mid(54), "SOLD OUT", PRICE_SIZE), false)
 		else
 			price = priceButton(
 				card,
 				PW - 180,
-				254,
+				254 + lower,
 				164,
 				54,
 				priceOf(bundle.Key),
@@ -205,7 +351,8 @@ local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
 				productOnSale(bundle.Key),
 				function()
 					buyProduct(bundle.Key)
-				end
+				end,
+				if bundle.Limit > 0 and left == nil then stockCopy else nil
 			)
 		end
 		if not owned and not soldOut then
@@ -217,12 +364,16 @@ local function bundles(pane: Instance, scroll: ScrollingFrame, perks: any)
 				Price = if productOnSale(bundle.Key) then price else nil,
 			})
 		end
-		y += h + 14
+		local guideHeight = 36
+		local guide = Menu.block(card, "shopData", 14, 314 + lower, PW - 28, guideHeight, 9)
+		local guideText =
+			Menu.label(guide, (PW - 28) / 2, Menu.mid(guideHeight), "EQUIP SKINS IN INDEX > FORMS > SKINS", 12.5)
+		Menu.fitText(guideText, PW - 28)
+		guideText.Size = UDim2.fromOffset(guideText.Size.X.Offset, 23)
+		guideText.TextScaled = true
+		y += h + BUNDLE_GAP
 	end
-	Menu.fitText(
-		Menu.label(pane, PW / 2, y + 10, "Skin art is a placeholder until the models are ready", 11, "c", LIGHT),
-		PW
-	)
+	return y
 end
 
 local function starter(pane: Instance, scroll: ScrollingFrame, perks: any): number
@@ -237,11 +388,14 @@ local function starter(pane: Instance, scroll: ScrollingFrame, perks: any): numb
 end
 
 local function forever(pane: Instance, scroll: ScrollingFrame, perks: any)
-	Menu.label(pane, PW / 2, 10, "Buy in order · each step replaces the last one · never expires", 11, "c", LIGHT)
+	local intro =
+		Menu.label(pane, PW / 2, 10, "Buy in order · each step replaces the last one · never expires", 11, "c", LIGHT)
+	Menu.fitText(intro, PW)
+	intro.TextScaled = true
 	local have = tonumber(perks.Forever) or 0
 	for step, def in MonetizationConfig.Forever do
 		local nextOne = step == have + 1
-		local theme = if step <= have then "green" elseif nextOne then "orange" else "gray"
+		local theme = if step <= have or nextOne then "shopPanel" else "shopBlocked"
 		local card =
 			Menu.block(pane, theme, 6 + ((step - 1) % 3) * 178, 28 + ((step - 1) // 3) * 158, 170, 148, 16, true)
 		local icon = Menu.icon(card, icons.Xp, 40, 48, 52)
@@ -256,8 +410,11 @@ local function forever(pane: Instance, scroll: ScrollingFrame, perks: any)
 			end)
 		else
 			-- ainda não dá para comprar: cinza (igual ao botão de preço), preço no centro e cadeado normal no canto de cima do card
-			local locked = Menu.block(card, "gray", 10, 94, 150, 46, 11)
-			Menu.label(locked, 75, 21, `{Style.Robux} {def.Price}`, PRICE_SIZE)
+			local locked = Menu.block(card, "shopBlocked", 10, 94, 150, 46, 11)
+			local label = Menu.label(locked, 75, Menu.mid(46), `LOCKED  {Style.Robux} {def.Price}`, 13)
+			Menu.fitText(label, 150)
+			label.TextScaled = true
+			Style.shopCaption(label, false)
 			Menu.icon(card, icons.Lock, 146, 24, 34)
 		end
 	end
@@ -270,7 +427,7 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any)
 	for k, pass in MonetizationConfig.Passes do
 		local card = Menu.block(
 			pane,
-			pass.Theme,
+			"shopPanel",
 			6 + ((k - 1) % 2) * (PASS_W + 6),
 			6 + ((k - 1) // 2) * (PASS_H + 8),
 			PASS_W,
@@ -322,7 +479,7 @@ local function admin(pane: Instance, scroll: ScrollingFrame)
 	for k, event in MonetizationConfig.Admin do
 		local card = Menu.block(
 			pane,
-			"navy",
+			"shopPanel",
 			6 + ((k - 1) % 2) * (ADMIN_W + 8),
 			6 + ((k - 1) // 2) * (ADMIN_H + 8),
 			ADMIN_W,
@@ -334,8 +491,11 @@ local function admin(pane: Instance, scroll: ScrollingFrame)
 		local name = Menu.label(card, 90, 28, event.Name, 13, "l")
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		Menu.fitText(name, ADMIN_W - 90 - 8)
-		local tag = Menu.block(card, "red", 90, 46, 124, 24, 8)
-		Menu.fitText(Menu.label(tag, 62, 10, "WHOLE SERVER", 11), tag.Size.X.Offset)
+		local tag = Menu.block(card, "shopData", 90, 43, 146, 32, 8)
+		local tagText = Menu.label(tag, 73, Menu.mid(32), "WHOLE SERVER", 12, nil)
+		Menu.fitText(tagText, tag.Size.X.Offset)
+		tagText.Size = UDim2.fromOffset(tagText.Size.X.Offset, 21)
+		tagText.TextScaled = true
 		ShopMotion.bind(scroll, card, { Icons = { icon } })
 		Menu.paragraph(card, 12, 78, ADMIN_W - 24, 84, event.Text, 11)
 		priceButton(card, 12, 166, ADMIN_W - 24, 40, event.Price, false, productOnSale(event.Key), function()
@@ -383,7 +543,7 @@ local function sectionHeader(parent: Instance, text: string): number
 	return HEADER_H
 end
 
-function ShopMenu.build(): Menu.Window
+function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> ())
 	local order = { "STARTER", "PASSES", "BUNDLES", "FOREVER XP", "ADMIN" }
 	local window = Menu.window("SHOP", icons.Basket, {
 		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0 },
@@ -396,6 +556,7 @@ function ShopMenu.build(): Menu.Window
 	local tops: { number } = {} -- y de cada secao no painel unico (0 se a secao nao existe)
 	local function refresh()
 		local keep = scroll.CanvasPosition -- atualizar estoque/posse nao joga o jogador de volta ao topo
+		cancelConfirm()
 		Menu.clear(scroll)
 		local perks, ownedPasses = decoded("Perks"), decoded("Passes")
 		local y = 0
@@ -420,8 +581,7 @@ function ShopMenu.build(): Menu.Window
 			return 6 + math.ceil(#MonetizationConfig.Passes / 2) * 158
 		end)
 		section(3, "Bundles", function(body)
-			bundles(body, scroll, perks)
-			return 6 + #MonetizationConfig.Bundles * 336 + 24
+			return bundles(body, scroll, perks, manageSkin)
 		end)
 		section(4, "Forever XP", function(body)
 			forever(body, scroll, perks)
@@ -438,7 +598,13 @@ function ShopMenu.build(): Menu.Window
 	local function factor(): number
 		return scroll.AbsoluteCanvasSize.Y / math.max(scroll.CanvasSize.Y.Offset, 1)
 	end
+	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.Root.Visible then
+			cancelConfirm()
+		end
+	end)
 	window.OnTab = function(index: number)
+		cancelConfirm()
 		local k = factor()
 		local reach = math.max(scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y, 0)
 		local goal = Vector2.new(0, math.min((tops[index] or 0) * k, reach))
@@ -465,19 +631,29 @@ function ShopMenu.build(): Menu.Window
 		end
 		window.Mark(current)
 	end)
-	-- pergunta o estoque ao servidor sem travar a abertura; só redesenha se mudou
+	-- Atualiza apenas com a loja aberta e só redesenha quando o saldo confirmado muda.
+	local fetching = false
 	local function fetchStock()
+		if fetching then
+			return
+		end
+		fetching = true
 		local ok, result = pcall(function()
 			return Remotes.func(Remotes.Names.Functions.BundleStock):InvokeServer()
 		end)
-		if not ok or type(result) ~= "table" then
-			return
-		end
-		local changed = false
-		for key, value in result do
-			if stock[key] ~= value then
-				stock[key] = value
-				changed = true
+		fetching = false
+		local changed = not stockChecked
+		stockChecked = true
+		if ok and type(result) == "table" then
+			for _, bundle in MonetizationConfig.Bundles do
+				local value = BundleInventory.count(result[bundle.Key])
+				if value ~= nil and bundle.Limit > 0 then
+					value = math.min(value, bundle.Limit)
+					if stock[bundle.Key] ~= value then
+						stock[bundle.Key] = value
+						changed = true
+					end
+				end
 			end
 		end
 		if changed and window.IsOpen() then
@@ -488,6 +664,14 @@ function ShopMenu.build(): Menu.Window
 		refresh()
 		task.spawn(fetchStock)
 	end
+	task.spawn(function()
+		while true do
+			task.wait(STOCK_REFRESH_SECONDS)
+			if window.IsOpen() then
+				fetchStock()
+			end
+		end
+	end)
 	for _, attribute in { "Perks", "Passes" } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(function()
 			if window.IsOpen() then
@@ -495,7 +679,35 @@ function ShopMenu.build(): Menu.Window
 			end
 		end)
 	end
-	return window
+	for _, bundle in MonetizationConfig.Bundles do
+		if bundle.PassMode then
+			ReplicatedStorage:GetAttributeChangedSignal(Prices.attr(bundle.Key)):Connect(function()
+				if window.IsOpen() then
+					refresh()
+				end
+			end)
+		end
+	end
+	return window,
+		function(bundleKey: string)
+			window.Open()
+			local offset = 0
+			local found = false
+			for _, bundle in MonetizationConfig.Bundles do
+				if bundle.Key == bundleKey then
+					found = true
+					break
+				end
+				offset += bundleHeight(bundle.Object ~= nil) + BUNDLE_GAP
+			end
+			local top = (tops[3] or 0) + HEADER_H + (if found then offset else 0)
+			task.defer(function()
+				if window.IsOpen() then
+					local reach = math.max(scroll.AbsoluteCanvasSize.Y - scroll.AbsoluteSize.Y, 0)
+					scroll.CanvasPosition = Vector2.new(0, math.min(top * factor(), reach))
+				end
+			end)
+		end
 end
 
 return ShopMenu

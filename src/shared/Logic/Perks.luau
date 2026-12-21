@@ -3,7 +3,9 @@
 -- (bundles, starter, degrau do Forever XP, boost); game passes vêm do Roblox a cada entrada.
 
 export type Data = {
-	Bundles: { [string]: boolean }, -- chave do bundle
+	Bundles: { [string]: boolean }, -- chave do bundle (Developer Product legado)
+	PassBundleGrants: { [string]: boolean }, -- deduplica extras permanentes; não é prova de posse ativa
+	EquippedSkin: string?, -- nil = original; uma compra por si só nunca equipa
 	Starter: boolean,
 	Forever: number, -- degrau comprado (0 = nenhum)
 	BoostLeft: number, -- segundos de TEMPO DE JOGO que ainda faltam do 2x XP do starter (só desce com o jogador no servidor)
@@ -29,7 +31,7 @@ export type Result = {
 local Perks = {}
 
 function Perks.new(): Data
-	return { Bundles = {}, Starter = false, Forever = 0, BoostLeft = 0, XpBoostLeft = 0 }
+	return { Bundles = {}, PassBundleGrants = {}, Starter = false, Forever = 0, BoostLeft = 0, XpBoostLeft = 0 }
 end
 
 function Perks.sanitize(cfg: any, saved: any): Data
@@ -41,6 +43,19 @@ function Perks.sanitize(cfg: any, saved: any): Data
 		for _, bundle in cfg.Bundles do
 			if saved.Bundles[bundle.Key] == true then
 				data.Bundles[bundle.Key] = true
+				if type(bundle.Skin) == "string" and saved.EquippedSkin == bundle.Skin then
+					data.EquippedSkin = bundle.Skin
+				end
+			end
+		end
+	end
+	if type(saved.PassBundleGrants) == "table" then
+		for _, bundle in cfg.Bundles do
+			if saved.PassBundleGrants[bundle.Key] == true then
+				data.PassBundleGrants[bundle.Key] = true
+				if type(bundle.Skin) == "string" and saved.EquippedSkin == bundle.Skin then
+					data.EquippedSkin = bundle.Skin
+				end
 			end
 		end
 	end
@@ -119,7 +134,7 @@ function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, _now
 		Speed = if passes.TurboWind then cfg.TurboWind else 0,
 		Cooldown = if passes.QuickSkill then cfg.QuickSkill else 1,
 		Vip = vip,
-		Tag = tag,
+		Tag = if data.Bundles.BundleCandy and data.Bundles.BundleDragon then cfg.CombinedBundleTag else tag,
 		OrbReach = if vip then cfg.Vip.OrbReach else 0,
 		BuffTime = if vip then cfg.Vip.BuffTime else 1,
 		Goals = if vip then cfg.Vip.ExtraGoals else 0,

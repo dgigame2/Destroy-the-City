@@ -1,24 +1,43 @@
 --!strict
--- Placas de top global dentro da SAFE ZONE: MOST KILLS (PvP) e MOST REBIRTHS, guardados em OrderedDataStore.
--- O servidor soma kills/rebirths na memória e grava a cada FLUSH_SECONDS; as placas se atualizam a cada REFRESH_SECONDS.
+-- Placas de top global dentro da SAFE ZONE: MOST XP e MOST KILLS (PvP), guardados em OrderedDataStore com chave UserId.
+-- O servidor soma kills na memória e grava kills/XP a cada FlushSeconds (e ao sair / fechar); as placas se
+-- atualizam a cada RefreshSeconds. Números e posições em Config/LeaderboardConfig; contas em Logic/LeaderboardMath.
+-- XP = XP total colocado nas barras (LeaderboardMath.totalXp a partir de nível/XP/rebirths; só lê, não mexe no save).
 -- shortcut: o servidor desenha as placas por cima da praça que o cliente monta; nome do jogador com cache (sem reler).
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CityService = require(script.Parent.Match.CityService)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Builder = require(Shared.City.Builder)
+local LeaderboardConfig = require(Shared.Config.LeaderboardConfig)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local LeaderboardMath = require(Shared.Logic.LeaderboardMath)
 
 local Leaderboards = {}
 
-local FLUSH_SECONDS = 60
-local REFRESH_SECONDS = 90
-local TOP = 10
+local CFG = LeaderboardConfig
+local LAYOUT = CFG.Layout
+local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 
-local killStore = DataStoreService:GetOrderedDataStore("TopKills")
-local rebirthStore = DataStoreService:GetOrderedDataStore("TopRebirths")
+type Row = { Name: TextLabel, Value: TextLabel, Avatar: ImageLabel }
+
+local stores: { [string]: OrderedDataStore } = {}
+for _, board in CFG.Boards do
+	-- pcall: place não publicado não tem DataStore; o placar fica vazio e o resto do servidor sobe
+	pcall(function()
+		stores[board.Stat] = DataStoreService:GetOrderedDataStore(board.Store)
+	end)
+end
 local pendingKills: { [Player]: number } = {}
-local writtenRebirths: { [Player]: number } = {}
+local writtenXp: { [Player]: number } = {}
 local names: { [number]: string } = {}
+
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
 
 function Leaderboards.addKill(player: Player)
 	pendingKills[player] = (pendingKills[player] or 0) + 1
@@ -52,21 +71,27 @@ local function flush(player: Player)
 	if add and add > 0 then
 		pendingKills[player] = 0
 		local ok = pcall(function()
-			killStore:IncrementAsync(tostring(player.UserId), add)
+			stores.Kills:IncrementAsync(tostring(player.UserId), add)
 		end)
 		if not ok then
 			pendingKills[player] = (pendingKills[player] or 0) + add -- tenta de novo no próximo ciclo
 		end
 	end
-	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-	if rebirths > 0 and writtenRebirths[player] ~= rebirths then
+	-- sem save carregado os atributos não existem: total 0, não grava
+	local total = LeaderboardMath.totalXp(
+		TornadoConfig :: any,
+		(player:GetAttribute("TornadoLevel") :: number?) or 1,
+		(player:GetAttribute("TornadoXp") :: number?) or 0,
+		(player:GetAttribute("Rebirths") :: number?) or 0
+	)
+	if total > 0 and writtenXp[player] ~= total then
 		local ok = pcall(function()
-			rebirthStore:UpdateAsync(tostring(player.UserId), function(old)
-				return math.max(tonumber(old) or 0, rebirths) -- gravação atrasada de outro servidor nunca baixa o ranking
+			stores.Xp:UpdateAsync(tostring(player.UserId), function(old)
+				return math.max(tonumber(old) or 0, total) -- gravação atrasada de outro servidor nunca baixa o ranking
 			end)
 		end)
 		if ok then
-			writtenRebirths[player] = rebirths -- só regrava quando mudou (poupa o limite de requisições)
+			writtenXp[player] = total -- só regrava quando mudou (poupa o limite de requisições)
 		end
 	end
 end
@@ -76,60 +101,182 @@ local function nameOf(userId: number): string
 	if cached then
 		return cached
 	end
+	-- nomes de usuário do Roblox já são moderados pela plataforma: não passam pelo TextService
 	local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
-	names[userId] = if ok then name else "???"
-	return names[userId]
+	if ok then
+		names[userId] = name -- falha não vai para o cache: tenta de novo na próxima leitura
+	end
+	return if ok then name else "..."
 end
 
-local function makeBoard(parent: Instance, title: string, cframe: CFrame): TextLabel
-	local board = Instance.new("Part")
-	board.Name = "Board " .. title
-	board.Anchored = true
-	board.CanCollide = false
-	board.CanQuery = false
-	board.Size = Vector3.new(22, 28, 1)
-	board.CFrame = cframe
-	board.Color = Color3.fromRGB(15, 49, 93)
-	board.Material = Enum.Material.SmoothPlastic
-	board.Parent = parent
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.PixelsPerStud = 30
-	gui.Parent = board
+local function invisible(part: BasePart)
+	part.Anchored = true
+	part.CanCollide = false -- o tornado passa por dentro (não trava o jogador gigante)
+	part.CanQuery = false
+	part.CanTouch = false
+end
+
+local function text(
+	parent: Instance,
+	x0: number,
+	x1: number,
+	top: number,
+	h: number,
+	align: Enum.TextXAlignment
+): TextLabel
+	local w, ph = LAYOUT.Panel.Width, LAYOUT.Panel.Top - LAYOUT.Panel.Bottom
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromScale((x0 + w / 2) / w, (LAYOUT.Panel.Top - top) / ph)
+	label.Size = UDim2.fromScale((x1 - x0) / w, h / ph)
+	label.FontFace = FONT
+	label.Text = ""
+	label.TextColor3 = rgb(CFG.Colors.Text)
+	label.TextStrokeTransparency = 0.4
+	label.TextScaled = true
+	label.TextXAlignment = align
+	label.Parent = parent
+	return label
+end
+
+-- Uma placa: o modelo (ou a versão simples de peças) + letreiro e 10 linhas em SurfaceGui sobre peças invisíveis.
+local function makeBoard(parent: Instance, title: string, base: CFrame): { Row }
+	local s = CFG.Scale
+	-- x do desenho = direita de quem olha de frente = -X local (a frente do modelo é -Z)
+	local function at(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(-x * s, y * s, z * s)
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "Board " .. title
+	folder.Parent = parent
+	local prefab = Builder.prefab(CFG.Prefab)
+	if prefab then
+		local model = prefab:Clone()
+		model:ScaleTo(model:GetScale() * s)
+		-- shortcut: pivô = base da caixa do modelo; se a origem do FBX não for o centro da caixa, ajustar aqui
+		local box, size = model:GetBoundingBox()
+		model.WorldPivot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
+		model:PivotTo(base * CFrame.Angles(0, math.rad(CFG.YawOffset), 0))
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				invisible(part)
+			end
+		end
+		model.Parent = folder
+	else
+		-- placa simples com as medidas do modelo: base redonda, colunas, painel e letreiro
+		local function block(name: string, size: Vector3, cframe: CFrame, color: { number }): Part
+			local part = Instance.new("Part")
+			part.Name = name
+			invisible(part)
+			part.Size = size * s
+			part.CFrame = cframe
+			part.Color = rgb(color)
+			part.Material = Enum.Material.SmoothPlastic
+			part.TopSurface = Enum.SurfaceType.Smooth
+			part.Parent = folder
+			return part
+		end
+		local disc =
+			block("Base", Vector3.new(1.2, 18, 18), at(0, 0.6, 0) * CFrame.Angles(0, 0, math.pi / 2), CFG.Colors.Base)
+		disc.Shape = Enum.PartType.Cylinder
+		for _, side in { -1, 1 } do
+			block("Column", Vector3.new(1.2, 24.2, 1.2), at(side * 7, 13.3, 0), CFG.Colors.Frame)
+		end
+		local mid = (LAYOUT.Panel.Bottom + LAYOUT.Panel.Top) / 2
+		block("PanelFrame", Vector3.new(14.2, 21, 0.6), at(0, mid, 0.12), CFG.Colors.Frame)
+		block("Panel", Vector3.new(13.2, 20, 0.3), at(0, mid, -0.25), CFG.Colors.Panel)
+		block("Sign", Vector3.new(15.4, 2.8, 0.7), at(0, LAYOUT.Title.Y, 0), CFG.Colors.Title)
+	end
+
+	local function surface(name: string, size: Vector3, cframe: CFrame): SurfaceGui
+		local part = Instance.new("Part")
+		part.Name = name
+		invisible(part)
+		part.Transparency = 1
+		part.CastShadow = false
+		part.Size = Vector3.new(size.X * s, size.Y * s, 0.05)
+		part.CFrame = cframe
+		part.Parent = folder
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		gui.Parent = part
+		return gui
+	end
+
+	-- letreiro: cobre o "LEADERBOARD" do modelo com o título da placa
+	local t = LAYOUT.Title
 	local head = Instance.new("TextLabel")
-	head.Size = UDim2.fromScale(1, 0.12)
-	head.BackgroundColor3 = Color3.fromRGB(255, 160, 40)
-	head.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+	head.Size = UDim2.fromScale(1, 1)
+	head.BackgroundColor3 = rgb(CFG.Colors.Title)
+	head.FontFace = FONT
 	head.Text = title
-	head.TextColor3 = Color3.new(1, 1, 1)
+	head.TextColor3 = rgb(CFG.Colors.Text)
+	head.TextStrokeTransparency = 0.3
 	head.TextScaled = true
-	head.Parent = gui
-	local list = Instance.new("TextLabel")
-	list.Position = UDim2.fromScale(0, 0.13)
-	list.Size = UDim2.fromScale(1, 0.87)
-	list.BackgroundTransparency = 1
-	list.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-	list.Text = "Loading..."
-	list.TextColor3 = Color3.new(1, 1, 1)
-	list.TextSize = 36
-	list.TextXAlignment = Enum.TextXAlignment.Left
-	list.TextYAlignment = Enum.TextYAlignment.Top
-	list.Parent = gui
-	return list
+	Instance.new("UICorner").Parent = head
+	head.Parent = surface("Title", Vector3.new(t.Width, t.Height, 0), at(t.X, t.Y, t.Front))
+
+	local panel = LAYOUT.Panel
+	local gui = surface(
+		"Rows",
+		Vector3.new(panel.Width, panel.Top - panel.Bottom, 0),
+		at(0, (panel.Bottom + panel.Top) / 2, LAYOUT.Front)
+	)
+	local rows: { Row } = {}
+	local r = LAYOUT.Rows
+	for i = 0, CFG.Top - 1 do
+		local top = r.Top - i * r.Step + r.Height / 2
+		if not prefab then
+			local bar = text(gui, -6.1, 5.6, top, r.Height, Enum.TextXAlignment.Left)
+			bar.BackgroundTransparency = 0
+			bar.BackgroundColor3 = rgb(if i == 0 then CFG.Colors.First else CFG.Colors.Row)
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = bar
+			text(gui, LAYOUT.Rank[1], LAYOUT.Rank[2], top, r.Height, Enum.TextXAlignment.Left).Text = `#{i + 1}`
+		end
+		-- texto com 70% da altura da linha, centralizado nela
+		local inset = r.Height * 0.15
+		local name = text(gui, LAYOUT.Name[1], LAYOUT.Name[2], top - inset, r.Height * 0.7, Enum.TextXAlignment.Left)
+		local value =
+			text(gui, LAYOUT.Value[1], LAYOUT.Value[2], top - inset, r.Height * 0.7, Enum.TextXAlignment.Right)
+		value.TextColor3 = rgb(CFG.Colors.Value)
+		local a = LAYOUT.Avatar
+		local w, ph = panel.Width, panel.Top - panel.Bottom
+		local center = r.Top - i * r.Step
+		local avatar = Instance.new("ImageLabel")
+		avatar.BackgroundTransparency = 1
+		avatar.AnchorPoint = Vector2.new(0.5, 0.5)
+		avatar.Position = UDim2.fromScale((a.X + w / 2) / w, (panel.Top - center) / ph)
+		avatar.Size = UDim2.fromScale(a.Radius * 2 / w, a.Radius * 2 / ph)
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = avatar
+		avatar.Parent = gui
+		rows[i + 1] = { Name = name, Value = value, Avatar = avatar }
+	end
+	rows[1].Name.Text = "Loading..."
+	return rows
 end
 
-local function refresh(store: OrderedDataStore, list: TextLabel)
-	local ok, pages = pcall(function()
-		return store:GetSortedAsync(false, TOP):GetCurrentPage()
+local function refresh(store: OrderedDataStore, rows: { Row })
+	local ok, page = pcall(function()
+		return store:GetSortedAsync(false, CFG.Top):GetCurrentPage()
 	end)
 	if not ok then
-		return
+		return -- mantém o que já está na placa
 	end
-	local lines = {}
-	for rank, entry in pages do
-		table.insert(lines, `{rank}. {nameOf(tonumber(entry.key) or 0)}  -  {entry.value}`)
+	for i, row in rows do
+		local entry = page[i]
+		local id = if entry then tonumber(entry.key) else nil
+		row.Name.Text = if id then nameOf(id) elseif i == 1 then "No one yet" else ""
+		row.Value.Text = if id then LeaderboardMath.short(entry.value) else ""
+		row.Avatar.Image = if id then `rbxthumb://type=AvatarHeadShot&id={id}&w=150&h=150` else ""
 	end
-	list.Text = if #lines > 0 then table.concat(lines, "\n") else "No one yet"
 end
 
 function Leaderboards.start()
@@ -140,9 +287,9 @@ function Leaderboards.start()
 	Players.PlayerRemoving:Connect(function(player)
 		flush(player)
 		pendingKills[player] = nil
-		writtenRebirths[player] = nil
+		writtenXp[player] = nil
 	end)
-	-- servidor fechando: grava as kills de quem ainda está dentro (em paralelo; o Roblox espera até 30 s)
+	-- servidor fechando: grava kills/XP de quem ainda está dentro (em paralelo; o Roblox espera até 30 s)
 	game:BindToClose(function()
 		local left = 0
 		for _, player in Players:GetPlayers() do
@@ -162,32 +309,28 @@ function Leaderboards.start()
 			task.wait(1)
 			layout = CityService.layout()
 		end
-		local safe = layout.SafeZone
+		local safe = layout.SafeZone :: { number }
 		local cx, cz = (safe[1] + safe[3]) / 2, (safe[2] + safe[4]) / 2
-		local y = (layout.SafeZoneY or 0) + 15
+		local y = layout.SafeZoneY or 0
 		local folder = Instance.new("Folder")
 		folder.Name = "SafeBoards"
 		folder.Parent = workspace
-		-- ao norte do monumento, de frente para o centro da praça
-		local look = Vector3.new(cx, y, cz)
-		local kills = makeBoard(
-			folder,
-			"MOST KILLS",
-			CFrame.lookAt(Vector3.new(cx - 24, y, cz - 52), look + Vector3.new(-24, 0, 0))
-		)
-		local rebirths = makeBoard(
-			folder,
-			"MOST REBIRTHS",
-			CFrame.lookAt(Vector3.new(cx + 24, y, cz - 52), look + Vector3.new(24, 0, 0))
-		)
-		local last = 0
+		local boards = {}
+		for _, board in CFG.Boards do
+			local x, z = LeaderboardMath.spot(safe, CFG.Ring, board.Angle)
+			-- de frente para o centro da praça
+			local base = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(cx, y, cz))
+			table.insert(boards, { Store = stores[board.Stat], Rows = makeBoard(folder, board.Title, base) })
+		end
+		local last = -math.huge
 		while true do
-			if os.clock() - last >= REFRESH_SECONDS then
+			if os.clock() - last >= CFG.RefreshSeconds then
 				last = os.clock()
-				refresh(killStore, kills)
-				refresh(rebirthStore, rebirths)
+				for _, board in boards do
+					refresh(board.Store, board.Rows)
+				end
 			end
-			task.wait(FLUSH_SECONDS)
+			task.wait(CFG.FlushSeconds)
 			for _, player in Players:GetPlayers() do
 				flush(player)
 			end

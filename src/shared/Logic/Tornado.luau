@@ -33,7 +33,7 @@ export type Config = {
 	Forms: { Form },
 }
 
--- XP para sair do nível `level` (no nível máximo a barra não enche mais).
+-- XP para sair do nível `level` (limiar da barra, não teto de XP).
 function Tornado.xpToNext(cfg: Config, level: number): number
 	return cfg.Xp[level]
 end
@@ -72,13 +72,10 @@ function Tornado.xpBonusText(cfg: Config, rebirths: number): string
 	return (string.gsub(string.format("%.1f", bonus), "%.0$", ""))
 end
 
--- Soma o XP (o nível não muda sozinho). Só no fim de tudo (teto e sem rebirth) a barra para cheia.
-function Tornado.addXp(cfg: Config, level: number, xp: number, gain: number, rebirths: number): number
-	xp += gain
-	if level >= Tornado.maxLevel(cfg, rebirths) and rebirths >= Tornado.maxRebirths(cfg) then
-		xp = math.min(xp, Tornado.xpToNext(cfg, level))
-	end
-	return xp
+-- Soma o XP mesmo na forma final, sem subir de nível sozinho nem gravar um total inválido.
+function Tornado.addXp(xp: number, gain: number): number
+	local total = xp + gain
+	return if total >= 0 and total < math.huge then total else xp
 end
 
 -- Barra cheia e ainda abaixo do máximo: pode evoluir (subir 1 nível).

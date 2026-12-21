@@ -2,7 +2,7 @@
 -- Rachaduras de lava do Volcanic Cataclysm (skill 14, Magma Titan; client/City/MagmaCrackFx). Só aparência:
 -- dano, alcance, recarga e duração ficam em Config/SkillConfig (servidor intocado).
 -- Malha = assets/blender/build_magma_cracks_v2.py -> MagmaCracks_v2.glb (+ _Low), disco de raio 100 studs em escala 1,
--- tudo por cima do chão (min y = 0). Peças por anel k = 1..6 (raios 0/14/30/48/66/84): Rocha_k (paleta),
+-- tudo por cima do chão (min y = 0). Peças por anel k = 1..6 (raios 0/14/30/48/66/84): Rocha_k (carvão),
 -- Lava_k (Neon amarelo) e Brasa_k (Neon laranja). Low sem Brasa_1/2. Cada peça = MeshPart "M_<nome>" em
 -- ReplicatedStorage.Assets (assets/malhas.luau). Faltando qualquer peça da qualidade usada, MagmaCrackFx.new devolve
 -- nil e o SkillFx usa o visual antigo (SkillLooks.builders.Magma + burst "Magma").
@@ -18,7 +18,6 @@ return table.freeze({
 	Prefix = "M_",
 	High = "Magma2_", -- peças da qualidade normal
 	Low = "Magma2Low_", -- peças da qualidade Low (menos triângulos)
-	Texture = "rbxassetid://120775189014523", -- MagmaCracks_v2_Palette.png (Image), só nas Rocha_*
 	ModelRadius = 100, -- raio do disco da malha em escala 1
 	Span = 1, -- o disco cobre Span x raio da zona (nível 24: zona 171 => escala 1,71)
 	Lift = 0.1, -- studs acima do chão (evita piscar com o chão)
@@ -28,10 +27,9 @@ return table.freeze({
 	-- e leva RingTime para assentar (nasce com StartScale do tamanho e sobe do chão)
 	Open = table.freeze({ Delay = 0.05, Seconds = 0.7, RingTime = 0.3, StartScale = 0.6 }),
 	Kinds = table.freeze({
-		-- Color da rocha só aparece enquanto a paleta não carrega (imagem em moderação): basalto escuro, não branco
-		Rocha = table.freeze({ Material = "SmoothPlastic", Textured = true, Color = v(64, 54, 50) }),
-		Lava = table.freeze({ Material = "Neon", Textured = false, Color = v(255, 205, 50) }),
-		Brasa = table.freeze({ Material = "Neon", Textured = false, Color = v(255, 105, 20) }),
+		Rocha = table.freeze({ Material = "SmoothPlastic", Color = v(51, 39, 36) }),
+		Lava = table.freeze({ Material = "Neon", Color = v(255, 205, 50) }),
+		Brasa = table.freeze({ Material = "Neon", Color = v(255, 105, 20) }),
 	}),
 	-- lava pulsa (Speed em rad/s; cor escurece até Amount do caminho para vermelho escuro); parada no movimento reduzido
 	Pulse = table.freeze({ Speed = 3, Amount = 0.22 }),
@@ -45,28 +43,33 @@ return table.freeze({
 		LightRange = 60,
 		LightBrightness = 2,
 	}),
-	-- erupção no fim (junto com a explosão grande "Magma" de SkillLooks.burst; a tremida é só a daqui)
+	-- erupção e tremida no fim; SkillLooks.burst é só para a rota sem a malha
 	Erupt = table.freeze({
 		Lava = 60, -- gotas de lava no jato central (x fxScale)
 		LavaSize = 1.4, -- studs em escala 1 (x escala da zona)
 		LavaSpeed = v(55, 95, 0), -- min, max studs/s (x raiz da escala)
 		Gravity = 70,
-		Smoke = 10, -- puffs de fumaça no centro
+		SmokeDelay = 0.1,
+		Smoke = 5, -- puffs de fumaça no centro
 		SmokeSize = 7, -- tamanho inicial (escala 1); cresce até SmokeGrow x isso
 		SmokeGrow = 2.2,
-		SmokeMax = 30, -- teto em studs para a fumaça nunca tampar a tela
+		SmokeMax = 18, -- teto em studs para a fumaça nunca tampar a tela
 		Embers = 50, -- faíscas
-		Rocks = 8, -- pedras voando (x fxScale, mínimo 2)
-		RockSize = v(1.2, 2.6, 0), -- min, max (escala 1)
-		RockRise = v(18, 32, 0), -- altura min, max (escala 1)
-		RockSpread = 0.45, -- até essa fração do raio da zona
-		RockColor = v(52, 40, 34),
+		Crust = table.freeze({
+			Span = 0.19,
+			Lift = 0.18,
+			LiftTime = 0.11,
+			FallTime = 0.36,
+			GlowTime = 0.34,
+			Chips = 9,
+			ChipSpread = 0.28,
+		}),
 		Light = 4, -- brilho do clarão (PointLight, some em LightSeconds)
 		LightRange = 60,
 		LightSeconds = 0.8,
 		JetStagger = 0.35, -- jato no ponto mais longe sai isso de segundos depois do centro
 		JetLava = 14, -- gotas por jato
-		JetSmoke = 3,
+		JetSmoke = 1,
 		JetScale = 0.6, -- jatos são menores que o central
 		LowJetEvery = 2, -- na qualidade Low só 1 a cada N jatos
 		ShakeRange = 420, -- studs: tremida some com a distância da câmera até aqui

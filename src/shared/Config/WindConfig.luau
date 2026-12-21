@@ -31,6 +31,11 @@ export type Buff = {
 	Range: number?,
 	TargetsFrom: number?,
 	TargetsTo: number?,
+	LevelGrowth: number?,
+	Threshold: number?,
+	Cap: number?,
+	Cooldown: number?,
+	Falloff: number?,
 }
 
 export type Object = {
@@ -119,7 +124,7 @@ local crates: { Crate } = {
 	{
 		Id = "Harbor",
 		Name = "HARBOR CRATE",
-		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Icon = "rbxassetid://92811480558673",
 		Price = 7500,
 		Rebirth = 6,
 		Color = { 40, 120, 200 },
@@ -128,7 +133,7 @@ local crates: { Crate } = {
 	{
 		Id = "Ocean",
 		Name = "OCEAN CRATE",
-		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Icon = "rbxassetid://119355159975751",
 		Price = 9000,
 		Rebirth = 7,
 		Color = { 30, 170, 220 },
@@ -137,7 +142,7 @@ local crates: { Crate } = {
 	{
 		Id = "Metropolitan",
 		Name = "METROPOLITAN CRATE",
-		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Icon = "rbxassetid://98451702182591",
 		Price = 11000,
 		Rebirth = 8,
 		Color = { 200, 90, 200 },
@@ -146,7 +151,7 @@ local crates: { Crate } = {
 	{
 		Id = "Aerospace",
 		Name = "AEROSPACE CRATE",
-		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Icon = "rbxassetid://98665123417392",
 		Price = 13000,
 		Rebirth = 9,
 		Color = { 120, 100, 255 },
@@ -155,7 +160,7 @@ local crates: { Crate } = {
 	{
 		Id = "Ultimate",
 		Name = "ULTIMATE CRATE",
-		Icon = "", -- arte na etapa 06 (nao inventar ID)
+		Icon = "rbxassetid://124292907153580",
 		Price = 16000,
 		Rebirth = 10,
 		Color = { 255, 70, 90 },
@@ -198,8 +203,8 @@ local objects: { Object } = {
 		Source = "City",
 		Drop = 0.004,
 		Color = { 60, 110, 220 },
-		Text = "Scrap every 10 kills",
-		Buffs = { { Kind = "Scrap", Every = 10, From = 5, To = 15 } },
+		Text = "+Scrap for destroying buildings",
+		Buffs = { { Kind = "ScrapPerKill", From = 1, To = 2 } },
 	},
 	{
 		Id = "Barrel",
@@ -276,8 +281,20 @@ local objects: { Object } = {
 		Unlock = 4,
 		Drop = 0.0015,
 		Color = { 80, 80, 90 },
-		Text = "Explodes buildings",
-		Buffs = { { Kind = "Burst", EveryFrom = 7, EveryTo = 4, Seconds = 2.5, Radius = 1.5 } },
+		Text = "Pressure wave through buildings ahead",
+		Buffs = {
+			{
+				Kind = "Pressure",
+				EveryFrom = 9,
+				EveryTo = 6,
+				Range = 2.4,
+				Radius = 0.36,
+				Seconds = 2.4,
+				TargetsFrom = 2,
+				TargetsTo = 3,
+				Falloff = 0.55,
+			},
+		},
 	},
 	{
 		Id = "Excavator",
@@ -310,8 +327,8 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 5,
 		Color = { 60, 200, 120 },
-		Text = "Scrap every 6 kills",
-		Buffs = { { Kind = "Scrap", Every = 6, From = 8, To = 20 } },
+		Text = "Scrap per active minute, scales with level",
+		Buffs = { { Kind = "ScrapIncome", From = 8, To = 12, LevelGrowth = 0.09 } },
 	},
 	{
 		Id = "ArmoredTruck",
@@ -332,8 +349,8 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 5,
 		Color = { 190, 160, 70 },
-		Text = "Big Scrap every 5 kills",
-		Buffs = { { Kind = "Scrap", Every = 5, From = 12, To = 32 } },
+		Text = "More Scrap per active minute, scales with level",
+		Buffs = { { Kind = "ScrapIncome", From = 14, To = 21, LevelGrowth = 0.09 } },
 	},
 	{
 		Id = "Container",
@@ -380,8 +397,8 @@ local objects: { Object } = {
 		Source = "Crate", -- 17/12: não há boia no Garden Village (sem modelo na cidade): só caixa Ocean ou mérito
 		Unlock = 7,
 		Color = { 255, 90, 60 },
-		Text = "Heals on kill",
-		Buffs = { { Kind = "Heal", From = 0.004, To = 0.012 } },
+		Text = "Heals on a building kill below 40% HP",
+		Buffs = { { Kind = "ClutchHeal", From = 0.08, To = 0.14, Threshold = 0.4, Cap = 0.07, Cooldown = 8 } },
 	},
 	{
 		Id = "Submarine",
@@ -529,7 +546,7 @@ local objects: { Object } = {
 		Id = "Cow",
 		Icon = "rbxassetid://96742033925236",
 		Name = "Cow",
-		Rarity = "Event",
+		Rarity = "Exclusive",
 		Source = "Event", -- só sai (sorteio) nos eventos ADMIN COW PARTY / PARTY; não vende, não cai, não sai em caixa
 		Color = { 245, 245, 245 },
 		Text = "+XP, jumps on buildings",
@@ -662,20 +679,32 @@ return table.freeze({
 	MaxSlots = 3,
 	-- Gears (28/11): 2ª moeda, sobe 1★ direto num objeto (as peças continuam subindo estrela também).
 	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
-	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, sem teto) + chance GearsDrop por construção
+	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, teto GearsBarsCap) + chance GearsDrop por construção
 	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
 	RebirthCrates = 0, -- Object Crates grátis a cada rebirth (era 1 em 04/12; usuário tirou em 13/12; volte a 1 para reativar)
 	GearsUnlock = 2,
 	GearsPerRebirth = 5,
 	GearsStep = 10,
 	GearsDrop = 0.002,
+	-- Teto do multiplicador de barras (20/12): XP acumulado além de GearsBarsCap barras não dá mais Gears.
+	GearsBarsCap = 2,
+	-- GearCost = Event/Exclusive (sem tabela). GearCostByRarity = coleção normal (20/12, aprovado pelo usuário).
 	GearCost = table.freeze({ 10, 20, 35, 60 }),
+	GearCostByRarity = table.freeze({
+		Common = table.freeze({ 10, 15, 25, 40 }), -- 90
+		Uncommon = table.freeze({ 10, 15, 30, 45 }), -- 100
+		Rare = table.freeze({ 10, 20, 30, 50 }), -- 110
+		Epic = table.freeze({ 10, 20, 35, 60 }), -- 125
+		Legendary = table.freeze({ 15, 30, 50, 90 }), -- 185
+		Mythic = table.freeze({ 20, 40, 70, 120 }), -- 250
+	}),
 	XpCap = 1, -- soma dos buffs de XP: no máximo +100% (2x)
 	-- Teto da SOMA dos buffs fixos (etapa 06): com 3 slots e itens R4-R10, sem teto a velocidade passaria de +60% e o
 	-- PULL de +100%. Xp usa XpCap (acima). A CALIBRAR em Play.
 	BonusCap = table.freeze({ Speed = 0.4, Hp = 0.5, Blast = 0.8, Heal = 0.03 }),
 	-- Scrap por construção derrubada = classe da construção (props = 0), dividido como o XP. A CALIBRAR.
 	ScrapPerClass = 1,
+	ObjectEconomy = table.freeze({ ActiveGrace = 90, MaxDelta = 0.75, Interval = 60, LevelCap = 24 }),
 	-- Item que nunca cai (evento/Robux) ganha 1 peça por dia depois de DailyKills destruições no dia.
 	DailyKills = 250,
 	-- Recompensa de entrada (12/12): prêmio do dia N da sequência; no último dia ela volta ao dia 1 (ciclo de LoginMaxStreak dias).
@@ -696,6 +725,7 @@ return table.freeze({
 		Chest = "rbxassetid://76056583989055",
 		Row = "rbxassetid://107914993815834",
 		Buy = "rbxassetid://79811476843352",
+		RobuxBuy = "rbxassetid://98626308365499", -- arte verde que a UI já usa; só para compra paga disponível
 		Equip = "rbxassetid://81914966759449",
 		Unequip = "rbxassetid://134218244481909",
 		Locked = "rbxassetid://97067207134096",

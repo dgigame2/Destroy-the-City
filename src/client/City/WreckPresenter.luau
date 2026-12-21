@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ruins = require(Shared.Logic.Ruins)
 local Wreck = require(Shared.Logic.Wreck)
 local Swallow = require(Shared.Logic.Swallow)
+local WhirlpoolMotion = require(Shared.Logic.WhirlpoolMotion)
 local HoleSwallow = require(Shared.Logic.HoleSwallow)
 local BlackHoleFxConfig = require(Shared.Config.BlackHoleFxConfig)
 local Tornado = require(Shared.Logic.Tornado)
@@ -61,6 +62,7 @@ type Swallowing = {
 	R0: number,
 	A0: number,
 	Y0: number,
+	WhirlpoolHeight: number?,
 	Rotation: CFrame, -- rotação do pivô no começo
 	Parts: number,
 	Seconds: number,
@@ -388,6 +390,7 @@ local function startSwallow(model: Model, placement: Placement, height: number, 
 		R0 = math.sqrt(dx * dx + dz * dz),
 		A0 = math.atan2(dz, dx),
 		Y0 = pivot.Position.Y,
+		WhirlpoolHeight = if suck then height else nil,
 		Rotation = pivot.Rotation,
 		Parts = parts,
 		Seconds = Swallow.seconds(height, S),
@@ -744,8 +747,17 @@ local function step(dt: number)
 				s.Scale = stepped
 				s.Model:ScaleTo(stepped)
 			end
+			local tilt = CFrame.identity
+			if s.WhirlpoolHeight then
+				local dip, bank
+				rise, dip, bank = WhirlpoolMotion.sinking(t, s.Radius, s.WhirlpoolHeight, WhirlpoolConfig.Suck)
+				-- Inclina para dentro e acompanha a curva, sem alterar a trajetória das outras formas.
+				tilt = CFrame.fromAxisAngle(Vector3.new(-math.sin(angle), 0, math.cos(angle)), dip)
+					* CFrame.fromAxisAngle(Vector3.new(math.cos(angle), 0, math.sin(angle)), bank * s.Cfg.Direction)
+			end
 			s.Model:PivotTo(
 				CFrame.new(s.Center.X + math.cos(angle) * dist, s.Y0 + rise, s.Center.Z + math.sin(angle) * dist)
+					* tilt
 					* CFrame.Angles(0, -spin, 0)
 					* s.Rotation
 			)

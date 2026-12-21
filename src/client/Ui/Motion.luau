@@ -9,6 +9,9 @@ local QualityTier = require(script.Parent.Parent.City.QualityTier)
 local c = UiConfig.Motion
 local Motion = {}
 
+-- "Open"/"Close" das janelas; o Feedback.init liga o som aqui (require direto daria ciclo com o Style).
+Motion.onPanel = function(_kind: string) end
+
 local glides: { [GuiObject]: { Goal: UDim2, Key: string, Tween: Tween? } } = setmetatable({}, { __mode = "k" }) :: any
 
 local function scaleFor(target: GuiObject): UIScale
@@ -145,6 +148,7 @@ function Motion.panel(root: GuiObject)
 		if root.Visible and not closing then
 			return
 		end
+		Motion.onPanel("Open")
 		stop()
 		if not root.Visible then
 			scale.Scale = base * c.StartScale
@@ -162,6 +166,7 @@ function Motion.panel(root: GuiObject)
 		if closing or not root.Visible then
 			return
 		end
+		Motion.onPanel("Close")
 		stop()
 		if GuiService.ReducedMotionEnabled then
 			root.Visible = false

@@ -21,6 +21,8 @@ local MatchCity = require(Shared.Logic.MatchCity)
 local StreetMesh = require(Shared.Logic.StreetMesh)
 local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local MatchConfig = require(Shared.Config.MatchConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
 local CityConfig = require(Shared.Config.CityConfig)
 local QualityConfig = require(Shared.Config.QualityConfig)
@@ -90,10 +92,19 @@ function CityClient.site(id: number): (Vector3?, number, number, number)
 end
 
 -- Construção de pé mais perto de (x, z) que dá XP e que um tornado deste nível já fere (guia da 1ª destruição).
-function CityClient.nearestTarget(x: number, z: number, level: number): Vector3?
+function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): Vector3?
 	local s = state
 	if not ready or s == nil then
 		return nil
+	end
+	if preferStarter and level == 1 then
+		local id = localPlayer:GetAttribute("StarterTargetId")
+		if typeof(id) == "number" then
+			local p = placements[id]
+			if p and not s.Dead[id] and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2 then
+				return Vector3.new(p.X, p.Y, p.Z)
+			end
+		end
 	end
 	local best: Vector3? = nil
 	local bestDistance = math.huge
@@ -656,8 +667,11 @@ local function build()
 		if safe ~= wasSafe then
 			wasSafe = safe
 			InterfaceController.toast(
-				if safe then "✔ SAFE ZONE: no fighting, no destroying" else "LEAVING SAFE ZONE: you can be attacked",
-				if safe then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 150, 120)
+				if safe then "SAFE ZONE: no fighting, no destroying" else "LEAVING SAFE ZONE: you can be attacked",
+				if safe then Color3.fromRGB(120, 255, 140) else Color3.fromRGB(255, 150, 120),
+				nil,
+				if safe then "SafeZone" else nil,
+				if safe then "\u{2714}" else nil
 			)
 		end
 	end)

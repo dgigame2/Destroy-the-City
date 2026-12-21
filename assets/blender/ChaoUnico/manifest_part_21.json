@@ -1,0 +1,32 @@
+{
+ "Map": "GardenVillage",
+ "Scale": 1.414,
+ "LayoutVersion": 17,
+ "TileStuds": 24.0,
+ "Texture": "ChaoGrama.png",
+ "Note": "coordenadas Roblox (studs); Center/Size = caixa do bloco no mundo",
+ "Blocks": [
+  {
+   "Name": "ChaoUnico_21",
+   "Tris": 6572,
+   "Verts": 3736,
+   "Center": [
+    822.5,
+    1.425,
+    -779.5
+   ],
+   "Size": [
+    1645.0,
+    2.75,
+    1559.0
+   ],
+   "Cut": [
+    0.0,
+    -1559.0,
+    1645.0,
+    0.0
+   ]
+  }
+ ],
+ "TotalTris": 6572
+}

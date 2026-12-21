@@ -17,6 +17,9 @@ export type Bundle = {
 	Object: string?, -- objeto do vento que vem junto
 	Priority: number, -- name tag mostrada: a de maior prioridade
 	Limit: number, -- cópias à venda no total (todos os servidores)
+	PassMode: boolean?, -- substitui o prompt de Developer Product, não os recibos antigos
+	GamePassId: number?,
+	PassLaunchEnabled: boolean?, -- habilitar só após validar API, ID e canal da oferta
 	Perks: { Perk },
 }
 -- Theme = cor do cartão na loja; Short = resumo no cartão quando Text é longo (Text completo abre em DETAILS).
@@ -63,11 +66,9 @@ local icons = {
 	Gift1 = "rbxassetid://90951425806836",
 	Gift2 = "rbxassetid://127384680214204",
 	Gift3 = "rbxassetid://123644876544071",
-	Gift4 = "rbxassetid://80530706836873",
-	Gift5 = "rbxassetid://108446296259992",
-	Gift6 = "rbxassetid://106250508237632",
+	-- 20/12: Gift4/5/6/8 (artes com Scrap) saíram: esses presentes não dão mais Scrap; o cartão usa o ícone do prêmio
+	-- (buff de XP ou caixa, RewardsData.GiftIcon). Antigos: 80530706836873, 108446296259992, 106250508237632, 96722974798598.
 	Gift7 = "rbxassetid://131697666766841",
-	Gift8 = "rbxassetid://96722974798598",
 	ScrapSmall = "rbxassetid://80162327673981",
 	ScrapBig = "rbxassetid://134264592322823",
 	AirportCrate2 = "rbxassetid://95974613906981",
@@ -103,6 +104,9 @@ local bundles: { Bundle } = {
 		Scrap = 0.25,
 		Priority = 2,
 		Limit = 1000,
+		PassMode = true,
+		GamePassId = 0,
+		PassLaunchEnabled = false,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+25% XP FOREVER" },
@@ -124,6 +128,9 @@ local bundles: { Bundle } = {
 		Object = "BabyDragon",
 		Priority = 3,
 		Limit = 200,
+		PassMode = true,
+		GamePassId = 0,
+		PassLaunchEnabled = false,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+100% XP FOREVER" },
@@ -203,6 +210,7 @@ end
 return table.freeze({
 	Icons = table.freeze(icons),
 	Bundles = table.freeze(bundles),
+	CombinedBundleTag = "SWEET DRAGON",
 	Passes = table.freeze(passes),
 	-- cada degrau substitui o anterior (compra em ordem)
 	Forever = table.freeze({

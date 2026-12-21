@@ -80,10 +80,14 @@ function VortexSlamFx.newSuction(parent: Instance): Suction
 	-- redemoinho e vento: peças do próprio funil (mesma cor e mesmas faces do tornado)
 	local rings = {}
 	local model = VisualModels.clone(cfg.Model)
+	local low = QualityTier.current().Name == "Low"
 	if model then
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		local wind = model:FindFirstChild("Wind")
-		for _, spec in cfg.Rings do
+		for i, spec in cfg.Rings do
+			if low and i > cfg.LowRings then
+				break
+			end
 			local piece = model:FindFirstChild(spec.Piece)
 			local source = piece or (assets and assets:FindFirstChild(spec.Piece))
 			if source and source:IsA("BasePart") then
@@ -122,13 +126,15 @@ function VortexSlamFx.newSuction(parent: Instance): Suction
 	return { Folder = folder, Rings = rings, Debris = debris }
 end
 
-function VortexSlamFx.updateSuction(s: Suction, center: Vector3, radius: number, t: number)
+function VortexSlamFx.updateSuction(s: Suction, center: Vector3, radius: number, t: number, duration: number?)
 	local cfg = Config.Suction
 	local k = radius / cfg.BaseRadius
+	local progress = if duration and duration > 0 then math.clamp(t / duration, 0, 1) else 0
+	local gather = math.clamp((progress - cfg.GatherAt) / (1 - cfg.GatherAt), 0, 1) ^ 2
 	for i, ring in s.Rings do
 		-- nasce na borda e é engolido pelo centro, girando mais enquanto entra
 		local along, seen = PullCycle.at(t, cfg.Pass, i / #s.Rings, cfg.FadeIn, cfg.FadeOut)
-		local width = radius * ring.Width * (1 - cfg.Squeeze * along)
+		local width = radius * ring.Width * (1 - cfg.Squeeze * along) * (1 - cfg.GatherPull * gather)
 		local height = ring.Height * k * (1 - 0.5 * along)
 		ring.Part.Size = Vector3.new(width, height, width * ring.Aspect)
 		ring.Part.CFrame = CFrame.new(center + Vector3.new(0, ring.Y * k + height / 2, 0))
@@ -138,8 +144,9 @@ function VortexSlamFx.updateSuction(s: Suction, center: Vector3, radius: number,
 	for _, d in s.Debris do
 		local along, seen = PullCycle.at(t, cfg.Pass, d.Offset, cfg.FadeIn, cfg.FadeOut) -- 0 = borda, 1 = centro
 		local a = d.Angle - along * cfg.Turn -- gira para o mesmo lado do tornado
-		d.Part.CFrame = CFrame.new(polar(center, a, radius * (1 - 0.8 * along), 1.4 + along * along * 3 * k))
-			* CFrame.Angles(0, -a + along * 3, along * 0.4)
+		d.Part.CFrame = CFrame.new(
+			polar(center, a, radius * (1 - 0.8 * along) * (1 - cfg.GatherPull * gather), 1.4 + along * along * 3 * k)
+		) * CFrame.Angles(0, -a + along * 3, along * 0.4)
 		d.Part.Transparency = 1 - seen
 	end
 end
@@ -207,7 +214,7 @@ function VortexSlamFx.slam(parent: Instance, center: Vector3, radius: number)
 		local gustFade = math.clamp((t - cfg.Gust.Fade[1]) / (cfg.Gust.Fade[2] - cfg.Gust.Fade[1]), 0, 1)
 		if gust then
 			local width = math.max(radius * cfg.Gust.Reach * open * cfg.Gust.Width, 1)
-			local height = width * cfg.Gust.Height
+			local height = width * cfg.Gust.Height * (1 - cfg.Gust.ThinAtEdge * open)
 			gust.Size = Vector3.new(width, height, width)
 			gust.CFrame = CFrame.new(center + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, t * cfg.Gust.Spin, 0)
 			gust.Transparency = gustFade

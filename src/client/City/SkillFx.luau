@@ -24,6 +24,7 @@ local TwinCyclonesFx = require(script.Parent.TwinCyclonesFx)
 local TidalWaveFx = require(script.Parent.TidalWaveFx)
 local InfernoMiniFx = require(script.Parent.InfernoMiniFx)
 local BlackHoleFx = require(script.Parent.BlackHoleFx)
+local CrosswindFx = require(script.Parent.CrosswindFx)
 local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
 local ReefCoralFx = require(script.Parent.ReefCoralFx)
 local CoralMeshFx = require(script.Parent.CoralMeshFx)
@@ -79,6 +80,15 @@ type Running = {
 
 local running: { Running } = {}
 local lastY: { [number]: number } = {} -- altura do chão de cada jogador (para a explosão)
+local acceptedEnd: { [number]: { [number]: number } } = {}
+local function boundedEnd(def: any): boolean
+	return def.Fx == "InfernoMini"
+		or def.Fx == "ReefCoral"
+		or def.Fx == "MagmaCracks"
+		or def.Look == "Crosswind"
+		or def.Look == "Dust"
+		or def.Look == "Ashfall"
+end
 local magmaYaw: { [number]: number } = {} -- giro das rachaduras de lava do último Q de cada jogador
 local folder: Folder? = nil
 
@@ -346,7 +356,7 @@ local function step()
 			local zone = zones[1]
 			local suction = r.Suction or VortexSlamFx.newSuction(container())
 			r.Suction = suction
-			VortexSlamFx.updateSuction(suction, Vector3.new(zone.X, ground, zone.Z), zone.R, math.max(t, 0))
+			VortexSlamFx.updateSuction(suction, Vector3.new(zone.X, ground, zone.Z), zone.R, math.max(t, 0), duration)
 			continue
 		end
 		if r.Def.Fx == "InfernoMini" and not r.InfernoFailed and zones[1] then
@@ -360,7 +370,7 @@ local function step()
 		end
 		if r.Def.Fx == "Rain" and not r.RainFailed and zones[1] then
 			local ok = pcall(function()
-				local rain = r.Rain or RainFx.new(container())
+				local rain = r.Rain or RainFx.new(container(), zones[1].R)
 				r.Rain = rain
 				RainFx.update(rain, Vector3.new(zones[1].X, ground, zones[1].Z), zones[1].R, math.max(t, 0), duration)
 			end)
@@ -412,7 +422,7 @@ local function step()
 				continue
 			end
 			if fx.Coral then
-				ReefCoralFx.update(fx.Coral, center, zone.R, math.max(t, 0), r.DX, r.DZ)
+				ReefCoralFx.update(fx.Coral, center, zone.R, math.max(t, 0), r.DX, r.DZ, duration)
 				continue
 			end
 			if fx.Magma then
@@ -428,7 +438,8 @@ local function step()
 				SkillLooks.Scale = formScale(r.UserId)
 				local aim = Vector3.new(r.DX, 0, r.DZ)
 				SkillLooks.Aim = if aim.Magnitude > 0.01 then aim.Unit else nil
-				fx.Look.Update(center, zone.R, math.max(t, 0), k, math.clamp(t / duration, 0, 1))
+				local pinch = if r.Def.Look == "Crosswind" then Vector3.new(cx, ground, cz) else nil
+				fx.Look.Update(center, zone.R, math.max(t, 0), k, math.clamp(t / duration, 0, 1), pinch)
 				continue
 			end
 			local model, column = fx.Model, fx.Column
@@ -544,6 +555,11 @@ local function onStart(
 	if active >= (if own then tier.MaxOwn else tier.MaxOthers) then
 		return
 	end
+	if boundedEnd(def) then
+		local ends = acceptedEnd[userId] or {}
+		ends[index] = os.clock() + Skills.duration(def) + 2
+		acceptedEnd[userId] = ends
+	end
 	if nearCamera(Vector3.new(ox, oy, oz)) then
 		Feedback.play("SkillCast", { NoNumber = true })
 	end
@@ -579,7 +595,17 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	local strength = if type(mult) == "number" then math.clamp(mult, 1, 4) else 1
 	local ground = (originY or lastY[userId] or 0) - TornadoConfig.RootToGround
 	local def = SkillConfig[index]
-	if def and def.NoEndFx then
+	if def and boundedEnd(def) then
+		local ends = acceptedEnd[userId]
+		local expiry = ends and ends[index]
+		if ends then
+			ends[index] = nil
+		end
+		if not expiry or os.clock() > expiry then
+			return -- o inicio foi descartado pelo teto (ou nao chegou), sem impacto orfao
+		end
+	end
+	if def and (def.NoEndFx or def.Look == "Maelstrom" or def.Look == "Fang") then
 		return -- a skill só some: sem explosão, som nem tremida no fim
 	end
 	if def and def.Fx == "Lightning" then
@@ -613,6 +639,14 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	if def and def.Fx == "TwinCyclones" then
 		return -- sem explosão azul no fim: os mini tornados só somem (o dano da explosão continua no servidor)
 	end
+	if def and def.Fx == "InfernoMini" then
+		local at = Vector3.new(x, ground, z)
+		if nearCamera(at) then
+			Feedback.play("SkillBurst", { NoNumber = true, Pitch = 1 / strength ^ 0.3, Strength = 0 })
+		end
+		InfernoMiniFx.impact(container(), at, radius * formScale(userId))
+		return
+	end
 	if def and def.Fx == "MagmaCracks" then
 		local low = MagmaCrackFx.lowQuality()
 		if MagmaCrackFx.available(low) then
@@ -632,17 +666,24 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 			end
 			local zoneR = MagmaCracks.zoneRadius(radius, def.Size, def.Burst and def.Burst.Size)
 			MagmaCrackFx.erupt(container(), at, zoneR, magmaYaw[userId] or 0, low)
-			SkillLooks.Scale = formScale(userId)
-			SkillLooks.burst(def.Look or "Magma", at, radius, strength, true)
+
 			return
 		end
 	end
 	SkillLooks.Scale = formScale(userId)
-	local whirlpoolEnd = def ~= nil and def.Look == "Maelstrom" and SkillLooks.hasWhirlpool() -- redemoinho 3D: termina só com o fade
-	if nearCamera(Vector3.new(x, ground, z)) and not whirlpoolEnd then
+	local at = Vector3.new(x, ground, z)
+	if nearCamera(at) then
 		Feedback.play("SkillBurst", { NoNumber = true, Pitch = 1 / strength ^ 0.3 })
 	end
-	if def and def.Look and SkillLooks.burst(def.Look, Vector3.new(x, ground, z), radius, strength) then
+	if def and def.Fx == "ReefCoral" then
+		ReefCoralFx.impact(container(), at, radius)
+		return
+	elseif def and def.Look == "Crosswind" then
+		local angle = Skills.duration(def) * (def.Spin or 0)
+		CrosswindFx.impact(container(), at, radius, Vector3.new(math.cos(angle), 0, math.sin(angle)))
+		return
+	end
+	if def and def.Look and SkillLooks.burst(def.Look, at, radius, strength) then
 		return
 	end
 	if
@@ -666,6 +707,7 @@ function SkillFx.init()
 	RunService.RenderStepped:Connect(step)
 	Players.PlayerRemoving:Connect(function(player)
 		lastY[player.UserId] = nil
+		acceptedEnd[player.UserId] = nil
 		magmaYaw[player.UserId] = nil
 	end)
 end

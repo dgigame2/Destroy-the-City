@@ -1,7 +1,7 @@
 --!strict
 -- Partida: monta a cidade em DADOS (CityService) e põe cada jogador nela (nascimento na praça).
 -- Um place só, sem lobby: qualquer jogador que entra joga na cidade de RunConfig.City. A cidade se regenera
--- (CityService); XP e progresso são do TornadoService. Marcos/vitória/dinheiro do Cast antigo saíram (27/11).
+-- (CityService); XP e progresso são do TornadoService.
 -- Estado para o cliente (atributos do ReplicatedStorage): MatchState ("Loading" | "Playing" | "Victory"),
 -- MatchMap (id), MatchMapName, MatchScale (tamanho da cidade da dificuldade), MatchDifficulty, MatchProgress
 -- (0..1). O cliente monta a cidade com MatchMap + MatchScale (mesmo layout do servidor).
@@ -15,6 +15,13 @@ local DifficultyConfig = require(Shared.Config.DifficultyConfig)
 local MapConfig = require(Shared.Config.MapConfig)
 local CityWorld = require(Shared.City.CityWorld)
 local Revive = require(Shared.Logic.Revive)
+local StarterCluster = require(Shared.Logic.StarterCluster)
+local Tutorial = require(Shared.Logic.Tutorial)
+local Resistance = require(Shared.Logic.Resistance)
+local Tornado = require(Shared.Logic.Tornado)
+local MatchConfig = require(Shared.Config.MatchConfig)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local LightingService = require(script.Parent.Parent.LightingService)
@@ -48,12 +55,124 @@ local function spawnPoint(): Vector3
 	return Vector3.new(0, 20, 0)
 end
 
+-- Primeiro Breeze: fora da zona segura, de frente para uma estrutura acessivel.
+local cachedVersion = -1
+local cachedSpot: any = nil
+
+local function pickStarterSpot(): any
+	local layout, state = CityService.layout(), CityService.state()
+	if not layout or not state then
+		return nil
+	end
+	local base = layout.Spawns[1] and layout.Spawns[1][1]
+	if not base then
+		return nil
+	end
+	local form = Tornado.form(TornadoConfig, 1)
+	local eligible = {}
+	for id, p in layout.Placements do
+		local info = CityService.info(id)
+		if
+			info
+			and not p.Removed
+			and not state.Dead[id]
+			and info.Xp > 0
+			and info.MinLevel <= 1
+			and Resistance.factor(MatchConfig.Resistance, info.Class, form, 1, info.MinLevel) == 1
+			and not CityService.inSafeZone(p.X, p.Z)
+		then
+			eligible[id] = true
+		end
+	end
+	return StarterCluster.pick({
+		placements = layout.Placements,
+		eligible = function(id: number)
+			return eligible[id]
+		end,
+		info = CityService.info,
+		query = CityService.query,
+		ground = CityService.groundAt,
+		safe = CityService.inSafeZone,
+	}, TutorialConfig.Spawn, base[1], base[3])
+end
+
+local function tutorialSpawn(player: Player): CFrame?
+	local version = CityService.occupancyVersion()
+	if cachedVersion ~= version then
+		cachedSpot = pickStarterSpot()
+		cachedVersion = version
+	end
+	local spot = cachedSpot
+	if not spot then
+		return nil
+	end
+	player:SetAttribute("StarterTargetId", spot.target)
+	local box = (CityService.info(spot.target) :: any).Box
+	local at = Vector3.new(spot.x, spot.y + 4, spot.z)
+	return CFrame.lookAt(at, Vector3.new((box[1] + box[3]) / 2, at.Y, (box[2] + box[4]) / 2))
+end
+-- Preserve the previous tutorial landing for returning players outside the first Breeze.
+local function previousTutorialSpawn(): CFrame?
+	local layout, state = CityService.layout(), CityService.state()
+	if not layout or not state then
+		return nil
+	end
+	local base = spawnPoint()
+	local found: { { number } } = {}
+	for id, p in layout.Placements do
+		local info = CityService.info(id)
+		if
+			info
+			and not p.Removed
+			and info.Xp > 0
+			and info.MinLevel <= 1
+			and not state.Dead[id]
+			and not CityService.inSafeZone(p.X, p.Z)
+		then
+			table.insert(found, { id, (p.X - base.X) ^ 2 + (p.Z - base.Z) ^ 2, if info.Class > 0 then 1 else 0 })
+		end
+	end
+	table.sort(found, function(a, b)
+		return if a[3] ~= b[3] then a[3] > b[3] else a[2] < b[2]
+	end)
+	local sp = TutorialConfig.Spawn
+	for i = 1, math.min(#found, sp.Tries) do
+		local box = (CityService.info(found[i][1]) :: any).Box
+		for _, spot in Tutorial.spawnSpots(box, sp.Clear + sp.Gap, base.X, base.Z) do
+			local x, z = spot[1], spot[2]
+			local y = CityService.groundAt(x, z)
+			if y and not CityService.inSafeZone(x, z) and #CityService.query(x, z, sp.Clear, 1) == 0 then
+				local at = Vector3.new(x, y + 4, z)
+				return CFrame.lookAt(at, Vector3.new((box[1] + box[3]) / 2, at.Y, (box[2] + box[4]) / 2))
+			end
+		end
+	end
+	return nil
+end
+-- Somente o Breeze da primeira vida recebe a regra nova.
+local function birthPlace(player: Player): CFrame
+	player:SetAttribute("StarterTargetId", nil)
+	if player:GetAttribute("TornadoLevel") == 1 and (player:GetAttribute("Rebirths") or 0) == 0 then
+		local ok, cf = pcall(tutorialSpawn, player)
+		if ok and cf then
+			return cf
+		end
+	elseif player:GetAttribute("TutorialDone") == false then
+		local ok, cf = pcall(previousTutorialSpawn)
+		if ok and cf then
+			return cf
+		end
+	end
+	return CFrame.new(spawnPoint())
+end
+
 local reviveAt: { [Player]: CFrame } = {} -- reviver por Robux: nasce onde morreu, uma vez
 
 -- Leva o personagem ao ponto de nascimento (usado no rebirth).
 function MatchService.toSpawn(player: Player)
 	local character = player.Character
 	if character then
+		player:SetAttribute("StarterTargetId", nil)
 		character:PivotTo(CFrame.new(spawnPoint()))
 	end
 end
@@ -69,7 +188,10 @@ local function onCharacter(player: Player, character: Model)
 	end
 	local back = reviveAt[player]
 	reviveAt[player] = nil
-	character:PivotTo(if back then back + Vector3.new(0, 3, 0) else CFrame.new(spawnPoint()))
+	if back then
+		player:SetAttribute("StarterTargetId", nil)
+	end
+	character:PivotTo(if back then back + Vector3.new(0, 3, 0) else birthPlace(player))
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Once(function()
@@ -129,6 +251,8 @@ function MatchService.run()
 	local difficulty = findDifficulty(RunConfig.City.Difficulty)
 	LightingService.applyBiome(map.Biome.Lighting)
 	CityService.load(map, difficulty.MapScale)
+	cachedSpot = pickStarterSpot()
+	cachedVersion = CityService.occupancyVersion()
 	ReplicatedStorage:SetAttribute("RunStyle", map.Style) -- clima do cliente (AmbienceController)
 	-- escala ANTES do mapa: o cliente monta a cidade quando o MatchMap chega e lê a escala na hora
 	ReplicatedStorage:SetAttribute("MatchScale", difficulty.MapScale)

@@ -1,0 +1,81 @@
+Info: Deleted 13 data-block(s)
+Info: Saved as "ChaoUnico.blend"
+ChaoUnico_00 2
+ChaoUnico_01 3
+ChaoUnico_02 3
+ChaoUnico_03 2
+ChaoUnico_10 2
+ChaoUnico_11 4442
+ChaoUnico_12 3254
+ChaoUnico_13 26
+ChaoUnico_20 2
+ChaoUnico_21 6572
+ChaoUnico_22 4266
+ChaoUnico_23 26
+ChaoUnico_30 2
+ChaoUnico_31 3
+ChaoUnico_32 3
+ChaoUnico_33 2
+merge OK TOTAL 18610
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+00:02.250  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\ChaoUnico.blend"
+
+FBX export starting... 'C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\assets\\blender\\ChaoUnico\\export\\ChaoUnico_tudo.fbx'
+export finished in 0.0519 sec.
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.2\5.2\scripts\addons_core\io_scene_gltf2\bf_intern_meshopt_bridge.dll
+18:34:52 | INFO: Starting glTF 2.0 export
+18:34:52 | INFO: Extracting primitive: ChaoUnico_00
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_01
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_02
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_03
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_10
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_11
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_12
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_13
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_20
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_21
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_22
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_23
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_30
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_31
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_32
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Extracting primitive: ChaoUnico_33
+18:34:53 | INFO: Primitives created: 1
+18:34:53 | INFO: Finished glTF 2.0 export in 0.20626211166381836 s
+
+tudo OK
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+00:02.282  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\ChaoUnico.blend"
+C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\render_prev.py:14: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if m.use_nodes:
+00:03.578  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\prev\topo_textura.png'
+00:03.844  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\prev\topo_zonas.png'
+00:04.032  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\prev\tres_quartos.png'
+00:04.235  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\prev\morro_perto.png'
+00:04.391  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\prev\baia_3q.png'
+00:04.641  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\blender\ChaoUnico\prev\blocos.png'
+prints OK
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+inserir OK v17

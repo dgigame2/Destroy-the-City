@@ -176,4 +176,37 @@ return function(t)
 			t.falsy(CityGen.inSafeZone(layout.SafeZone :: any, p.X, p.Z))
 		end
 	end)
+
+	t.test("garden: a bacia do porto conecta ao mar (boca sem faixa de terra)", function()
+		local grid = layout.Grid
+		local w, d, r = grid.Width, grid.Depth, grid.Harbor :: { number }
+		-- da bacia, andando só por água (Water/Sea), chega no mar dentro da largura da bacia
+		local start = ((r[2] + r[4]) // 2) * w + (r[1] + r[3]) // 2 + 1
+		local seen, queue, head = { [start] = true }, { start }, 1
+		local sea = false
+		while head <= #queue and not sea do
+			local i = queue[head]
+			head += 1
+			local x, z = (i - 1) % w, (i - 1) // w
+			sea = grid.Kind[i] == "Sea" and x >= r[1] and x < r[3]
+			for _, o in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local nx, nz = x + o[1], z + o[2]
+				local j = nz * w + nx + 1
+				local k = grid.Kind[j]
+				if nx >= 0 and nz >= 0 and nx < w and nz < d and not seen[j] and (k == "Water" or k == "Sea") then
+					seen[j] = true
+					table.insert(queue, j)
+				end
+			end
+		end
+		t.truthy(sea)
+		-- a boca tem a largura toda da bacia: cada coluna da bacia desce em água até o mar
+		for x = r[1], r[3] - 1 do
+			local z = r[4]
+			while grid.Kind[z * w + x + 1] == "Water" do
+				z += 1
+			end
+			t.equal(grid.Kind[z * w + x + 1], "Sea")
+		end
+	end)
 end

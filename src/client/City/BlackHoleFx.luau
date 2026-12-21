@@ -407,7 +407,7 @@ function BlackHoleFx.update(
 		local sd = (c.Ground.ShockFrom + (c.Ground.ShockTo - c.Ground.ShockFrom) * smooth(sp)) * radius * 2
 		state.Shock.Part.Size = Vector3.new(sd, 0.05, sd)
 		state.Shock.Part.CFrame = CFrame.new(ground.X, ground.Y + 0.02, ground.Z)
-		show(state.Shock, if sp > 0 then (1 - smooth(sp)) * math.min(1, sp * 6) else 0)
+		show(state.Shock, if sp > 0 then c.Ground.PreBurstAlpha * (1 - smooth(sp)) * math.min(1, sp * 6) else 0)
 	end
 
 	-- pedras e filamentos: espiral de volta ao núcleo
@@ -535,6 +535,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		p.Color = color
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Size = size
+		p.CFrame = CFrame.new(pos)
 		p.Parent = folder
 		return p
 	end
@@ -560,21 +561,47 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		return Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8))
 	end
 
-	-- núcleo branco pequeno e intenso + brilho violeta (esfera translúcida que some cedo)
-	local core = part(Enum.PartType.Ball, Enum.Material.Neon, e.White, Vector3.one * 2)
-	local glow = part(Enum.PartType.Ball, Enum.Material.Neon, e.Violet, Vector3.one * 4)
-	glow.Transparency = 0.45
+	-- Clarão curto de borda macia e halo texturizado, sem duas esferas de Neon.
+	local core = layer(folder, "BurstCore", Config.Images.Pool, { Alpha = 0.88, Brightness = 3 }, false, 192)
+	local glow = layer(folder, "BurstHalo", Config.Images.Halo, { Alpha = 0.68, Brightness = 2 }, false, 192)
+	for _, image in glow.Images do
+		image.ImageColor3 = e.Lavender
+	end
 
-	-- raios irregulares: comprimento, grossura e ângulo diferentes; nascem rápido e recolhem pela base
+	-- A silhueta continua radial, mas a descarga agora tem arco, textura e ponta fina.
 	local beams = {}
 	local beamColors = { e.Neon, e.Magenta, e.Lavender, e.Violet }
-	for i = 1, (e.Beams :: any)[tier] do
-		local thick = rng:NextNumber(0.4, 1.5) * sc
+	local rays = (e.Beams :: any)[tier]
+	for i = 1, if reduced then math.min(rays, 3) else rays do
+		local dir = randomDir()
+		local holder = basePart(folder, "BurstRay")
+		holder.Transparency = 1
+		holder.CFrame = CFrame.lookAt(pos, pos + dir)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = holder, holder
+		local ray = Instance.new("Beam")
+		ray.Attachment0, ray.Attachment1 = a0, a1
+		ray.FaceCamera = true
+		ray.Texture = Config.Images.Bolt
+		ray.TextureMode = Enum.TextureMode.Stretch
+		ray.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.24, 0.1),
+			NumberSequenceKeypoint.new(0.68, 0.24),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		ray.Color = ColorSequence.new(e.White, beamColors[i % 4 + 1])
+		ray.LightEmission = 0.72
+		ray.Segments = if low then 5 else 8
+		ray.Enabled = false
+		ray.Parent = holder
 		table.insert(beams, {
-			Part = part(Enum.PartType.Block, Enum.Material.Neon, beamColors[i % 4 + 1], Vector3.new(thick, thick, 1)),
-			Dir = randomDir(),
+			Beam = ray,
+			A0 = a0,
+			A1 = a1,
 			Len = rng:NextNumber(e.BeamLen.Min, e.BeamLen.Max),
-			Thick = thick,
+			Thick = rng:NextNumber(0.4, 1.5) * sc,
+			Bend = rng:NextNumber(-0.19, 0.19),
 			Delay = rng:NextNumber(0, 0.06),
 		})
 	end
@@ -592,22 +619,25 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		})
 	end
 
-	-- casca translúcida quebrada: placas angulosas que se afastam girando
+	-- Vidro violeta e pedra fosca dão relevo sem aumentar o número de fragmentos.
 	local shell = {}
-	for _ = 1, (e.Shell :: any)[tier] do
-		local p = part(
-			Enum.PartType.Block,
-			Enum.Material.Neon,
-			if rng:NextNumber() < 0.5 then e.Violet else e.Neon,
-			Vector3.new(rng:NextNumber(2.5, 6) * sc, 0.25 * sc, rng:NextNumber(2, 4.5) * sc)
-		)
-		p.Transparency = 0.4
+	for i = 1, (e.Shell :: any)[tier] do
+		local p = Instance.new("WedgePart")
+		local glass = not low and i % 3 ~= 0
+		p.Material = if glass then Enum.Material.Glass else Enum.Material.Slate
+		p.Color = if glass then e.Violet else e.DarkPurple
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Size = Vector3.new(rng:NextNumber(2.5, 6), rng:NextNumber(0.45, 1.1), rng:NextNumber(2, 4.5)) * sc
+		p.CFrame = CFrame.new(pos)
+		p.Transparency = if glass then 0.44 else 0.22
+		p.Parent = folder
 		table.insert(shell, {
 			Part = p,
 			Dir = randomDir(),
 			Speed = rng:NextNumber(e.ShellSpeed.Min, e.ShellSpeed.Max),
 			Spin = spin() / 3,
 			Base = p.Size,
+			Alpha = p.Transparency,
 		})
 	end
 
@@ -632,7 +662,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 	end
 
 	-- onda de choque no chão (anel de imagem, interior transparente) + poça de luz violeta
-	local shock = layer(folder, "Shock", Config.Images.Shock, { Alpha = 1, Brightness = 2.2 }, false, 256)
+	local shock = layer(folder, "Shock", Config.Images.Shock, { Alpha = 1, Brightness = 2.65 }, false, 256)
 	local pool = layer(folder, "Pool", Config.Images.Pool, { Alpha = 0.7, Brightness = 1.6 }, false, 256)
 
 	-- relâmpagos ligando o centro ao chão e ao ar
@@ -695,7 +725,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 	light.Range = math.min(e.LightRange, 60)
 	light.Shadows = false
 	light.Enabled = not low
-	light.Parent = core
+	light.Parent = core.Part
 
 	-- escurecida local e borrão: só perto da câmera e só com efeitos próprios (nunca toca nos de Lighting)
 	local camera = Workspace.CurrentCamera
@@ -736,12 +766,19 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 			end
 			return
 		end
-		local coreK = math.clamp(k / 0.3, 0, 1)
-		core.Size = Vector3.one * (e.CoreSize * (1 + 0.6 * ease(k / 0.12)) * (1 - coreK * coreK) + 0.01)
-		core.CFrame = CFrame.new(pos)
-		glow.Size = Vector3.one * (e.GlowSize * ease(k / 0.35))
-		glow.CFrame = CFrame.new(pos)
-		glow.Transparency = 0.45 + 0.55 * math.clamp(k / 0.55, 0, 1)
+		local coreK = math.clamp(k / 0.18, 0, 1)
+		local coreSize = e.CoreSize * (1 + 0.42 * ease(k / 0.05)) * (1 - coreK * coreK) + 0.05
+		local glowSize = math.max(0.05, e.GlowSize * ease(k / 0.28))
+		local view = Workspace.CurrentCamera
+		local delta = if view then view.CFrame.Position - pos else Vector3.zAxis
+		local toCam = if delta.Magnitude > 0.01 then delta.Unit else Vector3.zAxis
+		local front = CFrame.lookAt(pos, pos + toCam) * CFrame.Angles(-math.pi / 2, 0, 0)
+		core.Part.Size = Vector3.new(coreSize, 0.05, coreSize)
+		core.Part.CFrame = front + toCam * 0.12
+		show(core, 1 - coreK ^ 4)
+		glow.Part.Size = Vector3.new(glowSize, 0.05, glowSize)
+		glow.Part.CFrame = front
+		show(glow, 1 - math.clamp(k / 0.55, 0, 1))
 		light.Brightness = e.Light * (1 - k) * (1 - k)
 		if blur then
 			blur.Size = e.Blur * near * math.clamp(1 - t / e.BlurSeconds, 0, 1)
@@ -753,33 +790,39 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 			local kk = math.clamp((t - bm.Delay) / (life * 0.7), 0, 1)
 			local head = bm.Len * ease(kk / 0.4)
 			local tail = bm.Len * ease((kk - 0.35) / 0.65)
-			local seg = math.max(head - tail, 0.05)
-			local center = pos + bm.Dir * (tail + seg / 2)
-			local w = bm.Thick * (1 - kk * 0.6)
-			bm.Part.Size = Vector3.new(w, w, seg)
-			bm.Part.CFrame = CFrame.lookAt(center, center + bm.Dir)
+			local seg = head - tail
+			bm.Beam.Enabled = seg > 0.05
+			if bm.Beam.Enabled then
+				local w = bm.Thick * (1 - kk * 0.6)
+				bm.A0.Position = Vector3.new(0, 0, -tail)
+				bm.A1.Position = Vector3.new(0, 0, -head)
+				bm.Beam.Width0, bm.Beam.Width1 = w * 1.25, w * 0.18
+				bm.Beam.CurveSize0 = seg * bm.Bend
+				bm.Beam.CurveSize1 = -seg * bm.Bend * 0.35
+			end
 		end
 		for _, sk in streaks do
-			local r = (4 + 34 * ease(k / 0.7)) * sc
-			local a = sk.A0 + sk.Speed * t * 9
+			local r = (3 + 25 * ease(k / 0.56)) * sc
+			local a = sk.A0 + sk.Speed * (if reduced then 2 else 7) * (1 - (1 - k) ^ 2)
+			sk.Part.Size = Vector3.one * math.max(0.07, (1 - k * 0.94) * 0.7 * sc)
 			sk.Part.CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * r, sk.Rise * r * 0.6, math.sin(a) * r))
-			sk.Part.Transparency = math.clamp((k - 0.6) / 0.4, 0, 1)
+			sk.Part.Transparency = math.clamp((k - 0.31) / 0.69, 0, 1)
 		end
 		for _, sh in shell do
 			sh.Part.Size = sh.Base * (1 - 0.5 * k)
 			sh.Part.CFrame = CFrame.new(pos + sh.Dir * (2 + sh.Speed * ease(k / 0.6) * 0.9))
 				* CFrame.Angles(sh.Spin.X * t, sh.Spin.Y * t, sh.Spin.Z * t)
-			sh.Part.Transparency = 0.4 + 0.6 * math.clamp((k - 0.3) / 0.7, 0, 1)
+			sh.Part.Transparency = sh.Alpha + (1 - sh.Alpha) * math.clamp((k - 0.3) / 0.7, 0, 1)
 		end
 		for _, db in debris do
 			local p = pos + db.Vel * t + Vector3.new(0, -0.5 * e.Gravity * t * t, 0)
 			db.Part.Size = db.Base * (1 - 0.7 * math.clamp((k - 0.5) / 0.5, 0, 1))
 			db.Part.CFrame = CFrame.new(p) * CFrame.Angles(db.Spin.X * t, db.Spin.Y * t, db.Spin.Z * t)
 		end
-		local ring = e.RingRadius * 2 * ease(k / 0.8)
+		local ring = math.max(0.05, e.RingRadius * 2 * ease(k / 0.55))
 		shock.Part.Size = Vector3.new(ring, 0.05, ring)
 		shock.Part.CFrame = CFrame.new(pos.X, groundY, pos.Z)
-		show(shock, math.clamp(1 - (k - 0.15) / 0.85, 0, 1) * math.min(1, k * 14))
+		show(shock, math.clamp(1 - (k - 0.12) / 0.46, 0, 1) * math.min(1, k * 14))
 		local pd = e.RingRadius * 1.1
 		pool.Part.Size = Vector3.new(pd, 0.05, pd)
 		pool.Part.CFrame = CFrame.new(pos.X, groundY - 0.1, pos.Z)

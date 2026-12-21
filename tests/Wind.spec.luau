@@ -5,6 +5,20 @@ local WindConfig = require("../src/shared/Config/WindConfig")
 local cfg = WindConfig :: any
 
 return function(t)
+	t.test("crate spotlight opens on the best unlocked crate within budget", function()
+		local data = Wind.new(cfg)
+		data.Scrap = 8464
+		t.equal(Wind.crateSpotlight(cfg, data, 10).Id, "Harbor")
+		data.Scrap = 10179
+		t.equal(Wind.crateSpotlight(cfg, data, 10).Id, "Ocean")
+		data.Scrap = cfg.Crates[10].Price
+		t.equal(Wind.crateSpotlight(cfg, data, 10).Id, "Ultimate")
+		t.equal(Wind.crateSpotlight(cfg, data, 1).Id, "Neighborhood")
+		t.equal(Wind.crateSpotlight(cfg, data, 0), nil)
+		data.Scrap = 0
+		t.equal(Wind.crateSpotlight(cfg, data, 10).Id, "Neighborhood")
+	end)
+
 	t.test("caixa: a raridade vem do peso e o objeto é da cidade", function()
 		local odds = { { Rarity = "Common", Weight = 1 }, { Rarity = "Rare", Weight = 1 } }
 		local common = Wind.rollCrate(cfg, odds, 0.1, 0)
@@ -110,6 +124,10 @@ return function(t)
 			Burst = true,
 			Auto = true,
 			Skill = true,
+			ScrapPerKill = true,
+			ScrapIncome = true,
+			Pressure = true,
+			ClutchHeal = true,
 		}
 		for _, object in cfg.Objects do
 			t.truthy(#object.Buffs > 0, object.Id)
@@ -259,7 +277,9 @@ return function(t)
 	t.test("Gears: só do rebirth 2, sobe 1★ direto e mantém as peças", function()
 		t.equal(Wind.gearsForRebirth(cfg, 1), 0)
 		t.equal(Wind.gearsForRebirth(cfg, 2), cfg.GearsPerRebirth)
-		t.equal(Wind.gearsForRebirth(cfg, 2, 3), cfg.GearsPerRebirth * 3) -- 3 barras de XP = 3x Gears
+		t.equal(Wind.gearsForRebirth(cfg, 2, 1.5), math.floor(cfg.GearsPerRebirth * 1.5)) -- 1,5 barra = 1,5x
+		t.equal(Wind.gearsForRebirth(cfg, 2, 3), cfg.GearsPerRebirth * cfg.GearsBarsCap) -- teto: 3 barras pagam como 2
+		t.equal(Wind.gearsForRebirth(cfg, 4, 99), 25 * cfg.GearsBarsCap)
 		t.equal(Wind.gearsForRebirth(cfg, 2, 0.5), cfg.GearsPerRebirth) -- nunca menos que a barra cheia
 		t.equal(Wind.gearsForRebirth(cfg, 3), 15) -- base cresce por rebirth
 		t.equal(Wind.gearsForRebirth(cfg, 4), 25)
@@ -270,7 +290,9 @@ return function(t)
 		Wind.addCopy(cfg, data, "Car")
 		Wind.addCopy(cfg, data, "Car") -- 1 peça guardada
 		t.equal((Wind.forceStar(cfg, data, "Car")), false) -- sem Gears
-		data.Gears = cfg.GearCost[1]
+		data.Gears = Wind.gearCost(cfg, "Car", 1) - 1
+		t.equal((Wind.forceStar(cfg, data, "Car")), false) -- 1 Gear a menos que o preço da raridade
+		data.Gears += 1
 		t.equal((Wind.forceStar(cfg, data, "Car")), true)
 		t.equal(data.Owned.Car.Stars, 2)
 		t.equal(data.Owned.Car.Pieces, 1)
@@ -280,6 +302,32 @@ return function(t)
 		t.equal((Wind.forceStar(cfg, data, "Car")), false)
 		t.equal(data.Gears, 999)
 		t.equal(Wind.sanitize(cfg, { Gears = -5 }).Gears, 0)
+	end)
+
+	t.test("Gears por raridade: total 1★->5★ bate com a tabela e sobe com a raridade", function()
+		local order = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
+		local totals = { Common = 90, Uncommon = 100, Rare = 110, Epic = 125, Legendary = 185, Mythic = 250 }
+		local prev: { number }? = nil
+		for _, rarity in order do
+			local costs = cfg.GearCostByRarity[rarity]
+			t.equal(#costs, cfg.MaxStars - 1)
+			local sum = 0
+			for star = 1, cfg.MaxStars - 1 do
+				sum += costs[star]
+				if prev then
+					t.truthy(costs[star] >= prev[star]) -- cada degrau nunca fica mais barato que o da raridade abaixo
+				end
+			end
+			t.equal(sum, totals[rarity])
+			prev = costs
+		end
+		for _, object in cfg.Objects do
+			local costs = cfg.GearCostByRarity[object.Rarity] or cfg.GearCost -- Event/Exclusive: tabela única
+			for star = 1, cfg.MaxStars - 1 do
+				t.equal(Wind.gearCost(cfg, object.Id, star), costs[star])
+			end
+			t.equal(Wind.gearCost(cfg, object.Id, cfg.MaxStars), math.huge)
+		end
 	end)
 
 	t.test("caixa de Scrap: as chances mostradas vêm da mesma tabela do sorteio e somam 100%", function()
@@ -638,13 +686,13 @@ return function(t)
 	t.test("Gears: promoção direta mantém as peças e reavalia se já bastam para outra estrela", function()
 		local data = Wind.new(cfg)
 		data.Owned.Plane = { Stars = 1, Pieces = 2 } -- Legendary: 3 peças p/ 2★, 6 p/ 3★
-		data.Gears = cfg.GearCost[1]
+		data.Gears = Wind.gearCost(cfg, "Plane", 1)
 		t.equal((Wind.forceStar(cfg, data, "Plane")), true)
 		t.equal(data.Owned.Plane.Stars, 2)
 		t.equal(data.Owned.Plane.Pieces, 2) -- peças guardadas continuam
 		local rich = Wind.new(cfg)
 		rich.Owned.Plane = { Stars = 1, Pieces = 8 } -- sobra de saldo: Gears 2★, depois 6 peças pagam o 3★
-		rich.Gears = cfg.GearCost[1]
+		rich.Gears = Wind.gearCost(cfg, "Plane", 1)
 		Wind.forceStar(cfg, rich, "Plane")
 		t.equal(rich.Owned.Plane.Stars, 3)
 		t.equal(rich.Owned.Plane.Pieces, 2)

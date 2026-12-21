@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MatchCity = require(Shared.Logic.MatchCity)
 local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
+local Tutorial = require(Shared.Logic.Tutorial)
 local Prices = require(Shared.Logic.Prices)
 local PvpReward = require(Shared.Logic.PvpReward)
 local Wind = require(Shared.Logic.Wind)
@@ -22,6 +23,7 @@ local MatchConfig = require(Shared.Config.MatchConfig)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local PvpConfig = require(Shared.Config.PvpConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -77,7 +79,7 @@ end
 TornadoService.applySpeed = applySpeed
 
 -- Quem quer saber de cada construção que caiu (Objetos no Vento): (jogador, id, info, parte do jogador).
-type KillListener = (Player, number, MatchCity.Info, number) -> ()
+type KillListener = (Player, number, MatchCity.Info, number, boolean?) -> ()
 local killListeners: { KillListener } = {}
 function TornadoService.onKill(callback: KillListener)
 	table.insert(killListeners, callback)
@@ -89,7 +91,10 @@ function TornadoService.give(player: Player, gain: number)
 	if entry == nil then
 		return -- save ainda não carregou
 	end
-	local xp = Tornado.addXp(cfg, entry.Level, entry.Xp, gain, entry.Rebirths)
+	local xp = Tornado.addXp(entry.Xp, gain)
+	if xp == entry.Xp then
+		return
+	end
 	PlayerData.setTornado(player, entry.Level, xp, entry.Rebirths)
 end
 
@@ -201,9 +206,23 @@ end
 
 -- XP de uma construção que caiu, dividido pelas partes (cada um com o próprio bônus de rebirth e o bônus de XP
 -- dos Objetos no Vento, atributo WindXp).
-local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info, shares: { [Player]: number })
+local function pay(
+	gains: { [Player]: number },
+	id: number,
+	info: MatchCity.Info,
+	shares: { [Player]: number },
+	fromObject: boolean?
+)
 	for who, share in shares do
 		if who.Parent ~= nil then
+			if
+				info.Xp > 0
+				and share > 0
+				and who:GetAttribute("TutorialDone") ~= true
+				and not who:GetAttribute("TutorialFirstDestroy")
+			then
+				who:SetAttribute("TutorialFirstDestroy", true)
+			end
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
 			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
@@ -215,7 +234,7 @@ local function pay(gains: { [Player]: number }, id: number, info: MatchCity.Info
 			event *= PvpReward.multiplier(PvpConfig, boostUntil, Workspace:GetServerTimeNow())
 			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk * event
 			for _, listener in killListeners do
-				task.spawn(listener, who, id, info, share)
+				task.spawn(listener, who, id, info, share, fromObject)
 			end
 		end
 	end
@@ -233,6 +252,12 @@ local function damageBonus(player: Player): number
 	return perk * ((player:GetAttribute("BuffBuild") :: number?) or 1) -- orb de buff: só construções (PvP não passa aqui)
 end
 
+-- Atacante dentro da praça segura (posição do corpo no servidor): sem dano nem XP na cidade, venha de onde vier.
+local function attackerSafe(player: Player): boolean
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root ~= nil and CityService.inSafeZone(root.Position.X, root.Position.Z)
+end
+
 -- Dano na cidade num círculo; construção acima da forma recebe só parte (Logic/Resistance).
 -- O XP do que cair é dividido pelo dano de cada um que ajudou (CityService + Logic/Assist), cada um com o
 -- próprio bônus de rebirth (também usado pela rajada do PvP e pelas skills).
@@ -245,23 +270,32 @@ function TornadoService.hitCity(
 	radius: number,
 	damage: number,
 	limit: number?,
-	cause: { Owner: number, Start: number }?
+	cause: { Owner: number, Start: number }?,
+	hitIds: { number }?,
+	fromObject: boolean?,
+	onlyTarget: number?
 ): number
+	if attackerSafe(player) then
+		return 0
+	end
 	local level = levelOf(player)
 	local form = Tornado.form(cfg, level)
 	local gains: { [Player]: number } = {}
 	local count = 0
 	damage *= damageBonus(player)
-	for _, id in CityService.query(x, z, radius, limit or cfg.MaxTargets) do
+	for _, id in (if onlyTarget then { onlyTarget } else CityService.query(x, z, radius, limit or cfg.MaxTargets)) do
 		local info = CityService.info(id) :: MatchCity.Info
-		local _, killed, shares =
+		local dealt, killed, shares =
 			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel), player)
+		if hitIds and dealt > 0 then
+			table.insert(hitIds, id)
+		end
 		if killed then
 			count += 1
 			if cause then
 				CityService.cause(id, cause.Owner, cause.Start)
 			end
-			pay(gains, id, info, shares or { [player] = 1 })
+			pay(gains, id, info, shares or { [player] = 1 }, fromObject)
 		end
 	end
 	giveAll(gains)
@@ -270,15 +304,20 @@ end
 
 -- Contato de todos os tornados no mesmo tick entra JUNTO (CityService.hitShared): quem encosta no mesmo objeto
 -- divide o XP, em vez de o primeiro da lista de jogadores levar tudo o que cai num golpe só.
+local skillContacts: { [Player]: { Root: BasePart, Since: { [number]: number } } } = {}
+
 local function step()
+	local now = os.clock()
 	local parts: { [number]: { [Player]: number } } = {}
 	for _, player in Players:GetPlayers() do
 		if not player:GetAttribute("InMatch") or player:GetAttribute("Hp") == 0 then
+			skillContacts[player] = nil
 			continue -- morto (PvP) não destrói nada até renascer
 		end
 		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root == nil then
+		if root == nil or CityService.inSafeZone(root.Position.X, root.Position.Z) then
+			skillContacts[player] = nil
 			continue
 		end
 		local level = levelOf(player)
@@ -286,11 +325,37 @@ local function step()
 		local form = Tornado.form(cfg, level)
 		local damage = Tornado.dps(cfg, level, rebirths) * cfg.Tick * damageBonus(player)
 		local pos = root.Position
+		local track = rebirths == 0
+			and level <= TutorialConfig.SkillMaxLevel
+			and player:GetAttribute("TutorialDone") == false
+			and player:GetAttribute("TutorialSkillContact") ~= true
+		local contacts: { number }? = if track then {} else nil
 		for _, id in CityService.query(pos.X, pos.Z, Tornado.radius(cfg, level), cfg.MaxTargets) do
 			local info = CityService.info(id) :: MatchCity.Info
 			local p = parts[id] or {}
 			parts[id] = p
-			p[player] = (p[player] or 0) + damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel)
+			local dealt = damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel)
+			p[player] = (p[player] or 0) + dealt
+			if contacts and dealt > 0 and info.Xp > 0 then
+				table.insert(contacts, id)
+			end
+		end
+		if contacts and #contacts > 0 then
+			local previous = skillContacts[player]
+			local since, ready = Tutorial.skillContact(
+				if previous and previous.Root == root then previous.Since else nil,
+				contacts,
+				now,
+				TutorialConfig.SkillContactSeconds
+			)
+			if ready then
+				player:SetAttribute("TutorialSkillContact", true)
+				skillContacts[player] = nil
+			else
+				skillContacts[player] = { Root = root, Since = since }
+			end
+		else
+			skillContacts[player] = nil
 		end
 	end
 	local gains: { [Player]: number } = {}
@@ -353,6 +418,7 @@ function TornadoService.start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		evolvingUntil[player] = nil
+		skillContacts[player] = nil
 	end)
 	task.spawn(function()
 		while true do

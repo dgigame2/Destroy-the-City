@@ -77,6 +77,7 @@ return table.freeze({
 	Ground = table.freeze({
 		PoolDiameter = 3.2, -- x o raio da zona; luz violeta que "pinta" o chão
 		PoolAlpha = 0.55,
+		PreBurstAlpha = 1 / 3,
 		ShockFrom = 0.4, -- onda de choque: de x a y vezes o raio da zona
 		ShockTo = 3.0,
 	}),
@@ -148,11 +149,11 @@ return table.freeze({
 		Magenta = rgb(241, 79, 255),
 		Lavender = rgb(227, 181, 255),
 		White = rgb(255, 255, 255),
-		CoreSize = 13, -- núcleo branco pequeno (studs)
-		GlowSize = 58, -- brilho violeta translúcido
-		Beams = table.freeze({ Low = 6, Medium = 12, High = 18 }),
-		BeamLen = NumberRange.new(45, 115),
-		Streaks = table.freeze({ Low = 0, Medium = 6, High = 10 }),
+		CoreSize = 9, -- núcleo branco pequeno (studs)
+		GlowSize = 46, -- brilho violeta translúcido
+		Beams = table.freeze({ Low = 4, Medium = 7, High = 10 }),
+		BeamLen = NumberRange.new(26, 62),
+		Streaks = table.freeze({ Low = 2, Medium = 5, High = 9 }),
 		Shell = table.freeze({ Low = 5, Medium = 10, High = 14 }),
 		ShellSpeed = NumberRange.new(65, 115),
 		Debris = table.freeze({ Low = 4, Medium = 10, High = 16 }),
@@ -161,8 +162,8 @@ return table.freeze({
 		Bolts = table.freeze({ Low = 0, Medium = 3, High = 5 }),
 		Sparks = table.freeze({ Low = 0, Medium = 36, High = 60 }),
 		SparkSpeed = NumberRange.new(80, 190),
-		RingRadius = 105, -- raio final da onda de choque no chão
-		Blur = 10, -- borrão máximo perto da câmera
+		RingRadius = 71, -- raio final da onda de choque no chão
+		Blur = 5, -- borrão máximo perto da câmera
 		BlurSeconds = 0.3,
 		Darken = 0.12, -- escurecida local da tela (some em ~1 s)
 		ShakeRange = 220, -- a tremida cai a zero a esta distância da câmera

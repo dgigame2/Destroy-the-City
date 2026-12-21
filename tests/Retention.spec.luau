@@ -16,6 +16,20 @@ return function(t)
 		t.equal(cfg.Gifts[8].Minutes, 90)
 	end)
 
+	t.test("presente de sessão nunca dá Scrap (só buff ou caixa que existe)", function()
+		local WindConfig = require("../src/shared/Config/WindConfig")
+		local crates = {}
+		for _, crate in WindConfig.Crates do
+			crates[crate.Id] = true
+		end
+		for _, gift in cfg.Gifts do
+			t.equal(gift.Scrap, 0)
+			t.truthy(gift.Buff ~= nil or crates[gift.Crate] == true)
+		end
+		t.equal(cfg.Gifts[6].Crate, "Neighborhood")
+		t.equal(cfg.Gifts[8].Crate, "Airport")
+	end)
+
 	t.test("presente só abre depois do tempo e só uma vez", function()
 		local claimed = {}
 		t.equal(#Retention.giftsReady(cfg, 59, claimed), 0)
@@ -131,7 +145,8 @@ return function(t)
 		t.equal(#g.Ids, 4)
 		local last = g.Ids[4]
 		finish(g, 1)
-		t.truthy(Retention.claimGoal(cfg, g, 1, cfg.GoalCount, 7))
+		t.truthy((Retention.claimGoal(cfg, g, 1, cfg.GoalCount, 7)))
+		t.equal(#(g.Targets :: any), 3)
 		t.equal(#g.Ids, 3)
 		t.equal(#g.Progress, 3)
 		t.equal(#g.Claimed, 3)
@@ -152,13 +167,98 @@ return function(t)
 		t.equal(Retention.reroll(cfg, g, "1", 7), false)
 	end)
 
-	t.test('prêmio para a UI: só Scrap "+N"', function()
-		local text, kind = Retention.prize(Retention.find(cfg, "Destroy30") :: any)
-		t.equal(text, "+60")
-		t.equal(kind, "Scrap")
-		text, kind = Retention.prize(Retention.find(cfg, "Destroy80") :: any)
-		t.equal(text, "+150")
-		t.equal(kind, "Scrap")
+	t.test('prêmio para a UI: "+N"; moeda pela posição (par = Gears só com Gears abertos)', function()
+		local d30 = Retention.find(cfg, "Destroy30") :: any
+		t.equal(Retention.prize(60), "+60")
+		local amount, currency = Retention.goalPrize(cfg, d30, d30.Target, 1, true)
+		t.equal(amount, 60)
+		t.equal(currency, "Scrap")
+		amount, currency = Retention.goalPrize(cfg, d30, d30.Target, 2, true)
+		t.equal(amount, cfg.GoalGears)
+		t.equal(currency, "Gears")
+		amount, currency = Retention.goalPrize(cfg, d30, d30.Target, 2, false) -- antes do rebirth dos Gears
+		t.equal(amount, 60)
+		t.equal(currency, "Scrap")
+		-- com 2+ quests o jogador vê as duas moedas
+		t.equal(Retention.currency(1, true), "Scrap")
+		t.equal(Retention.currency(2, true), "Gears")
+		t.equal(Retention.currency(3, true), "Scrap")
+		t.equal(Retention.currency(4, true), "Gears")
+	end)
+
+	t.test("meta escala com o nível só nas quests de destruição; fixas iguais; teto", function()
+		local props = Retention.find(cfg, "Props60") :: any
+		local last = 0
+		for level = 1, 5 do
+			local target = Retention.goalTarget(cfg, props, level)
+			t.truthy(target > last) -- nível 1 < 2 < 3 ...
+			last = target
+		end
+		t.equal(Retention.goalTarget(cfg, props, 1), 60)
+		t.equal(Retention.goalTarget(cfg, props, 0), 60) -- lixo / abaixo de 1 = nível 1
+		t.equal(Retention.goalTarget(cfg, props, "x"), 60)
+		local cap = math.floor(60 * cfg.GoalScale.Max + 0.5)
+		t.equal(Retention.goalTarget(cfg, props, 999), cap)
+		t.equal(Retention.goalTarget(cfg, props, math.huge), cap)
+		for _, id in { "Orbs10", "Skills5", "Evolve1", "Pull5", "XpBar1", "Buff1", "Play5" } do
+			local g = Retention.find(cfg, id) :: any
+			t.truthy(not g.Scales)
+			t.equal(Retention.goalTarget(cfg, g, 1), g.Target)
+			t.equal(Retention.goalTarget(cfg, g, 20), g.Target)
+		end
+		for _, id in { "Destroy30", "Destroy80", "Props60", "Props150" } do
+			t.truthy((Retention.find(cfg, id) :: any).Scales)
+		end
+		t.equal(Retention.goalText(props, 72), "Smash 72 small objects")
+		t.equal(Retention.goalText(props, 60), "Smash 60 small objects")
+	end)
+
+	t.test("prêmio cresce com a meta, um pouco mais que proporcional; nunca abaixo da base", function()
+		local props = Retention.find(cfg, "Props60") :: any
+		local last = 0
+		for level = 1, 5 do
+			local target = Retention.goalTarget(cfg, props, level)
+			local scrap = Retention.goalPrize(cfg, props, target, 1, true)
+			t.truthy(scrap > last)
+			last = scrap
+		end
+		t.truthy(Retention.goalReward(cfg, 50, 60, 120) > 100) -- meta 2x => mais que 2x prêmio
+		t.truthy(Retention.goalReward(cfg, 2, 60, 120) > 4) -- Gears também (inteiro)
+		t.equal(Retention.goalReward(cfg, 50, 60, 60), 50)
+		t.equal(Retention.goalReward(cfg, 50, 60, 30), 50) -- nunca abaixo da base
+		local orbs = Retention.find(cfg, "Orbs10") :: any -- fixa: prêmio base em todo nível
+		t.equal(Retention.goalPrize(cfg, orbs, Retention.goalTarget(cfg, orbs, 20), 1, true), orbs.Scrap)
+	end)
+
+	t.test("meta fica gravada: fill/claim/reroll usam o nível da hora; sanitize mantém e limita", function()
+		local g = Retention.newGoals()
+		Retention.fill(cfg, g, cfg.GoalCount, 7, 10)
+		local targets = g.Targets :: any
+		t.equal(#targets, #g.Ids)
+		for i, id in g.Ids do
+			t.equal(targets[i], Retention.goalTarget(cfg, Retention.find(cfg, id) :: any, 10))
+		end
+		-- progresso para na meta gravada (não na base)
+		local saved = Retention.sanitize(cfg, {
+			Ids = { "Props60", "Orbs10" },
+			Progress = { 70, 3 },
+			Targets = { 72, 999 }, -- fixa com meta lixo volta para a base
+		})
+		t.equal((saved.Targets :: any)[1], 72)
+		t.equal(saved.Progress[1], 70)
+		t.equal((saved.Targets :: any)[2], 10)
+		t.truthy(Retention.progress(cfg, saved, "Props", 5))
+		t.equal(saved.Progress[1], 72)
+		local _, target = Retention.claimGoal(cfg, saved, 1, cfg.GoalCount, 7, 1)
+		t.equal(target, 72)
+		-- save antigo sem Targets: meta base, e o claim não desalinha as listas
+		local old = Retention.sanitize(cfg, { Ids = { "Props60", "Orbs10" }, Progress = { 60, 0 } })
+		t.equal((old.Targets :: any)[1], 60)
+		local manual =
+			{ Ids = { "Props60", "Orbs10" }, Progress = { 60, 0 }, Claimed = { false, false }, Rolls = 0, Rerolls = 0 }
+		t.truthy((Retention.claimGoal(cfg, manual :: any, 1, 1, 7, 1)))
+		t.equal(#manual.Ids, 1)
+		t.equal((manual :: any).Targets[1], 10)
 	end)
 
 	t.test("sanitize: lixo vira vazio; progresso limitado; save antigo de metas do dia migra", function()

@@ -74,6 +74,10 @@ export type Plan = {
 	Roads: { Line },
 	Rivers: { Line },
 	Streets: { StreetGrid }?,
+	-- rede sem beco (CityGen.tidyStreets): Reach = até onde uma ponta solta estica para achar outra rua; Trim = toco
+	-- curto depois do último cruzamento é cortado; Gap = rua de grade paralela mais perto que isso de uma rua da
+	-- planta some (quarteirão fininho); Ring = largura do anel de avenida em volta da praça segura
+	Tidy: { Reach: number, Trim: number, Gap: number, Ring: number? }?,
 	PocketTerrain: { [number]: { PocketTerrain } }?,
 	ServiceAprons: { [number]: { ServiceApron } }?,
 	Links: { [number]: { RoadLink } }?, -- conexoes verificadas por largura da malha, aplicadas depois dos modelos
@@ -164,6 +168,7 @@ type Config = {
 	PropChance: number,
 	BarrierHeight: number,
 	BarrierThickness: number,
+	CoastThickness: number,
 	ColliderHeight: number,
 	SpawnsPerZone: number,
 	SafePlaza: SafePlaza.Config,
@@ -2156,12 +2161,31 @@ local function walls(layout: Layout, cfg: Config)
 			touched[key(x, h.Line)] = true
 		end
 	end
-	local function emit(k: number, x0: number, z0: number, x1: number, z1: number, bottom: number)
+	local function emit(
+		k: number,
+		x0: number,
+		z0: number,
+		x1: number,
+		z1: number,
+		bottom: number,
+		horizontal: boolean,
+		out: number
+	)
 		local isCoast = k < 0
+		-- parede da costa mais grossa, só para o lado do mar (a face de dentro não muda): out = -1/+1 no eixo da parede
+		if isCoast then
+			local extra = cfg.CoastThickness - t
+			if horizontal then
+				z0, z1 = z0 - (if out < 0 then extra else 0), z1 + (if out > 0 then extra else 0)
+			else
+				x0, x1 = x0 - (if out < 0 then extra else 0), x1 + (if out > 0 then extra else 0)
+			end
+		end
 		local height = if isCoast then cfg.ColliderHeight else cfg.BarrierHeight
 		-- na foz do rio rebaixado a parede da costa começa em 0 (acima do mar; o vão de 0.6 ninguém passa)
+		-- (boca do porto: água | mar; a parede não desce abaixo do gramado do mar-campo, Meadow = altura Wild)
 		if isCoast then
-			bottom = math.max(bottom, 0)
+			bottom = math.max(bottom, cfg.Heights.Wild)
 		end
 		local piece = {
 			Size = { x1 - x0, height, z1 - z0 },
@@ -2176,7 +2200,8 @@ local function walls(layout: Layout, cfg: Config)
 	for _, h in horizontals do
 		local wx0, wz = CityGen.cellToWorld(grid, size, h.From, h.Line)
 		local wx1 = CityGen.cellToWorld(grid, size, h.To, h.Line)
-		emit(h.Tag, wx0, wz - half, wx1, wz + half, h.Bottom)
+		local out = if grid.Zone[index(grid, h.From, h.Line - 1) :: number] == 0 then -1 else 1
+		emit(h.Tag, wx0, wz - half, wx1, wz + half, h.Bottom, true, out)
 	end
 	-- verticais: quebradas em cada ponto tocado por uma horizontal, e recuadas meia espessura ali
 	for _, v in verticals do
@@ -2192,7 +2217,8 @@ local function walls(layout: Layout, cfg: Config)
 					wz1 -= half
 				end
 				if wz1 - wz0 > 0.001 then
-					emit(v.Tag, wx - half, wz0, wx + half, wz1, v.Bottom)
+					local out = if grid.Zone[index(grid, v.Line - 1, v.From) :: number] == 0 then -1 else 1
+					emit(v.Tag, wx - half, wz0, wx + half, wz1, v.Bottom, false, out)
 				end
 				start = z
 			end
@@ -2312,6 +2338,415 @@ local function expandStreets(plan: Plan, rng: Rng): { Line }
 		end
 	end
 	return roads
+end
+
+-- ===== Rede de ruas sem beco (LayoutVersion 18). Unidades de planta, sem RNG nem Instances. =====
+-- Uma ponta "solta" não encosta em nenhuma outra rua (nem cai dentro do anel da praça). As ruas de grade
+-- (Streets) com ponta solta: toco curto depois do último cruzamento é cortado; senão a rua estica em frente
+-- até a rua mais perto (sem entrar em buraco, área ou praça); senão é cortada até o último cruzamento; senão
+-- some (e a vizinha é olhada de novo). Ruas da planta só esticam (nunca somem).
+
+local RING_SIDES = 48 -- lados do anel da praça (corda de ~30 studs: o acabamento arredonda os cantos)
+local BUCKET = 8 -- lado do balde do índice espacial (unidades de planta)
+
+local function distance(a: { number }, b: { number }): number
+	return math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+end
+
+local function segDistance(px: number, pz: number, a: { number }, b: { number }): number
+	local dx, dz = b[1] - a[1], b[2] - a[2]
+	local len2 = dx * dx + dz * dz
+	local t = if len2 > 0 then math.clamp(((px - a[1]) * dx + (pz - a[2]) * dz) / len2, 0, 1) else 0
+	return math.sqrt((a[1] + dx * t - px) ^ 2 + (a[2] + dz * t - pz) ^ 2)
+end
+
+-- Raio p + d*t (d unitário) contra o segmento a-b: t do encontro, ou nil (paralelos ou fora do segmento).
+local function rayHit(px: number, pz: number, dx: number, dz: number, a: { number }, b: { number }): number?
+	local ex, ez = b[1] - a[1], b[2] - a[2]
+	local den = dx * ez - dz * ex
+	if math.abs(den) < 1e-9 then
+		return nil
+	end
+	local wx, wz = a[1] - px, a[2] - pz
+	local u = (wx * dz - wz * dx) / den
+	if u < -1e-6 or u > 1 + 1e-6 then
+		return nil
+	end
+	return (wx * ez - wz * ex) / den
+end
+
+-- Trecho da polilinha entre as distâncias `from` e `to` (medidas ao longo dela).
+local function subLine(points: { { number } }, from: number, to: number): { { number } }
+	local out, walked = {}, 0
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local len = distance(a, b)
+		local s0, s1 = math.max(from, walked), math.min(to, walked + len)
+		if s1 > s0 or (len == 0 and walked >= from and walked <= to) then
+			local function at(s: number): { number }
+				local t = if len > 0 then (s - walked) / len else 0
+				return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t }
+			end
+			if #out == 0 then
+				table.insert(out, at(s0))
+			end
+			table.insert(out, at(s1))
+		end
+		walked += len
+	end
+	return out
+end
+
+-- Anel de avenida em volta da praça segura (retângulo da elipse), fechado, todo fora das células de praça:
+-- a célula de praça mais longe da elipse passa ~0,7 unidade dela, e a borda de dentro do anel fica a 0,75.
+function CityGen.plazaRing(safe: Rect, width: number): Line
+	local cx, cz = (safe[1] + safe[3]) / 2, (safe[2] + safe[4]) / 2
+	local gap = 0.75 + width / 2
+	local rx, rz = (safe[3] - safe[1]) / 2 + gap, (safe[4] - safe[2]) / 2 + gap
+	local points = {}
+	for k = 0, RING_SIDES do
+		local a = (k % RING_SIDES) / RING_SIDES * 2 * math.pi
+		table.insert(points, { cx + rx * math.cos(a), cz + rz * math.sin(a) })
+	end
+	return { Width = width, Points = points, Smooth = true }
+end
+
+type Net = {
+	lines: { Line },
+	alive: { boolean },
+	build: () -> (),
+	near: (x0: number, z0: number, x1: number, z1: number, visit: (number, number) -> ()) -> (),
+	linked: (li: number, p: { number }) -> boolean,
+	closed: (li: number) -> boolean,
+}
+
+-- `plaza` = elipse {cx, cz, rx, rz} até o eixo do anel: ponta lá dentro conta como ligada (a rua cruza o anel).
+local function newNet(lines: { Line }, plaza: { number }?): Net
+	local alive = table.create(#lines, true)
+	local map: { [number]: { number } } = {}
+	local net: Net = {} :: any
+	net.lines, net.alive = lines, alive
+	local function key(bx: number, bz: number): number
+		return bx * 65536 + bz
+	end
+	function net.build()
+		map = {}
+		for li, line in lines do
+			if alive[li] then
+				local pts, pad = line.Points, line.Width / 2
+				for si = 1, #pts - 1 do
+					local a, b = pts[si], pts[si + 1]
+					for bx = math.floor((math.min(a[1], b[1]) - pad) / BUCKET), math.floor((math.max(a[1], b[1]) + pad) / BUCKET) do
+						for bz = math.floor((math.min(a[2], b[2]) - pad) / BUCKET), math.floor((math.max(a[2], b[2]) + pad) / BUCKET) do
+							local k = key(bx, bz)
+							local list = map[k]
+							if not list then
+								list = {}
+								map[k] = list
+							end
+							table.insert(list, li * 4096 + si)
+						end
+					end
+				end
+			end
+		end
+	end
+	function net.near(x0: number, z0: number, x1: number, z1: number, visit: (number, number) -> ())
+		local seen = {}
+		for bx = math.floor(math.min(x0, x1) / BUCKET), math.floor(math.max(x0, x1) / BUCKET) do
+			for bz = math.floor(math.min(z0, z1) / BUCKET), math.floor(math.max(z0, z1) / BUCKET) do
+				for _, code in map[key(bx, bz)] or {} do
+					if not seen[code] then
+						seen[code] = true
+						local li = code // 4096
+						if alive[li] then
+							visit(li, code % 4096)
+						end
+					end
+				end
+			end
+		end
+	end
+	function net.closed(li: number): boolean
+		local pts = lines[li].Points
+		return distance(pts[1], pts[#pts]) < 1e-6
+	end
+	function net.linked(li: number, p: { number }): boolean
+		if plaza and ((p[1] - plaza[1]) / plaza[3]) ^ 2 + ((p[2] - plaza[2]) / plaza[4]) ^ 2 <= 1 + 1e-6 then
+			return true
+		end
+		local found = false
+		net.near(p[1], p[2], p[1], p[2], function(lj, sj)
+			if lj ~= li and not found then
+				local q = lines[lj].Points
+				-- encosta: a ponta (com a largura dela) alcança a faixa da outra rua
+				found = segDistance(p[1], p[2], q[sj], q[sj + 1]) <= (lines[lj].Width + lines[li].Width) / 2 + 1e-6
+			end
+		end)
+		return found
+	end
+	net.build()
+	return net
+end
+
+function CityGen.plazaEllipse(safe: Rect?, ring: number?): { number }?
+	if safe == nil or ring == nil then
+		return nil
+	end
+	local gap = 0.75 + ring / 2
+	return {
+		(safe[1] + safe[3]) / 2,
+		(safe[2] + safe[4]) / 2,
+		(safe[3] - safe[1]) / 2 + gap,
+		(safe[4] - safe[2]) / 2 + gap,
+	}
+end
+
+-- Pontas soltas (beco sem saída) de uma lista de ruas: { {x, z}, ... }.
+function CityGen.deadEnds(lines: { Line }, plaza: { number }?): { { number } }
+	local net = newNet(lines, plaza)
+	local out = {}
+	for li, line in lines do
+		if not net.closed(li) then
+			for _, p in { line.Points[1], line.Points[#line.Points] } do
+				if not net.linked(li, p) then
+					table.insert(out, p)
+				end
+			end
+		end
+	end
+	return out
+end
+
+export type TidyOptions = {
+	Reach: number, -- até onde uma ponta solta estica em frente
+	Trim: number, -- toco até esse comprimento depois do último cruzamento é cortado antes de tentar esticar
+	Gap: number, -- rua de grade paralela a menos disso (eixo a eixo) de uma rua da planta some
+	Blocked: { Rect }, -- ninguém estica para dentro (buracos das grades, áreas e pátios)
+	Plaza: { number }?, -- elipse até o eixo do anel (plazaEllipse)
+}
+
+-- `fixed` (ruas da planta) só esticam; `streets` (grades) cortam, esticam ou somem. Devolve fixed + streets vivas,
+-- nessa ordem (cópias; a planta não muda).
+function CityGen.tidyStreets(fixed: { Line }, streets: { Line }, opts: TidyOptions): { Line }
+	local lines: { Line } = {}
+	for _, list in { fixed, streets } do
+		for _, l in list do
+			table.insert(lines, { Width = l.Width, Points = table.clone(l.Points), Smooth = l.Smooth })
+		end
+	end
+	local nFixed = #fixed
+	local plaza = opts.Plaza
+	local net = newNet(lines, plaza)
+	local alive = net.alive
+	-- rua de grade colada numa rua da planta (a borda da grade não bate com a avenida de verdade): some,
+	-- senão sobra um quarteirão fininho entre as duas
+	for li = nFixed + 1, #lines do
+		local pts = lines[li].Points
+		local a, b = pts[1], pts[#pts]
+		local len = distance(a, b)
+		local hugs = 0
+		for _, t in { 0.25, 0.5, 0.75 } do
+			local x, z = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
+			local close = false
+			net.near(x - opts.Gap, z - opts.Gap, x + opts.Gap, z + opts.Gap, function(lj, sj)
+				if lj <= nFixed and not close and len > 0 then
+					local q = lines[lj].Points
+					local c, d = q[sj], q[sj + 1]
+					local qlen = distance(c, d)
+					-- só rua paralela (seno do ângulo pequeno) e perto
+					local sin = if qlen > 0
+						then math.abs((b[1] - a[1]) * (d[2] - c[2]) - (b[2] - a[2]) * (d[1] - c[1])) / (len * qlen)
+						else 1
+					close = sin < 0.2 and segDistance(x, z, c, d) < opts.Gap
+				end
+			end)
+			if close then
+				hugs += 1
+			end
+		end
+		if hugs == 3 then
+			alive[li] = false
+		end
+	end
+	net.build()
+
+	local function clear(p: { number }, dx: number, dz: number, t: number, w: number): boolean
+		local steps = math.max(1, math.ceil(t * 2))
+		for k = 1, steps do
+			local s = t * k / steps
+			local x, z = p[1] + dx * s, p[2] + dz * s
+			for _, r in opts.Blocked do
+				if x + w > r[1] + 1e-6 and x - w < r[3] - 1e-6 and z + w > r[2] + 1e-6 and z - w < r[4] - 1e-6 then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	-- distâncias (ao longo da rua) onde outra rua a cruza ou encosta nela
+	local function crossings(li: number): ({ number }, number)
+		local pts, out, base = lines[li].Points, {}, 0
+		for si = 1, #pts - 1 do
+			local a, b = pts[si], pts[si + 1]
+			local len = distance(a, b)
+			if len > 0 then
+				local dx, dz = (b[1] - a[1]) / len, (b[2] - a[2]) / len
+				net.near(a[1], a[2], b[1], b[2], function(lj, sj)
+					if lj ~= li then
+						local q = lines[lj].Points
+						local t = rayHit(a[1], a[2], dx, dz, q[sj], q[sj + 1])
+						if t and t >= -1e-6 and t <= len + 1e-6 then
+							table.insert(out, base + math.clamp(t, 0, len))
+						end
+					end
+				end)
+			end
+			base += len
+		end
+		return out, base
+	end
+	local function trim(li: number, atStart: boolean, limit: number): boolean
+		local list, total = crossings(li)
+		local best: number? = nil
+		for _, c in list do
+			local stub = if atStart then c else total - c
+			if stub > 0.01 and stub <= limit and total - stub > 0.01 then
+				if best == nil or stub < (if atStart then best else total - best) then
+					best = c
+				end
+			end
+		end
+		if best == nil then
+			return false
+		end
+		local pts = lines[li].Points
+		lines[li].Points = if atStart then subLine(pts, best, total) else subLine(pts, 0, best)
+		return true
+	end
+	local function extend(li: number, atStart: boolean): boolean
+		local line = lines[li]
+		local pts = line.Points
+		local p = if atStart then pts[1] else pts[#pts]
+		-- grade: direção da corda (o trecho torto do Wobble não vira diagonal); planta: último trecho
+		local q = if li > nFixed
+			then (if atStart then pts[#pts] else pts[1])
+			else (if atStart then pts[2] else pts[#pts - 1])
+		local len = distance(p, q)
+		if len < 1e-6 then
+			return false
+		end
+		local dx, dz = (p[1] - q[1]) / len, (p[2] - q[2]) / len
+		local reach = opts.Reach
+		local best, back = math.huge, 0
+		net.near(p[1], p[2], p[1] + dx * reach, p[2] + dz * reach, function(lj, sj)
+			if lj ~= li then
+				local s = lines[lj].Points
+				local t = rayHit(p[1], p[2], dx, dz, s[sj], s[sj + 1])
+				if t and t > 1e-6 and t <= reach and t < best then
+					local a, b = s[sj], s[sj + 1]
+					local sin = math.abs(dx * (b[2] - a[2]) - dz * (b[1] - a[1])) / distance(a, b)
+					-- a ponta fica a meia largura desta rua da beirada da outra (T): o pincel entra só meia faixa
+					-- nela e não pinta por cima do eixo (o acabamento da avenida continua)
+					best, back = t, (lines[lj].Width / 2 + line.Width / 4) / math.max(sin, 0.3)
+				end
+			end
+		end)
+		if best == math.huge or not clear(p, dx, dz, best, line.Width / 2) then
+			return false
+		end
+		local stop = math.max(best - back, 0)
+		if stop <= 1e-6 then
+			return false -- já estava encostada (não deveria cair aqui)
+		end
+		local tip = { p[1] + dx * stop, p[2] + dz * stop }
+		local new = table.clone(pts)
+		table.insert(new, if atStart then 1 else #new + 1, tip)
+		line.Points = new
+		return true
+	end
+
+	for _ = 1, 500 do -- trava de segurança (a rede estabiliza em poucas voltas)
+		local loose = {}
+		for li, line in lines do
+			if alive[li] and not net.closed(li) then
+				local pts = line.Points
+				if not net.linked(li, pts[1]) then
+					table.insert(loose, { li, true })
+				end
+				if not net.linked(li, pts[#pts]) then
+					table.insert(loose, { li, false })
+				end
+			end
+		end
+		local changed, stuck = false, {}
+		for _, e in loose do
+			local li, atStart = e[1], e[2]
+			local street = li > nFixed
+			if
+				street and trim(li, atStart, opts.Trim)
+				or extend(li, atStart)
+				or street and trim(li, atStart, math.huge)
+			then
+				changed = true
+			elseif street then
+				stuck[li] = true
+			end
+		end
+		if not changed then
+			if next(stuck) == nil then
+				break
+			end
+			for li in stuck do
+				alive[li] = false
+			end
+		end
+		net.build()
+	end
+	local out = {}
+	for li, line in lines do
+		if alive[li] then
+			table.insert(out, line)
+		end
+	end
+	return out
+end
+
+-- Ruas da planta (já na escala da dificuldade) + anel da praça + grades arrumadas (sem beco). `raw`: como era
+-- até a LayoutVersion 17 (sem anel nem arrumação), para comparar. Usa o rng só nas grades (expandStreets).
+function CityGen.roadNetwork(plan: Plan, rng: Rng, raw: boolean?): { Line }
+	local streets = expandStreets(plan, rng)
+	local tidy = plan.Tidy
+	if raw or tidy == nil then
+		local all = table.clone(plan.Roads)
+		for _, s in streets do
+			table.insert(all, s)
+		end
+		return all
+	end
+	local fixed = table.clone(plan.Roads)
+	if plan.SafeZone and tidy.Ring then
+		table.insert(fixed, CityGen.plazaRing(plan.SafeZone, tidy.Ring))
+	end
+	local blocked = {}
+	for _, g in plan.Streets or {} do
+		for _, h in g.Holes or {} do
+			table.insert(blocked, h)
+		end
+	end
+	for _, area in plan.Areas do
+		table.insert(blocked, area.Rect)
+		if area.Yard then
+			table.insert(blocked, area.Yard)
+		end
+	end
+	return CityGen.tidyStreets(fixed, streets, {
+		Reach = tidy.Reach,
+		Trim = tidy.Trim,
+		Gap = tidy.Gap,
+		Blocked = blocked,
+		Plaza = CityGen.plazaEllipse(plan.SafeZone, tidy.Ring),
+	})
 end
 
 -- A planta é desenhada em "unidades de planta" (cfg.PlanUnit studs); a grade usa células menores
@@ -2505,10 +2940,7 @@ function CityGen.generate(
 	end
 	local rawPlan = scalePlan(sourcePlan, mapScale or 1)
 	local withStreets = table.clone(rawPlan)
-	withStreets.Roads = table.clone(rawPlan.Roads)
-	for _, road in expandStreets(rawPlan, rng) do
-		table.insert(withStreets.Roads, road)
-	end
+	withStreets.Roads = CityGen.roadNetwork(rawPlan, rng)
 	local plan = toCells(withStreets, cfg)
 	rest()
 	local grid, steps = newGrid(plan, cfg)
@@ -2561,6 +2993,25 @@ function CityGen.generate(
 				if dx * dx + dz * dz <= 1 then
 					local i = index(grid, x, z) :: number
 					grid.Kind[i], grid.Height[i], grid.Occupied[i] = "Plaza", cfg.Heights.Plaza, true
+				end
+			end
+		end
+		-- v18: a faixa de até 2 células em volta da praça (calçada entre ela e o anel de avenida) fica reservada:
+		-- nenhum alvo nasce encostado na borda da safe zone
+		for z = safe[2] - 3, safe[4] + 2 do
+			for x = safe[1] - 3, safe[3] + 2 do
+				local i = index(grid, x, z)
+				if i and grid.Kind[i] ~= "Plaza" then
+					local near = false
+					for dz = -2, 2 do
+						for dx = -2, 2 do
+							local j = index(grid, x + dx, z + dz)
+							near = near or (j ~= nil and grid.Kind[j] == "Plaza")
+						end
+					end
+					if near then
+						grid.Occupied[i] = true
+					end
 				end
 			end
 		end
@@ -2843,5 +3294,7 @@ function CityGen.inSafeZone(bounds: Rect?, x: number, z: number): boolean
 	local dx, dz = (x - (bounds[1] + bounds[3]) / 2) / rx, (z - (bounds[2] + bounds[4]) / 2) / rz
 	return dx * dx + dz * dz <= 1
 end
+
+CityGen.scalePlan = scalePlan
 
 return CityGen

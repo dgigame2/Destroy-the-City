@@ -2,6 +2,8 @@
 local Tutorial = require("../src/shared/Logic/Tutorial")
 local UiLayout = require("../src/shared/Logic/UiLayout")
 local TutorialConfig = require("../src/shared/Config/TutorialConfig")
+local WindConfig = require("../src/shared/Config/WindConfig")
+local Wind = require("../src/shared/Logic/Wind")
 
 local function state(over: any)
 	local s =
@@ -13,6 +15,75 @@ local function state(over: any)
 end
 
 return function(t)
+	t.test("crate coaching: real unlocked price, exact boundary, restrictions, and new balance", function()
+		local cfg = WindConfig :: any
+		local crate = cfg.Crates[1]
+		local r = cfg.UnlockRebirths
+		t.equal(Tutorial.affordableCrate(cfg, r, crate.Price - 1, false, false), nil)
+		t.equal(Tutorial.affordableCrate(cfg, r - 1, crate.Price, false, false), nil)
+		t.equal(Tutorial.affordableCrate(cfg, r, crate.Price, false, true), nil)
+		t.equal(Tutorial.affordableCrate(cfg, r, crate.Price, false, false), crate)
+		local snapshot = { Scrap = crate.Price, Legacy = false }
+		t.equal(Wind.cratePurchaseCost(cfg, snapshot :: any, crate, 1, r), crate.Price)
+		t.equal(Wind.cratePurchaseCost(cfg, snapshot :: any, crate, cfg.BuyMany, r), nil)
+		snapshot.Scrap -= 1
+		t.equal(Wind.cratePurchaseCost(cfg, snapshot :: any, crate, 1, r), nil)
+		t.equal(Tutorial.objectTip(true, false, false, false, false), "scrap")
+	end)
+
+	t.test("quests and gear intros require their own events, not opening an unrelated menu or claiming", function()
+		t.falsy(Tutorial.introDone("Quests", true, false, false))
+		t.falsy(Tutorial.introDone("Quests", false, false, true))
+		t.truthy(Tutorial.introDone("Quests", false, true, false))
+		t.falsy(Tutorial.introDone("Gears", true, true, false))
+		t.truthy(Tutorial.introDone("Gears", false, false, true))
+		t.truthy(Tutorial.introDone("Objects", true, false, false))
+	end)
+
+	t.test(
+		"gear coaching shares the real gear costs and rejects locked, fake, maxed or unaffordable objects",
+		function()
+			local cfg = WindConfig :: any
+			local id = cfg.Objects[1].Id
+			local unlock = math.max(cfg.GearsUnlock, cfg.UnlockRebirths)
+			local owned = { [id] = { Stars = 1, Pieces = 0 } }
+			local cost = Wind.gearCost(cfg, id, 1)
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock - 1, cost, owned))
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, cost, nil))
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, cost, {}))
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, cost * 10, { Invalid = { Stars = 1 } }))
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, cost * 10, { [id] = { Stars = 0.5 } }))
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, cost - 1, owned))
+			t.truthy(Tutorial.gearUpgradeReady(cfg, unlock, cost, owned))
+			local data = { Owned = owned, Gears = cost }
+			t.truthy(Wind.forceStar(cfg, data :: any, id))
+			t.equal(owned[id].Stars, 2)
+			t.equal(data.Gears, 0)
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, data.Gears, owned))
+			owned[id].Stars = cfg.MaxStars
+			t.falsy(Tutorial.gearUpgradeReady(cfg, unlock, cost * 100, owned))
+		end
+	)
+	t.test("skillContact: requires one full second with the same building", function()
+		local first, early = Tutorial.skillContact(nil, { 11 }, 100, 1)
+		t.falsy(early)
+		local overlap, before = Tutorial.skillContact(first, { 12, 11 }, 100.8, 1)
+		t.falsy(before)
+		local _, ready = Tutorial.skillContact(overlap, { 12, 11 }, 101, 1)
+		t.truthy(ready)
+		local _, switched = Tutorial.skillContact(overlap, { 12 }, 101, 1)
+		t.falsy(switched)
+	end)
+
+	t.test("skillContact: leaving and returning resets the contact", function()
+		local first = Tutorial.skillContact(nil, { 11 }, 100, 1)
+		local cleared = Tutorial.skillContact(first, {}, 100.9, 1)
+		local again, early = Tutorial.skillContact(cleared, { 11 }, 101, 1)
+		t.falsy(early)
+		local _, ready = Tutorial.skillContact(again, { 11 }, 102, 1)
+		t.truthy(ready)
+	end)
+
 	t.test("stage: destroy -> fill -> evolve", function()
 		t.equal(Tutorial.stage(state({}), 3.5), "destroy")
 		t.equal(Tutorial.stage(state({ Destroyed = true }), 3.5), "fill")
@@ -20,11 +91,137 @@ return function(t)
 		t.equal(Tutorial.stage(state({ Destroyed = true, CanEvolve = true }), 3.5), "evolve")
 	end)
 
-	t.test("stage: quem já fez nunca vê de novo; resumo uma vez depois do EVOLVE", function()
+	t.test("stage: quem já fez nunca vê de novo; resumo depois de cada EVOLVE; depois joga em paz", function()
 		t.equal(Tutorial.stage(state({ Done = true }), 3.5), "off")
 		t.equal(Tutorial.stage(state({ Done = true, CanEvolve = true }), 3.5), "off")
-		t.equal(Tutorial.stage(state({ Done = true, Evolved = true, RecapElapsed = 1 }), 3.5), "recap")
-		t.equal(Tutorial.stage(state({ Done = true, Evolved = true, RecapElapsed = 3.5 }), 3.5), "off")
+		t.equal(Tutorial.stage(state({ Done = true, Evolved = true, RecapElapsed = 1 }), 3.5), "off")
+		t.equal(Tutorial.stage(state({ Level = 2, Evolved = true, RecapElapsed = 1 }), 3.5), "recap")
+		t.equal(Tutorial.stage(state({ Level = 2, Evolved = true, RecapElapsed = 3.5 }), 3.5), "play")
+		t.equal(Tutorial.stage(state({ Level = 3 }), 3.5), "play") -- voltou no meio do tutorial
+		t.equal(Tutorial.stage(state({ Level = 3, CanEvolve = true }), 3.5), "evolve")
+	end)
+
+	t.test("doneAtLoad: só acaba no RevealLevel ou rebirth; save antigo sem o campo passa", function()
+		local r = TutorialConfig.RevealLevel
+		t.falsy(Tutorial.doneAtLoad(false, 1, 0, r))
+		t.falsy(Tutorial.doneAtLoad(false, r - 1, 0, r)) -- saiu no meio: continua o tutorial
+		t.truthy(Tutorial.doneAtLoad(false, r, 0, r))
+		t.truthy(Tutorial.doneAtLoad(false, 1, 1, r))
+		t.truthy(Tutorial.doneAtLoad(true, 1, 0, r))
+		t.truthy(Tutorial.doneAtLoad(nil, 2, 0, r))
+		t.falsy(Tutorial.doneAtLoad(nil, 1, 0, r))
+	end)
+
+	t.test("orbTip: perto, 1 vez por tipo, primeiros níveis, fora do destroy/evolve", function()
+		t.truthy(Tutorial.orbTip(1, 3, 40, 70, false, "fill"))
+		t.truthy(Tutorial.orbTip(2, 3, 40, 70, false, "play"))
+		t.falsy(Tutorial.orbTip(1, 3, 80, 70, false, "fill"))
+		t.falsy(Tutorial.orbTip(1, 3, nil, 70, false, "fill"))
+		t.falsy(Tutorial.orbTip(1, 3, 40, 70, true, "fill"))
+		t.falsy(Tutorial.orbTip(4, 3, 40, 70, false, "off"))
+		t.falsy(Tutorial.orbTip(1, 3, 40, 70, false, "destroy"))
+		t.falsy(Tutorial.orbTip(1, 3, 40, 70, false, "evolve"))
+	end)
+
+	t.test("intros: só as do rebirth que acabou de acontecer, na ordem", function()
+		local list = { { Rebirth = 1 }, { Rebirth = 1 }, { Rebirth = 2 } }
+		t.equal(#Tutorial.intros(list, 0, 0), 0)
+		local r1 = Tutorial.intros(list, 0, 1)
+		t.equal(#r1, 2)
+		t.equal(r1[1], 1)
+		t.equal(Tutorial.intros(list, 1, 2)[1], 3)
+		t.equal(#Tutorial.intros(list, 2, 2), 0)
+		for _, item in TutorialConfig.Intros do
+			t.truthy(item.Rebirth >= 1)
+		end
+	end)
+
+	t.test("focusRects: 4 faixas cobrem a tela menos o buraco, sem sobrepor", function()
+		for _, c in
+			{ { 1280, 720, 500, 100, 200, 60 }, { 667, 375, 600, 300, 100, 100 }, { 800, 600, -20, -20, 60, 60 } }
+		do
+			local hole, shades = Tutorial.focusRects(c[1], c[2], c[3], c[4], c[5], c[6], 10)
+			local area = hole.W * hole.H
+			for _, r in shades do
+				t.truthy(r.W >= 0 and r.H >= 0)
+				area += r.W * r.H
+				local hr = UiLayout.rect(hole.X, hole.Y, hole.W, hole.H)
+				if r.W > 0 and r.H > 0 then
+					t.falsy(UiLayout.intersects(UiLayout.rect(r.X, r.Y, r.W, r.H), hr, -0.01))
+				end
+			end
+			t.truthy(math.abs(area - c[1] * c[2]) < 0.01)
+		end
+	end)
+
+	t.test("focusRects: alvo com escala usa a mesma borda inteira entre as faixas", function()
+		local hole, shades = Tutorial.focusRects(1463, 720, 577.25, 105.6, 292.8, 33.75, 10)
+		t.equal(hole.X, 567)
+		t.equal(hole.Y, 95)
+		t.equal(hole.X + hole.W, 881)
+		t.equal(hole.Y + hole.H, 150)
+		t.equal(shades[1].Y + shades[1].H, shades[3].Y)
+		t.equal(shades[3].Y + shades[3].H, shades[2].Y)
+		t.equal(shades[4].Y + shades[4].H, shades[2].Y)
+		t.equal(shades[3].X + shades[3].W, hole.X)
+		t.equal(shades[4].X, hole.X + hole.W)
+		local area = hole.W * hole.H
+		for _, r in shades do
+			for _, value in { r.X, r.Y, r.W, r.H } do
+				t.equal(value, math.floor(value))
+			end
+			area += r.W * r.H
+		end
+		t.equal(area, 1463 * 720)
+	end)
+
+	t.test("focusArrow: seta e legenda dentro da tela e fora do buraco", function()
+		local f = TutorialConfig.Focus
+		local cases = {
+			{ 1280, 720, 440, 120, 400, 80 }, -- EVOLVE embaixo da barra
+			{ 667, 375, 560, 290, 80, 70 }, -- botão de skill no canto do celular
+			{ 667, 375, 10, 20, 90, 330 }, -- painel alto na esquerda
+		}
+		for _, c in cases do
+			local hole = Tutorial.focusRects(c[1], c[2], c[3], c[4], c[5], c[6], f.Pad)
+			local ax, ay, _, cx, cy =
+				Tutorial.focusArrow(c[1], c[2], hole, f.Arrow * 0.6, f.CaptionW * 0.6, f.CaptionH * 0.6, f.Gap)
+			local hr = UiLayout.rect(hole.X, hole.Y, hole.W, hole.H)
+			local s, w, h = f.Arrow * 0.6, f.CaptionW * 0.6, f.CaptionH * 0.6
+			local arrow = UiLayout.rect(ax - s / 2, ay - s / 2, s, s)
+			t.falsy(UiLayout.intersects(arrow, hr, -0.01))
+			t.truthy(arrow.X0 >= 0 and arrow.X1 <= c[1] and arrow.Y0 >= 0 and arrow.Y1 <= c[2])
+			local cap = UiLayout.rect(cx - w / 2, cy - h / 2, w, h)
+			t.truthy(cap.X0 >= 0 and cap.X1 <= c[1] and cap.Y0 >= 0 and cap.Y1 <= c[2])
+			t.falsy(UiLayout.intersects(cap, hr, -0.01))
+		end
+	end)
+
+	t.test("spawnSpots: 8 pontos fora da caixa, o mais perto da praça primeiro", function()
+		local spots = Tutorial.spawnSpots({ 100, 100, 120, 140 }, 18, 0, 0)
+		t.equal(#spots, 8)
+		for _, p in spots do
+			t.truthy(p[1] <= 82 or p[1] >= 138 or p[2] <= 82 or p[2] >= 158)
+		end
+		t.equal(spots[1][1], 82)
+		t.equal(spots[1][2], 82)
+	end)
+
+	t.test("firstGuide: other players cannot dismiss it; own XP, credit, or evolution can", function()
+		t.truthy(Tutorial.firstGuide(false, false, 1, 0))
+		t.falsy(Tutorial.firstGuide(false, true, 1, 0))
+		t.falsy(Tutorial.firstGuide(false, false, 1, 1))
+		t.falsy(Tutorial.firstGuide(false, false, 2, 0))
+		t.falsy(Tutorial.firstGuide(true, false, 1, 0))
+	end)
+
+	t.test("objectTip: real R1 only; no crate hint before affordability or when restricted", function()
+		t.equal(Tutorial.objectTip(false, false, false, false, true), nil)
+		t.equal(Tutorial.objectTip(true, true, true, false, true), nil)
+		t.equal(Tutorial.objectTip(true, false, true, true, false), "equip")
+		t.equal(Tutorial.objectTip(true, false, false, true, true), nil)
+		t.equal(Tutorial.objectTip(true, false, false, false, false), "scrap")
+		t.equal(Tutorial.objectTip(true, false, false, false, true), "crate")
 	end)
 
 	t.test("unlocked: libera uma a uma, na ordem do Config", function()
@@ -46,6 +243,7 @@ return function(t)
 		t.falsy(Tutorial.shouldHint(20, c.StillSeconds, 1, c.HintMaxLevel, true, "off"))
 		t.falsy(Tutorial.shouldHint(20, c.StillSeconds, 1, c.HintMaxLevel, false, "destroy"))
 		t.falsy(Tutorial.shouldHint(20, c.StillSeconds, 1, c.HintMaxLevel, false, "evolve"))
+		t.truthy(Tutorial.shouldHint(20, c.StillSeconds, 2, c.HintMaxLevel, false, "play"))
 		t.truthy(Tutorial.shouldHint(20, c.StillSeconds, 1, c.HintMaxLevel, false, "fill"))
 	end)
 

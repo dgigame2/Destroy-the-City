@@ -42,7 +42,13 @@ local credit: { [number]: { [Player]: number } } = {}
 -- construção que caiu por um Black Hole: dono e hora de início do Q (o cliente sabe qual buraco a sugou). Vai no lote seguinte.
 local causes: { [number]: { Owner: number, Start: number } } = {}
 
+local occupancyVersion = 0
+function CityService.occupancyVersion(): number
+	return occupancyVersion
+end
+
 function CityService.load(map: CityWorld.MapInfo, mapScale: number)
+	occupancyVersion += 1
 	layout = CityWorld.layout(map, mapScale)
 	infos = MatchCity.infos(layout.Placements, Templates :: any, ModelCatalog :: any, MatchConfig)
 	state = CityState.new(infos)
@@ -111,6 +117,7 @@ local function apply(id: number, damage: number, parts: { [Player]: number }?): 
 		Assist.add(c, parts, dealt)
 	end
 	if killed then
+		occupancyVersion += 1
 		SpatialGrid.remove(grid :: SpatialGrid.Grid, id)
 		table.insert(regen, { Id = id, At = os.clock() + MatchConfig.RegenSeconds })
 		damagedAt[id] = nil
@@ -190,6 +197,7 @@ local function regenerate()
 		local id = regen[regenHead].Id
 		regenHead += 1
 		if CityState.revive(s, id) then
+			occupancyVersion += 1
 			local b = infos[id].Box
 			SpatialGrid.insert(g, id, b[1], b[2], b[3], b[4])
 		end
@@ -232,6 +240,7 @@ function CityService.reviveAll(): number
 	local count = 0
 	for id = 1, s.Count do
 		if CityState.revive(s, id) then
+			occupancyVersion += 1
 			local b = infos[id].Box
 			SpatialGrid.insert(g, id, b[1], b[2], b[3], b[4])
 			count += 1
