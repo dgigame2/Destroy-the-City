@@ -298,32 +298,34 @@ local function cooldownCover(key: GuiObject, center: UDim2, size: UDim2, layer: 
 	end
 end
 
--- Desktop: colore só a parte de baixo da tecla, sem disco atrás nem trocar a letra por um número.
-local function keyCooldownFill(label: TextLabel): (number) -> ()
-	local ink = label:Clone()
-	ink.Name = "CooldownTint"
-	ink.AnchorPoint = Vector2.new(0, 1)
-	ink.Position = UDim2.fromScale(0, 1)
-	ink.TextColor3 = Color3.fromRGB(179, 161, 213)
-	ink.ZIndex = label.ZIndex + 1
-
+-- SKILL: recarga no botão INTEIRO (retângulo de cantos `radius`, igual ao do botão): a sombra esvazia de cima para baixo.
+local function fullCover(target: GuiObject, radius: number, layer: number): (number) -> ()
 	local clip = Instance.new("Frame")
-	clip.Name = "CooldownFill"
+	clip.Name = "Cooldown"
 	clip.AnchorPoint = Vector2.new(0, 1)
 	clip.Position = UDim2.fromScale(0, 1)
 	clip.BackgroundTransparency = 1
 	clip.ClipsDescendants = true
-	clip.ZIndex = ink.ZIndex
+	clip.ZIndex = layer
 	clip.Visible = false
-	ink.Parent = clip
-	clip.Parent = label
+	local shade = Instance.new("Frame") -- sempre do tamanho do botão, preso embaixo: o recorte só tira o topo
+	shade.Name = "Shade"
+	shade.AnchorPoint = Vector2.new(0, 1)
+	shade.Position = UDim2.fromScale(0, 1)
+	shade.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade.BackgroundTransparency = 0.45
+	shade.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = shade
+	shade.Parent = clip
+	clip.Parent = target
 	return function(fraction: number)
 		local f = math.clamp(fraction, 0, 1)
 		clip.Visible = f > 0
 		if f > 0 then
-			ink.Text = label.Text
 			clip.Size = UDim2.fromScale(1, f)
-			ink.Size = UDim2.fromScale(1, 1 / f)
+			shade.Size = UDim2.fromScale(1, 1 / f)
 		end
 	end
 end
@@ -519,26 +521,24 @@ local function buildHud(): () -> ()
 	qHit.Activated:Connect(function()
 		special(true)
 	end)
-	local skillCover = if touch
-		then cooldownCover(qHit, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
-		else keyCooldownFill(qText)
-	local skillTime: TextLabel? = nil
-	if not touch then
-		local badge = Style.hudText(qHit, "SkillCooldownSeconds", 0, 0, 46, 15, 2)
-		badge.Position = UDim2.new(0.5, 0, 0.5, 25)
-		badge.Active = false
-		badge.Visible = false
-		skillTime = badge
+	-- recarga no botão inteiro (PC: a plaquinha SKILL toda; toque: o botão), tempo por cima da sombra
+	local whole = if touch then qHit :: GuiObject else qHit.Parent :: GuiObject
+	local skillCover = fullCover(whole, if touch then 15 else 22, 10)
+	-- PC: embaixo da tecla Q (como antes), sem encostar no texto SKILL; toque: no meio do botão (o ícone some)
+	local skillTime = Style.hudText(whole, "SkillCooldownSeconds", 41, 58, 46, if touch then 22 else 15, 2)
+	if touch then
+		skillTime.Position = UDim2.fromScale(0.5, 0.5)
 	end
+	skillTime.ZIndex = 11
+	skillTime.Active = false
+	skillTime.Visible = false
 	RunService.RenderStepped:Connect(function()
 		local remaining = nextSpecial - os.clock()
 		skillCover(if specialCooldown > 0 then remaining / specialCooldown else 0)
-		if skillTime then
-			local text = if remaining > 0 then `{math.ceil(remaining)}s` else ""
-			if skillTime.Text ~= text then
-				skillTime.Text = text
-				skillTime.Visible = text ~= ""
-			end
+		local text = if remaining > 0 then `{math.ceil(remaining)}s` else ""
+		if skillTime.Text ~= text then
+			skillTime.Text = text
+			skillTime.Visible = text ~= ""
 		end
 	end)
 	if touch then

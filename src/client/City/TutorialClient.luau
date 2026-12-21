@@ -293,7 +293,7 @@ local function run(player: Player, playerGui: Instance)
 	disc.Anchored, disc.CanCollide, disc.CanQuery, disc.CanTouch, disc.CastShadow = true, false, false, false, false
 	disc.Material = Enum.Material.Neon
 	disc.Color = MARK
-	disc.Size = Vector3.new(0.3, m.Disc, m.Disc)
+	disc.Size = Vector3.new(m.DiscThick, m.Disc, m.Disc)
 	local outline = Instance.new("Highlight")
 	outline.FillColor = MARK
 	outline.OutlineColor = MARK
@@ -331,7 +331,8 @@ local function run(player: Player, playerGui: Instance)
 			outline.Parent = folder
 			disc.Parent = nil
 		elseif kind == "building" and pos then
-			disc.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			disc.CFrame = CFrame.new(pos + Vector3.new(0, m.DiscTop - m.DiscThick / 2, 0))
+				* CFrame.Angles(0, 0, math.pi / 2)
 			disc.Parent = folder
 			outline.Parent = nil
 		end

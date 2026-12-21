@@ -131,6 +131,9 @@ return table.freeze({
 		Bob = 4, -- studs que a seta sobe e desce
 		BobSpeed = 6,
 		Disc = 40, -- diâmetro do disco no chão
+		-- topo do disco acima do chão da construção: cobre o que há de mais alto no piso (divisor de avenida 0.6, avenida 0.5)
+		DiscTop = 0.9,
+		DiscThick = 0.3,
 		Search = 0.5, -- segundos entre buscas do alvo mais perto
 		Edge = 84, -- seta presa na borda da tela quando o alvo está fora dela (px)
 		EdgeMargin = 44,

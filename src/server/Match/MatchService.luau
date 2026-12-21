@@ -149,9 +149,13 @@ local function previousTutorialSpawn(): CFrame?
 	end
 	return nil
 end
--- Somente o Breeze da primeira vida recebe a regra nova.
+-- Somente o Breeze da primeira vida recebe a regra nova. Quem já fez o tutorial nasce sempre na praça (safe zone).
+-- TutorialDone já está publicado aqui: PlayerData.publish roda antes do onReady que faz o primeiro LoadCharacter.
 local function birthPlace(player: Player): CFrame
 	player:SetAttribute("StarterTargetId", nil)
+	if player:GetAttribute("TutorialDone") == true then
+		return CFrame.new(spawnPoint())
+	end
 	if player:GetAttribute("TornadoLevel") == 1 and (player:GetAttribute("Rebirths") or 0) == 0 then
 		local ok, cf = pcall(tutorialSpawn, player)
 		if ok and cf then

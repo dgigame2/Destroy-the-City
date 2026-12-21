@@ -101,14 +101,31 @@ local function evolving(player: Player): boolean
 	return state ~= nil and state.EvolveUntil > now()
 end
 
--- Diferença de nível permite? Se não, avisa quem tentou (no máximo um aviso a cada NoticeEvery).
+-- Aviso para quem tentou atacar (no máximo um a cada NoticeEvery).
+local function notice(attacker: Player, text: string)
+	local state = states[attacker]
+	if state and now() >= state.NextNotice then
+		state.NextNotice = now() + pcfg.NoticeEvery
+		Remotes.event(Remotes.Names.Events.Notice):FireClient(attacker, text)
+	end
+end
+
 local function inSafeZone(player: Player): boolean
 	local root = rootOf(player)
 	return root ~= nil and CityService.inSafeZone(root.Position.X, root.Position.Z)
 end
 
+-- Ponto único de dano e empurrão entre jogadores (damage e knock): safe zone, tutorial e diferença de nível.
 local function canFight(victim: Player, attacker: Player): boolean
 	if inSafeZone(victim) or inSafeZone(attacker) then
+		return false
+	end
+	local learning =
+		Pvp.learning(attacker:GetAttribute("TutorialDone") :: boolean?, victim:GetAttribute("TutorialDone") :: boolean?)
+	if learning then
+		if learning == "victim" then
+			notice(attacker, "That player is still learning!")
+		end
 		return false
 	end
 	local fightUntil = (attacker:GetAttribute(Pvp.fightKey(victim.UserId)) :: number?) or 0
@@ -117,14 +134,10 @@ local function canFight(victim: Player, attacker: Player): boolean
 	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now(), rebirthsA, rebirthsV) then
 		return true
 	end
-	local state = states[attacker]
-	if state and now() >= state.NextNotice then
-		state.NextNotice = now() + pcfg.NoticeEvery
-		Remotes.event(Remotes.Names.Events.Notice):FireClient(
-			attacker,
-			`You can't attack players more than {pcfg.LevelGap} levels or {pcfg.RebirthGap} rebirths away from you!`
-		)
-	end
+	notice(
+		attacker,
+		`You can't attack players more than {pcfg.LevelGap} levels or {pcfg.RebirthGap} rebirths away from you!`
+	)
 	return false
 end
 

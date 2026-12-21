@@ -925,6 +925,13 @@ local SKILLS: { [string]: { [string]: number } } = {
 		["Stream_Mote_6"] = 89294987772957,
 	},
 	-- Máquina Climática da praça (assets/blender/MaquinaClimatica/export/ClimateMachine.fbx = Model 73621131076360)
+	-- placar da praça v2 (assets/blender/Leaderboard/Leaderboard_v2.fbx = Model 85622898906844; textura = Image 85535298438168, paleta)
+	Leaderboard = {
+		["LB_Base"] = 108418899898193,
+		["LB_Frame"] = 131648505322921,
+		["LB_Rows"] = 115112442976610,
+		["LB_Sign"] = 77738696600910,
+	},
 	ClimateMachine = {
 		["Anim_CrystalBot"] = 104477452565164,
 		["Anim_CrystalTop"] = 123123119236386,
