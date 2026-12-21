@@ -1186,7 +1186,9 @@ local function buildHud()
 	end
 
 	local function short(n: number): string
-		if n >= 1e6 then
+		if n > 0 and n < 1 then
+			return string.format("%.2g", n)
+		elseif n >= 1e6 then
 			return string.format("%.1fM", n / 1e6)
 		elseif n >= 1e3 then
 			return string.format("%.1fK", n / 1e3)

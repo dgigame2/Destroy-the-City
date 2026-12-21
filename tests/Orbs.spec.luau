@@ -65,7 +65,7 @@ return function(t)
 
 	t.test("XP: fração da barra com mínimo; a barra sempre anda e a orb nunca passa de 10% dela", function()
 		for _, tier in OrbConfig.Tiers do
-			t.truthy(tier.MinXp >= 1) -- o HUD mostra inteiro: menos de 1 parecia 0
+			t.truthy(tier.MinXp >= 0.5) -- a menor orb ainda aparece no HUD
 			for _, bar in TornadoConfig.Xp do
 				local xp = Orbs.xp(bar, tier.Share, tier.MinXp)
 				t.truthy(xp >= tier.MinXp)
@@ -75,6 +75,9 @@ return function(t)
 		end
 		t.equal(Orbs.xp(40, 0.004, 1), 1)
 		t.equal(Orbs.xp(1000, 0.004, 1), 4)
+		local common = OrbConfig.Tiers[1]
+		t.equal(Orbs.xp(40, common.Share, common.MinXp), 0.5)
+		t.equal(Orbs.xp(125000000, common.Share, common.MinXp), 250000)
 	end)
 
 	t.test("tipos: mais rara dá mais XP, é maior e tem mais chance de ser a comum", function()
