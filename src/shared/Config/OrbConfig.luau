@@ -49,14 +49,14 @@ return table.freeze({
 	Tries = 6, -- tentativas de achar um lugar livre (chão do mapa, fora da SAFE ZONE e de construção) por orb
 
 	-- Tipos. O XP é fração da barra do nível atual (vale igual no nível 1 e depois do rebirth) com um mínimo:
-	-- a barra sempre anda. Comum 0,4% (~250 por nível), Rara 1,2%, Épica 3,5%. Com 1,6x mais orbs e em fileiras
-	-- pega-se bem mais por minuto: cada uma vale metade do que valia (0,8%) para a progressão não disparar.
+	-- a barra sempre anda. Comum 0,2% (~500 por nível), Rara 0,6%, Épica 1,75%. Com 1,6x mais orbs e em fileiras
+	-- pega-se bem mais por minuto: o XP direto das orbs foi reduzido em 50%, sem mexer nos buffs.
 	Tiers = table.freeze({
 		tier({
 			Name = "Common",
 			Weight = 80,
-			Share = 0.004,
-			MinXp = 1,
+			Share = 0.002,
+			MinXp = 0.5,
 			Size = 4,
 			Color = { 120, 230, 140 },
 			Aura = 2,
@@ -67,8 +67,8 @@ return table.freeze({
 		tier({
 			Name = "Rare",
 			Weight = 17,
-			Share = 0.012,
-			MinXp = 3,
+			Share = 0.006,
+			MinXp = 1.5,
 			Size = 5.5,
 			Color = { 45, 235, 90 },
 			Aura = 2.4,
@@ -79,8 +79,8 @@ return table.freeze({
 		tier({
 			Name = "Epic",
 			Weight = 3,
-			Share = 0.035,
-			MinXp = 8,
+			Share = 0.0175,
+			MinXp = 4,
 			Size = 7,
 			Color = { 140, 255, 70 },
 			Aura = 2.9,
@@ -92,8 +92,8 @@ return table.freeze({
 		tier({
 			Name = "BuffXp15",
 			Weight = 0,
-			Share = 0.004,
-			MinXp = 1,
+			Share = 0.002,
+			MinXp = 0.5,
 			Size = 5.5,
 			Color = { 40, 255, 110 },
 			Aura = 2.4,
@@ -108,8 +108,8 @@ return table.freeze({
 		tier({
 			Name = "BuffXp30x15",
 			Weight = 0,
-			Share = 0.004,
-			MinXp = 1,
+			Share = 0.002,
+			MinXp = 0.5,
 			Size = 5.5,
 			Color = { 40, 255, 110 },
 			Aura = 2.4,
@@ -124,8 +124,8 @@ return table.freeze({
 		tier({
 			Name = "BuffXp30",
 			Weight = 0,
-			Share = 0.004,
-			MinXp = 1,
+			Share = 0.002,
+			MinXp = 0.5,
 			Size = 6,
 			Color = { 40, 255, 110 },
 			Aura = 2.6,
@@ -140,8 +140,8 @@ return table.freeze({
 		tier({
 			Name = "BuffBuild30",
 			Weight = 0,
-			Share = 0.004,
-			MinXp = 1,
+			Share = 0.002,
+			MinXp = 0.5,
 			Size = 6,
 			Color = { 255, 60, 60 },
 			Aura = 2.6,
@@ -156,8 +156,8 @@ return table.freeze({
 		tier({
 			Name = "Storm",
 			Weight = 0,
-			Share = 0.05, -- 5% da barra do nível
-			MinXp = 20,
+			Share = 0.025, -- 2,5% da barra do nível
+			MinXp = 10,
 			Size = 12,
 			Color = { 190, 235, 255 },
 			Aura = 3.2,
@@ -174,8 +174,8 @@ return table.freeze({
 		tier({
 			Name = "BuffXp3x60",
 			Weight = 0,
-			Share = 0.004,
-			MinXp = 1,
+			Share = 0.002,
+			MinXp = 0.5,
 			Size = 7.5,
 			Color = { 40, 255, 110 },
 			Aura = 2.8,

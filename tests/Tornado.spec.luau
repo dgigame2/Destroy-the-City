@@ -264,4 +264,16 @@ return function(t)
 		local last = Tornado.maxLevel(cfg, Tornado.maxRebirths(cfg))
 		t.equal(Tornado.skipPlan(cfg, last, 1e9, Tornado.maxRebirths(cfg)).Kind, "None")
 	end)
+
+	t.test(
+		"orbBar: barra de referência das orbs fica fixa (não acompanha a barra de XP) e cobre todos os níveis",
+		function()
+			t.equal(#cfg.OrbBar, #cfg.Xp)
+			t.equal(Tornado.orbBar(cfg, 20), 9400000)
+			t.equal(Tornado.orbBar({ Xp = { 5 } } :: any, 1), 5) -- sem OrbBar vale a barra de XP
+			for level = 1, #cfg.Xp do
+				t.truthy(Tornado.orbBar(cfg, level) <= Tornado.xpToNext(cfg, level))
+			end
+		end
+	)
 end

@@ -136,8 +136,8 @@ return table.freeze({
 	Marker = table.freeze({
 		Color = { 255, 226, 90 }, -- RGB; o cliente converte (Config roda no Lune, sem Color3)
 		ArrowSize = 86, -- px (BillboardGui, tamanho fixo na tela)
-		BuildingHeight = 9, -- acima de barracas e casinhas, sem encostar no HUD
-		OrbHeight = 10,
+		RoofGap = 8, -- studs da ponta da seta acima do topo real da construção (altura do modelo)
+		OrbHeight = 12, -- studs acima da orb
 		Bob = 1.5, -- studs que a seta sobe e desce
 		BobSpeed = 6,
 		Search = 0.5, -- segundos entre buscas do alvo mais perto

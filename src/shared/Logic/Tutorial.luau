@@ -295,7 +295,8 @@ function Tutorial.orbText(orb: OrbInfo, bar: number, buffTime: number): string
 		local name = if orb.Storm then "STORM ORB" else "BOOST ORB"
 		return `{name}: {orb.Label or orb.Name} FOR {math.floor((orb.Seconds or 0) * buffTime + 0.5)}s`
 	end
-	local xp = math.floor(Orbs.xp(bar, orb.Share, orb.MinXp) + 0.5)
+	local raw = Orbs.xp(bar, orb.Share, orb.MinXp)
+	local xp = if raw < 10 then string.format("%.2g", raw) else tostring(math.floor(raw + 0.5)) -- a menor orb dá 0.5
 	local rarity = if orb.Name == "Common" then "" else string.upper(orb.Name) .. " "
 	return `{rarity}XP ORB: +{xp} XP FOR YOUR BAR`
 end

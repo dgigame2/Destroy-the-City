@@ -327,7 +327,7 @@ local function reward(player: Player, st: BuffState, level: number, taken: { num
 	if #taken == 0 then
 		return
 	end
-	local bar = Tornado.xpToNext(cfg, level)
+	local bar = Tornado.orbBar(cfg, level)
 	local gain = 0
 	for _, t in tiers do
 		local tier = OrbConfig.Tiers[t]

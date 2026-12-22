@@ -328,6 +328,7 @@ local function run(player: Player, playerGui: Instance)
 	SvgIcons.arrow(edge, label("\u{25B2}"), 0)
 
 	local target: Vector3? = nil
+	local targetTop = 0 -- altura da construção alvo (studs)
 	local targetKind: "orb" | "building" | "farm" | "none" = "none"
 	local nextSearch = 0
 
@@ -339,10 +340,11 @@ local function run(player: Player, playerGui: Instance)
 		edge.Visible = false
 	end
 
-	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (marcada à parte); nil = some
-	local function pointAt(kind: "orb" | "building" | "farm" | "none", pos: Vector3?, core: BasePart?)
+	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (seta em cima do telhado); nil = some
+	local function pointAt(kind: "orb" | "building" | "farm" | "none", pos: Vector3?, core: BasePart?, height: number?)
 		targetKind = if pos then kind else "none"
 		target = pos
+		targetTop = height or 0
 		if kind == "orb" and core then
 			outline.Adornee = core
 			outline.Parent = folder
@@ -370,7 +372,7 @@ local function run(player: Player, playerGui: Instance)
 		local level = progress()
 		return Tutorial.orbText(
 			OrbConfig.Tiers[t],
-			Tornado.xpToNext(cfg, level),
+			Tornado.orbBar(cfg, level),
 			(player:GetAttribute("PerkBuffTime") :: number?) or 1
 		)
 	end
@@ -379,9 +381,9 @@ local function run(player: Player, playerGui: Instance)
 	local function search(x: number, z: number, level: number)
 		local orbPos, orbCore, tier = OrbClient.nearest(x, z, useful)
 		hintOrbTier = tier or hintOrbTier
-		local bPos = CityClient.nearestTarget(x, z, level)
+		local bPos, bHeight = CityClient.nearestTarget(x, z, level)
 		local kind = Tutorial.hintKind(dist2d(orbPos, x, z), dist2d(bPos, x, z), C.OrbPreferRatio)
-		pointAt(kind, if kind == "orb" then orbPos elseif kind == "building" then bPos else nil, orbCore)
+		pointAt(kind, if kind == "orb" then orbPos elseif kind == "building" then bPos else nil, orbCore, bHeight)
 	end
 
 	-- micro tutorial de orb (1 vez por tipo nesta sessão): seta na orb até pegar, sumir ou acabar o tempo
@@ -458,7 +460,7 @@ local function run(player: Player, playerGui: Instance)
 		-- desenho todo frame: seta subindo/descendo e seta de borda
 		if target then
 			local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed) * m.Bob
-			local h = if targetKind == "orb" then m.OrbHeight else m.BuildingHeight
+			local h = if targetKind == "orb" then m.OrbHeight else targetTop + m.RoofGap
 			anchor.CFrame = CFrame.new((target :: Vector3) + Vector3.new(0, h + bob, 0))
 			local camera = Workspace.CurrentCamera
 			if camera then
@@ -680,7 +682,8 @@ local function run(player: Player, playerGui: Instance)
 				and Tutorial.guides(stage, level, C.HintMaxLevel)
 			then
 				guiding = true
-				pointAt("building", CityClient.nearestTarget(pos.X, pos.Z, level, stage == "destroy"), nil)
+				local buildingPos, buildingHeight = CityClient.nearestTarget(pos.X, pos.Z, level, stage == "destroy")
+				pointAt("building", buildingPos, nil, buildingHeight)
 			elseif guiding then
 				guiding = false
 				if not hinting then

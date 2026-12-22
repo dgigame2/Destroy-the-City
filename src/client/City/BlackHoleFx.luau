@@ -385,7 +385,7 @@ function BlackHoleFx.update(
 				show(l, math.min(1, smooth(t / 0.2) * (0.78 + 0.22 * pulse) + flash))
 			end
 		else
-			l.Angle += l.Cfg.Spin * speed * dt
+			l.Angle += l.Cfg.Spin * speed * c.SpinSpeed * dt
 			local layerDiameter = d * squeeze
 			l.Part.Size = Vector3.new(layerDiameter, 0.05, layerDiameter)
 			local lift = if name == "DiscInner" then 0.06 * s else 0
@@ -423,7 +423,7 @@ function BlackHoleFx.update(
 				d.Part.Size = Vector3.one * 0.01
 				continue
 			end
-			local age = (t - d.Born) / d.Life
+			local age = (t - d.Born) / d.Life * c.SpinSpeed -- pedras e filamentos giram em espiral SpinSpeed x mais rápido
 			if age >= 0.97 then
 				if t < lastLaunch and phase ~= "Implode" then
 					respawn(d, t, cfg, c.Layers.DiscOuter.Diameter / 2)
@@ -518,7 +518,9 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 	local low = tier == "Low"
 	local rng = Random.new()
 	local life = e.Seconds
-	local sc = e.Scale
+	local big = e.SizeScale -- explosão do fim x SizeScale em tudo que é tamanho/alcance (só ela; o buraco durante a skill não muda)
+	local sc = e.Scale * big
+	local ringR = e.RingRadius * big
 	local groundY = pos.Y - e.Lift + 0.3
 	local folder = Instance.new("Folder")
 	folder.Name = "BlackHoleBlast"
@@ -599,7 +601,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 			Beam = ray,
 			A0 = a0,
 			A1 = a1,
-			Len = rng:NextNumber(e.BeamLen.Min, e.BeamLen.Max),
+			Len = rng:NextNumber(e.BeamLen.Min, e.BeamLen.Max) * big,
 			Thick = rng:NextNumber(0.4, 1.5) * sc,
 			Bend = rng:NextNumber(-0.19, 0.19),
 			Delay = rng:NextNumber(0, 0.06),
@@ -634,7 +636,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		table.insert(shell, {
 			Part = p,
 			Dir = randomDir(),
-			Speed = rng:NextNumber(e.ShellSpeed.Min, e.ShellSpeed.Max),
+			Speed = rng:NextNumber(e.ShellSpeed.Min, e.ShellSpeed.Max) * big,
 			Spin = spin() / 3,
 			Base = p.Size,
 			Alpha = p.Transparency,
@@ -655,7 +657,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		end
 		table.insert(debris, {
 			Part = p,
-			Vel = (randomDir() + Vector3.yAxis * 0.5).Unit * rng:NextNumber(e.DebrisSpeed.Min, e.DebrisSpeed.Max),
+			Vel = (randomDir() + Vector3.yAxis * 0.5).Unit * rng:NextNumber(e.DebrisSpeed.Min, e.DebrisSpeed.Max) * big,
 			Spin = spin(),
 			Base = p.Size,
 		})
@@ -696,7 +698,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		sparks.LightEmission = 1
 		sparks.LightInfluence = 0
 		sparks.Lifetime = NumberRange.new(0.3, 0.7)
-		sparks.Speed = e.SparkSpeed
+		sparks.Speed = NumberRange.new(e.SparkSpeed.Min * big, e.SparkSpeed.Max * big)
 		sparks.SpreadAngle = Vector2.new(180, 180)
 		sparks.Drag = 3
 		sparks.Rate = 0
@@ -710,7 +712,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 		stars.LightEmission = 1
 		stars.LightInfluence = 0
 		stars.Lifetime = NumberRange.new(0.25, 0.5)
-		stars.Speed = NumberRange.new(8, 22)
+		stars.Speed = NumberRange.new(8 * big, 22 * big)
 		stars.SpreadAngle = Vector2.new(180, 180)
 		stars.Rate = 0
 		stars.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3 * sc), NumberSequenceKeypoint.new(1, 0) })
@@ -722,7 +724,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 	local light = Instance.new("PointLight")
 	light.Color = e.Neon
 	light.Brightness = e.Light
-	light.Range = math.min(e.LightRange, 60)
+	light.Range = math.min(e.LightRange * big, 60)
 	light.Shadows = false
 	light.Enabled = not low
 	light.Parent = core.Part
@@ -753,7 +755,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 	local t0 = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function()
-		local t = os.clock() - t0
+		local t = (os.clock() - t0) * e.Speed -- tempo da animação: tudo toca Speed x mais rápido
 		local k = t / life
 		if k >= 1 then
 			connection:Disconnect()
@@ -767,8 +769,8 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 			return
 		end
 		local coreK = math.clamp(k / 0.18, 0, 1)
-		local coreSize = e.CoreSize * (1 + 0.42 * ease(k / 0.05)) * (1 - coreK * coreK) + 0.05
-		local glowSize = math.max(0.05, e.GlowSize * ease(k / 0.28))
+		local coreSize = e.CoreSize * big * (1 + 0.42 * ease(k / 0.05)) * (1 - coreK * coreK) + 0.05
+		local glowSize = math.max(0.05, e.GlowSize * big * ease(k / 0.28))
 		local view = Workspace.CurrentCamera
 		local delta = if view then view.CFrame.Position - pos else Vector3.zAxis
 		local toCam = if delta.Magnitude > 0.01 then delta.Unit else Vector3.zAxis
@@ -819,11 +821,11 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 			db.Part.Size = db.Base * (1 - 0.7 * math.clamp((k - 0.5) / 0.5, 0, 1))
 			db.Part.CFrame = CFrame.new(p) * CFrame.Angles(db.Spin.X * t, db.Spin.Y * t, db.Spin.Z * t)
 		end
-		local ring = math.max(0.05, e.RingRadius * 2 * ease(k / 0.55))
+		local ring = math.max(0.05, ringR * 2 * ease(k / 0.55))
 		shock.Part.Size = Vector3.new(ring, 0.05, ring)
 		shock.Part.CFrame = CFrame.new(pos.X, groundY, pos.Z)
 		show(shock, math.clamp(1 - (k - 0.12) / 0.46, 0, 1) * math.min(1, k * 14))
-		local pd = e.RingRadius * 1.1
+		local pd = ringR * 1.1
 		pool.Part.Size = Vector3.new(pd, 0.05, pd)
 		pool.Part.CFrame = CFrame.new(pos.X, groundY - 0.1, pos.Z)
 		show(pool, math.clamp(1 - k * 1.3, 0, 1))
@@ -832,7 +834,7 @@ function BlackHoleFx.explode(parent: Instance, pos: Vector3)
 			bolt.Beam.Enabled = on
 			if on then
 				local ang = rng:NextNumber(0, math.pi * 2)
-				local reach = rng:NextNumber(10 * sc, e.RingRadius * 0.7)
+				local reach = rng:NextNumber(10 * sc, ringR * 0.7)
 				bolt.A0.WorldPosition = pos
 				bolt.A1.WorldPosition = if rng:NextNumber() < 0.6
 					then Vector3.new(pos.X + math.cos(ang) * reach, groundY, pos.Z + math.sin(ang) * reach)

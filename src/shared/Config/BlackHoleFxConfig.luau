@@ -21,6 +21,7 @@ return table.freeze({
 	ChargeSeconds = 1, -- sobrecarga antes da implosão
 	ImplodeSeconds = 0.5, -- implosão (últimos segundos)
 	ImplodeSpin = 3, -- no fim o giro acelera até 1 + isto
+	SpinSpeed = 1.625, -- giro x1,625 (1,3 x 1,25, pedido do Carlos): discos, pedras e filamentos; só o desenho
 	ReducedSpin = 0.25, -- movimento reduzido: giros x isto, sem pulso, sem raios, e já nasce cheio
 	Openness = 0.32, -- disco visto da câmera: abertura da elipse (seno do ângulo; 0 = de lado, 1 = de frente)
 	Wobble = math.rad(2.5), -- balanço do plano do disco
@@ -140,6 +141,8 @@ return table.freeze({
 	-- Neon #B52BFF, Magenta #F14FFF, Lavender #E3B5FF, White #FFFFFF. Sem blocos gigantes nem esfera branca sólida.
 	Explosion = table.freeze({
 		Seconds = 1.1, -- vida de tudo
+		Speed = 1.3, -- animação final x1,3 (dura Seconds / Speed); o golpe final é instantâneo no servidor
+		SizeScale = 1.3, -- TAMANHO da explosão final x1,3 (clarão, halo, raios, casca, detritos, anel, poça, luz); só ela
 		Scale = 2.6, -- multiplica as medidas fixas do código (grossura, placas, detritos, espiral, relâmpagos)
 		Lift = 14, -- o núcleo já fechou rente ao chão: sobe esta altura para não ficar dentro do chão
 		Void = rgb(16, 5, 32),

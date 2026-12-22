@@ -142,9 +142,9 @@ return function(t)
 
 	t.test("orbText: cada tipo de orb diz o efeito com os números do Config", function()
 		local want = {
-			Common = "XP ORB: +1 XP FOR YOUR BAR",
-			Rare = "RARE XP ORB: +3 XP FOR YOUR BAR",
-			Epic = "EPIC XP ORB: +8 XP FOR YOUR BAR",
+			Common = "XP ORB: +0.5 XP FOR YOUR BAR",
+			Rare = "RARE XP ORB: +1.5 XP FOR YOUR BAR",
+			Epic = "EPIC XP ORB: +4 XP FOR YOUR BAR",
 			BuffXp15 = "BOOST ORB: 2x XP FOR 15s",
 			BuffXp30x15 = "BOOST ORB: 1.5x XP FOR 30s",
 			BuffXp30 = "BOOST ORB: 2x XP FOR 30s",
@@ -156,7 +156,7 @@ return function(t)
 			t.equal(Tutorial.orbText(tier, 40, 1), want[tier.Name])
 		end
 		t.equal(Tutorial.orbText(OrbConfig.Tiers[4], 40, 2), "BOOST ORB: 2x XP FOR 30s") -- VIP: buff dura mais
-		t.equal(Tutorial.orbText(OrbConfig.Tiers[1], 2100, 1), "XP ORB: +8 XP FOR YOUR BAR") -- fração da barra
+		t.equal(Tutorial.orbText(OrbConfig.Tiers[1], 2100, 1), "XP ORB: +4.2 XP FOR YOUR BAR") -- fração da barra
 	end)
 
 	t.test("textos do banner cabem em celular: no máximo 42 letras", function()

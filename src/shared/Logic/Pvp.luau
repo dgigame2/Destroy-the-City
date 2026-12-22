@@ -52,6 +52,17 @@ function Pvp.canFight(
 		or fightLeft > 0
 end
 
+-- Tutorial não terminado (done == false; nil = ainda sem save, não protege): não apanha nem ataca jogadores.
+-- Retorna "attacker" (quem ataca está aprendendo: bloqueia sem aviso), "victim" (a vítima: avisa) ou nil (livre).
+function Pvp.learning(attackerDone: boolean?, victimDone: boolean?): ("attacker" | "victim")?
+	if attackerDone == false then
+		return "attacker"
+	elseif victimDone == false then
+		return "victim"
+	end
+	return nil
+end
+
 -- Atributo (nos dois jogadores) com a hora do servidor em que a briga com o outro acaba.
 function Pvp.fightKey(userId: number): string
 	return `Fight_{userId}`

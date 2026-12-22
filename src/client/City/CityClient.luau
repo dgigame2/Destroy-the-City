@@ -128,10 +128,11 @@ local function earlyGrid(): SpatialGrid.Grid
 end
 
 -- Same eligibility as the world cues; use nearby spatial buckets instead of scanning the entire city.
-function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): Vector3?
+-- Devolve a base da construção e a altura dela (studs; a seta do tutorial fica em cima do telhado).
+function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): (Vector3?, number?)
 	local s = state
 	if not ready or s == nil then
-		return nil
+		return nil, nil
 	end
 	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
 	if preferStarter and level == 1 then
@@ -145,7 +146,7 @@ function CityClient.nearestTarget(x: number, z: number, level: number, preferSta
 				and breakable(id, level, form)
 				and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2
 			then
-				return Vector3.new(p.X, p.Y, p.Z)
+				return Vector3.new(p.X, p.Y, p.Z), info.Height
 			end
 		end
 	end
@@ -154,11 +155,11 @@ function CityClient.nearestTarget(x: number, z: number, level: number, preferSta
 		for _, id in SpatialGrid.queryCircle(earlyGrid(), x, z, radius) do
 			if not s.Dead[id] and breakable(id, level, form) then
 				local p = placements[id]
-				return Vector3.new(p.X, p.Y, p.Z)
+				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height
 			end
 		end
 	end
-	return nil
+	return nil, nil
 end
 
 -- Junta num Model só todas as construções vivas e montadas que o nível já quebra (um Highlight nele acende todas).

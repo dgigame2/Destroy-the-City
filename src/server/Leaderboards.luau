@@ -152,10 +152,8 @@ local function makeBoard(parent: Instance, title: string, base: CFrame): { Row }
 	local prefab = Builder.prefab(CFG.Prefab)
 	if prefab then
 		local model = prefab:Clone()
+		-- o pivô do .rbxmx é a origem do FBX (centro da base, no chão)
 		model:ScaleTo(model:GetScale() * s)
-		-- shortcut: pivô = base da caixa do modelo; se a origem do FBX não for o centro da caixa, ajustar aqui
-		local box, size = model:GetBoundingBox()
-		model.WorldPivot = CFrame.new(box.Position - Vector3.new(0, size.Y / 2, 0))
 		model:PivotTo(base * CFrame.Angles(0, math.rad(CFG.YawOffset), 0))
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then

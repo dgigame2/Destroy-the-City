@@ -24,6 +24,7 @@ export type Form = {
 export type Config = {
 	MaxLevels: { number },
 	Xp: { number },
+	OrbBar: { number }?, -- barra de referência das orbs (sem ela, vale Xp)
 	Evolve: { Seconds: number, FormSeconds: number },
 	Radius: { Base: number, Growth: number },
 	Dps: { Base: number, Growth: number },
@@ -36,6 +37,11 @@ export type Config = {
 -- XP para sair do nível `level` (limiar da barra, não teto de XP).
 function Tornado.xpToNext(cfg: Config, level: number): number
 	return cfg.Xp[level]
+end
+
+-- Barra em que as orbs baseiam o XP (Share x barra): fixa, para subir a barra de XP não encher as orbs.
+function Tornado.orbBar(cfg: Config, level: number): number
+	return (cfg.OrbBar or cfg.Xp)[level]
 end
 
 -- Nível máximo com estes rebirths.

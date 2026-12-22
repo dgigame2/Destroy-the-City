@@ -12,6 +12,14 @@ return function(t)
 		end
 	end)
 
+	t.test("tutorial não terminado: não apanha nem ataca; feito ou sem save não bloqueia", function()
+		t.equal(Pvp.learning(true, false), "victim")
+		t.equal(Pvp.learning(false, true), "attacker")
+		t.equal(Pvp.learning(false, false), "attacker")
+		t.equal(Pvp.learning(true, true), nil)
+		t.equal(Pvp.learning(nil, nil), nil)
+	end)
+
 	t.test(
 		"só luta até 3 níveis de diferença (inclusive, nos dois sentidos); briga em andamento continua",
 		function()
