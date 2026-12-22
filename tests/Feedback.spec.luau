@@ -25,10 +25,11 @@ local ACTIONS = {
 	"Open",
 	"Close",
 	"Equip",
+	"Purchase", -- compra confirmada pelo servidor
 }
 
 -- sons de UI: sem tremida e sem número
-local SOUND_ONLY = { Click = true, Hover = true, Open = true, Close = true, Equip = true }
+local SOUND_ONLY = { Click = true, Hover = true, Open = true, Close = true, Equip = true, Purchase = true }
 
 return function(t)
 	for _, name in ACTIONS do

@@ -13,7 +13,7 @@ local function measure(run)
 		local p = fx.Pieces[mesh]
 		count[mesh] = (count[mesh] or 0) + 1
 		local reach = math.max(p.Size[1] * sx, p.Size[3] * sz) / 2 + math.abs(p.Center[1]) * sx
-		local drop = p.Size[2] * sy / 2 - math.min(p.Center[2], 0) * sy
+		local drop = (p.Size[2] / 2 - p.Center[2]) * sy
 		if alpha > 0 then
 			low = math.min(low, height - drop - math.sin(math.rad(math.abs(tilt))) * reach)
 			if mesh == "ShockWave" then
