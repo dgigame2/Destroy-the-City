@@ -205,4 +205,34 @@ function UiLayout.textWidth(text: string, size: number): number
 	return utf8.len(text) :: number * size * 0.58
 end
 
+-- Escala da janela OBJECTS no compacto: sempre sobra altura para chances + BUY, mesmo com a dica numa linha própria.
+function UiLayout.objectsScale(areaW: number, areaH: number, K: any): number
+	local scale = math.min(K.Scale, (areaH - 12) / K.MinH)
+	if (areaW - 12) / scale < K.CoachX + K.CoachMinW + 32 then
+		scale = math.min(scale, (areaH - 12) / (K.MinH + K.CoachH + 4))
+	end
+	return scale
+end
+
+-- Cartão da caixa com altura h: Y e altura de cada parte. No largo as chances sobem a partir do BUY e a arte fica
+-- com o que sobra; no compacto a arte fica à esquerda e as chances à direita, contadas do topo.
+export type CrateCard = { HeroY: number, HeroH: number, OddsY: number, ChipY: number, BuyY: number }
+function UiLayout.crateCard(h: number, compact: boolean, cards: any, compactBuyH: number): CrateCard
+	if compact then
+		local c = cards.Compact
+		return { HeroY = c.HeroY, HeroH = c.HeroH, OddsY = c.OddsY, ChipY = c.ChipY, BuyY = h - c.Bottom - compactBuyH }
+	end
+	local w = cards.Wide
+	local buyY = h - w.Bottom - w.BuyH
+	local chipY = buyY - w.Gap - w.ChipH
+	local oddsY = chipY - 2 - w.OddsH
+	return {
+		HeroY = w.HeroY,
+		HeroH = math.min(w.HeroMaxH, oddsY - 2 - w.HeroY),
+		OddsY = oddsY,
+		ChipY = chipY,
+		BuyY = buyY,
+	}
+end
+
 return UiLayout

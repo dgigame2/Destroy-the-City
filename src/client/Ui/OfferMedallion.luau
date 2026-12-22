@@ -2,12 +2,23 @@
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local OfferPalette = require(Shared.Config.OfferPalette)
 local Menu = require(script.Parent.Menu)
+local OfferFx = require(script.Parent.OfferFx)
+local ShopFx = require(script.Parent.ShopFx)
 
 local OfferMedallion = {}
 
 -- Relevo compartilhado dos medalhões do HUD, abaixo dos ícones e rótulos de cada oferta.
-function OfferMedallion.mount(button: GuiButton, holder: Frame, gui: ScreenGui, diameter: number)
+function OfferMedallion.mount(
+	button: GuiButton,
+	holder: GuiObject,
+	gui: ScreenGui,
+	diameter: number,
+	identity: OfferPalette.Medal?
+)
+	local palette = identity or OfferPalette.Legacy
 	local function disk(name: string, margin: number, color: Color3, layer: number): Frame
 		local d = Menu.frame(button, margin, margin, diameter - 2 * margin, diameter - 2 * margin)
 		d.Name = name
@@ -19,23 +30,23 @@ function OfferMedallion.mount(button: GuiButton, holder: Frame, gui: ScreenGui, 
 		round.Parent = d
 		return d
 	end
-	disk("PreviewShadow", 4, Color3.fromHex("201125"), 2)
+	disk("PreviewShadow", 4, Color3.fromHex(palette.Shadow), 2)
 	local rim = disk("PreviewBrass", 6, Color3.new(1, 1, 1), 3)
 	local brass = Instance.new("UIGradient")
 	brass.Rotation = 70
 	brass.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHex("FFF0AA")),
-		ColorSequenceKeypoint.new(0.45, Color3.fromHex("B26923")),
-		ColorSequenceKeypoint.new(1, Color3.fromHex("6C3641")),
+		ColorSequenceKeypoint.new(0, Color3.fromHex(palette.Rim[1])),
+		ColorSequenceKeypoint.new(0.45, Color3.fromHex(palette.Rim[2])),
+		ColorSequenceKeypoint.new(1, Color3.fromHex(palette.Rim[3])),
 	})
 	brass.Parent = rim
 	local field = disk("PreviewWell", 11, Color3.new(1, 1, 1), 4)
 	local light = Instance.new("UIGradient")
 	light.Rotation = 105
 	light.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromHex("E7943C")),
-		ColorSequenceKeypoint.new(0.46, Color3.fromHex("994620")),
-		ColorSequenceKeypoint.new(1, Color3.fromHex("261B31")),
+		ColorSequenceKeypoint.new(0, Color3.fromHex(palette.Field[1])),
+		ColorSequenceKeypoint.new(0.46, Color3.fromHex(palette.Field[2])),
+		ColorSequenceKeypoint.new(1, Color3.fromHex(palette.Field[3])),
 	})
 	light.Parent = field
 
@@ -46,7 +57,7 @@ function OfferMedallion.mount(button: GuiButton, holder: Frame, gui: ScreenGui, 
 		stud.Position = UDim2.fromScale(0.5 + math.cos(a) * 0.44, 0.5 + math.sin(a) * 0.44)
 		stud.Rotation = 45
 		stud.BackgroundTransparency = 0.35
-		stud.BackgroundColor3 = Color3.fromHex("F9BB67")
+		stud.BackgroundColor3 = Color3.fromHex(palette.Stud)
 		stud.ZIndex = 6
 	end
 
@@ -62,7 +73,7 @@ function OfferMedallion.mount(button: GuiButton, holder: Frame, gui: ScreenGui, 
 		ray.Size = UDim2.fromScale(if i % 2 == 0 then 0.15 else 0.075, 1.0)
 		ray.Rotation = i * 30
 		ray.BackgroundTransparency = 0
-		ray.BackgroundColor3 = Color3.fromHex(if i % 2 == 0 then "FFE8A2" else "FFC75D")
+		ray.BackgroundColor3 = Color3.fromHex(palette.Rays[i % 2 + 1])
 		ray.ZIndex = 5
 		local fade = Instance.new("UIGradient")
 		fade.Rotation = 90
@@ -113,6 +124,19 @@ function OfferMedallion.mount(button: GuiButton, holder: Frame, gui: ScreenGui, 
 		holder:GetPropertyChangedSignal("Visible"):Connect(refresh),
 		button:GetPropertyChangedSignal("Visible"):Connect(refresh),
 	}
+	-- jeito da SHOP: hover/aperto, brilho diagonal, faíscas no aro, mola ao aparecer e rajada no toque
+	ShopFx.button(button)
+	local gloss = OfferFx.shine(button, UDim.new(0.5, 0), 11)
+	gloss.ZIndex = 6
+	OfferFx.twinkle(button, { Vector2.new(0.16, 0.3), Vector2.new(0.86, 0.42), Vector2.new(0.3, 0.9) }, 7)
+	if button:FindFirstChildOfClass("UIScale") then -- Hud.button já tem; sem ela, a escala é de quem chama
+		OfferFx.live(gloss, function()
+			OfferFx.enter(button)
+		end, function() end)
+	end
+	button.Activated:Connect(function()
+		OfferFx.burst(button, UDim2.fromScale(0.5, 0.5))
+	end)
 	button.Destroying:Once(function()
 		for _, watcher in watchers do
 			watcher:Disconnect()

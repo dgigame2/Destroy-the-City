@@ -1,7 +1,9 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local assets = ReplicatedStorage:WaitForChild("SkillAssets")
-local config = ReplicatedStorage:WaitForChild("Shared").Config
+local shared = ReplicatedStorage:WaitForChild("Shared")
+local config = shared.Config
+local SkinSizing = require(shared.Logic.SkinSizing)
 local skinConfig = require(config.TornadoSkinConfig)
 local SpinModelConfig = require(config.SpinModelConfig)
 local VisualModels = {}
@@ -14,6 +16,10 @@ export type SkinAttachment = {
 
 local function galaxyV3(name: string): boolean
 	return string.match(name, "_GalaxyDragonV3$") ~= nil
+end
+
+local function paintball(name: string): boolean
+	return string.match(name, "_Paintball$") ~= nil
 end
 
 local skinBaseNames: { [string]: string } = {}
@@ -44,7 +50,7 @@ function VisualModels.skinRevision(): number
 	return skinRevision
 end
 
-function VisualModels.clone(name: string): Model?
+local function modelTemplate(name: string): Model?
 	-- O Rojo pode sincronizar uma cópia vazia ao lado da importação válida.
 	for _, template in assets:GetChildren() do
 		if template.Name == name and template:IsA("Model") then
@@ -58,11 +64,16 @@ function VisualModels.clone(name: string): Model?
 				end
 			end
 			if ready then
-				return template:Clone()
+				return template
 			end
 		end
 	end
 	return nil
+end
+
+function VisualModels.clone(name: string): Model?
+	local template = modelTemplate(name)
+	return if template then template:Clone() else nil
 end
 
 -- Imported PBR maps can be serialized on a client even when map reads require Plugin capability.
@@ -104,6 +115,9 @@ local function skinTemplate(name: string): Model?
 		end
 		local ready = true
 		for group in definition.Pieces do
+			if name == "Breeze_Paintball" and group == "Leaves" then
+				continue -- A arte aprovada troca as folhas por pingos, sem alterar os outros grupos.
+			end
 			local piece = template:FindFirstChild(group)
 			if not piece or not piece:IsA("MeshPart") or (piece.MeshId == "" and not piece.MeshContent.Uri) then
 				ready = false
@@ -114,12 +128,23 @@ local function skinTemplate(name: string): Model?
 				break
 			end
 		end
+		if ready and paintball(name) then
+			local marks = template:FindFirstChild("FX_PaintRoot")
+			ready = marks ~= nil
+				and marks:IsA("MeshPart")
+				and (marks.MeshId ~= "" or marks.MeshContent.Uri ~= nil)
+				and hasTexture(marks)
+		end
 		if ready and galaxyV3(name) then
 			local serpent = template:FindFirstChild("Serpent")
 			local outer = template:FindFirstChild("Outer")
-			if not outer or not outer:IsA("MeshPart") or not serpent or not serpent:IsA("MeshPart") then
-				ready = false
-			elseif serpent.MeshId == "" and not serpent.MeshContent.Uri then
+			if
+				not outer
+				or not outer:IsA("MeshPart")
+				or not serpent
+				or not serpent:IsA("MeshPart")
+				or (serpent.MeshId == "" and not serpent.MeshContent.Uri)
+			then
 				ready = false
 			else
 				ready = hasTexture(serpent)
@@ -136,14 +161,50 @@ function VisualModels.hasSkin(name: string): boolean
 	return skinTemplate(name) ~= nil
 end
 
+local function meanWidth(size: Vector3): number
+	return (size.X + size.Z) / 2
+end
+
+-- O dragão foi modelado bem mais largo que o tornado. Encolhe só a largura, em torno do eixo em que ele gira
+-- (a altura e o funil não mudam), para a skin não passar do tamanho do modelo sem skin.
+local function fitSerpent(name: string, model: Model)
+	local baseName = skinBaseNames[name]
+	local serpent = model:FindFirstChild("Serpent")
+	local normal = modelTemplate(baseName)
+	if not normal or not serpent or not serpent:IsA("MeshPart") then
+		return
+	end
+	local fit =
+		SkinSizing.ornamentFit(meanWidth(serpent.Size), meanWidth(normal:GetExtentsSize()), skinConfig.OrnamentMinFit)
+	-- no Twin o dragão envolve os dois funis e gira no centro do modelo (ver skinAttachments)
+	local origin = SpinModelConfig.Models[baseName].Pieces.Outer.Origin
+	local axis = if baseName == "Twin_Vortex" then Vector3.zero else Vector3.new(origin[1], 0, origin[3])
+	local pivot = model:GetPivot()
+	local pose = pivot:ToObjectSpace(serpent.CFrame)
+	local shrink = Vector3.new(fit, 1, fit)
+	serpent.Size *= shrink
+	serpent.CFrame = pivot * (CFrame.new(axis + (pose.Position - axis) * shrink) * pose.Rotation)
+end
+
 function VisualModels.cloneSkin(name: string): Model?
 	local template = skinTemplate(name)
-	return if template then template:Clone() else nil
+	if not template then
+		return nil
+	end
+	for _, part in template:GetChildren() do
+		if part:IsA("MeshPart") and part.MeshSize.Magnitude == 0 then
+			warn(`[skins] {name} com MeshSize 0 aparece gigante: rode tools/consertar_malhas_skins.luau no Studio`)
+			break
+		end
+	end
+	local model = template:Clone()
+	fitSerpent(name, model)
+	return model
 end
 
 -- Usa os centros das malhas da skin sem deslocar os eixos de giro nem alterar o perfil.
 function VisualModels.spinForSkin(name: string, model: Model, base: SpinModelConfig.Model): SpinModelConfig.Model
-	if skinBaseNames[name] == skinConfig.Form and not galaxyV3(name) then
+	if skinBaseNames[name] == skinConfig.Form and not galaxyV3(name) and not paintball(name) then
 		return base
 	end
 	local result = table.clone(base)
@@ -164,7 +225,7 @@ end
 
 -- Guarda offsets em unidades de origem, antes do primeiro ScaleTo.
 function VisualModels.skinAttachments(name: string, model: Model): { SkinAttachment }?
-	if not galaxyV3(name) then
+	if not galaxyV3(name) and not paintball(name) then
 		return nil
 	end
 	local pivot, scale = model:GetPivot(), model:GetScale()
@@ -191,6 +252,30 @@ function VisualModels.skinAttachments(name: string, model: Model): { SkinAttachm
 		end
 	end
 	return attachments
+end
+
+-- Escala por stud de altura da forma e largura / altura do modelo sem skin. Chamar antes de montar o clone.
+function VisualModels.tornadoSizing(model: Model, baseName: string): (number, number)
+	local normal = modelTemplate(baseName) or model
+	local size = normal:GetExtentsSize()
+	local funnel, normalFunnel = model:FindFirstChild("Outer"), normal:FindFirstChild("Outer")
+	local perHeight = if funnel
+			and funnel:IsA("BasePart")
+			and normalFunnel
+			and normalFunnel:IsA("BasePart")
+		then SkinSizing.perHeight(model:GetScale(), funnel.Size.Y, normalFunnel.Size.Y, size.Y)
+		else model:GetScale() / model:GetExtentsSize().Y
+	return perHeight, math.max(size.X, size.Z) / size.Y
+end
+
+-- Maior lado do modelo sem skin da mesma forma: enquadra todas as skins igual no preview.
+function VisualModels.previewSize(name: string): number?
+	local normal = modelTemplate(skinBaseNames[name] or name)
+	if not normal then
+		return nil
+	end
+	local size = normal:GetExtentsSize()
+	return math.max(size.X, size.Y, size.Z)
 end
 
 function VisualModels.fitWidth(model: Model, width: number)

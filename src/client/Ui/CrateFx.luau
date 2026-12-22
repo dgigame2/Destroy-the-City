@@ -3,7 +3,6 @@
 local CrateFx = {}
 type Theme = {
 	Tint: Color3,
-	Header: string,
 	Rays: number,
 	Width: number,
 	Tempo: number,
@@ -14,7 +13,6 @@ type Theme = {
 
 local function theme(
 	hex: string,
-	header: string,
 	rays: number,
 	width: number,
 	tempo: number,
@@ -24,7 +22,6 @@ local function theme(
 ): Theme
 	return {
 		Tint = Color3.fromHex(hex),
-		Header = header,
 		Rays = rays,
 		Width = width,
 		Tempo = tempo,
@@ -35,16 +32,16 @@ local function theme(
 end
 
 local themes: { [string]: Theme } = {
-	Neighborhood = theme("FFD878", "cyan", 6, 0.115, 3.8, 3, 1.3, "spark"),
-	PublicWorks = theme("FFAE58", "orange", 4, 0.135, 4.6, 2, -1, "puff"),
-	Airport = theme("C7F5FF", "cyan", 4, 0.065, 3, 4, -2, "trail"),
-	Industrial = theme("FF924F", "graphite", 8, 0.075, 4.3, 2, 1, "ember"),
-	Financial = theme("A5FFA1", "green", 6, 0.095, 4, 3, -0.7, "glint"),
-	Harbor = theme("FFC474", "gold", 5, 0.125, 5, 3, -2, "buoy"),
-	Ocean = theme("62EAD7", "cyan", 5, 0.14, 4.7, 4, 1.7, "bubble"),
-	Metropolitan = theme("7BAFFF", "navy", 8, 0.075, 3.5, 2, -0.8, "window"),
-	Aerospace = theme("FFA16D", "red", 5, 0.07, 3.2, 4, -2.3, "comet"),
-	Ultimate = theme("A79CFF", "purple", 9, 0.09, 5.1, 4, 2, "star"),
+	Neighborhood = theme("FFD878", 6, 0.115, 3.8, 3, 1.3, "spark"),
+	PublicWorks = theme("FFAE58", 4, 0.135, 4.6, 2, -1, "puff"),
+	Airport = theme("C7F5FF", 4, 0.065, 3, 4, -2, "trail"),
+	Industrial = theme("FF924F", 8, 0.075, 4.3, 2, 1, "ember"),
+	Financial = theme("A5FFA1", 6, 0.095, 4, 3, -0.7, "glint"),
+	Harbor = theme("FFC474", 5, 0.125, 5, 3, -2, "buoy"),
+	Ocean = theme("62EAD7", 5, 0.14, 4.7, 4, 1.7, "bubble"),
+	Metropolitan = theme("7BAFFF", 8, 0.075, 3.5, 2, -0.8, "window"),
+	Aerospace = theme("FFA16D", 5, 0.07, 3.2, 4, -2.3, "comet"),
+	Ultimate = theme("A79CFF", 9, 0.09, 5.1, 4, 2, "star"),
 }
 
 function CrateFx.theme(id: string): Theme

@@ -107,7 +107,7 @@ function FirstGuide.init()
 			folder.Parent = workspace
 			if os.clock() >= nextSearch then
 				nextSearch = os.clock() + 0.5
-				target = CityClient.nearestTarget(root.Position.X, root.Position.Z, level)
+				target = CityClient.nearestTarget(root.Position.X, root.Position.Z, level, true)
 			end
 			local pos = root.Position
 			local points = if target then { { pos.X, pos.Z }, { target.X, target.Z } } else {}

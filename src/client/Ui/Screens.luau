@@ -49,6 +49,11 @@ function Screens.build(parent: Instance): Refs
 
 	-- Avisos, combo, status, prêmio -------------------------------------------------------
 	local toast = Style.label("Toast", "")
+	local toastEdge = toast:FindFirstChildOfClass("UIStroke")
+	if toastEdge then
+		toastEdge.Color = Color3.new(0, 0, 0)
+		toastEdge.Thickness = C.Toast.OutlineThickness
+	end
 	sized(toast, C.Toast.W, C.Toast.H, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, C.Toast.Y))
 	toast.Visible = false
 	add(toast)

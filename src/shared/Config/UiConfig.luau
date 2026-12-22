@@ -43,7 +43,7 @@ return table.freeze({
 		-- PC: selos de comando e discos ficam no centro sem reduzir a area de toque.
 		SkillDisk = 54,
 		AttackMouse = 46,
-		AttackDisk = 38,
+		AttackDisk = 56,
 		AttackDiskText = 18,
 		TouchBottom = 36,
 		Outline = 4.2,
@@ -286,6 +286,8 @@ return table.freeze({
 	}),
 	-- HUD dos buffs-orbs (City/BuffHud): fichas "2x XP 0:42" na direita, embaixo do botão REWARDS, e a oferta de
 	-- compra discreta quando a amostra grátis já foi usada (evento OrbOffer).
+	-- linha de preço dos botões de compra da tela de morte; Short = tela baixa (CompactHeight)
+	DeathOffer = table.freeze({ Price = 14, Short = 15 }),
 	BuffHud = table.freeze({
 		W = 220, -- px de design (x escala)
 		Offer = 72, -- botão da oferta (texto + BUY dentro; >= 44 px na tela). Enquanto aparece, as fichas de buff somem
@@ -343,13 +345,7 @@ return table.freeze({
 		Check = 14,
 		Scroll = 36,
 		HeaderGap = 17,
-		Divider = table.freeze({ 91, 158, 250 }),
-		Track = table.freeze({ 15, 30, 61 }),
-		TrackEdge = table.freeze({ 69, 104, 167 }),
-		Water = table.freeze({ 79, 249, 255 }),
-		Deep = table.freeze({ 0, 151, 245 }),
-		Lime = table.freeze({ 177, 255, 72 }),
-		Grass = table.freeze({ 54, 197, 0 }),
+		Divider = table.freeze({ 114, 213, 255 }),
 		FillTime = 0.24,
 		ShineTime = 0.74,
 		ShineDelay = 2.1,
@@ -377,8 +373,8 @@ return table.freeze({
 			Buff = "rbxassetid://121307218047431",
 			Minutes = "rbxassetid://134978331169327",
 		}),
-		Done = table.freeze({ 120, 255, 90 }),
-		Prize = table.freeze({ 255, 228, 90 }),
+		Done = table.freeze({ 124, 232, 60 }),
+		Prize = table.freeze({ 255, 211, 110 }),
 	}),
 	-- aviso "YOU GOT +N SCRAP/GEARS" ao pegar presente/meta/bônus (Ui/RewardsData): sem caixa, ícone da moeda num
 	-- disco dourado à esquerda e texto com contorno. Camada própria ACIMA das janelas (Menus = 20). Fica logo ABAIXO
@@ -397,7 +393,7 @@ return table.freeze({
 		Ref = 540, -- lado menor da tela em que a escala é 1
 		MinScale = 0.7,
 		MaxScale = 1.3,
-		Gold = table.freeze({ 255, 228, 90 }), -- cor do "YOU GOT"
+		Gold = table.freeze({ 255, 211, 110 }), -- cor do "YOU GOT"
 		DiscFill = table.freeze({ 255, 190, 40 }),
 		DiscLight = table.freeze({ 255, 238, 150 }), -- topo do degradê do disco
 		DiscEdge = table.freeze({ 150, 86, 16 }),
@@ -471,10 +467,13 @@ return table.freeze({
 		CenterY = 0.32,
 		Enter = 0.24,
 		Hold = 1.3,
+		ReadPerChar = 0.055, -- s por letra nas dicas do guia (60 letras = 3,3 s)
 		Exit = 0.24,
 		Lift = 50,
 		IconSize = 38,
 		IconGap = 6,
+		Color = { 255, 216, 0 }, -- amarelo principal dos avisos (toast, COMING SOON, dicas)
+		OutlineThickness = 4, -- contorno preto (cor em Screens.luau)
 	},
 	Combo = { W = 320, H = 60 },
 	TouchPad = 8, -- folga em volta do botão de pulo do celular (px)
@@ -489,13 +488,12 @@ return table.freeze({
 		Max = 8, -- barras ao mesmo tempo
 		Seconds = 2, -- some depois disto sem dano
 		Width = 170,
-		Height = 14,
+		Height = 16,
 		Text = 16,
 		Reach = 1.5,
 		ReachExtra = 30,
 		MaxHeight = 2, -- altura máxima, em raios do tornado
 		Above = 2,
-		Back = { 6, 16, 46 },
 		Fill = { 78, 220, 90 },
 		Strong = { 255, 140, 40 },
 	}),
@@ -520,8 +518,8 @@ return table.freeze({
 	-- Números da prévia aprovada mockups/menu-esquerdo.html (gerador mockups/gerar_menu_esquerdo.py).
 	LeftMenu = table.freeze({
 		OpenDelay = 0.05, -- s: a janela abre depois do clique, para o burst (por trás do botão) aparecer antes do HUD esconder
-		Hover = 1.08, -- escala no mouse (Motion.button lê o atributo "Hover")
-		Press = 0.9, -- escala no clique (atributo "Press")
+		Hover = 1.07, -- escala no mouse (Motion.button lê o atributo "Hover")
+		Press = 0.95, -- escala no clique (atributo "Press")
 		Mark = 123, -- marca d'água: o mesmo ícone atrás, grande, centrado na face
 		MarkTransparency = 0.85,
 		Shop = table.freeze({
@@ -638,11 +636,12 @@ return table.freeze({
 	Motion = table.freeze({
 		GlideTime = 0.3, -- Motion.glide: elemento do HUD que muda de lugar (STARTER, coluna de buffs)
 		GlideLow = 0.15, -- tier Low
-		Hover = 1.04,
-		Press = 0.93,
-		HoverTime = 0.14,
-		DownTime = 0.08,
-		ReleaseTime = 0.2,
+		Hover = 1.07,
+		Press = 0.95,
+		Drop = 4, -- px que o botão desce ao ser apertado
+		HoverTime = 0.1,
+		DownTime = 0.1,
+		ReleaseTime = 0.1,
 		Tilt = -8,
 		GearTurn = 35,
 		ArrowTurn = 45,

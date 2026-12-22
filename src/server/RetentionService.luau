@@ -97,6 +97,11 @@ local function inMatch(player: Player): boolean
 	return player:GetAttribute("InMatch") == true
 end
 
+-- O tempo dos presentes corre? Na partida e com o tutorial feito (o PlayerData grava e publica TutorialDone).
+local function counting(player: Player): boolean
+	return inMatch(player) and player:GetAttribute("TutorialDone") == true
+end
+
 -- Tudo que a UI precisa (também vai no atributo "Retention" como JSON).
 function RetentionService.state(player: Player): any
 	local r = rt(player)
@@ -107,7 +112,7 @@ function RetentionService.state(player: Player): any
 		Day = today(),
 		Played = math.floor(r.Played),
 		At = Workspace:GetServerTimeNow(), -- Played valia neste instante; segue contando enquanto Counting
-		Counting = inMatch(player),
+		Counting = counting(player),
 		Gifts = {},
 		Goals = {},
 		Rerolls = if goals then goals.Rerolls else 0,
@@ -120,6 +125,7 @@ function RetentionService.state(player: Player): any
 			Buff = gift.Buff,
 			Crate = gift.Crate,
 			Scrap = gift.Scrap,
+			Gears = gift.Gears,
 			Claimed = r.Gifts[i] == true,
 			Ready = r.Gifts[i] ~= true and r.Played >= gift.Minutes * 60,
 		}
@@ -185,7 +191,7 @@ local function reply(player: Player, ok: boolean, xp: number, xpBar: number, scr
 	return ok, { Xp = xp, XpBar = xpBar, Scrap = scrap }
 end
 
--- Buff e caixa de um presente (o XP/Scrap saem no grant). Devolve o que veio da caixa ("NEW PLANE") ou nil.
+-- Buff, Gears e caixa de um presente (o XP/Scrap saem no grant). Devolve o que veio da caixa ("NEW PLANE") ou nil.
 -- `paid` = veio do produto AllGifts: caixa sorteada comprada com Robux é item aleatório pago, então quem a política
 -- do Roblox bloqueia recebe o preço dela em Scrap.
 local function giveExtras(player: Player, gift: Retention.Gift, paid: boolean): string?
@@ -194,6 +200,10 @@ local function giveExtras(player: Player, gift: Retention.Gift, paid: boolean): 
 		OrbService.grantReward(player, buff.Mult, buff.Seconds)
 	end
 	local w = PlayerData.wind(player)
+	if w and gift.Gears then
+		w.Gears += gift.Gears
+		PlayerData.publishWind(player)
+	end
 	if gift.Crate == nil or w == nil then
 		return nil
 	end
@@ -230,7 +240,7 @@ local function claimGift(player: Player, index: any): (boolean, any)
 	local _, xp = grant(player, gift.XpBar, gift.Scrap)
 	local got = giveExtras(player, gift, false)
 	local ok, info = reply(player, true, xp, gift.XpBar, gift.Scrap)
-	info.Buff, info.Crate, info.Got = gift.Buff, gift.Crate, got
+	info.Buff, info.Crate, info.Got, info.Gears = gift.Buff, gift.Crate, got, gift.Gears
 	return ok, info
 end
 
@@ -398,6 +408,9 @@ local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("InMatch"):Connect(function()
 		r.Dirty = true -- o cliente para/volta a contar o relógio
 	end)
+	player:GetAttributeChangedSignal("TutorialDone"):Connect(function()
+		r.Dirty = true -- terminou o tutorial: o relógio dos presentes começa
+	end)
 	player:GetAttributeChangedSignal("PerkGoals"):Connect(function()
 		if goalsOf(player) then -- VIP chegou: sorteia a quest a mais já
 			r.Dirty = true
@@ -420,15 +433,6 @@ local function onPlayer(player: Player)
 			addProgress(player, "XpBar", (now - xp) / math.max(Tornado.xpToNext(tcfg, lvl), 1))
 		end
 		xp, level = now, lvl
-	end)
-	-- orb de buff pega: o OrbService põe/estica Buff<tipo>Until
-	player.AttributeChanged:Connect(function(name)
-		if string.match(name, "^Buff%a+Until$") then
-			local untilAt = player:GetAttribute(name)
-			if type(untilAt) == "number" and untilAt > Workspace:GetServerTimeNow() then
-				addProgress(player, "Buff", 1)
-			end
-		end
 	end)
 	player:GetAttributeChangedSignal("PerkLogin"):Connect(function()
 		r.Dirty = true
@@ -457,6 +461,9 @@ function RetentionService.start()
 	OrbService.onTake(function(player, count)
 		addProgress(player, "Orbs", count)
 	end)
+	OrbService.onBuff(function(player)
+		addProgress(player, "Buff", 1)
+	end)
 	PvpService.onPull(function(player)
 		addProgress(player, "Pull", 1)
 	end)
@@ -477,9 +484,11 @@ function RetentionService.start()
 			last = now
 			for player, r in runtime do
 				if inMatch(player) then
+					addProgress(player, "Minutes", dt / 60)
+				end
+				if counting(player) then
 					local before = r.Played
 					r.Played += dt
-					addProgress(player, "Minutes", dt / 60)
 					for _, gift in cfg.Gifts do -- presente ficou pronto agora: a UI fica sabendo já
 						if before < gift.Minutes * 60 and r.Played >= gift.Minutes * 60 then
 							r.Dirty = true

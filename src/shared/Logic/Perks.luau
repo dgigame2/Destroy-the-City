@@ -2,7 +2,13 @@
 -- Vantagens compradas (puro, testável no Lune). O save guarda só o que veio de Developer Products
 -- (bundles, starter, degrau do Forever XP, boost); game passes vêm do Roblox a cada entrada.
 
+local FreeRewards = if script
+	then require(script.Parent.Parent.Config.FreeSkinRewardConfig)
+	else require("../Config/FreeSkinRewardConfig")
+
 export type Data = {
+	FreeSkins: { [string]: boolean },
+	FreeSkinSeconds: number,
 	Bundles: { [string]: boolean }, -- chave do bundle (Developer Product legado)
 	PassBundleGrants: { [string]: boolean }, -- deduplica extras permanentes; não é prova de posse ativa
 	EquippedSkin: string?, -- nil = original; uma compra por si só nunca equipa
@@ -31,7 +37,16 @@ export type Result = {
 local Perks = {}
 
 function Perks.new(): Data
-	return { Bundles = {}, PassBundleGrants = {}, Starter = false, Forever = 0, BoostLeft = 0, XpBoostLeft = 0 }
+	return {
+		Bundles = {},
+		PassBundleGrants = {},
+		FreeSkins = {},
+		FreeSkinSeconds = 0,
+		Starter = false,
+		Forever = 0,
+		BoostLeft = 0,
+		XpBoostLeft = 0,
+	}
 end
 
 function Perks.sanitize(cfg: any, saved: any): Data
@@ -59,6 +74,16 @@ function Perks.sanitize(cfg: any, saved: any): Data
 			end
 		end
 	end
+	if type(saved.FreeSkinSeconds) == "number" and math.abs(saved.FreeSkinSeconds) < math.huge then
+		data.FreeSkinSeconds = math.clamp(saved.FreeSkinSeconds, 0, FreeRewards.Paintball.Seconds)
+	end
+	if type(saved.FreeSkins) == "table" and saved.FreeSkins.Paintball == true then
+		data.FreeSkins.Paintball = true
+		data.FreeSkinSeconds = FreeRewards.Paintball.Seconds
+		if saved.EquippedSkin == "Paintball" then
+			data.EquippedSkin = "Paintball"
+		end
+	end
 	data.Starter = saved.Starter == true
 	local forever = tonumber(saved.Forever) or 0
 	if forever == forever then
@@ -77,6 +102,26 @@ function Perks.sanitize(cfg: any, saved: any): Data
 		data.XpBoostLeft = math.clamp(math.floor(xpLeft), 0, cfg.XpBoost.MaxSeconds)
 	end
 	return data
+end
+
+function Perks.tickFreeSkin(data: Data, dt: number)
+	if dt > 0 and dt < math.huge and not data.FreeSkins.Paintball then
+		data.FreeSkinSeconds = math.min(FreeRewards.Paintball.Seconds, data.FreeSkinSeconds + dt)
+	end
+end
+
+function Perks.claimFreeSkin(data: Data, key: unknown): (boolean, string)
+	if key ~= "Paintball" then
+		return false, "invalid_skin"
+	end
+	if data.FreeSkins.Paintball then
+		return true, "already_claimed"
+	end
+	if data.FreeSkinSeconds < FreeRewards.Paintball.Seconds then
+		return false, "not_ready"
+	end
+	data.FreeSkins.Paintball = true
+	return true, "claimed"
 end
 
 -- Rebirths depois de entregar o Starter Pack: quem tem 0 vai para 1 (abre OBJECTS, que o slot extra do pack precisa);

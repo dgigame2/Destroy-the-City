@@ -7,10 +7,12 @@ local cfg = AnalyticsConfig :: any
 return function(t)
 	t.test("funil: cada passo sai uma vez por jogador e nome desconhecido é ignorado", function()
 		local done = {}
-		t.equal(Analytics.step(cfg, done, "Joined"), 1)
-		t.equal(Analytics.step(cfg, done, "Joined"), nil)
-		t.equal(Analytics.step(cfg, done, "Level5"), 4)
-		t.equal(Analytics.step(cfg, done, "Nada"), nil)
+		local progress, crate = cfg.Funnels[1], cfg.Funnels[2]
+		t.equal(Analytics.step(progress, done, "Joined"), 1)
+		t.equal(Analytics.step(progress, done, "Joined"), nil)
+		t.equal(Analytics.step(progress, done, "Rebirth10"), #progress.Steps)
+		t.equal(Analytics.step(progress, done, "FirstCrate"), nil)
+		t.equal(Analytics.step(crate, {}, "FirstCrate"), 2)
 	end)
 
 	t.test("economia: a 1ª leitura só marca o saldo; subida é ganho, queda é gasto, sempre positivos", function()
@@ -31,7 +33,7 @@ return function(t)
 
 	t.test("config: todo passo de nível aponta para um passo do funil", function()
 		for _, level in cfg.Levels do
-			t.truthy(table.find(cfg.Steps, level.Step) ~= nil)
+			t.truthy(table.find(cfg.Funnels[1].Steps, level.Step) ~= nil)
 		end
 	end)
 end

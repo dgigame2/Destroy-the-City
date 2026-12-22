@@ -10,18 +10,23 @@ local Monetization = require(Shared.Config.MonetizationConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local SkinConfig = require(Shared.Config.TornadoSkinConfig)
 local Ui = require(Shared.Config.UiConfig)
+local IndexConfig = require(Shared.Config.IndexConfig)
+local IndexLayout = require(Shared.Logic.IndexLayout)
 local Tornado = require(Shared.Logic.Tornado)
+local SkinSizing = require(Shared.Logic.SkinSizing)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
 local Remotes = require(Shared.Remotes)
 local Models = require(script.Parent.Parent.City.VisualModels)
 local Menu = require(script.Parent.Menu)
+local PaintballOffer = require(script.Parent.PaintballOffer)
+local PaintballPreview = require(script.Parent.PaintballPreview)
+local WindowFx = require(script.Parent.WindowFx)
 
 local SkinsMenu = {}
 local player = Players.LocalPlayer
 local cfg = TornadoConfig :: Tornado.Config
 local WIDTH = 536
-local PREVIEW_H = 236
-local ROW = 74
+local look = IndexConfig.Skins
 local options = {
 	{ Id = SkinConfig.Default, Name = "DEFAULT", Bundle = "", Art = "", Color = "purple" },
 }
@@ -34,7 +39,10 @@ for _, bundle in Monetization.Bundles do
 		Color = bundle.Color,
 	})
 end
-SkinsMenu.Height = PREVIEW_H + ROW * #options + 84
+table.insert(
+	options,
+	{ Id = "Paintball", Name = "PAINTBALL", Bundle = "", Art = PaintballOffer.Icon, Color = "purple" }
+)
 
 local ERROR_TEXT: { [string]: string } = {
 	not_owned = "BUNDLE NOT OWNED",
@@ -64,12 +72,15 @@ end
 
 local function previewModel(view: ViewportFrame, model: Model)
 	local cf, size = model:GetBoundingBox()
-	local width = math.max(size.X, size.Z, size.Y, 0.1)
+	local normalSize = Models.previewSize(model.Name) or math.max(size.X, size.Z, size.Y, 0.1)
 	model:PivotTo(model:GetPivot() - cf.Position)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 34
 	local direction = Vector3.new(2.6, 1.1, 3.4).Unit
-	camera.CFrame = CFrame.lookAt(direction * width * 2.12, Vector3.zero)
+	camera.CFrame = CFrame.lookAt(
+		direction * SkinSizing.previewDistance(normalSize, SkinConfig.PreviewSpan, camera.FieldOfView),
+		Vector3.zero
+	)
 	camera.Parent = view
 	view.CurrentCamera = camera
 	model.Parent = view
@@ -79,94 +90,154 @@ function SkinsMenu.build(
 	parent: Frame,
 	active: () -> boolean,
 	canShop: () -> boolean,
-	openBundle: (string) -> ()
+	openBundle: (string) -> (),
+	openFree: (string?) -> ()
 ): (string?) -> ()
-	local preview = Menu.block(parent, "navy", 6, 4, WIDTH, PREVIEW_H, 18, true)
+	local left, right = IndexLayout.split(WIDTH, 0, IndexConfig :: any)
+	local preview = Menu.block(parent, "windowIndexTile", 6 + left.X, 0, left.W, 0, 18, true)
+	preview.Size = UDim2.new(0, left.W, 1, 0)
+	WindowFx.card(preview, 0)
+	local viewX = look.Edge + look.Arrow + look.Gap
+	local viewW = left.W - 2 * viewX
 	local viewport = Instance.new("ViewportFrame")
 	viewport.BackgroundTransparency = 1
-	viewport.Position = UDim2.fromOffset(12, 62)
-	viewport.Size = UDim2.fromOffset(WIDTH - 24, 136)
+	viewport.Position = UDim2.fromOffset(viewX, look.Line)
+	viewport.Size = UDim2.new(0, viewW, 1, -2 * look.Line)
 	viewport.Ambient = Color3.fromRGB(165, 170, 190)
 	viewport.LightColor = Color3.fromRGB(255, 245, 235)
 	viewport.LightDirection = Vector3.new(-0.4, -0.7, -0.6)
 	viewport.ZIndex = 2
 	viewport.Parent = preview
-	local image = Menu.icon(preview, "", WIDTH / 2, 130, 112)
-	local formLabel = Menu.label(preview, WIDTH / 2, 30, "", 19)
-	Menu.fitText(formLabel, WIDTH - 160)
-	local previewLabel = Menu.label(preview, WIDTH / 2, 210, "", 14)
-	Menu.fitText(previewLabel, WIDTH - 24)
+	local image = Menu.icon(preview, "", left.W / 2, 0, look.PreviewSide)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	local paintball = PaintballPreview.new(preview, 0, 0, viewW, look.PreviewSide, false, true)
+	paintball.Root.AnchorPoint = Vector2.new(0.5, 0.5)
+	paintball.Root.Position = UDim2.fromScale(0.5, 0.5)
+	paintball.Root.BackgroundTransparency = 1 -- sem caixa dentro da caixa
+	paintball.Root.Visible = false
+	local formLabel = Menu.label(preview, left.W / 2, look.Line / 2 + 3, "", 12)
+	Menu.fitText(formLabel, left.W - 2 * look.Edge)
+	local previewLabel = Menu.label(preview, 0, 0, "", 11)
+	previewLabel.Position = UDim2.new(0.5, 0, 1, -look.Line / 2 - 5)
+	Menu.fitText(previewLabel, left.W - 2 * look.Edge)
 	local selected = (player:GetAttribute(SkinConfig.Attribute) :: string?) or SkinConfig.Default
 	local index = formIndex()
 	local shownCurrent = true
 	local asking = false
-	local status = Menu.label(parent, WIDTH / 2 + 6, SkinsMenu.Height - 50, "", 13)
-	Menu.fitText(status, WIDTH)
-	local note = Menu.label(parent, WIDTH / 2 + 6, SkinsMenu.Height - 26, "SKINS CHANGE APPEARANCE ONLY", 12)
-	Menu.fitText(note, WIDTH)
+	-- uma linha só: o aviso do último pedido ou, sem aviso, o estado da skin escolhida
+	local state = Menu.label(parent, 6 + right.X + right.W / 2, 0, "", 11)
+	state.Position = UDim2.new(0, 6 + right.X + right.W / 2, 1, -look.ActionH - look.StateH / 2)
+	Menu.fitText(state, right.W)
+	local status = ""
 	local refresh: () -> ()
 	local function step(delta: number)
 		index = ((index + delta - 1) % #cfg.Forms) + 1
 		shownCurrent = index == formIndex()
-		status.Text = ""
+		status = ""
 		refresh()
 	end
 	for _, dir in { -1, 1 } do
-		local button = Menu.button(preview, "purple", if dir < 0 then 12 else WIDTH - 72, 10, 60, 49, 12, function()
+		local size = look.Arrow
+		local button = Menu.button(preview, "purple", 0, 0, size, size, 12, function()
 			step(dir)
 		end)
-		Menu.label(button, 30, Menu.mid(49), if dir < 0 then "<" else ">", 20)
+		local x = look.Edge + size / 2
+		button.Position = UDim2.new(0, if dir < 0 then x else left.W - x, 0.5, 0)
+		Menu.label(button, size / 2, Menu.mid(size), if dir < 0 then "<" else ">", 20)
 	end
 
-	local rows: { { Card: GuiObject, Detail: TextLabel, Action: TextButton, Text: TextLabel } } = {}
+	local cards: { TextButton } = {}
+	-- Ícone de cada cartão = o Breeze naquela skin; a arte fica enquanto o modelo não existe.
+	local thumbs: { { Skin: string, Art: ImageLabel, View: ViewportFrame } } = {}
+	local cells = IndexLayout.grid(right.W, #options, look.Cols, look.OptionH, look.Gap)
 	for i, option in options do
-		local row = Menu.button(parent, "navy", 6, PREVIEW_H + 12 + (i - 1) * ROW, WIDTH, ROW - 7, 12, function()
+		local c = cells[i]
+		local card = Menu.button(parent, "windowIndexTile", 6 + right.X + c.X, c.Y, c.W, c.H, 12, function()
 			selected = option.Id
-			status.Text = ""
+			status = ""
 			refresh()
 		end)
 		local art = if option.Art ~= "" then option.Art else Ui.FormIcons.Breeze
-		Menu.icon(row, art, 40, 30, 50)
-		Menu.fitText(Menu.label(row, 73, 20, option.Name, 15, "l"), 258)
-		local detail = Menu.label(row, 73, 43, "", 11, "l", Color3.fromRGB(208, 230, 255))
-		Menu.fitText(detail, 258)
-		local action = Menu.button(row, "purple", WIDTH - 186, 7, 174, 49, 10, function()
-			if asking then
-				return
-			end
-			selected = option.Id
-			if option.Bundle ~= "" and not getOwned()[option.Bundle] then
-				if canShop() then
-					openBundle(option.Bundle)
-				else
-					status.Text = "SHOP UNLOCKS AFTER THE TUTORIAL"
-					refresh()
-				end
-				return
-			end
-			local equipped = player:GetAttribute(SkinConfig.Attribute) or SkinConfig.Default
-			if equipped == option.Id then
-				refresh()
-				return
-			end
-			asking = true
-			status.Text = "EQUIPPING..."
-			refresh()
-			task.spawn(function()
-				local ok, accepted, reason = pcall(function()
-					return Remotes.func(Remotes.Names.Functions.EquipSkin):InvokeServer(option.Id)
-				end)
-				asking = false
-				status.Text = if ok and accepted == true
-					then "SKIN UPDATED"
-					else ERROR_TEXT[tostring(reason)] or "COULD NOT EQUIP SKIN"
-				refresh()
-			end)
-		end)
-		local actionText = Menu.label(action, 87, Menu.mid(49), "", 12)
-		Menu.fitText(actionText, 174)
-		rows[i] = { Card = row, Detail = detail, Action = action, Text = actionText }
+		local iconW = look.OptionIcon
+		local icon = Menu.icon(card, art, iconW / 2 + 6, Menu.mid(c.H), iconW)
+		local view = Instance.new("ViewportFrame")
+		view.Name = "Thumb"
+		view.BackgroundTransparency = 1
+		view.AnchorPoint = icon.AnchorPoint
+		view.Position = icon.Position
+		view.Size = icon.Size
+		view.ZIndex = icon.ZIndex
+		view.Ambient = viewport.Ambient
+		view.LightColor = viewport.LightColor
+		view.LightDirection = viewport.LightDirection
+		view.Visible = false
+		view.Parent = card
+		table.insert(thumbs, { Skin = option.Id, Art = icon, View = view })
+		local name = Menu.paragraph(card, iconW + 9, 5, c.W - iconW - 16, c.H - 15, option.Name, 11)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.TextYAlignment = Enum.TextYAlignment.Center
+		name.TextScaled = true
+		local limit = name:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then
+			limit.MinTextSize = 10
+			limit.MaxTextSize = 15
+		end
+		WindowFx.card(card, i)
+		cards[i] = card
 	end
+
+	local function chosen(): typeof(options[1])
+		for _, option in options do
+			if option.Id == selected then
+				return option
+			end
+		end
+		return options[1]
+	end
+	local action = Menu.button(parent, "purple", 0, 0, right.W, look.ActionH, 10, function()
+		local option = chosen()
+		if asking then
+			return
+		end
+		if option.Id == "Paintball" and not PaintballOffer.state() then
+			openFree(cfg.Forms[index].Name)
+			return
+		end
+		if option.Bundle ~= "" and not getOwned()[option.Bundle] then
+			if canShop() then
+				openBundle(option.Bundle)
+			else
+				status = "SHOP OPENS AFTER TUTORIAL"
+				refresh()
+			end
+			return
+		end
+		local equipped = player:GetAttribute(SkinConfig.Attribute) or SkinConfig.Default
+		if equipped == option.Id then
+			refresh()
+			return
+		end
+		asking = true
+		status = "EQUIPPING..."
+		refresh()
+		task.spawn(function()
+			local ok, accepted, reason = pcall(function()
+				return Remotes.func(Remotes.Names.Functions.EquipSkin):InvokeServer(option.Id)
+			end)
+			asking = false
+			status = if ok and accepted == true
+				then "SKIN UPDATED"
+				else ERROR_TEXT[tostring(reason)] or "COULD NOT EQUIP SKIN"
+			refresh()
+			if ok and accepted == true then
+				WindowFx.burst(action)
+			end
+		end)
+	end)
+	action.Position = UDim2.new(0, 6 + right.X + right.W / 2, 1, -look.ActionH / 2)
+	WindowFx.card(action, 2)
+	local actionText = Menu.label(action, right.W / 2, Menu.mid(look.ActionH), "", 15)
+	Menu.fitText(actionText, right.W)
 
 	local function readyModel(form: string, skin: string): string?
 		local preferred = TornadoSkins.modelName(SkinConfig, form, skin)
@@ -183,7 +254,22 @@ function SkinsMenu.build(
 			rendered = ""
 			viewport.CurrentCamera = nil
 			viewport:ClearAllChildren()
+			paintball.Clear()
 			return
+		end
+		for _, thumb in thumbs do
+			if not thumb.View.Visible then
+				local name = if thumb.Skin == SkinConfig.Default then nil else readyModel(SkinConfig.Form, thumb.Skin)
+				local model = if name
+					then Models.cloneSkin(name)
+					elseif thumb.Skin == SkinConfig.Default then Models.clone(baseName(SkinConfig.Form))
+					else nil
+				if model then
+					previewModel(thumb.View, model)
+					thumb.View.Visible = true
+					thumb.Art.Visible = false
+				end
+			end
 		end
 		local owned = getOwned()
 		local equipped = player:GetAttribute(SkinConfig.Attribute) or SkinConfig.Default
@@ -192,8 +278,17 @@ function SkinsMenu.build(
 		local selectedModel = readyModel(form, selected)
 		local skinReady = selectedModel ~= nil
 		local displayModel = if selectedModel and skinReady then selectedModel else baseName(form)
-		formLabel.Text = string.upper(form) .. (if form == actual then "  •  CURRENT FORM" else "  •  PREVIEW")
-		if rendered ~= displayModel then
+		formLabel.Text = string.upper(form) .. (if form == actual then "  •  CURRENT" else "  •  PREVIEW")
+		local showingPaintball = selected == "Paintball"
+		paintball.Root.Visible = showingPaintball
+		viewport.Visible = not showingPaintball
+		if showingPaintball then
+			viewport.CurrentCamera = nil
+			viewport:ClearAllChildren()
+			image.Visible = false
+			rendered = if paintball.Show(form) then displayModel else ""
+		elseif rendered ~= displayModel then
+			paintball.Clear()
 			viewport.CurrentCamera = nil
 			viewport:ClearAllChildren()
 			local model = if skinReady then Models.cloneSkin(displayModel) else Models.clone(displayModel)
@@ -206,38 +301,51 @@ function SkinsMenu.build(
 			rendered = if model then displayModel else ""
 		end
 		previewLabel.Text = if selected == SkinConfig.Default
-			then "DEFAULT LOOK"
-			elseif not skinReady or rendered ~= displayModel then "SKIN NOT AVAILABLE ON THIS FORM"
-			elseif selectedModel == SkinConfig.Models.Dragon then "GALAXY DRAGON  •  BABY DRAGON"
+			then "SKINS ONLY CHANGE LOOKS"
+			elseif not skinReady or rendered ~= displayModel then "NO SKIN ON THIS FORM"
+			elseif selectedModel == SkinConfig.Models.Dragon then "GALAXY + BABY DRAGON"
+			elseif selected == "Paintball" then "PAINTBALL"
 			elseif selected == "Dragon" then "GALAXY DRAGON"
 			else "CANDY SWIRL"
 		for i, option in options do
-			local row = rows[i]
-			local selectedHere = option.Id == selected
-			local ownedHere = option.Bundle == "" or owned[option.Bundle] == true
-			local appliesHere = option.Bundle == "" or readyModel(actual, option.Id) ~= nil
-			Menu.repaint(row.Card, if selectedHere then option.Color else "navy", 12)
-			row.Detail.Text = if not ownedHere
-				then "BUNDLE REQUIRED"
-				elseif not appliesHere then if equipped == option.Id
-					then "BASE LOOK ACTIVE ON THIS FORM"
-					else "BASE LOOK ON THIS FORM"
-				elseif equipped == option.Id then "ACTIVE APPEARANCE"
-				else "READY TO EQUIP"
-			row.Text.Text = if asking
-				then "WAIT..."
-				elseif not ownedHere then if canShop() then "GET BUNDLE" else "LOCKED"
-				elseif equipped == option.Id then "EQUIPPED"
-				elseif not appliesHere then "SAVE PREFERENCE"
-				else "EQUIP"
-			Menu.repaint(
-				row.Action,
-				if not ownedHere then "orange" elseif equipped == option.Id then "gray" else "green",
-				10
-			)
+			Menu.repaint(cards[i], if option.Id == selected then option.Color else "windowIndexTile", 12)
 		end
+		local option = chosen()
+		local free = option.Id == "Paintball"
+		local ownedHere = (free and PaintballOffer.state())
+			or (not free and (option.Bundle == "" or owned[option.Bundle] == true))
+		local appliesHere = option.Id == SkinConfig.Default or readyModel(actual, option.Id) ~= nil
+		state.Text = if status ~= ""
+			then status
+			elseif not ownedHere then (if free then "PLAY 10 MINUTES TO UNLOCK" else "BUNDLE REQUIRED")
+			elseif not appliesHere then "BASE LOOK ON THIS FORM"
+			elseif equipped == option.Id then "ACTIVE APPEARANCE"
+			else "READY TO EQUIP"
+		actionText.Text = if asking
+			then "WAIT..."
+			elseif not ownedHere then if free then "FREE REWARDS" elseif canShop() then "GET BUNDLE" else "LOCKED"
+			elseif equipped == option.Id then "EQUIPPED"
+			elseif not appliesHere then "SAVE PREFERENCE"
+			else "EQUIP"
+		Menu.repaint(
+			action,
+			if not ownedHere
+				then (if free then "purple" else "orange")
+				elseif equipped == option.Id then "gray"
+				else "cyan",
+			10
+		)
 	end
 	player:GetAttributeChangedSignal("Perks"):Connect(refresh)
+	player:GetAttributeChangedSignal(PaintballOffer.OwnedAttribute):Connect(refresh)
+	local assets = ReplicatedStorage:FindFirstChild("SkillAssets")
+	if assets then
+		assets.ChildAdded:Connect(function(child)
+			if selected == "Paintball" and child.Name:match("_Paintball$") then
+				task.defer(refresh)
+			end
+		end)
+	end
 	player:GetAttributeChangedSignal(SkinConfig.Attribute):Connect(function()
 		if not active() then
 			selected = (player:GetAttribute(SkinConfig.Attribute) :: string?) or SkinConfig.Default
@@ -263,7 +371,7 @@ function SkinsMenu.build(
 				end
 			end
 			shownCurrent = index == formIndex()
-			status.Text = ""
+			status = ""
 		end
 		refresh()
 	end

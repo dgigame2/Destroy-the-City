@@ -18,6 +18,7 @@ type Showcase = {
 	Forms: { ImageLabel }?,
 	Price: GuiButton?,
 	Starter: boolean?,
+	Live: { Start: () -> (), Stop: () -> () }?, -- camadas do ShopFx: ligam e param junto com o cartão
 }
 
 local function layer(parent: GuiObject, name: string, at: UDim2, size: UDim2): Frame
@@ -255,6 +256,9 @@ function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 		for _, reset in resets do
 			reset()
 		end
+		if spec.Live then
+			spec.Live.Stop()
+		end
 	end
 	local function sync()
 		if disposed or not card.Parent then
@@ -283,6 +287,9 @@ function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 		for _, tween in tracks do
 			tween:Play()
 		end
+		if spec.Live then
+			spec.Live.Start()
+		end
 	end
 	local function listen(target: Instance, property: string)
 		table.insert(connections, target:GetPropertyChangedSignal(property):Connect(sync))
@@ -299,6 +306,9 @@ function ShopMotion.bind(pane: ScrollingFrame, card: Frame, spec: Showcase)
 		end
 		for _, tween in tracks do
 			tween:Cancel()
+		end
+		if spec.Live then
+			spec.Live.Stop()
 		end
 	end)
 	stop()

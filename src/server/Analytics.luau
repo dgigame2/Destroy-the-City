@@ -1,6 +1,6 @@
 --!strict
 -- Envia as métricas ao AnalyticsService (config em Config/AnalyticsConfig, regras em Logic/Analytics).
--- Funil dos primeiros minutos: entrou, 1ª destruição, nível 2, nível 5, 1º rebirth.
+-- Funis: do "entrou" ao rebirth 10, e 1º rebirth -> 1ª caixa comprada (Scrap só é gasto em caixa).
 -- Economia: Scrap e Gears (ganho = Source "Gameplay", gasto = Sink "Shop") somados e enviados a cada FlushSeconds.
 -- shortcut: o saldo vem dos atributos "Scrap"/"Gears" do jogador (publicados pelo PlayerData); só funciona em jogo publicado.
 
@@ -17,16 +17,21 @@ local TornadoService = require(script.Parent.Match.TornadoService)
 local Analytics = {}
 
 local cfg = AnalyticsConfig
-local done: { [Player]: { [string]: boolean } } = {}
+local done: { [Player]: { [string]: { [string]: boolean } } } = {} -- jogador -> funil -> passos já enviados
 local wallets: { [Player]: { [string]: Logic.Wallet } } = {}
 
 local function step(player: Player, name: string)
-	local steps = done[player]
-	local number = steps and Logic.step(cfg :: any, steps, name)
-	if number then
-		pcall(function()
-			AnalyticsService:LogFunnelStepEvent(player, cfg.Funnel, cfg.FunnelSession, number, name)
-		end)
+	local funnels = done[player]
+	if funnels == nil then
+		return
+	end
+	for _, funnel in cfg.Funnels do
+		local number = Logic.step(funnel :: any, funnels[funnel.Name], name)
+		if number then
+			pcall(function()
+				AnalyticsService:LogFunnelStepEvent(player, funnel.Name, cfg.FunnelSession, number, name)
+			end)
+		end
 	end
 end
 
@@ -66,6 +71,9 @@ end
 
 local function onPlayer(player: Player)
 	done[player] = {}
+	for _, funnel in cfg.Funnels do
+		done[player][funnel.Name] = {}
+	end
 	wallets[player] = {}
 	step(player, "Joined")
 	for attribute in cfg.Currencies do
@@ -76,6 +84,9 @@ local function onPlayer(player: Player)
 			local balance = (player:GetAttribute(attribute) :: number?) or 0
 			if player:GetAttribute("InMatch") == true then
 				Logic.observe(wallet, balance)
+				if attribute == "Scrap" and wallet.Spent > 0 then
+					step(player, "FirstCrate")
+				end
 			else
 				wallet.Last = balance -- o save carregando não é ganho: só marca o saldo
 			end

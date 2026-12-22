@@ -6,6 +6,7 @@
 
 local UiLayout = require("./UiLayout")
 local Wind = require("./Wind")
+local Orbs = require("./Orbs")
 
 local Tutorial = {}
 
@@ -208,7 +209,7 @@ function Tutorial.edgeArrow(
 end
 
 -- Lugar do banner: centralizado em x, topo em `topY`; encolhe (até minK) e/ou anda para a direita até não
--- cobrir o analógico nem o pulo (zones). Devolve x do centro, topo y, escala k, ou nil se nem no mínimo cabe.
+-- cobrir o analógico nem o pulo (zones), nem os botões do HUD em `avoid`. Devolve x do centro, topo y, escala k, ou nil se nem no mínimo cabe.
 function Tutorial.place(
 	viewW: number,
 	viewH: number,
@@ -218,7 +219,8 @@ function Tutorial.place(
 	maxK: number,
 	minK: number,
 	gap: number,
-	pad: number
+	pad: number,
+	avoid: { UiLayout.Rect }?
 ): (number?, number, number)
 	local zones = UiLayout.touchZones(viewW, viewH, pad)
 	local k = maxK
@@ -239,6 +241,9 @@ function Tutorial.place(
 						hit = true
 						break
 					end
+				end
+				for _, box in avoid or {} do
+					hit = hit or UiLayout.intersects(r, box, gap / 2)
 				end
 				if not hit then
 					return cx0 + bw / 2, topY, k
@@ -265,6 +270,34 @@ function Tutorial.orbTip(
 		and not seen
 		and level <= maxLevel
 		and (stage == "fill" or stage == "play" or stage == "off")
+end
+
+-- Seta em cima da construção mais perto que este nível já quebra: na 1ª destruição e enquanto enche a barra nos
+-- primeiros níveis (no "evolve"/"recap" o objetivo é outro).
+function Tutorial.guides(stage: Stage, level: number, maxLevel: number): boolean
+	return stage == "destroy" or ((stage == "fill" or stage == "play") and level <= maxLevel)
+end
+
+export type OrbInfo = {
+	Name: string,
+	Share: number,
+	MinXp: number,
+	Kind: string?,
+	Seconds: number?,
+	Label: string?,
+	Storm: boolean?,
+}
+
+-- O que a orb faz, com os números reais (OrbConfig). `bar` = XP da barra do nível atual; `buffTime` = multiplicador de
+-- duração dos buffs do jogador (VIP).
+function Tutorial.orbText(orb: OrbInfo, bar: number, buffTime: number): string
+	if orb.Kind then
+		local name = if orb.Storm then "STORM ORB" else "BOOST ORB"
+		return `{name}: {orb.Label or orb.Name} FOR {math.floor((orb.Seconds or 0) * buffTime + 0.5)}s`
+	end
+	local xp = math.floor(Orbs.xp(bar, orb.Share, orb.MinXp) + 0.5)
+	local rarity = if orb.Name == "Common" then "" else string.upper(orb.Name) .. " "
+	return `{rarity}XP ORB: +{xp} XP FOR YOUR BAR`
 end
 
 -- Apresentações que um rebirth abre: as de `Rebirth` em (before, after]. Só na passagem (quem entra já com o rebirth

@@ -287,6 +287,15 @@ local products: { Product } = {
 		Icon = "🌩️",
 		Grant = { Kind = "OrbBuff", Amount = 1, Id = "Storm" },
 	},
+	{
+		-- orb premium: nunca dá amostra. Enquanto o ProductId for 0 ela não nasce.
+		Key = "BuffXp3x60",
+		ProductId = 0,
+		PriceLabel = "5",
+		Name = "3x XP (60 s)",
+		Icon = "🌟",
+		Grant = { Kind = "OrbBuff", Amount = 1, Id = "BuffXp3x60" },
+	},
 }
 
 for _, product in products do

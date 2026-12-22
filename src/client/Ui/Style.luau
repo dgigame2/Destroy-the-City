@@ -7,7 +7,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PaletteConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.PaletteConfig)
-local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
+local config = ReplicatedStorage:WaitForChild("Shared").Config
+local ShopPalette = require(config.ShopPalette)
+local WindowPalette = require(config.WindowPalette)
+local UiPalette = require(config.UiPalette)
 local IconConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.IconConfig)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
 
@@ -182,7 +185,39 @@ local THEMES: { [string]: { string } } = {
 	shopBuy = ShopPalette.Buy,
 	shopBlocked = ShopPalette.Blocked,
 	shopPanel = ShopPalette.Panel,
-	shopData = ShopPalette.Data,
+	shopData = ShopPalette.Surface,
+	shopHeader = ShopPalette.Header,
+	shopNav = ShopPalette.Active,
+	shopShell = WindowPalette.Neutral,
+	shopCandy = ShopPalette.Candy,
+	shopGalaxy = ShopPalette.Galaxy,
+	shopCandyTile = ShopPalette.CandyTile,
+	shopGalaxyTile = ShopPalette.GalaxyTile,
+	shopCandyAction = ShopPalette.CandyAction,
+	shopGalaxyAction = ShopPalette.GalaxyAction,
+	shopStarter = ShopPalette.Starter,
+	shopStarterTile = ShopPalette.StarterTile,
+	shopStrip = ShopPalette.Strip,
+	shopStripTile = ShopPalette.StripTile,
+	shopButton = ShopPalette.Button,
+	rewardPanel = ShopPalette.RewardPanel,
+	rewardData = ShopPalette.RewardData,
+	shopOwned = ShopPalette.Owned,
+	offerOrange = ShopPalette.Offer.Orange,
+	offerSteel = ShopPalette.Offer.Steel,
+	offerMagenta = ShopPalette.Offer.Magenta,
+	offerViolet = ShopPalette.Offer.Violet,
+	offerCyan = ShopPalette.Offer.Cyan,
+	offerGold = ShopPalette.Offer.Gold,
+	windowIndex = WindowPalette.Index,
+	windowIndexTile = WindowPalette.IndexTile,
+	windowObjects = WindowPalette.Objects,
+	windowObjectsTile = WindowPalette.ObjectsTile,
+	windowSettings = WindowPalette.Settings,
+	windowSettingsTile = WindowPalette.SettingsTile,
+	windowRewards = WindowPalette.Rewards,
+	windowRewardsTile = WindowPalette.RewardsTile,
+	freeReward = UiPalette.FreeReward,
 	orange = { "FFD826", "FF7E00", "FFF6B8", "FF3D00", "8A3200" },
 	gold = { "FFB300", "E85D00", "FFF6B8", "FFD24A", "8A3200" },
 	navy = { "2B50A4", "101C4A", "8FC4FF", "1B2F70", "070E2A" },
@@ -193,7 +228,6 @@ local THEMES: { [string]: { string } } = {
 	purple = { "E45CFF", "8A18D8", "F8D0FF", "6410A8", "3E0868" },
 	gray = { "AAB3C8", "5A637C", "E4E8F2", "454C62", "2A2F40" },
 	graphite = { "9AA1B0", "4B5160", "DCDFE8", "373C49", "20232D" }, -- SETTINGS: cinza neutro, menos azul que gray
-	slate = { "454B59", "262A35", "8D93A3", "1B1E27", "0E1015" }, -- fundo e abas inativas da janela SETTINGS
 	dark = { "06102E", "14244F", "1D2F66", "1D2F66", "06102E" },
 }
 
@@ -228,8 +262,8 @@ do
 	skins[hudArt.WindowClose] = skinOf("red", 14)
 	skins[art.Row] = skinOf("navy", 16)
 	skins[art.Buy] = skinOf("orange", 14)
-	skins[art.RobuxBuy] = skinOf("green", 14)
-	skins[art.Equip] = skinOf("green", 14)
+	skins[art.RobuxBuy] = skinOf("shopBuy", 14)
+	skins[art.Equip] = skinOf("cyan", 14) -- verde e so de compra com Robux
 	skins[art.Unequip] = skinOf("red", 14)
 	skins[art.Locked] = skinOf("gray", 14)
 	skins[art.Other] = skinOf("gray", 14)
@@ -328,42 +362,29 @@ local function draw(target: GuiObject, s: Skin): Frame
 end
 
 -- Pinta um Frame qualquer com o bloco (o conteúdo vai com ZIndex maior).
-function Style.shopCaption(label: TextLabel, buyable: boolean)
-	label.TextColor3 = hex(if buyable then ShopPalette.Ink else ShopPalette.Text)
+local function semanticCaption(label: TextLabel, color: string, outlineHidden: boolean)
+	label.TextColor3 = hex(color)
 	local outline = label:FindFirstChildOfClass("UIStroke")
-	if outline and buyable then
-		outline.Transparency = 1 -- o glifo e o texto escuros já contrastam com a face verde
+	if outline then
+		outline.Transparency = if outlineHidden then 1 else 0
 	end
+end
+
+function Style.shopCaption(label: TextLabel, buyable: boolean)
+	semanticCaption(label, if buyable then ShopPalette.Ink else ShopPalette.Text, buyable)
+end
+
+function Style.ownedCaption(label: TextLabel)
+	semanticCaption(label, ShopPalette.OwnedInk, false)
+end
+
+function Style.freeRewardCaption(label: TextLabel)
+	semanticCaption(label, UiPalette.BuyInk, true)
 end
 
 function Style.paint(target: GuiObject, themeName: string, radius: number?, glint: boolean?)
 	target.BackgroundTransparency = 1
 	draw(target, skinOf(themeName, radius or 16, glint))
-end
-
--- Botões de Robux chamativos (SKIP EVOLVE, REVIVE & EVOLVE): rosto do bloco já pintado vira arco-íris diagonal,
--- com tornadinhos apagados repetidos por cima dos studs. Devolve o degradê (o chamador anima o Offset).
-function Style.rainbow(target: GuiObject): UIGradient
-	local face = target:FindFirstChild("Face", true)
-	assert(face and face:IsA("Frame"), "Style.rainbow: pinte o alvo antes (Style.paint)")
-	local gradient = face:FindFirstChildOfClass("UIGradient")
-	local round = face:FindFirstChildOfClass("UICorner")
-	assert(gradient and round, "Style.rainbow: rosto sem degradê")
-	gradient.Rotation = 35
-	gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, hex("FF5A8A")),
-		ColorSequenceKeypoint.new(0.2, hex("FFB13B")),
-		ColorSequenceKeypoint.new(0.4, hex("FFF05A")),
-		ColorSequenceKeypoint.new(0.6, hex("6BFF8A")),
-		ColorSequenceKeypoint.new(0.8, hex("4FD8FF")),
-		ColorSequenceKeypoint.new(1, hex("B46BFF")),
-	})
-	local doodles = Style.studs(face, round.CornerRadius, face.ZIndex)
-	doodles.Name = "Doodles"
-	doodles.Image = UiConfig.FormIcons.Breeze
-	doodles.TileSize = UDim2.fromOffset(34, 34)
-	doodles.ImageTransparency = 0.78
-	return gradient
 end
 
 function Style.block(

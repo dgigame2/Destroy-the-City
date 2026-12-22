@@ -1,10 +1,10 @@
 --!strict
 -- Orbs de vento no CLIENTE: só desenha e toca o som (quem decide a coleta e o XP é o Match/OrbService).
--- Cada orb = núcleo neon + casca ForceField (o padrão gira e parece vento) + aura que pulsa + anel girando
--- (+ fiapos orbitando no High). Sem feixe vertical. Só as mais perto ganham contorno (Highlight, visível através
--- dos prédios) e partículas de vento (pool de emissores trocado de orb junto com o contorno).
--- Cor, tamanho e força do efeito pelo tipo (OrbConfig.Tiers: Comum, Rara, Épica). Um loop só anima todas.
--- Custo pelo gráfico (QualityConfig, OrbConfig.Visual.Fx): Low = núcleo+casca+aura, sem anel nem partículas.
+-- Cada orb = modelo do Blender (SkillAssets/Orb_<tipo>: esfera de vidro + núcleo + desenho + anéis de vento), com cada
+-- peça animada conforme o OrbMotionConfig, + halo atrás. Sem feixe vertical. Só as mais perto ganham contorno
+-- (Highlight, visível através dos prédios) e partículas de vento (pool de emissores trocado de orb junto com o contorno).
+-- Tamanho, cor e força do efeito pelo tipo (OrbConfig.Tiers). Um loop só anima todas.
+-- Custo pelo gráfico (QualityConfig, OrbConfig.Visual.Fx): Low = comuns sem anel de vento nem halo; sem partículas.
 -- Coletada: voa até o tornado encolhendo, com sopro + estalo cujo tom sobe em sequência (Logic/Orbs.streak);
 -- várias pegas juntas (fileira) tocam uma depois da outra, rapidinho (Sound.Stagger).
 -- Som pela API nova de áudio: AudioPlayer -> Wire -> AudioDeviceOutput (2D).
@@ -21,23 +21,40 @@ local Orbs = require(Shared.Logic.Orbs)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
+local OrbMotionConfig = require(Shared.Config.OrbMotionConfig)
+local UiConfig = require(Shared.Config.UiConfig)
 local Remotes = require(Shared.Remotes)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
+local VisualModels = require(script.Parent.VisualModels)
 
 local OrbClient = {}
+local collectedListeners: { (BasePart, number) -> () } = {}
+
+function OrbClient.onCollected(listener: (BasePart, number) -> ())
+	table.insert(collectedListeners, listener)
+end
 
 local vis = OrbConfig.Visual
 local snd = OrbConfig.Sound
 local localPlayer = Players.LocalPlayer
 
+type Piece = {
+	Part: BasePart,
+	Motion: OrbMotionConfig.Piece,
+	Size: Vector3,
+	Offset: CFrame,
+	Alpha: number,
+	Ring: boolean, -- anel de vento: só aparece de perto
+	NextFlash: number,
+}
 type Orb = {
-	Core: BasePart,
-	Shell: BasePart,
-	Aura: BasePart,
-	Ring: BasePart?,
-	Wisps: { BasePart },
+	Core: BasePart, -- a esfera de vidro
+	Pieces: { Piece }, -- todas as peças do modelo, com a esfera
+	RingsOn: boolean,
 	Base: Vector3,
+	Bob: number,
+	BobSeconds: number,
 	Phase: number,
 	Tier: number,
 }
@@ -118,44 +135,188 @@ local function fxTier(): any
 	return (vis.Fx :: any)[QualityTier.current().Name] or vis.Fx.Low
 end
 
+-- Peças do modelo da orb, já no tamanho do OrbConfig. O modelo não chegou: só uma esfera lisa.
+local templates: { [string]: Model } = {}
+local function makePieces(tier: OrbConfig.Tier, diameter: number, rings: boolean): (BasePart, { Piece })
+	local template = templates[tier.Name] or VisualModels.clone("Orb_" .. tier.Name)
+	if template == nil then
+		return part("Orb", diameter, Enum.Material.SmoothPlastic, tier.Color, 0.3), {}
+	end
+	templates[tier.Name] = template
+	local motion = OrbMotionConfig[tier.Name]
+	local k = diameter / motion.Diameter
+	local pieces: { Piece } = {}
+	local core: BasePart? = nil
+	for _, m in motion.Pieces do
+		local source = template:FindFirstChild(m.Name) :: BasePart?
+		local ring = string.find(m.Name, "WindRing", 1, true) ~= nil
+		if source == nil or (ring and not rings) then
+			continue
+		end
+		local p = source:Clone()
+		p.Size = Vector3.new(m.Size[1], m.Size[2], m.Size[3]) * k
+		if m.Name == "GlassShell" then
+			core = p
+			p.Name = "Orb"
+		end
+		table.insert(pieces, {
+			Part = p,
+			Motion = m,
+			Size = p.Size,
+			Offset = CFrame.new(Vector3.new(m.Offset[1], m.Offset[2], m.Offset[3]) * k),
+			Alpha = p.Transparency,
+			Ring = ring,
+			NextFlash = 0,
+		})
+		if ring then
+			p.Transparency = 1
+		end
+	end
+	return core :: BasePart, pieces
+end
+
+-- Lugar de uma peça no instante t: orb * movimento * offset. `face` = orb virada (-Z) para a câmera.
+local function pieceFrame(piece: Piece, at: CFrame, face: CFrame, t: number): CFrame
+	local m = piece.Motion
+	local cf = if m.Face then face else at
+	if m.Axis and m.Spin then
+		cf *= CFrame.fromAxisAngle(Vector3.new(m.Axis[1], m.Axis[2], m.Axis[3]), m.Spin * t)
+	elseif m.Sway and m.SwaySeconds then
+		cf *= CFrame.Angles(0, m.Sway * math.sin(2 * math.pi * t / m.SwaySeconds), 0)
+	end
+	if m.Punch and m.PunchSeconds then
+		local u = t / m.PunchSeconds % 1
+		local out = if u < 1 / 6 then u * 6 else (1 - u) * 1.2 -- vai rápido, volta devagar
+		cf *= CFrame.new(0, 0, -m.Punch * piece.Size.Z / m.Size[3] * out)
+	end
+	return cf * piece.Offset
+end
+
+-- Núcleo que pulsa e clarão dos raios (mexem no tamanho: só de perto).
+local function resizePiece(piece: Piece, t: number)
+	local m = piece.Motion
+	if m.Pulse and m.PulseSeconds then
+		piece.Part.Size = piece.Size * (1 + m.Pulse * math.sin(2 * math.pi * t / m.PulseSeconds))
+	elseif m.FlashEvery and m.FlashSeconds then
+		if t >= piece.NextFlash + m.FlashSeconds then
+			piece.NextFlash = t + m.FlashEvery[1] + math.random() * (m.FlashEvery[2] - m.FlashEvery[1])
+			piece.Part.Size = piece.Size
+		elseif t >= piece.NextFlash then
+			piece.Part.Size = piece.Size * vis.FlashScale
+		end
+	end
+end
+
+local function badgeText(parent: Instance, text: string, y: number, height: number, color: Color3)
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	local iconW = vis.BuffBadge.Height / vis.BuffBadge.Width -- tudo em escala: a plaquinha encolhe inteira
+	label.Position = UDim2.fromScale(iconW, y)
+	label.Size = UDim2.fromScale(0.94 - iconW, height)
+	label.TextColor3 = color
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = parent
+end
+
+-- Plaquinha das orbs de buff (também no Low): ícone do buff (o mesmo do HUD) + multiplicador + duração.
+local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
+	local look = vis.BuffBadge
+	local icons = UiConfig.BuffHud.Icons
+	local board = Instance.new("BillboardGui")
+	board.Name = "BuffBadge"
+	board.MaxDistance = look.Range
+	board.Size = UDim2.fromOffset(look.Width, look.Height)
+	-- acima da esfera e à frente dela, com a borda de baixo encostada no topo
+	board.StudsOffset = Vector3.new(0, tier.Size * vis.ShellScale / 2, tier.Size * vis.ShellScale / 2)
+	board.SizeOffset = Vector2.new(0, 0.5)
+	board.LightInfluence = 0
+	local plate = Instance.new("Frame")
+	plate.Size = UDim2.fromScale(1, 1)
+	plate.BackgroundColor3 = Color3.fromRGB(22, 31, 54)
+	plate.BackgroundTransparency = 0.12
+	plate.Parent = board
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.Parent = plate
+	local icon = Instance.new("ImageLabel")
+	icon.BackgroundTransparency = 1
+	icon.Size = UDim2.fromScale(look.Height / look.Width, 1)
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Image = if tier.Kind == "Build" then icons.Build elseif (tier.Mult or 1) < 2 then icons.XpLow else icons.Xp
+	icon.Parent = plate
+	local white = Color3.new(1, 1, 1)
+	if tier.Paid then
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = rgb(look.PaidColor)
+		stroke.Thickness = look.PaidStroke
+		stroke.Parent = plate
+	end
+	badgeText(plate, `{tier.Mult}x`, 0, look.MultHeight, if tier.Paid then rgb(look.PaidColor) else white)
+	badgeText(plate, `{tier.Seconds}s`, look.MultHeight, 1 - look.MultHeight - 0.06, white)
+	board.Parent = core
+end
+
+-- Brilho macio atrás da orb, na cor do modelo.
+local function addHalo(core: BasePart, tier: OrbConfig.Tier, color: { number })
+	local h = vis.Halo
+	local size = tier.Size * tier.Aura * h.Scale
+	local center = Instance.new("Attachment") -- direto na Part, o brilho nasceria num ponto qualquer dela
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Halo"
+	e.Texture = h.Texture
+	e.Color = ColorSequence.new(rgb(color))
+	e.LightEmission = h.Glow
+	e.LightInfluence = 0
+	e.LockedToPart = true
+	e.Speed = NumberRange.new(0)
+	e.Lifetime = NumberRange.new(h.Seconds)
+	e.Rate = 2 / h.Seconds
+	e.Rotation = NumberRange.new(0, 360)
+	e.Size = NumberSequence.new(size)
+	e.ZOffset = -size / 2
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, h.Alpha),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Parent = center
+	center.Parent = core
+end
+
 local function add(id: number, x: number, y: number, z: number, t: number)
 	local tier = OrbConfig.Tiers[t] or OrbConfig.Tiers[1]
 	if orbs[id] then
 		return
 	end
 	local fx = fxTier()
-	local base = Vector3.new(x, y + vis.Float, z)
-	local core = part("Orb", tier.Size, Enum.Material.Neon, tier.Color, 0)
-	local shell = part("OrbWind", tier.Size * vis.ShellScale, Enum.Material.ForceField, tier.Color, 0)
-	local aura = part("OrbAura", tier.Size * tier.Aura, Enum.Material.Neon, tier.Color, tier.AuraAlpha)
-	local ring: BasePart? = nil
-	local wisps: { BasePart } = {}
-	core.Position, shell.Position, aura.Position = base, base, base
-	core.Parent, shell.Parent, aura.Parent = folder, folder, folder
-	if fx.Ring then
-		local d = tier.Size * tier.Ring
-		local r = part("OrbRing", 1, Enum.Material.Neon, tier.Color, vis.RingAlpha)
-		r.Shape = Enum.PartType.Cylinder
-		r.Size = Vector3.new(vis.RingThickness, d, d)
-		r.Position = base
-		r.Parent = folder
-		ring = r
+	local diameter = tier.Size * vis.ShellScale
+	-- a esfera grande (Storm) sobe para não ficar enterrada no chão
+	local motion = OrbMotionConfig[tier.Name]
+	local bob = motion.Bob * diameter / motion.Diameter
+	local base = Vector3.new(x, y + math.max(vis.Float, diameter / 2 + bob), z)
+	local core, pieces = makePieces(tier, diameter, fx.Ring or tier.Kind ~= nil)
+	core.Position = base
+	local at = CFrame.new(base)
+	for _, piece in pieces do
+		piece.Part.CFrame = pieceFrame(piece, at, at, 0)
+		piece.Part.Parent = folder
 	end
-	if fx.Wisps then
-		for _ = 1, tier.Wisps do
-			local w = part("OrbWisp", tier.Size * vis.WispSize, Enum.Material.Neon, tier.Color, 0.2)
-			w.Position = base
-			w.Parent = folder
-			table.insert(wisps, w)
-		end
+	core.Parent = folder
+	if fx.Halo or tier.Kind then
+		addHalo(core, tier, motion.Halo)
+	end
+	if tier.Kind then
+		buffBadge(core, tier)
 	end
 	orbs[id] = {
 		Core = core,
-		Shell = shell,
-		Aura = aura,
-		Ring = ring,
-		Wisps = wisps,
+		Pieces = pieces,
+		RingsOn = false,
 		Base = base,
+		Bob = bob,
+		BobSeconds = motion.BobSeconds,
 		Phase = math.random() * math.pi * 2,
 		Tier = t,
 	}
@@ -208,12 +369,13 @@ local function remove(id: number, collected: boolean, withParticles: boolean?)
 	local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local tier = OrbConfig.Tiers[orb.Tier]
 	local pos = orb.Core.Position
-	orb.Aura:Destroy()
-	if orb.Ring then
-		orb.Ring:Destroy()
+	local badge = orb.Core:FindFirstChild("BuffBadge")
+	if badge then
+		badge:Destroy()
 	end
-	for _, w in orb.Wisps do
-		w:Destroy()
+	local halo = orb.Core:FindFirstChildOfClass("Attachment")
+	if halo then
+		halo:Destroy()
 	end
 	-- o emissor de partículas (do pool) volta para a pasta antes de o núcleo sumir
 	for _, e in emitters do
@@ -222,19 +384,25 @@ local function remove(id: number, collected: boolean, withParticles: boolean?)
 			e.Parent = folder
 		end
 	end
+	local flying: { BasePart } = if #orb.Pieces == 0 then { orb.Core } else {}
+	for _, piece in orb.Pieces do
+		table.insert(flying, piece.Part)
+	end
 	if not collected or root == nil then
-		orb.Core:Destroy()
-		orb.Shell:Destroy()
+		for _, p in flying do
+			p:Destroy()
+		end
 		return
 	end
 	burst(pos, tier, withParticles ~= false)
 	local info = TweenInfo.new(vis.PopSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	for _, p in { orb.Core, orb.Shell } do
+	for _, p in flying do
 		TweenService:Create(p, info, { Position = root.Position, Size = Vector3.one * 0.2, Transparency = 1 }):Play()
 	end
 	task.delay(vis.PopSeconds, function()
-		orb.Core:Destroy()
-		orb.Shell:Destroy()
+		for _, p in flying do
+			p:Destroy()
+		end
 	end)
 end
 
@@ -331,10 +499,14 @@ local function refreshHighlights()
 end
 
 -- Orb mais perto de (x, z) no chão (dicas do TutorialClient): posição, a peça do núcleo e o tipo (OrbConfig.Tiers), ou nil.
-function OrbClient.nearest(x: number, z: number): (Vector3?, BasePart?, number?)
+-- accept(tipo) = false pula aquele tipo.
+function OrbClient.nearest(x: number, z: number, accept: (number) -> boolean): (Vector3?, BasePart?, number?)
 	local best: Orb? = nil
 	local bestDistance = math.huge
 	for _, orb in orbs do
+		if not accept(orb.Tier) then
+			continue
+		end
 		local d = (orb.Base.X - x) ^ 2 + (orb.Base.Z - z) ^ 2
 		if d < bestDistance then
 			best, bestDistance = orb, d
@@ -376,6 +548,11 @@ function OrbClient.init()
 				task.delay(sounds * snd.Stagger, playCollect, OrbConfig.Tiers[orb.Tier].Pitch) -- tic-tic-tic
 				sounds += 1
 			end
+			if orb then
+				for _, listener in collectedListeners do
+					listener(orb.Core, orb.Tier)
+				end
+			end
 			remove(id, true, sounds <= MAX_SOUNDS)
 		end
 	end)
@@ -399,40 +576,34 @@ function OrbClient.init()
 		local frames: { CFrame } = {}
 		for _, orb in orbs do
 			local to = orb.Base - camPos
-			if to.Magnitude <= vis.AnimateDist and to:Dot(look) > -vis.Bob * 4 then
-				local y = math.sin(t * vis.BobSpeed + orb.Phase) * vis.Bob
-				local cf = CFrame.new(orb.Base + Vector3.new(0, y, 0))
-				table.insert(parts, orb.Core)
-				table.insert(frames, cf)
-				table.insert(parts, orb.Shell)
-				table.insert(frames, cf * CFrame.Angles(0, t * vis.Spin + orb.Phase, 0.4))
-				table.insert(parts, orb.Aura)
-				table.insert(frames, cf)
-				if to.Magnitude <= vis.PulseDist then
-					local tier = OrbConfig.Tiers[orb.Tier]
-					orb.Aura.Transparency = tier.AuraAlpha + math.sin(t * vis.PulseSpeed + orb.Phase) * vis.PulseAmount
+			if to:Dot(look) <= -orb.Core.Size.X then
+				continue
+			end
+			-- as de buff (poucas) se mexem em qualquer distância: com o tornado grande a câmera fica longe
+			local near = to.Magnitude <= vis.AnimateDist or OrbConfig.Tiers[orb.Tier].Kind ~= nil
+			local badge = orb.Core:FindFirstChild("BuffBadge") :: BillboardGui?
+			if badge then
+				local tag = vis.BuffBadge
+				local k = math.clamp(tag.FullDist / to.Magnitude, tag.MinScale, 1)
+				badge.Size = UDim2.fromOffset(tag.Width * k, tag.Height * k)
+			end
+			local clock = t + orb.Phase
+			local y = if near then math.sin(2 * math.pi * clock / orb.BobSeconds) * orb.Bob else 0
+			local cf = CFrame.new(orb.Base + Vector3.new(0, y, 0))
+			-- a frente (-Z) sempre encara a câmera: o brilho da esfera e os números são feitos para essa vista
+			local face = cf * camera.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)
+			local flip = near ~= orb.RingsOn
+			orb.RingsOn = near
+			for _, piece in orb.Pieces do
+				if flip and piece.Ring then
+					piece.Part.Transparency = if near then piece.Alpha else 1
 				end
-				if orb.Ring then
-					table.insert(parts, orb.Ring)
-					table.insert(
-						frames,
-						cf
-							* CFrame.Angles(0, t * vis.RingSpin + orb.Phase, 0)
-							* CFrame.Angles(0.35, 0, 0)
-							* CFrame.Angles(0, 0, math.pi / 2)
-					)
+				if near then
+					resizePiece(piece, clock)
 				end
-				local n = #orb.Wisps
-				if n > 0 then
-					local r = OrbConfig.Tiers[orb.Tier].Size * 0.9
-					for i, w in orb.Wisps do
-						local a = t * vis.WispSpin + orb.Phase + (i / n) * math.pi * 2
-						table.insert(parts, w)
-						table.insert(
-							frames,
-							cf * CFrame.new(math.cos(a) * r, math.sin(a * 0.7) * r * 0.5, math.sin(a) * r)
-						)
-					end
+				if near or (flip or piece.Motion.Face) and not piece.Ring then
+					table.insert(parts, piece.Part)
+					table.insert(frames, pieceFrame(piece, cf, face, if near then clock else 0))
 				end
 			end
 		end

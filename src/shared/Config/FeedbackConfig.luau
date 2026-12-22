@@ -12,7 +12,15 @@ export type Sound = { Id: string, Volume: number, Pitch: number, Jitter: number,
 export type Shake = { Camera: number?, Ui: number?, Seconds: number }
 -- Hidden = true: esse tipo NÃO mostra número (decisão do usuário, 16/11/2026: "+1" a cada clique e no prêmio
 -- poluía a tela). O som e o balanço continuam.
-export type Number = { Color: { number }, Format: string, Merge: number, Hidden: boolean? }
+export type Number = {
+	Color: { number },
+	Format: string,
+	Merge: number,
+	Hidden: boolean?,
+	Outline: number?,
+	Scale: number?,
+}
+export type Haptic = { Power: number, Ms: number, Gap: number }
 export type Kind = { Sound: Sound, Shake: Shake, Number: Number }
 
 local POP = "rbxassetid://109359226723492"
@@ -50,6 +58,12 @@ local kinds: { [string]: Kind } = {
 	},
 	Close = {
 		Sound = sound("rbxasset://sounds/swoosh.wav", 0.22, 1, 0, 0.15),
+		Shake = { Seconds = 0.1 },
+		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
+	},
+	-- compra com Robux confirmada pelo Roblox (client/Feedback.luau)
+	Purchase = {
+		Sound = sound(TIER_UP, 0.6, 1.15, 0, 0.5),
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
@@ -94,7 +108,7 @@ local kinds: { [string]: Kind } = {
 	Xp = {
 		Sound = sound(COIN, 0.08, 1.2, 0.08, 0.3),
 		Shake = { Camera = 0.02, Seconds = 0.1 },
-		Number = { Color = { 255, 227, 107 }, Format = "+%d XP", Merge = 0.6 },
+		Number = { Color = { 255, 216, 0 }, Format = "+%d XP", Merge = 0.6, Outline = 3.5, Scale = 1.25 },
 	},
 	-- EVOLVE: subiu de nível (número = nível novo)
 	Evolve = {
@@ -112,7 +126,7 @@ local kinds: { [string]: Kind } = {
 	Kill = {
 		Sound = sound(BOOM, 0.8, 1.1, 0.03, 0.2),
 		Shake = { Camera = 1, Seconds = 0.45 },
-		Number = { Color = { 255, 214, 70 }, Format = "+%d XP", Merge = 0 },
+		Number = { Color = { 255, 216, 0 }, Format = "+%d XP", Merge = 0, Outline = 3.5, Scale = 1.25 },
 	},
 	-- skill (Q) lançada: whoosh grave, tremida mínima (o burst final é que treme)
 	SkillCast = {
@@ -160,6 +174,13 @@ local kinds: { [string]: Kind } = {
 
 return table.freeze({
 	Kinds = table.freeze(kinds),
+	-- vibração (HapticEffect: celular e controle) das ações grandes; desliga junto com CAMERA SHAKE.
+	-- Power = força no começo (0..1), caindo a zero em Ms; Gap = segundos mínimos desde a última vibração de qualquer tipo
+	Haptics = table.freeze({
+		Crash = table.freeze({ Power = 0.35, Ms = 80, Gap = 0.4 }),
+		Evolve = table.freeze({ Power = 0.6, Ms = 200, Gap = 0 }), -- raro: nunca é cortado por um prédio
+		Rebirth = table.freeze({ Power = 0.8, Ms = 300, Gap = 0 }),
+	}) :: { [string]: Haptic },
 	MaxCameraShake = 1.5, -- teto (studs na escala 1): tremores seguidos não se somam sem limite
 	NumberSeconds = 0.8, -- número sobe e some em menos de 1 segundo
 	NumberRise = 40, -- pixels que o número sobe na tela
@@ -169,6 +190,7 @@ return table.freeze({
 		HearReach = 3, -- só toca o que quebrou a até 3x o seu raio (+ Margin): a destruição dos outros longe fica muda
 		HearMargin = 20, -- studs
 		BigHeight = 24, -- construção com essa altura (studs) ou mais = estrondo (Crash) em vez de pop
+		FirstStrength = 1.6, -- primeira destruição da sessão: estrondo (Crash) com a tremida x isto
 		StreakWindow = 0.8, -- segundos entre quebras para a sequência continuar
 		StreakStep = 0.04, -- o tom sobe 4% por quebra seguida...
 		StreakCap = 12, -- ...até 12 quebras (+48%)

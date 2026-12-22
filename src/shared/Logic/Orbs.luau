@@ -174,25 +174,55 @@ function Orbs.streak(count: number, lastAt: number, now: number, window: number,
 end
 
 -- ---- BUFFS (orbs de buff e Storm Orb) -------------------------------------------------------------------------
--- Estado de um jogador: por Kind ("Xp", "Build") a força (Mult) e o instante em que acaba (Until, relógio do servidor).
+-- Estado de um jogador: por Kind ("Xp", "Build") uma fila com a força (Mult) e o instante em que acaba (Until, relógio do servidor).
 export type Buff = { Mult: number, Until: number }
-export type Buffs = { [string]: Buff }
+export type Buffs = { [string]: { Buff } } -- do mais forte ao mais fraco: um corre depois do outro
 
--- Soma um buff. Mesmo tipo: vale o MAIS FORTE e o tempo SOMA ao que resta, até `maxSeconds`. O teto nunca encurta o
--- que já resta (prêmio longo + orb de buff não perde tempo). Devolve o estado novo do tipo.
+-- Buff do tipo que está valendo agora (nil = nenhum ou acabou).
+function Orbs.currentBuff(buffs: Buffs, kind: string, now: number): Buff?
+	for _, b in buffs[kind] or {} do
+		if b.Until > now then
+			return b
+		end
+	end
+	return nil
+end
+
+-- Soma um buff e devolve o que está valendo. O MAIS FORTE corre primeiro e o mais fraco espera a vez com o tempo dele:
+-- 1.5x não rebaixa um 2x nem vira 2x. Mesma força: o tempo soma até `maxSeconds`; o teto nunca encurta o que já resta.
 function Orbs.addBuff(buffs: Buffs, kind: string, mult: number, seconds: number, now: number, maxSeconds: number): Buff
-	local old = buffs[kind]
-	local left = if old and old.Until > now then old.Until - now else 0
-	local strongest = if old and left > 0 then math.max(old.Mult, mult) else mult
-	local new = { Mult = strongest, Until = now + math.max(left, math.min(left + seconds, maxSeconds)) }
-	buffs[kind] = new
-	return new
+	local left: { [number]: number } = {} -- segundos que restam de cada força
+	local mults: { number } = {}
+	local from = now
+	for _, b in buffs[kind] or {} do
+		if b.Until > now then
+			left[b.Mult] = b.Until - from
+			table.insert(mults, b.Mult)
+			from = b.Until
+		end
+	end
+	if left[mult] == nil then
+		table.insert(mults, mult)
+	end
+	local had = left[mult] or 0
+	left[mult] = math.max(had, math.min(had + seconds, maxSeconds))
+	table.sort(mults, function(a, b)
+		return a > b
+	end)
+	local queue: { Buff } = {}
+	from = now
+	for _, m in mults do
+		from += left[m]
+		table.insert(queue, { Mult = m, Until = from })
+	end
+	buffs[kind] = queue
+	return queue[1]
 end
 
 -- Multiplicador ativo do tipo (1 = nenhum ou acabou).
 function Orbs.buffMult(buffs: Buffs, kind: string, now: number): number
-	local b = buffs[kind]
-	return if b and b.Until > now then b.Mult else 1
+	local b = Orbs.currentBuff(buffs, kind, now)
+	return if b then b.Mult else 1
 end
 
 -- A orb de buff pode ser pega de graça? A 1ª de cada grupo ("Buff" / "Storm") é amostra; depois só com compra.

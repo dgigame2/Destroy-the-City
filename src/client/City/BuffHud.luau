@@ -22,6 +22,7 @@ local Remotes = require(Shared.Remotes)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Style = require(script.Parent.Parent.Ui.Style)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local look = UiConfig.BuffHud
@@ -122,6 +123,7 @@ function BuffHud.init()
 				showTip(false)
 			end
 		end)
+		HudFx.idle(art)
 		chips[kind] = { Frame = chip, Text = time, Mult = mult, Icon = art, Tip = tip }
 	end
 
@@ -138,7 +140,7 @@ function BuffHud.init()
 	offer.Visible = false
 	local offerId = 0
 	local offerAvailable = false
-	local buy = Menu.button(offer, "gray", 0, 0, look.W, look.Offer, 16, function()
+	local buy = Menu.button(offer, "shopBlocked", 0, 0, look.W, look.Offer, 16, function()
 		if offerId > 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, offerId)
 		else
@@ -146,7 +148,7 @@ function BuffHud.init()
 		end
 	end)
 	local offerText = Menu.label(buy, look.W / 2, 22, "", 14)
-	local buyText = Menu.label(buy, look.W / 2, 52, "BUY", 15, "c", YELLOW)
+	local buyText = Menu.label(buy, look.W / 2, 52, "BUY", 17)
 
 	-- lugar: embaixo do painel de XP / QUESTS, encostado na direita
 	local function place()
@@ -198,7 +200,11 @@ function BuffHud.init()
 			local left = if type(untilAt) == "number" then untilAt - now else 0
 			local active = type(mult) == "number" and mult > 1 and left > 0
 			local chip = chips[kind]
-			chip.Frame.Visible = active and not hidden
+			local appeared = active and not chip.Frame.Visible
+			chip.Frame.Visible = active -- no tutorial também: só a oferta some
+			if appeared then
+				HudFx.react(chip.Frame)
+			end
 			if not active then
 				chip.Tip.Visible = false -- o buff acabou com o dedo ainda na ficha
 			end
@@ -245,8 +251,10 @@ function BuffHud.init()
 		local available = offerId > 0
 		if available ~= offerAvailable then
 			offerAvailable = available
-			Menu.repaint(buy, if available then "green" else "gray", 16)
+			Menu.repaint(buy, if available then "shopBuy" else "shopBlocked", 16)
 		end
+		Style.shopCaption(offerText, available)
+		Style.shopCaption(buyText, available)
 		buyText.Text = if available then "BUY" else "SOON"
 		if offerId > 0 then
 			task.spawn(function()

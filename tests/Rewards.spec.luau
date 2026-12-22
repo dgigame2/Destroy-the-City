@@ -123,6 +123,8 @@ return function(t)
 		t.equal(Rewards.prizeText(0, 50), "+50 SCRAP")
 		t.equal(Rewards.prizeText(0, 0, { Mult = 1.5, Seconds = 180 }), "1.5x XP 3 MIN")
 		t.equal(Rewards.prizeText(0, 2000, nil, "Airport"), "CRATE +2000 SCRAP")
+		t.equal(Rewards.prizeText(0, 0, nil, "Neighborhood", 5), "CRATE +5 GEARS")
+		t.equal(Rewards.prizeText(0, 0, { Mult = 2, Seconds = 900 }, "Airport"), "CRATE 2x XP 15 MIN")
 	end)
 
 	t.test("hasPrize: bônus das metas pronto acende a bolinha", function()

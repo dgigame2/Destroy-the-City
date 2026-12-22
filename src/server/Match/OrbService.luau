@@ -9,6 +9,7 @@
 -- jogador (aviso + setas pelo remote OrbAlert). Pegar dá o buff: atributos BuffXp/BuffBuild (multiplicador) e
 -- BuffXpUntil/BuffBuildUntil (fim, em workspace:GetServerTimeNow()), lidos pelo TornadoService e pelo HUD.
 -- A 1ª orb de buff e a 1ª Storm Orb da sessão são grátis; depois pegar só dá o XP e oferece a compra (OrbOffer).
+-- Orb PAGA (tier.Paid): sem amostra, só oferece a compra; só nasce com ProductId no ProductConfig.
 -- Compra (sessão monetizacao): Grants.give(player, { Kind = "OrbBuff", Id = "<nome do tipo>" }) ou
 -- OrbService.grantBuff(player, "<nome do tipo>").
 
@@ -35,7 +36,7 @@ local bcfg = OrbConfig.Buff
 -- estado de buff por jogador (só na sessão: não salva)
 type BuffState = {
 	Buffs: Orbs.Buffs,
-	Given: { [string]: boolean }, -- amostra grátis já usada ("Buff" / "Storm")
+	Given: { [string]: boolean }, -- amostra grátis já usada ("Buff" / "Storm"); "Paid" nasce usada: nunca tem amostra
 	LastOffer: number,
 	NextStorm: number,
 	Storm: number?, -- id da Storm Orb no campo
@@ -44,6 +45,8 @@ type BuffState = {
 local states: { [Player]: BuffState } = {}
 -- Quem quer saber de orbs pegas (metas do dia): (jogador, quantas).
 local takeListeners: { (Player, number) -> () } = {}
+-- Quem quer saber de buff ganho (quest "Buff"): não dá para usar o atributo, que também muda quando a fila anda.
+local buffListeners: { (Player) -> () } = {}
 local rng = Random.new()
 local weights: { number } = {}
 local extra: { number } = {} -- metade do tamanho de cada tipo: orb maior é pega um pouco mais longe
@@ -63,7 +66,13 @@ end
 local function stateOf(player: Player): BuffState
 	local st = states[player]
 	if st == nil then
-		st = { Buffs = {}, Given = {}, LastOffer = -math.huge, NextStorm = now() + bcfg.StormFirst, StormUntil = 0 }
+		st = {
+			Buffs = {},
+			Given = { Paid = true },
+			LastOffer = -math.huge,
+			NextStorm = now() + bcfg.StormFirst,
+			StormUntil = 0,
+		}
 		states[player] = st
 	end
 	return st
@@ -79,7 +88,7 @@ local function tierIndex(name: string): number?
 end
 
 local function group(tier: OrbConfig.Tier): string
-	return if tier.Storm then "Storm" else "Buff"
+	return if tier.Paid then "Paid" elseif tier.Storm then "Storm" else "Buff"
 end
 
 -- Id do Developer Product do tipo (ProductConfig, Key = nome do tipo). 0 = ainda não criado.
@@ -91,17 +100,28 @@ local function product(tier: OrbConfig.Tier): number
 	return productIds[tier.Name] or 0
 end
 
+local function publishBuff(player: Player, kind: string, b: Orbs.Buff)
+	player:SetAttribute("Buff" .. kind, b.Mult)
+	player:SetAttribute("Buff" .. kind .. "Until", b.Until)
+end
+
+local function gotBuff(player: Player, kind: string, b: Orbs.Buff)
+	publishBuff(player, kind, b)
+	for _, listener in buffListeners do
+		listener(player)
+	end
+end
+
 -- Põe o buff do tipo `t` (índice em Tiers) no jogador e publica os atributos. Devolve o texto do buff.
-local function applyBuff(player: Player, t: number): string
+local function applyBuff(player: Player, t: number, maxSeconds: number): string
 	local tier = OrbConfig.Tiers[t]
 	local kind, mult, seconds = tier.Kind, tier.Mult, tier.Seconds
 	if kind == nil or mult == nil or seconds == nil then
 		return ""
 	end
 	local time = (player:GetAttribute("PerkBuffTime") :: number?) or 1 -- VIP: buffs duram mais (e o teto também)
-	local b = Orbs.addBuff(stateOf(player).Buffs, kind, mult, seconds * time, now(), bcfg.MaxSeconds * time)
-	player:SetAttribute("Buff" .. kind, b.Mult)
-	player:SetAttribute("Buff" .. kind .. "Until", b.Until)
+	local b = Orbs.addBuff(stateOf(player).Buffs, kind, mult, seconds * time, now(), maxSeconds * time)
+	gotBuff(player, kind, b)
 	return tier.Label or tier.Name
 end
 
@@ -111,20 +131,24 @@ function OrbService.grantBuff(player: Player, name: string): string
 	if t == nil then
 		return ""
 	end
-	return applyBuff(player, t)
+	return applyBuff(player, t, bcfg.RewardMaxSeconds) -- teto alto: compra nunca perde tempo pago
 end
 
 -- Buff de prêmio (Daily / Free Gifts): força e duração da Config do prêmio; o VIP não estende (decisão 12/12).
 function OrbService.grantReward(player: Player, mult: number, seconds: number)
 	local b = Orbs.addBuff(stateOf(player).Buffs, "Xp", mult, seconds, now(), bcfg.RewardMaxSeconds)
-	player:SetAttribute("BuffXp", b.Mult)
-	player:SetAttribute("BuffXpUntil", b.Until)
+	gotBuff(player, "Xp", b)
 end
 
--- Buff que acabou: tira o atributo (multiplicador volta a 1).
+-- Buff que acabou: publica o próximo da fila (mais fraco) ou tira o atributo (multiplicador volta a 1).
 local function expireBuffs(player: Player, st: BuffState)
 	for kind in st.Buffs do
-		if Orbs.buffMult(st.Buffs, kind, now()) == 1 then
+		local b = Orbs.currentBuff(st.Buffs, kind, now())
+		if b then
+			if player:GetAttribute("Buff" .. kind .. "Until") ~= b.Until then
+				publishBuff(player, kind, b)
+			end
+		else
 			st.Buffs[kind] = nil
 			player:SetAttribute("Buff" .. kind, nil)
 			player:SetAttribute("Buff" .. kind .. "Until", nil)
@@ -132,12 +156,12 @@ local function expireBuffs(player: Player, st: BuffState)
 	end
 end
 
--- Quantas orbs de buff (sem a Storm) estão no campo agora.
-local function buffsOnField(field: Orbs.Field): number
+-- Quantas orbs do grupo ("Buff", "Storm" ou "Paid") estão no campo agora.
+local function groupOnField(field: Orbs.Field, name: string): number
 	local n = 0
 	for _, t in field.Tier do
 		local tier = OrbConfig.Tiers[t]
-		if tier.Kind and not tier.Storm then
+		if tier.Kind and group(tier) == name then
 			n += 1
 		end
 	end
@@ -146,7 +170,7 @@ end
 
 -- Tipo de uma orb nova do grupinho: às vezes de buff (se pode nascer), senão o sorteio comum.
 local function pickOrbTier(field: Orbs.Field, st: BuffState): number
-	if rng:NextNumber() < bcfg.Chance and buffsOnField(field) < bcfg.MaxOnField then
+	if rng:NextNumber() < bcfg.Chance and groupOnField(field, "Buff") < bcfg.MaxOnField then
 		local t = bcfg.BuffTiers[Orbs.pickTier(bcfg.BuffWeights :: any, rng:NextNumber())]
 		local tier = OrbConfig.Tiers[t]
 		if Orbs.canSpawnBuff(st.Given, group(tier), product(tier)) then
@@ -156,13 +180,20 @@ local function pickOrbTier(field: Orbs.Field, st: BuffState): number
 	return Orbs.pickTier(weights, rng:NextNumber())
 end
 
+-- Este grupinho novo leva também a orb paga?
+local function rollPaid(field: Orbs.Field, st: BuffState): boolean
+	return rng:NextNumber() < bcfg.PaidChance
+		and Orbs.canSpawnBuff(st.Given, "Paid", product(OrbConfig.Tiers[bcfg.PaidTier]))
+		and groupOnField(field, "Paid") < bcfg.PaidMaxOnField
+end
+
 -- Pegou uma orb de buff: amostra grátis, ou (depois) oferta de compra sem spam.
 local function takeBuff(player: Player, st: BuffState, t: number)
 	local tier = OrbConfig.Tiers[t]
 	local g = group(tier)
 	if Orbs.freeSample(st.Given, g) then
 		st.Given[g] = true
-		applyBuff(player, t)
+		applyBuff(player, t, bcfg.MaxSeconds)
 		return
 	end
 	local id = product(tier)
@@ -219,8 +250,9 @@ local function spawnCluster(field: Orbs.Field, st: BuffState, x: number, z: numb
 	if ax == nil or az == nil or count <= 0 then
 		return
 	end
-	for _, p in Orbs.cluster(ax, az, count, c.Spread, c.MinDist, rand) do
-		local t = pickOrbTier(field, st)
+	local paid = field.Count + count < OrbConfig.Count and rollPaid(field, st)
+	for i, p in Orbs.cluster(ax, az, if paid then count + 1 else count, c.Spread, c.MinDist, rand) do
+		local t = if i > count then bcfg.PaidTier else pickOrbTier(field, st)
 		local y = free(p[1], p[2], OrbConfig.Tiers[t].Size)
 		if y then
 			push(added, Orbs.add(field, p[1], p[2], t), p[1], y, p[2], t)
@@ -374,6 +406,10 @@ end
 -- Quem quer saber de orbs pegas (metas do dia): (jogador, quantas). (a lista fica no topo: step() usa)
 function OrbService.onTake(callback: (Player, number) -> ())
 	table.insert(takeListeners, callback)
+end
+
+function OrbService.onBuff(callback: (Player) -> ())
+	table.insert(buffListeners, callback)
 end
 
 function OrbService.start()

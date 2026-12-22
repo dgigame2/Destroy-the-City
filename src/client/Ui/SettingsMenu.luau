@@ -10,11 +10,12 @@ local UiConfig = require(Shared.Config.UiConfig)
 local Settings = require(Shared.Logic.Settings)
 
 local Menu = require(script.Parent.Menu)
+local WindowFx = require(script.Parent.WindowFx)
 local Options = require(script.Parent.Parent.Options)
 
 local icons = MonetizationConfig.Icons
 local PW = 536
-local LIGHT = Color3.fromRGB(228, 244, 255)
+local LIGHT = Color3.fromHex("#F5F8FF")
 
 local SettingsMenu = {}
 
@@ -29,11 +30,12 @@ local KEY_ROWS = {
 local MOUSE = { MouseButton1 = "MOUSE 1", MouseButton2 = "MOUSE 2", MouseButton3 = "MOUSE 3" }
 
 local function row(pane: ScrollingFrame, index: number, text: string, sub: string?): Frame
-	local card = Menu.block(pane, "slate", 6, 6 + (index - 1) * 76, PW, 68, 14)
+	local card = Menu.block(pane, "windowSettingsTile", 6, 6 + (index - 1) * 76, PW, 68, 14)
 	Menu.label(card, 18, if sub then 22 else 34, text, 16, "l")
 	if sub then
 		Menu.label(card, 18, 46, sub, 10.5, "l", LIGHT)
 	end
+	WindowFx.card(card, index)
 	return card
 end
 
@@ -185,8 +187,8 @@ local function keybinds(pane: ScrollingFrame)
 	end
 	for index, action in Settings.Actions do
 		local info = (KEY_ROWS :: any)[action]
-		local card = Menu.block(pane, "slate", 6, 6 + (index - 1) * 72, PW, 64, 14)
-		Menu.icon(card, info[2], 32, 32, 46)
+		local card = Menu.block(pane, "windowSettingsTile", 6, 6 + (index - 1) * 72, PW, 64, 14)
+		WindowFx.card(card, index, Menu.icon(card, info[2], 32, 32, 46))
 		Menu.label(card, 66, 32, info[1], 16, "l")
 		local button = Menu.button(card, "graphite", PW - 190, 7, 176, 50, 12, function()
 			capture(action)
@@ -198,6 +200,7 @@ local function keybinds(pane: ScrollingFrame)
 		Options.resetKeys()
 	end)
 	Menu.label(reset, 126, 25, "RESET KEYS", 17)
+	WindowFx.card(reset, 0)
 	Menu.label(pane, PW / 2, 526, "Click a key, then press the new one (Esc cancels)", 11, "c", LIGHT)
 	Options.onChanged(refresh)
 	refresh()
@@ -218,7 +221,7 @@ function SettingsMenu.build(): Menu.Window
 	slider(row(graphics, 2, "EFFECTS", "Particles and debris"), "Effects")
 	toggle(row(graphics, 3, "OTHER PLAYERS' EFFECTS"), "OtherFx")
 	toggle(row(graphics, 4, "SHADOWS", "Off on Low quality"), "Shadows", Options.shadowsAllowed)
-	toggle(row(graphics, 5, "CAMERA SHAKE"), "Shake")
+	toggle(row(graphics, 5, "CAMERA SHAKE", "And device vibration"), "Shake")
 
 	local audio = window.Panes[2]
 	slider(row(audio, 1, "MASTER VOLUME"), "Master")

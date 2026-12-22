@@ -21,18 +21,20 @@ local SaveRetry = require(Shared.Logic.SaveRetry)
 local Tornado = require(Shared.Logic.Tornado)
 local Wind = require(Shared.Logic.Wind)
 local Perks = require(Shared.Logic.Perks)
+local FreeReward = require(Shared.Config.FreeSkinRewardConfig).Paintball
 local Settings = require(Shared.Logic.Settings)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Retention = require(Shared.Logic.Retention)
 local LevelUp = require(Shared.Logic.LevelUp)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
+local Onboarding = require(Shared.Logic.Onboarding)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local Tutorial = require(Shared.Logic.Tutorial)
 
 local IS_STUDIO = RunService:IsStudio()
 -- Studio grava em outro store: teste nunca mexe no save dos jogadores de verdade.
 local STORE_NAME = if IS_STUDIO then "DisasterEvolution_PlayerData_Studio" else "DisasterEvolution_PlayerData_v1"
-local SCHEMA = 2 -- 1 = saves sem Schema (base antiga); 2 = + tornado. Save com Schema maior é recusado.
+local SCHEMA = 3 -- 1 = saves sem Schema (base antiga); 2 = + tornado; 3 = + LastSeen (Scrap offline). Save com Schema maior é recusado.
 local MAX_RECEIPTS = 500 -- só sobe: recibo apagado = compra antiga reaparecendo podia ser entregue de novo
 local LEASE_SECONDS = 90 -- menos de ~30 s é inseguro (relógio dos servidores)
 local AUTOSAVE_SECONDS = 30 -- no máximo LEASE / 3 (o autosave também renova a trava)
@@ -57,6 +59,7 @@ export type Data = {
 	Settings: Settings.Data,
 	FormBest: number, -- maior forma já alcançada (só sobe): a tela NEW LEVEL só vale na 1ª vez de cada forma
 	Goals: Retention.Goals, -- metas do dia (UTC) e progresso; save antigo sem o campo = padrão
+	Onboarding: Onboarding.Progress,
 	Tutorial: boolean, -- chegou ao TutorialConfig.RevealLevel (ou rebirth): só sobe (false -> true), nunca volta
 }
 
@@ -77,6 +80,50 @@ local function editable(player: Player): Data?
 	end
 	return data[player]
 end
+-- Monotonic match intervals never persist a wall clock or accrue before the profile loads.
+local freeSkinClock: { [Player]: number } = {}
+
+local function tickFreeSkin(player: Player, publish: boolean, final: boolean?)
+	local entry = editable(player)
+	if not entry then
+		return
+	end
+	local now = os.clock()
+	local prior = freeSkinClock[player]
+	if prior then
+		Perks.tickFreeSkin(entry.Perks, now - prior)
+	end
+	local inMatch = player:GetAttribute("InMatch") == true
+	freeSkinClock[player] = if not final
+			and inMatch
+			and entry.Tutorial -- o tempo da FREE SKIN só conta depois do BASICS COMPLETE!
+			and entry.Perks.FreeSkinSeconds < FreeReward.Seconds
+		then now
+		else nil
+	if publish then
+		local seconds = math.floor(entry.Perks.FreeSkinSeconds)
+		if player:GetAttribute(FreeReward.SecondsAttribute) ~= seconds then
+			player:SetAttribute(FreeReward.SecondsAttribute, seconds)
+		end
+	end
+end
+
+function PlayerData.claimFreeSkin(player: Player, requested: unknown): (boolean, string)
+	local entry = editable(player)
+	if not entry then
+		return false, "profile_unavailable"
+	end
+	tickFreeSkin(player, false)
+	local success, reason = Perks.claimFreeSkin(entry.Perks, requested)
+	if success and reason == "claimed" then
+		player:SetAttribute(FreeReward.SecondsAttribute, FreeReward.Seconds)
+		player:SetAttribute(FreeReward.OwnedAttribute, true)
+		PlayerData.publishPerks(player)
+		task.spawn(PlayerData.save, player)
+	end
+	return success, reason
+end
+
 local store: DataStore? = nil
 do
 	local ok, result = pcall(function()
@@ -100,19 +147,22 @@ local function fresh(): Data
 		Settings = Settings.default(),
 		FormBest = 1,
 		Goals = Retention.newGoals(),
+		Onboarding = Onboarding.progress(nil, false),
 		Tutorial = false,
 	}
 end
 
--- Copia só campos conhecidos do que veio salvo (dados antigos ou corrompidos não quebram o jogo).
-local function merge(entry: Data, saved: any)
+-- Copia só campos conhecidos do que veio salvo (dados antigos ou corrompidos não quebram o jogo). Devolve o Scrap
+-- offline já somado: ele e o LastSeen novo vão no mesmo save, então o mesmo tempo fora nunca paga duas vezes.
+local function merge(entry: Data, saved: any): number
 	if type(saved) ~= "table" then
-		return
+		return 0
 	end
 	entry.Level, entry.Xp, entry.Rebirths =
 		Tornado.sanitize(TornadoConfig :: Tornado.Config, saved.Level, saved.Xp, saved.Rebirths)
 	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
+	entry.Onboarding = Onboarding.progress(saved.Onboarding, #entry.Wind.Equipped > 0)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
 	entry.Goals = Retention.sanitize(RetentionConfig :: any, saved.Goals)
@@ -127,6 +177,9 @@ local function merge(entry: Data, saved: any)
 			end
 		end
 	end
+	local offline = Retention.offlineScrap(RetentionConfig :: any, saved.LastSeen, os.time(), entry.Rebirths)
+	entry.Wind.Scrap += offline
+	return offline
 end
 
 -- Objetos no Vento para o cliente: "Wind" (JSON da coleção, equipados e slots), "WindEquipped" (ids separados por
@@ -145,6 +198,7 @@ function PlayerData.publishWind(player: Player)
 			Slots = w.Slots,
 			Legacy = w.Legacy,
 			Kills = w.Kills,
+			Onboarding = entry.Onboarding,
 		})
 	)
 	player:SetAttribute("WindEquipped", table.concat(w.Equipped, ","))
@@ -194,6 +248,18 @@ function PlayerData.setBundlePass(player: Player, bundle: string, owned: boolean
 end
 
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
+function PlayerData.markOnboarding(player: Player, step: "FirstDestroy" | "EquippedObject" | "GearUpgrade"): boolean
+	local entry = editable(player)
+	if entry == nil or entry.Onboarding[step] then
+		return false
+	end
+	entry.Onboarding[step] = true
+	if step == "FirstDestroy" then
+		player:SetAttribute("TutorialFirstDestroy", true)
+	end
+	return true
+end
+
 function PlayerData.wind(player: Player): Wind.Data?
 	local entry = editable(player)
 	return entry and entry.Wind
@@ -210,6 +276,7 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("TornadoXp", entry.Xp)
 	player:SetAttribute("Rebirths", entry.Rebirths)
 	player:SetAttribute("TutorialDone", entry.Tutorial)
+	player:SetAttribute("TutorialFirstDestroy", entry.Onboarding.FirstDestroy)
 	PlayerData.publishWind(player)
 	PlayerData.publishPerks(player)
 	player:SetAttribute("Settings", HttpService:JSONEncode(entry.Settings))
@@ -281,6 +348,7 @@ end
 local function snapshotOf(entry: Data, token: string, release: boolean): any
 	local snapshot = deepCopy(entry)
 	snapshot.Schema = SCHEMA
+	snapshot.LastSeen = os.time() -- último save com o jogador aqui: o tempo fora conta deste instante
 	snapshot.Session = if release then nil else Lease.new(token, game.JobId, os.time(), LEASE_SECONDS)
 	return snapshot
 end
@@ -374,6 +442,7 @@ local function release(player: Player, shutdown: number?)
 		return
 	end
 	releasing[player] = true
+	tickFreeSkin(player, false, true)
 	closing[player] = true
 	pendingFinal[player.UserId] = true
 	if studioResetOnLeave[player] then
@@ -385,6 +454,7 @@ local function release(player: Player, shutdown: number?)
 		warn("[PlayerData] FINAL SAVE FAILED for", player.Name, "- kept the last successful save")
 	end
 	data[player] = nil
+	freeSkinClock[player] = nil
 	sessionBundlePasses[player] = nil
 	tokens[player] = nil
 	closing[player] = nil
@@ -498,7 +568,8 @@ function PlayerData.init(onReady: (Player) -> ())
 			local candidate = HttpService:GenerateGUID(false)
 			local status, saved = claim(player, candidate)
 			if status == "ready" then
-				merge(entry, saved)
+				-- a tela de volta (RewardsData.welcomeBack) lê este atributo
+				player:SetAttribute("OfflineScrap", merge(entry, saved))
 				token = candidate
 			elseif IS_STUDIO then
 				-- Studio sem acesso à API: joga com o padrão, sem salvar nada
@@ -517,6 +588,11 @@ function PlayerData.init(onReady: (Player) -> ())
 			return
 		end
 		data[player] = entry
+		tickFreeSkin(player, true)
+		player:SetAttribute(FreeReward.OwnedAttribute, entry.Perks.FreeSkins.Paintball == true)
+		player:GetAttributeChangedSignal("InMatch"):Connect(function()
+			tickFreeSkin(player, false)
+		end)
 		if token then
 			tokens[player] = token
 			task.spawn(autosave, player)
@@ -528,6 +604,14 @@ function PlayerData.init(onReady: (Player) -> ())
 	for _, player in Players:GetPlayers() do
 		task.spawn(added, player)
 	end
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for player in data do
+				tickFreeSkin(player, true)
+			end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		if data[player] == nil then
 			return -- ainda carregando: `added` devolve a trava
@@ -541,6 +625,7 @@ function PlayerData.init(onReady: (Player) -> ())
 		shutdownAt = deadline -- quem ainda está carregando devolve a trava assim que terminar
 		-- congela TODO mundo antes de começar a gravar: nada ganho durante o fechamento fica de fora do save
 		for player in data do
+			tickFreeSkin(player, false, true)
 			closing[player] = true
 		end
 		-- pelos tokens, não por GetPlayers: quem acabou de sair já não está na lista, mas o save dele pode estar no meio

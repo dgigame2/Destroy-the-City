@@ -14,6 +14,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Tutorial = require(Shared.Logic.Tutorial)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 
 local TutorialFocus = {}
 
@@ -215,6 +216,7 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 		if newKey ~= key then
 			local was = key
 			key, since = newKey, os.clock()
+			OfferFx.enter(caption)
 			if was == nil then
 				show()
 			end

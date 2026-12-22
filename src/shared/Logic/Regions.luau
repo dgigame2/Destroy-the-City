@@ -10,6 +10,17 @@ export type Set = { Default: string, Regions: { Compiled } }
 
 local Regions = {}
 
+-- Ponto em unidades de planta -> studs (mesma conta dos retângulos de compile).
+function Regions.toStuds(
+	point: { number },
+	planW: number,
+	planD: number,
+	sizeX: number,
+	sizeZ: number
+): (number, number)
+	return (point[1] / planW - 0.5) * sizeX, (point[2] / planD - 0.5) * sizeZ
+end
+
 -- planW/planD = tamanho da planta (unidades); sizeX/sizeZ = tamanho da grade em studs (Layout.Size).
 -- A escala da dificuldade multiplica planta e grade igual, então as frações não mudam.
 function Regions.compile(

@@ -98,6 +98,16 @@ return function(t)
 		t.near(v, FeedbackConfig.MaxCameraShake)
 	end)
 
+	t.test("vibração: só ações grandes, curta e com intervalo no prédio", function()
+		for name, h in FeedbackConfig.Haptics do
+			t.truthy(FeedbackConfig.Kinds[name] ~= nil)
+			t.truthy(h.Power > 0 and h.Power <= 1)
+			t.truthy(h.Ms > 0 and h.Ms <= 300)
+		end
+		t.equal(FeedbackConfig.Haptics.Smash, nil)
+		t.truthy(FeedbackConfig.Haptics.Crash.Gap >= 0.4)
+	end)
+
 	t.test("shake: decai até zero no tempo certo", function()
 		t.near(Shake.decay(1, 1, 0.5, 0.25), 0.5)
 		t.near(Shake.decay(1, 1, 0.5, 1), 0)

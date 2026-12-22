@@ -20,7 +20,7 @@ Campos:
 | `Played` | segundos jogados NA SESSÃO quando foi publicado (só conta com `InMatch`) |
 | `At` | `workspace:GetServerTimeNow()` da publicação |
 | `Counting` | `true` = relógio andando. Tempo atual = `Played + (GetServerTimeNow() - At)` se Counting, senão `Played` |
-| `Gifts[i]` | `{ Minutes, XpBar, Scrap, Claimed, Ready }` — 6 presentes: 1, 3, 6, 10, 15, 20 min. Contagem regressiva: `Minutes*60 - tempo atual` |
+| `Gifts[i]` | `{ Minutes, XpBar, Scrap, Gears, Buff, Crate, Claimed, Ready }` — 8 presentes: 1, 3, 6, 10, 15, 20, 60, 90 min. Contagem regressiva: `Minutes*60 - tempo atual` |
 | `Goals[i]` | QUESTS ativas (3; 4 com VIP `PerkGoals`): `{ Id, Kind, Text, Target, Progress, Done, Prize, PrizeKind, Claimed, XpBar, Scrap }`. Ver "QUESTS" abaixo |
 | `Rerolls` | quantas trocas pagas de quest no total |
 | `Login` | `{ Day, Max, Claimed, Pct, TomorrowDay, TomorrowPct }` → "DIA {Day}/{Max} +{Pct}%" e prévia "AMANHÃ +{TomorrowPct}%". Já vem em dobro para o VIP (`PerkLogin` = 2) |
@@ -66,7 +66,7 @@ Campos:
 
 ## 5. Como testar no Studio
 
-1. Play. No console do cliente: `print(game.Players.LocalPlayer:GetAttribute("Retention"))` → JSON com 6 presentes, 3 quests (Text/Prize), Login.
+1. Play. No console do cliente: `print(game.Players.LocalPlayer:GetAttribute("Retention"))` → JSON com 8 presentes, 3 quests (Text/Prize), Login.
 2. Jogar 1 min em partida → `Gifts[1].Ready = true`; `remote:InvokeServer("gift", 1)` → `true, {Xp=...}`; de novo → `false, "not ready"`.
 3. Destruir prédios/objetos, pegar orbs/buff, usar Q/PULL, EVOLVE, ganhar XP, ficar na partida → `Progress` da quest do tipo sobe. Completa (`Done`) → `InvokeServer("goal", i)` → `true, {...}` e a quest `i` vira outra com Progress 0; de novo → `"not ready"`.
 4. `InvokeServer("save")` 2x seguidas → `"saved"` e depois `"recent"`.

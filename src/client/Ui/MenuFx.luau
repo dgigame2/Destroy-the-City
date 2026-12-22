@@ -10,6 +10,7 @@ local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Style = require(script.Parent.Style)
 local Motion = require(script.Parent.Motion)
+local HudFx = require(script.Parent.HudFx)
 
 local cfg = UiConfig.LeftMenu
 local MenuFx = {}
@@ -201,6 +202,13 @@ function MenuFx.wire(hit: GuiButton, icon: ImageLabel, title: string, order: num
 			play(icon, anim)
 		end
 	end
+	HudFx.sheen(hit, UiConfig.LowPoly.Radius, 5) -- abaixo do ícone e do texto (6)
+	HudFx.enter(icon)
+	HudFx.idle(icon, function()
+		if os.clock() >= (busyUntil[icon] or 0) then
+			wiggle()
+		end
+	end)
 	hit.MouseEnter:Connect(wiggle)
 	hit.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch then

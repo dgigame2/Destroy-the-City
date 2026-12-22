@@ -386,6 +386,89 @@ local CITY = {
 }
 -- formas e skills (ReplicatedStorage.SkillAssets), ids copiados de assets/skills/*.rbxmx
 local SKILLS: { [string]: { [string]: number } } = {
+	-- PULL (22/12, assets/blender/PullFx/PullFx.fbx): Model 102151367571858
+	PullFx = {
+		ChargeSpiral = 129096764550884,
+		ReleaseSpiral = 71165710269653,
+		ShockWave = 140596033087328,
+		ShockWave_Threads = 96812830279352,
+		WindRibbon_Long = 93000511300037,
+		WindRibbon_Short = 91250527449189,
+	},
+	-- orbs (22/12, assets/blender/Orbs): Models 80098880399105 Common, 100781831222149 Rare, 75962242405332 Epic, 137770646239035 BuffXp15,
+	-- 90565352349210 BuffXp30x15, 120368965795783 BuffXp30, 78885090983921 BuffBuild30, 104731635752646 Storm, 86188951896618 BuffXp3x60
+	Orb_BuffBuild30 = {
+		EnergyCore = 116534846767726,
+		GlassShell = 136977728493127,
+		MainSymbol = 133860669548644,
+		MultiplierText = 124583632356529,
+		ShellCracks = 74079390226572,
+		WindRing_01 = 99305410421265,
+		WindRing_02 = 130868143248161,
+	},
+	Orb_BuffXp15 = {
+		EnergyCore = 109564178796134,
+		GlassShell = 105414519020784,
+		MainSymbol = 129525831058727,
+		MultiplierText = 140639772589122,
+		WindRing_01 = 93958255038302,
+	},
+	Orb_BuffXp30 = {
+		EnergyCore = 134413199829955,
+		GlassShell = 87656199073518,
+		MainSymbol = 108420730462408,
+		MultiplierText = 99275922774051,
+		WindRing_01 = 74661111036268,
+		WindRing_02 = 99836236083807,
+	},
+	Orb_BuffXp30x15 = {
+		EnergyCore = 90761164345323,
+		GlassShell = 139741020472712,
+		MainSymbol = 99171956291552,
+		MultiplierText = 131313549626578,
+		WindRing_01 = 126999303161548,
+		WindRing_02 = 90299428394114,
+	},
+	Orb_BuffXp3x60 = {
+		EnergyCore = 139630175898215,
+		GlassShell = 126636208240589,
+		MainSymbol = 110904909979293,
+		MultiplierText = 115774245666816,
+		WindRing_01 = 122035074386798,
+		WindRing_02 = 136865520557648,
+	},
+	Orb_Common = {
+		EnergyCore = 118675256228509,
+		GlassShell = 105426067235368,
+		MainSymbol = 85059027344892,
+		WindRing_01 = 89668747655084,
+	},
+	Orb_Epic = {
+		EnergyCore = 123787447921836,
+		EquatorRim = 92642633966652,
+		GlassShell = 129947138613175,
+		MainSymbol = 101074525826487,
+		WindRing_01 = 135024949345730,
+		WindRing_02 = 75806922518032,
+		WindRing_03 = 70650444051503,
+	},
+	Orb_Rare = {
+		EnergyCore = 73651304632518,
+		GlassShell = 133605641126025,
+		MainSymbol = 99181515133680,
+		WindRing_01 = 91764137450992,
+		WindRing_02 = 123415559671270,
+	},
+	Orb_Storm = {
+		EnergyCore = 101047426008061,
+		GlassShell = 111140009348534,
+		MainSymbol = 89498664299961,
+		ShellArcs = 97623241043718,
+		StormBolt = 112543668487705,
+		WindRing_01 = 78632063971768,
+		WindRing_02 = 78919871276266,
+		WindRing_03 = 75713710756303,
+	},
 	Black_Hole = {
 		["Captured_Fragment_01"] = 73877437626691,
 		["Captured_Fragment_02"] = 99926815436962,
@@ -987,15 +1070,32 @@ local TWIN_PALETTE = "rbxassetid://136659584881950"
 local OBSIDIAN_PALETTE = "rbxassetid://112798306528751"
 local MAGMA_PALETTE = "rbxassetid://125844364777239"
 local FIRENADO_PALETTE = "rbxassetid://84702970420621"
+local ORB_PALETTE = "rbxassetid://82128892697233" -- assets/blender/Orbs/Orbs_Palette.png
+-- assets/blender/PullFx: WindRibbon_Color.png (fitas, anéis e fios) e ShockWave_Color.png
+local PULL_WIND = "rbxassetid://107291145164442"
+local PULL_SHOCK = "rbxassetid://87366483046867"
 local TYPHOON_PALETTE = "rbxassetid://126267819685303"
 local TIDAL_WAVE_PALETTE = "rbxassetid://98168855224893"
 -- Image 74654679673936 (assets/blender/rain_streak.png): risco de chuva feito em 14/12, SEM USO (a chuva do Hurricane usa o Wisp do tornado, ver RainFx)
--- onda v3 do Tidal Surge (assets/blender/Wave_v3.glb + Wave_v3_Palette.png). PREENCHER depois de importar no Studio:
--- MeshId (número) da malha e "rbxassetid://..." da textura. Enquanto for 0 / "", a malha não é criada e o jogo usa o visual antigo.
-local TIDAL_WAVE_V3_MESH = 137674163927396 -- MeshId do Model 137813446225680 (Wave_v3.glb, laminas com cor do corpo)
-local TIDAL_WAVE_V3_PALETTE = "rbxassetid://101149006740962" -- Wave_v3_Palette.png com as cores do tornado Typhoon, tons mais escuros
-if TIDAL_WAVE_V3_MESH ~= 0 then
-	CITY.M_TidalWaveV3 = TIDAL_WAVE_V3_MESH
+-- onda que quebra (20/12): 12 quadros de assets/blender/Wave_Break.glb (Model 109002357272337), trocados com ApplyMesh
+local TIDAL_BREAK_TEXTURE = "rbxassetid://135793176914265"
+for i, id in
+	{
+		127227010553628,
+		139917017806674,
+		85954281421599,
+		91860964651378,
+		93845205731017,
+		96661850953287,
+		139057259109784,
+		118036678314004,
+		77445745030262,
+		128861679460500,
+		117441530007878,
+		90414753534891,
+	}
+do
+	CITY[string.format("M_WaveBreak%02d", i)] = id
 end
 -- buraco negro do Black Hole / Void Storm (assets/blender/BlackHole.glb, 10 peças; Model 137305590089437, 11/12).
 -- o MeshId (número) de cada peça. Só entram as que tiverem id != 0; sem Esfera, Rim, Disco e Fitas o jogo usa o visual antigo.
@@ -1118,8 +1218,8 @@ for name, id in CITY do
 			part.Anchored = true
 			if name == "M_TidalWave" then
 				part.TextureID = TIDAL_WAVE_PALETTE
-			elseif name == "M_TidalWaveV3" and TIDAL_WAVE_V3_PALETTE ~= "" then
-				part.TextureID = TIDAL_WAVE_V3_PALETTE
+			elseif string.sub(name, 1, 11) == "M_WaveBreak" then
+				part.TextureID = TIDAL_BREAK_TEXTURE
 			elseif name == "M_WhirlpoolV3" then
 				part.TextureID = "rbxassetid://73790697838327"
 			elseif name == "M_WhirlpoolV2" then
@@ -1159,6 +1259,17 @@ for _, model in ReplicatedStorage.SkillAssets:GetChildren() do
 					else
 						failed += 1
 					end
+				end
+				if model.Name == "PullFx" then
+					local surface = part:FindFirstChildOfClass("SurfaceAppearance") or Instance.new("SurfaceAppearance")
+					local map = Content.fromUri(if part.Name == "ShockWave" then PULL_SHOCK else PULL_WIND)
+					surface.AlphaMode = Enum.AlphaMode.Transparency
+					surface.ColorMapContent = map
+					surface.EmissiveMaskContent = map
+					surface.Parent = part
+				end
+				if string.sub(model.Name, 1, 4) == "Orb_" then
+					part.TextureID = ORB_PALETTE
 				end
 				if model.Name == "Breeze" and part.Name ~= "Core" then
 					part.TextureID = BREEZE_PALETTE

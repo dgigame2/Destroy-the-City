@@ -632,11 +632,70 @@ return table.freeze({
 	Compact = table.freeze({
 		Below = 0.8, -- escala da janela cheia abaixo disso liga o modo compacto
 		Scale = 0.85, -- escala fixa no compacto (botao de 54 vira ~46 px)
+		MinH = 348, -- altura de desenho em que a caixa mostra chances + BUY sem cobrir (64 + 192 + 92 de bordas)
 		Header = 56,
 		Tabs = 60, -- faixa das abas (aba de 52 + folgas)
 		CardW = 330,
 		CardWide = 300, -- cartão fixo no modo largo: 10 caixas rolam na horizontal (a nova abre à vista)
 		BuyH = 54,
+		CoachX = 436, -- dica ao lado das 2 abas (2 x 212 + 12), se sobrar pelo menos CoachMinW de largura
+		CoachMinW = 240,
+		CoachH = 38, -- altura da dica quando não cabe ao lado das abas
+	}),
+	-- Cartão da caixa (aba CRATES), medidas de desenho. Contas em Logic/UiLayout.crateCard: as chances nunca ficam sob o BUY.
+	CrateCard = table.freeze({
+		Wide = table.freeze({
+			NameY = 4,
+			NameH = 26,
+			HeroY = 34,
+			HeroW = 144,
+			HeroMaxH = 128, -- encolhe quando a dica do tutorial tira altura do cartão
+			OddsH = 20,
+			ChipW = 84,
+			ChipH = 88,
+			ChipStep = 94,
+			BuyH = 56,
+			Bottom = 8,
+			Gap = 10, -- vão entre as chances e o BUY
+		}),
+		Compact = table.freeze({
+			NameY = 3,
+			NameH = 24,
+			HeroX = 6,
+			HeroY = 30,
+			HeroW = 103,
+			HeroH = 101,
+			OddsY = 27,
+			OddsH = 18,
+			ChipX = 112,
+			ChipY = 47,
+			ChipW = 68,
+			ChipH = 76,
+			ChipStep = 72,
+			Bottom = 4,
+		}),
+	}),
+	-- Aba INVENTORY: grade de ícones com rolagem (Ui/ObjectGrid) + cartão do objeto escolhido. Medidas de desenho.
+	Inventory = table.freeze({
+		Tiles = table.freeze({
+			Tile = 60, -- grande para o dedo no celular
+			Gap = 6,
+			NavH = 54,
+			IconPad = 14,
+			Radius = 10,
+			Ring = 4,
+			Text = 15,
+			ScrollBar = 6,
+		}),
+		DetailW = 350, -- largura do cartão
+		Gap = 12, -- vão entre a grade e o cartão
+		Pad = 12,
+		Icon = 60,
+		NameH = 30,
+		StarsY = 48, -- linha das estrelas e das peças
+		SubY = 78, -- começo do texto do efeito (vai até os botões)
+		ButtonH = 54,
+		StarW = 0.42, -- parte da largura do botão +1 estrela
 	}),
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).

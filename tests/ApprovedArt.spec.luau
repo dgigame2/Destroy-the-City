@@ -1,3 +1,4 @@
+local fs = require("@lune/fs")
 local City = require("../src/shared/Config/CityVisualConfig")
 local Orbit = require("../src/shared/Config/OrbitVisualConfig")
 local Templates = require("../src/shared/Buildings/Templates")
@@ -19,6 +20,26 @@ return function(t)
 		t.equal(City.Seesaw, "DE_City_Seesaw")
 		for _, excluded in { "Bus", "Car", "Truck", "PartyCow", "SharkFin", "Ashfall_Cinders", "CoralCrush_Reef" } do
 			t.falsy(City[excluded])
+		end
+	end)
+
+	-- pivô fora da peça = árvore desenhada longe da caixa que leva dano (21/12: kit de natureza a 23-72 studs)
+	t.test("city art pivots sit on the model, so the drawing matches the damage box", function()
+		for name, key in City do
+			local xml = fs.readFile("assets/skills/" .. key .. ".rbxmx")
+			local foot = Templates[name].Footprint
+			local reach = math.max(foot[1], foot[2]) / 2 + 3
+			local px, pz =
+				xml:match('name="WorldPivotData">%s*<CFrame>%s*<X>([^<]+)</X>%s*<Y>[^<]+</Y>%s*<Z>([^<]+)</Z>')
+			assert(px, name .. " sem WorldPivotData")
+			local parts = 0
+			for x, z in xml:gmatch('name="CFrame">%s*<X>([^<]+)</X>%s*<Y>[^<]+</Y>%s*<Z>([^<]+)</Z>') do
+				parts += 1
+				local dx, dz =
+					tonumber(x) :: number - tonumber(px) :: number, tonumber(z) :: number - tonumber(pz) :: number
+				assert(math.abs(dx) <= reach and math.abs(dz) <= reach, name .. " longe do pivô")
+			end
+			assert(parts > 0, name .. " sem peças")
 		end
 	end)
 

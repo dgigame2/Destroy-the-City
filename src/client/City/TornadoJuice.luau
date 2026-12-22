@@ -43,6 +43,7 @@ local function above(part: BasePart): Vector3
 end
 
 local streak, streakAt = 0, -math.huge
+local firstDone = false
 
 local function onDestroyed(id: number, position: Vector3)
 	local me = root()
@@ -58,12 +59,15 @@ local function onDestroyed(id: number, position: Vector3)
 	streak = Shake.streak(streak, streakAt, now, J.StreakWindow)
 	streakAt = now
 	local _, height = CityClient.site(id)
-	local kind = if height >= J.BigHeight then "Crash" else "Smash"
+	-- primeira destruição SUA na sessão (o servidor marca): sempre estrondo, com tremida maior
+	local first = not firstDone and localPlayer:GetAttribute("SessionDestroyed") == true
+	firstDone = firstDone or first
+	local kind = if first or height >= J.BigHeight then "Crash" else "Smash"
 	Feedback.play(kind, {
 		World = position,
 		NoNumber = true,
 		Pitch = Shake.streakPitch(streak, J.StreakStep, J.StreakCap),
-		Strength = strength(),
+		Strength = strength() * (if first then J.FirstStrength else 1),
 	})
 end
 

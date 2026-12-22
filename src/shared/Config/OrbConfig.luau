@@ -4,16 +4,14 @@
 -- várias por perto, sem disputa. Servidor: Match/OrbService. Cliente: City/OrbClient. Regras: Logic/Orbs.
 
 export type Tier = {
-	Name: string,
+	Name: string, -- também o modelo: SkillAssets/Orb_<Name>, com o movimento em OrbMotionConfig
 	Weight: number, -- chance de nascer (peso: Comum 80 de 100 = 80%)
 	Share: number, -- XP = esta fração da barra do nível atual...
 	MinXp: number, -- ...e nunca menos que isto (nível 1: barra de 40 daria quase 0)
-	Size: number, -- diâmetro da bolinha (studs)
-	Color: { number },
-	Aura: number, -- tamanho da aura que pulsa (multiplica o Size)
-	AuraAlpha: number, -- transparência média da aura (menor = mais forte)
-	Ring: number, -- diâmetro do anel girando (multiplica o Size)
-	Wisps: number, -- fiapos de vento orbitando (só gráfico High)
+	Size: number, -- tamanho base (studs); a esfera tem Size x Visual.ShellScale
+	Color: { number }, -- cor do EFEITO: XP = verde, dano = vermelho, Storm = branco-elétrico (a duração fica só no texto)
+	Aura: number, -- tamanho do halo atrás da orb (multiplica o Size x Visual.Halo.Scale)
+	Ring: number, -- tamanho do anel do estouro (multiplica o Size)
 	Burst: number, -- partículas do estouro na coleta (x multiplicador do gráfico)
 	Pitch: number, -- multiplica o tom do som (a rara/épica soa diferente)
 	-- Orbs de BUFF (índices 4+ de Tiers; Weight 0 = nunca saem no sorteio comum, ver Buff abaixo). Sem Kind = orb comum.
@@ -22,6 +20,7 @@ export type Tier = {
 	Seconds: number?, -- duração (soma, até Buff.MaxSeconds)
 	Label: string?, -- texto do HUD/aviso: "2x XP"
 	Storm: boolean?, -- a ORB DA TEMPESTADE (nasce por relógio, com aviso e seta; não sai em grupinho)
+	Paid: boolean?, -- só com compra: nunca dá o buff de graça (nem amostra); sem ProductId não nasce
 }
 
 local function tier(t: Tier): Tier
@@ -59,11 +58,9 @@ return table.freeze({
 			Share = 0.004,
 			MinXp = 1,
 			Size = 4,
-			Color = { 40, 200, 255 },
+			Color = { 120, 230, 140 },
 			Aura = 2,
-			AuraAlpha = 0.8,
 			Ring = 2.2,
-			Wisps = 0,
 			Burst = 8,
 			Pitch = 1,
 		}),
@@ -73,11 +70,9 @@ return table.freeze({
 			Share = 0.012,
 			MinXp = 3,
 			Size = 5.5,
-			Color = { 190, 80, 255 },
+			Color = { 45, 235, 90 },
 			Aura = 2.4,
-			AuraAlpha = 0.7,
 			Ring = 2.6,
-			Wisps = 2,
 			Burst = 16,
 			Pitch = 0.85,
 		}),
@@ -87,26 +82,22 @@ return table.freeze({
 			Share = 0.035,
 			MinXp = 8,
 			Size = 7,
-			Color = { 255, 200, 40 },
+			Color = { 140, 255, 70 },
 			Aura = 2.9,
-			AuraAlpha = 0.6,
 			Ring = 3,
-			Wisps = 4,
 			Burst = 30,
 			Pitch = 0.7,
 		}),
-		-- ---- orbs de buff (índice 4 a 7) + Storm Orb (8). Share/MinXp: XP pequeno junto (a barra anda).
+		-- ---- orbs de buff (índice 4 a 7) + Storm Orb (8) + orb paga (9). Share/MinXp: XP pequeno junto (a barra anda).
 		tier({
 			Name = "BuffXp15",
 			Weight = 0,
 			Share = 0.004,
 			MinXp = 1,
 			Size = 5.5,
-			Color = { 80, 255, 120 },
+			Color = { 40, 255, 110 },
 			Aura = 2.4,
-			AuraAlpha = 0.65,
 			Ring = 2.6,
-			Wisps = 2,
 			Burst = 16,
 			Pitch = 1.2,
 			Kind = "Xp",
@@ -120,11 +111,9 @@ return table.freeze({
 			Share = 0.004,
 			MinXp = 1,
 			Size = 5.5,
-			Color = { 255, 140, 60 },
+			Color = { 40, 255, 110 },
 			Aura = 2.4,
-			AuraAlpha = 0.65,
 			Ring = 2.6,
-			Wisps = 2,
 			Burst = 16,
 			Pitch = 1.1,
 			Kind = "Xp",
@@ -138,11 +127,9 @@ return table.freeze({
 			Share = 0.004,
 			MinXp = 1,
 			Size = 6,
-			Color = { 255, 80, 180 },
+			Color = { 40, 255, 110 },
 			Aura = 2.6,
-			AuraAlpha = 0.6,
 			Ring = 2.8,
-			Wisps = 3,
 			Burst = 22,
 			Pitch = 1,
 			Kind = "Xp",
@@ -158,9 +145,7 @@ return table.freeze({
 			Size = 6,
 			Color = { 255, 60, 60 },
 			Aura = 2.6,
-			AuraAlpha = 0.6,
 			Ring = 2.8,
-			Wisps = 3,
 			Burst = 22,
 			Pitch = 0.9,
 			Kind = "Build",
@@ -174,11 +159,9 @@ return table.freeze({
 			Share = 0.05, -- 5% da barra do nível
 			MinXp = 20,
 			Size = 12,
-			Color = { 255, 205, 40 },
+			Color = { 190, 235, 255 },
 			Aura = 3.2,
-			AuraAlpha = 0.5,
 			Ring = 3.4,
-			Wisps = 6,
 			Burst = 50,
 			Pitch = 0.6,
 			Kind = "Xp",
@@ -187,17 +170,40 @@ return table.freeze({
 			Label = "2x XP",
 			Storm = true,
 		}),
+		-- orb PAGA (Developer Product "BuffXp3x60" do ProductConfig): encostar só oferece a compra
+		tier({
+			Name = "BuffXp3x60",
+			Weight = 0,
+			Share = 0.004,
+			MinXp = 1,
+			Size = 7.5,
+			Color = { 40, 255, 110 },
+			Aura = 2.8,
+			Ring = 3,
+			Burst = 30,
+			Pitch = 0.8,
+			Kind = "Xp",
+			Mult = 3,
+			Seconds = 60,
+			Label = "3x XP",
+			Paid = true,
+		}),
 	}),
 
-	-- BUFFS (orbs do chão e Storm Orb). Mesmo tipo (Kind): vale o MAIS FORTE e o tempo SOMA até MaxSeconds.
+	-- BUFFS (orbs do chão e Storm Orb). Mesmo tipo (Kind): o MAIS FORTE corre primeiro, o mais fraco
+	-- depois; o tempo de cada força SOMA até MaxSeconds.
 	-- O multiplicador entra no servidor, POR CIMA do Forever/rebirth (TornadoService.pay / damageBonus).
 	Buff = table.freeze({
 		MaxSeconds = 90,
-		RewardMaxSeconds = 1800, -- teto da soma dos buffs de prêmio (Daily e Free Gifts)
+		RewardMaxSeconds = 1800, -- teto da soma dos buffs de prêmio de mesma força (Daily e Free Gifts)
 		Chance = 0.04, -- chance de cada orb de um grupinho novo ser de buff (raras), sorteada entre os BuffTiers
 		BuffTiers = table.freeze({ 4, 5, 6, 7 }), -- índices em Tiers, com peso (mesma ordem)
 		BuffWeights = table.freeze({ 40, 30, 20, 10 }),
 		MaxOnField = 2, -- no máximo tantas orbs de buff ao mesmo tempo em volta do jogador
+		-- orb paga: sorteio à parte, por grupinho novo; entra como orb EXTRA (não muda a chance das outras)
+		PaidTier = 9,
+		PaidChance = 0.02,
+		PaidMaxOnField = 1,
 		-- Storm Orb: nasce sozinha a esta distância do jogador, de tempos em tempos
 		StormTier = 8,
 		StormEvery = 180, -- segundos entre uma e outra (por jogador, só com o jogador em partida)
@@ -211,6 +217,7 @@ return table.freeze({
 		-- só dá o XP pequeno e OFERECE a compra (remote OrbOffer), no máximo 1 oferta por OfferCooldown s.
 		-- Produto de cada tipo: Config/ProductConfig, Key = nome do tipo (uma fonte só para o Id). ProductId 0 = ainda
 		-- não criado: sem oferta e, depois da amostra, as orbs daquele tipo deixam de nascer (não ficam orbs inúteis).
+		-- Buff COMPRADO soma até RewardMaxSeconds (não MaxSeconds): duas compras seguidas não perdem tempo pago.
 		-- VIP (atributos do PerkService): PerkOrbReach soma no alcance de coleta (ímã); PerkBuffTime multiplica a
 		-- duração dos buffs e o teto MaxSeconds.
 		OfferCooldown = 120,
@@ -218,29 +225,40 @@ return table.freeze({
 
 	-- visual (cliente)
 	Visual = table.freeze({
+		-- plaquinha das orbs de buff, logo acima da esfera (o modelo já tem o número dentro): ícone + "2x" + duração. Width x Height (pixels) é o TAMANHO
+		-- MÁXIMO; além de FullDist studs da câmera encolhe junto com a distância, até MinScale. Range conta
+		-- da câmera, que fica centenas de studs atrás com o tornado grande (78 escondia a plaquinha).
+		BuffBadge = table.freeze({
+			Range = 700,
+			Width = 86,
+			Height = 40,
+			MultHeight = 0.62,
+			FullDist = 110,
+			MinScale = 0.5,
+			PaidColor = table.freeze({ 255, 205, 50 }), -- orb paga: borda e multiplicador dourados
+			PaidStroke = 3,
+		}),
 		Float = 4, -- altura acima do chão
-		Bob = 0.8, -- sobe e desce isso
-		BobSpeed = 2.2,
-		Spin = 3, -- giro da casca de vento (radianos/s)
-		AnimateDist = 160, -- só sobe/desce e gira quem está até isso da câmera e na frente dela (longe não se nota)
-		ShellScale = 1.5, -- casca ForceField em volta do núcleo
-		-- 10/12 (usuário): sem feixe vertical; "sem efeito nenhum". Agora: núcleo neon, aura que pulsa, anel girando,
-		-- partículas de vento (poucas) e estouro na coleta. Custo por gráfico (QualityConfig): Low = só núcleo, casca e
-		-- aura (sem anel nem partículas); Medium = + anel e partículas nas mais perto; High = + fiapos orbitando.
-		PulseSpeed = 3, -- batidas da aura (radianos/s)
-		PulseAmount = 0.12, -- a aura oscila isso em torno de AuraAlpha
-		PulseDist = 110, -- só pulsa (mexe em propriedade por quadro) quem está até isso da câmera
-		RingSpin = 2.2, -- giro do anel (radianos/s)
-		RingThickness = 0.15, -- espessura do anel (studs)
-		RingAlpha = 0.35,
-		WispSpin = 3.5, -- órbita dos fiapos (radianos/s)
-		WispSize = 0.7, -- bolinha do fiapo (fração do Size da orb)
-		-- por gráfico: Ring = anel liga; Emitters = quantas orbs (as mais perto) têm partículas; Rate = partículas/s
-		-- de cada; Wisps = fiapos orbitando ligados; Burst = multiplica as partículas do estouro (0 = só o anel)
+		AnimateDist = 160, -- até isso da câmera a orb tem anéis de vento e se mexe (as de buff: sempre). Mais longe só encara a câmera
+		ShellScale = 1.5, -- diâmetro da esfera de vidro (multiplica o Size)
+		-- 10/12 (usuário): sem feixe vertical. 22/12: modelos do Blender (4 a 8 MeshParts) + halo + partículas.
+		-- Custo por gráfico (QualityConfig): Low = orb comum sem anel de vento (3 malhas), halo nem partículas.
+		-- halo: brilho macio ATRÁS da orb (partícula parada; uma esfera em volta lavava as cores do modelo). No Low, só nas de buff
+		Halo = table.freeze({
+			Texture = "rbxasset://textures/particles/explosion01_implosion_main.dds",
+			Scale = 1.3,
+			Alpha = 0.15, -- transparência no auge
+			Glow = 0.6, -- LightEmission
+			Seconds = 2, -- vida de cada brilho: dois se cruzam, então o halo nunca apaga
+		}),
+		RingThickness = 0.15, -- espessura do anel do estouro (studs)
+		FlashScale = 1.12, -- clarão do raio da Storm: a peça cresce até isto por um instante
+		-- por gráfico: Halo e Ring = halo e anéis de vento das orbs comuns; Emitters = quantas orbs (as mais perto) têm partículas;
+		-- Rate = partículas/s de cada; Burst = multiplica as partículas do estouro (0 = só o anel)
 		Fx = table.freeze({
-			Low = table.freeze({ Ring = false, Emitters = 0, Rate = 0, Wisps = false, Burst = 0 }),
-			Medium = table.freeze({ Ring = true, Emitters = 4, Rate = 4, Wisps = false, Burst = 0.6 }),
-			High = table.freeze({ Ring = true, Emitters = 8, Rate = 6, Wisps = true, Burst = 1 }),
+			Low = table.freeze({ Halo = false, Ring = false, Emitters = 0, Rate = 0, Burst = 0 }),
+			Medium = table.freeze({ Halo = true, Ring = true, Emitters = 4, Rate = 4, Burst = 0.6 }),
+			High = table.freeze({ Halo = true, Ring = true, Emitters = 8, Rate = 6, Burst = 1 }),
 		}),
 		BurstRing = 3.2, -- o anel do estouro cresce até Size x isso
 		BurstSeconds = 0.4,
@@ -249,7 +267,7 @@ return table.freeze({
 		Highlight = table.freeze({
 			Count = 8, -- as N orbs mais perto
 			Range = 90, -- só até tantos studs da borda do tornado
-			Fill = 0.55, -- transparência do preenchimento
+			Fill = 0.88, -- transparência do preenchimento (mais forte tampa o desenho dentro da esfera)
 			Outline = 0, -- transparência do contorno (branco)
 			Every = 0.25, -- segundos entre as trocas de quem está mais perto
 		}),

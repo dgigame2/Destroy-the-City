@@ -13,13 +13,17 @@ function TornadoSkins.canEquip(
 	config: Config,
 	bundles: { Bundle },
 	owned: { [string]: boolean },
-	requested: unknown
+	requested: unknown,
+	freeOwned: { [string]: boolean }?
 ): boolean
 	if requested == config.Default then
 		return true
 	end
 	if type(requested) ~= "string" or config.Models[requested] == nil then
 		return false
+	end
+	if requested == "Paintball" then
+		return freeOwned ~= nil and freeOwned.Paintball == true
 	end
 	for _, bundle in bundles do
 		if bundle.Skin == requested then

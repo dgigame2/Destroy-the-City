@@ -9,11 +9,13 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Place = require(Shared.Place)
 local Remotes = require(Shared.Remotes)
 
+local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 local Screens = require(script.Parent.Parent.Ui.Screens)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Options = require(script.Parent.Parent.Options)
@@ -132,7 +134,7 @@ local function configureToastArt(ready: boolean)
 	placeToastIcon()
 end
 
--- silent = aviso que não é recusa (ex.: dica do guia): não toca o som de "negado"
+-- silent = aviso que não é recusa (ex.: dica do guia): não toca o som de "negado". No tutorial nenhum aviso aparece.
 function InterfaceController.toast(
 	text: string,
 	color: Color3?,
@@ -141,6 +143,9 @@ function InterfaceController.toast(
 	glyph: string?,
 	suffix: boolean?
 )
+	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
+		return
+	end
 	if not silent and color == nil then
 		Feedback.play("Denied", { NoNumber = true })
 	end
@@ -170,7 +175,7 @@ function InterfaceController.toast(
 		refs.ToastIcon.Image = ""
 	end
 	configureToastArt(refs.ToastIcon.Image ~= "" and refs.ToastIcon.IsLoaded)
-	label.TextColor3 = color or Color3.fromRGB(255, 219, 153)
+	label.TextColor3 = color or Style.rgb(look.Color)
 	label.TextTransparency = 0
 	if outline then
 		outline.Transparency = 0
@@ -186,7 +191,9 @@ function InterfaceController.toast(
 			{ Scale = currentScale }
 		)
 	end
-	task.delay(look.Hold, function()
+	-- dica do guia (silent) é frase: fica o tempo de ler
+	local hold = if silent then math.max(look.Hold, #text * look.ReadPerChar) else look.Hold
+	task.delay(hold, function()
 		if token ~= toastToken then
 			return
 		end
@@ -196,6 +203,9 @@ function InterfaceController.toast(
 			Position = if reduced then toastHome else toastHome - UDim2.fromOffset(0, look.Lift * currentScale),
 		})
 		play(refs.ToastIcon, info, { ImageTransparency = 1 })
+		if scale and not reduced then
+			play(scale, info, { Scale = currentScale * 0.7 })
+		end
 		if outline then
 			play(outline, info, { Transparency = 1 })
 		end
@@ -205,6 +215,29 @@ function InterfaceController.toast(
 			end
 		end)
 	end)
+end
+
+local leaving: { [GuiObject]: Tween? } = {}
+
+-- entra com mola (cancela a saída em curso); a saída encolhe e esconde
+local function showNotice(target: GuiObject)
+	local old = leaving[target]
+	if old then
+		old:Cancel()
+		leaving[target] = nil
+	end
+	target.Visible = true
+	OfferFx.enter(target, currentScale)
+end
+
+local function hideNotice(target: GuiObject, done: (() -> ())?)
+	leaving[target] = OfferFx.exit(target, function()
+		target.Visible = false
+		setScale(target, currentScale)
+		if done then
+			done()
+		end
+	end, currentScale)
 end
 
 -- Cartão de prêmio (compras).
@@ -219,13 +252,13 @@ function InterfaceController.popup(text: string, icon: string)
 		elseif icon == "\u{2605}" then "StarFull"
 		else "Reward"
 	refs.PopupImage.Image = SvgIcons.id(key)
-	refs.Popup.Visible = true
-	InterfaceController.bump(refs.Popup)
+	showNotice(refs.Popup)
+	OfferFx.burst(refs.Popup, UDim2.new(0, 66, 0.5, 0))
 	-- só o cartão + som e balanço leve (sem brilho no personagem nem número extra: poluía a tela)
 	Feedback.play("Reward", { Gui = refs.Popup, Text = "+1 " .. icon })
 	task.delay(2.6, function()
 		if popupToken == token then
-			refs.Popup.Visible = false
+			hideNotice(refs.Popup)
 		end
 	end)
 end
@@ -236,13 +269,13 @@ function InterfaceController.bigCombo(text: string, color: Color3?)
 	local token = comboToken
 	refs.Combo.Text = text
 	refs.Combo.TextColor3 = color or Style.Colors.Combo
-	refs.Combo.Visible = true
 	refs.Combo.Rotation = math.random(-6, 6)
-	InterfaceController.bump(refs.Combo)
+	showNotice(refs.Combo)
 	task.delay(1.8, function()
 		if comboToken == token then
-			refs.Combo.Visible = false
-			refs.Combo.TextColor3 = Color3.new(1, 1, 1)
+			hideNotice(refs.Combo, function()
+				refs.Combo.TextColor3 = Color3.new(1, 1, 1)
+			end)
 		end
 	end)
 end
@@ -262,6 +295,7 @@ function InterfaceController.init()
 		s.Parent = obj
 	end
 	updateScale()
+	OfferFx.shine(refs.Popup, UDim.new(0, 22))
 	refs.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateScale)
 
 	Remotes.event(Remotes.Names.Events.Notice).OnClientEvent:Connect(function(text: string, icon: string?)

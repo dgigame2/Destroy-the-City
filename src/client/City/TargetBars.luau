@@ -14,10 +14,11 @@ local UiConfig = require(Shared.Config.UiConfig)
 
 local CityClient = require(script.Parent.CityClient)
 local Style = require(script.Parent.Parent.Ui.Style)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 
 local TargetBars = {}
 
-type Bar = { Id: number, Until: number, Part: BasePart, Fill: Frame, Label: TextLabel, Gui: BillboardGui }
+type Bar = { Id: number, Until: number, Part: BasePart, Meter: ProgressBar.Bar, Label: TextLabel, Gui: BillboardGui }
 
 local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
@@ -49,27 +50,8 @@ local function build(folder: Folder): Bar
 	label.Size = UDim2.new(1, 0, 0, C.Text)
 	label.Parent = gui
 
-	local back = Instance.new("Frame")
-	back.Position = UDim2.fromOffset(0, C.Text)
-	back.Size = UDim2.new(1, 0, 0, C.Height)
-	back.BackgroundColor3 = rgb(C.Back)
-	back.BorderSizePixel = 0
-	back.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = back
-	local outline = Instance.new("UIStroke")
-	outline.Color = Color3.new(0, 0, 0)
-	outline.Thickness = 3
-	outline.Parent = back
-
-	local fill = Instance.new("Frame")
-	fill.Position = UDim2.fromOffset(2, 2)
-	fill.BorderSizePixel = 0
-	fill.Parent = back
-	corner:Clone().Parent = fill
-
-	return { Id = 0, Until = 0, Part = part, Fill = fill, Label = label, Gui = gui }
+	local meter = ProgressBar.new(gui, 0, C.Text, C.Width, C.Height, rgb(C.Fill), 1)
+	return { Id = 0, Until = 0, Part = part, Meter = meter, Label = label, Gui = gui }
 end
 
 local function short(n: number): string
@@ -114,11 +96,10 @@ local function onDamaged(id: number, info: MatchCity.Info, groundY: number, hp: 
 	local y = groundY + math.min(info.Height, radius * C.MaxHeight) + C.Above
 	bar.Part.Position = Vector3.new((b[1] + b[3]) / 2, y, (b[2] + b[4]) / 2)
 	local ratio = math.clamp(hp / info.MaxHp, 0, 1)
-	bar.Fill.Size = UDim2.new(ratio, -4 * ratio, 1, -4)
 	local classStrong = info.Class > Tornado.form(tcfg, level)
 	local lowLevel = level < info.MinLevel
 	local strong = classStrong or lowLevel
-	bar.Fill.BackgroundColor3 = rgb(if strong then C.Strong else C.Fill)
+	bar.Meter.Set(ratio, nil, rgb(if strong then C.Strong else C.Fill))
 	local text = `{short(hp)}/{short(info.MaxHp)}`
 	if strong then
 		local need = if classStrong then tcfg.Forms[info.Class].From else 0

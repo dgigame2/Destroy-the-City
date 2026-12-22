@@ -466,6 +466,9 @@ local function equip(player: Player, id: unknown): (boolean, string)
 	local previousIncome = Wind.activeIncome(w, cfg, level)
 	local ok, reason = Wind.equip(w, id)
 	if ok then
+		if table.find(w.Equipped, id) and PlayerData.markOnboarding(player, "EquippedObject") then
+			task.defer(PlayerData.save, player)
+		end
 		if previousIncome ~= Wind.activeIncome(w, cfg, level) then
 			rt(player).Income = nil
 		end
@@ -489,6 +492,7 @@ local function star(player: Player, id: unknown): (boolean, string, Wind.Owned?)
 	-- The final stars may also include automatic promotions from already collected pieces.
 	local upgraded = w.Owned[id]
 	local snapshot = { Stars = upgraded.Stars, Pieces = upgraded.Pieces }
+	PlayerData.markOnboarding(player, "GearUpgrade")
 	PlayerData.publishWind(player)
 	task.spawn(PlayerData.save, player)
 	return true, reason, snapshot

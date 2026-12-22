@@ -16,6 +16,8 @@ local MatchCity = require(Shared.Logic.MatchCity)
 local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
 local Tutorial = require(Shared.Logic.Tutorial)
+local Onboarding = require(Shared.Logic.Onboarding)
+local OnboardingConfig = require(Shared.Config.OnboardingConfig)
 local Prices = require(Shared.Logic.Prices)
 local PvpReward = require(Shared.Logic.PvpReward)
 local Wind = require(Shared.Logic.Wind)
@@ -188,13 +190,23 @@ local function rebirth(player: Player): boolean
 	end
 	local rebirths = entry.Rebirths + 1
 	local bars = entry.Xp / Tornado.xpToNext(cfg, entry.Level) -- XP acumulado além da barra vira mais Gears
-	PlayerData.setTornado(player, 1, 0, rebirths)
 	local w = PlayerData.wind(player)
-	if w then -- Gears a partir do rebirth 2 (WindConfig.GearsUnlock)
-		local double = (player:GetAttribute("PerkGears") :: number?) or 1
-		w.Gears += Wind.gearsForRebirth(WindConfig :: any, rebirths, bars) * double
-		PlayerData.publishWind(player)
+	if not w then
+		return false
 	end
+	local scrap, gears = Onboarding.rebirthReward(
+		entry.Rebirths,
+		rebirths,
+		OnboardingConfig.FirstRebirthScrap,
+		OnboardingConfig.SecondRebirthGears
+	)
+	local double = (player:GetAttribute("PerkGears") :: number?) or 1
+	w.Scrap += scrap
+	w.Gears += gears or Wind.gearsForRebirth(WindConfig :: any, rebirths, bars) * double
+	-- Balance and rebirth change together in the same profile before any save can yield.
+	-- Saldo antes do Rebirths: a dica do cliente nasce no Rebirths e nunca pode ver o Scrap/Gears antigos.
+	PlayerData.publishWind(player)
+	PlayerData.setTornado(player, 1, 0, rebirths)
 	for _ = 1, WindConfig.RebirthCrates do
 		Grants.give(player, { Kind = "Crate" }, nil) -- 1 Object Crate por rebirth (o mesmo do Robux, chances iguais)
 	end
@@ -215,13 +227,15 @@ local function pay(
 )
 	for who, share in shares do
 		if who.Parent ~= nil then
+			-- o cliente usa: primeira destruição mais forte (TornadoJuice) e abrir REWARDS só depois dela
+			who:SetAttribute("SessionDestroyed", true)
 			if
 				info.Xp > 0
 				and share > 0
 				and who:GetAttribute("TutorialDone") ~= true
 				and not who:GetAttribute("TutorialFirstDestroy")
 			then
-				who:SetAttribute("TutorialFirstDestroy", true)
+				PlayerData.markOnboarding(who, "FirstDestroy")
 			end
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
 			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)

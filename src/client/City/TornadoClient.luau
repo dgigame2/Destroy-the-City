@@ -22,7 +22,10 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Wind = require(Shared.Logic.Wind)
 local Prices = require(Shared.Logic.Prices)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local OfferPalette = require(Shared.Config.OfferPalette)
 local WindConfig = require(Shared.Config.WindConfig)
+local Onboarding = require(Shared.Logic.Onboarding)
+local OnboardingConfig = require(Shared.Config.OnboardingConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -34,9 +37,12 @@ local menu = UiConfig.RebirthMenu
 
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local OfferMedallion = require(script.Parent.Parent.Ui.OfferMedallion)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local NativeText = require(script.Parent.Parent.Ui.NativeText)
 local Feedback = require(script.Parent.Parent.Feedback)
 local QualityTier = require(script.Parent.QualityTier)
 local LevelUpScreen = require(script.Parent.LevelUpScreen)
@@ -97,6 +103,8 @@ type Visual = {
 	Model: Model?,
 	RequestedVariant: string?,
 	SkinAssetRevision: number?,
+	ModelScalePerHeight: number?,
+	ModelWidthPerHeight: number, -- largura / altura do modelo sem skin (aura do rebirth)
 	Vfx: TornadoVfx.Vfx?, -- vento próprio do modelo em peças
 	Ground: GroundFx.Fx?, -- área de contato, rajadas e material subindo (um por forma)
 	Strands: { Ribbon },
@@ -281,6 +289,7 @@ local function newVisual(own: boolean): Visual
 		Level = 0,
 		Form = cfg.Forms[1],
 		Radius = 0,
+		ModelWidthPerHeight = 1,
 		Own = own,
 	}
 end
@@ -355,7 +364,9 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 			dressed = if activeVariant then VisualModels.cloneSkin(activeVariant) else nil
 		end
 		v.Model = dressed or VisualModels.clone(baseModel)
+		v.ModelScalePerHeight = nil
 		if v.Model then
+			v.ModelScalePerHeight, v.ModelWidthPerHeight = VisualModels.tornadoSizing(v.Model, baseModel)
 			v.Model.Parent = v.Root
 			local baseSpin = SpinModelConfig.Models[baseModel]
 			if baseSpin then
@@ -372,8 +383,8 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 	end
 	v.Level, v.Form, v.Radius = level, form, r
 	local h = r * form.Height
-	if v.Model then
-		v.Model:ScaleTo(v.Model:GetScale() * h / v.Model:GetExtentsSize().Y)
+	if v.Model and v.ModelScalePerHeight then
+		v.Model:ScaleTo(h * v.ModelScalePerHeight)
 	end
 	local color = Color3.fromRGB(form.Color[1], form.Color[2], form.Color[3])
 	local smokeColor = color:Lerp(stormTint, fx.SmokeTint * form.Density)
@@ -436,8 +447,7 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 	if aura then
 		local topRadius = r * form.Top
 		if v.Model then
-			local size = v.Model:GetExtentsSize()
-			topRadius = math.max(size.X, size.Z) / 2
+			topRadius = h * v.ModelWidthPerHeight / 2
 		end
 		for i, fraction in rebirthFx.Heights do
 			local arc = v.Aura[i]
@@ -612,6 +622,9 @@ local function watchCity()
 	local function mark(d: Instance)
 		if d:IsA("BasePart") then
 			d.CollisionGroup = "CityBuildings"
+			-- A câmera nativa (Zoom) para em tudo que tem CanCollide, sem olhar o grupo do tornado: ela pulava nos prédios.
+			-- Nada colide com construção; cliques e raios seguem pelo CanQuery. O chão continua segurando a câmera.
+			d.CanCollide = false
 		end
 	end
 	for _, name in { "Buildings", "Wrecks" } do
@@ -640,6 +653,8 @@ local function update(dt: number)
 		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		updateLevel(v, level, rebirths, dt, player:GetAttribute(TornadoSkinConfig.Attribute))
+		-- meia largura desenhada (formas gordas passam do raio do jogo); o PullFx lê para não ficar miúdo
+		player:SetAttribute("TornadoHalfWidth", v.Radius * v.Form.Height * (v.ModelWidthPerHeight or 0) / 2)
 		local r, form = v.Radius, v.Form
 		local h = r * form.Height
 		local bend = r * form.Bend
@@ -757,6 +772,11 @@ local function portrait(parent: Frame, side: number)
 	view.ScaleType = Enum.ScaleType.Fit
 	view.ZIndex = 7
 	view.Parent = ring
+	if side == 0 then
+		HudFx.sheen(ring, -1, 6)
+		HudFx.enter(view)
+		HudFx.idle(view)
+	end
 	local displayed: string? = nil
 	return function(name: string?, silhouette: boolean?)
 		view.ImageColor3 = if silhouette then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
@@ -829,24 +849,15 @@ local function buildHud()
 	local xpPanel = Style.block("Panel", "navy", UDim2.fromOffset(756 + E, PANEL_H), 2, 56)
 	xpPanel.Position = UDim2.fromOffset(101, 0)
 	xpPanel.Parent = holder
-	local track = Menu.frame(holder, 192, if THIN then 52 else 70, 574 + E, if THIN then 52 else 64)
-	track.Name = "XpTrack"
-	track.ZIndex = 3
-	Hud.paint(track, "track", -1, 3, true)
-	local edge = Instance.new("UIStroke")
-	edge.Color = Color3.fromHex(UiConfig.LowPoly.Light)
-	edge.Thickness = 3
-	edge.Transparency = 0.30
-	edge.Parent = track:FindFirstChild("Base")
-	local FILL_H = if THIN then 44 else 56
-	local clip = Menu.frame(holder, 196, if THIN then 56 else 74, 0, FILL_H)
-	clip.Name = "Fill"
-	clip.ClipsDescendants = true
-	clip.ZIndex = 4
-	local fill = Menu.frame(clip, 0, 0, 566 + E, FILL_H)
-	fill.Name = "FillArt"
-	fill.ZIndex = 4
-	Hud.barFill(fill, Color3.fromHex("5FFBFF"), Color3.fromHex("008BD5"), 4)
+	local xpBar = ProgressBar.new(
+		holder,
+		192,
+		if THIN then 52 else 70,
+		574 + E,
+		if THIN then 52 else 64,
+		ProgressBar.color("Xp"),
+		3
+	)
 	local currentPortrait = portrait(holder, 0)
 	local nextPortrait = portrait(holder, 1)
 	local formText = Hud.caption(holder, "Form", "", 379, if THIN then 26 else 36, 370, if THIN then 40 else 44, 5)
@@ -862,6 +873,7 @@ local function buildHud()
 		Menu.icon(holder, UiConfig.Icons.XpBoost, 268 + E / 2, if THIN then 128 else 161, if THIN then 42 else 54)
 	boost.Name = "BoostIcon"
 	boost.ZIndex = 9
+	HudFx.idle(boost)
 	Hud.caption(holder, "Divider", "|", 468 + E / 2, if THIN then 126 else 159, 20, if THIN then 32 else 34, 4)
 	local nextText =
 		Hud.caption(holder, "Next", "", 614 + E / 2, if THIN then 127 else 160, 252, if THIN then 32 else 34, 4)
@@ -885,6 +897,7 @@ local function buildHud()
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
+	HudFx.sheen(actionHit, 18, 7)
 	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
 	-- embaixo e pulso quando disponível; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
 	local actionSkin = if compact then Hud.paint(actionHit, "orange", 18, 5) else nil
@@ -1018,9 +1031,9 @@ local function buildHud()
 		local left, top = origin.X + 12, origin.Y + 12
 		local objects = gui.Parent and gui.Parent:FindFirstChild("WindObjects")
 		local wallet = objects and objects:FindFirstChild("Currencies") :: Frame?
-		local want = panelScale * 1.5
+		local baseWant = panelScale * 1.5
 		if UserInputService.TouchEnabled then
-			local k = math.max(hud.SkipMinTouch / SKIP, math.min(0.64, want))
+			local k = math.max(hud.SkipMinTouch / SKIP, math.min(0.64, baseWant))
 			skipScale.Scale = k
 
 			local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
@@ -1058,13 +1071,16 @@ local function buildHud()
 			)
 			return
 		end
-		local box = SKIP + 12
+		local box, height = SKIP + 12, SKIP + 48
+		local desktopGrow = 1.42
+		local room = (right - left) / box
+		local bottom = origin.Y + gui.AbsoluteSize.Y - UiConfig.Gap
+		local menus = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
 		if wallet then
 			local besideLeft = wallet.AbsolutePosition.X + wallet.AbsoluteSize.X + UiConfig.Gap
 			local besideK = (right - besideLeft) / box
 			-- vão embaixo da carteira, acima do botão OBJECTS (celular curto: ao lado não sobra espaço)
 			local belowTop = wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap
-			local menus = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
 			local floorY = math.huge
 			-- fwjelaa-ignore: findfirstchild-chain (menus testado com `and`, grid testado no if)
 			local grid = menus and menus:FindFirstChild("Grid") :: GuiObject?
@@ -1089,15 +1105,53 @@ local function buildHud()
 				left = besideLeft
 				top = wallet.AbsolutePosition.Y
 			end
-			want = math.min(want, besideK)
-		else
-			want = math.min(want, (right - left) / box)
+			room = besideK
+			if belowK == besideK or besideK < (right - left) / box then
+				bottom = math.min(bottom, floorY)
+			end
 		end
-		local k = math.max(want, 0.1)
-		local half = box * k / 2
-		local x = math.clamp(left + (right - left) * 0.7, left + half, math.max(right - half, left + half))
+		-- STARTER follows the original fit, not this larger desktop presentation.
+		local reference = math.max(0.1, math.min(baseWant, room))
+		if skipBox:GetAttribute("StarterReferenceScale") ~= reference then
+			skipBox:SetAttribute("StarterReferenceScale", reference)
+		end
+		local k = math.max(0.1, math.min(baseWant * desktopGrow, room))
+		local function center(lo: number, hi: number, scale: number): number
+			local half = box * scale / 2
+			return math.clamp(lo + (hi - lo) * 0.7, lo + half, math.max(hi - half, lo + half))
+		end
+		local x = center(left, right, k)
+		local freeSkin = menus and menus:FindFirstChild("FreeSkin")
+		if freeSkin and freeSkin:IsA("GuiObject") and freeSkin.Visible then
+			local p, size = freeSkin.AbsolutePosition, freeSkin.AbsoluteSize
+			local gap, half = UiConfig.Gap, box * k / 2
+			if
+				size.X > 0
+				and size.Y > 0
+				and x + half > p.X - gap
+				and x - half < p.X + size.X + gap
+				and top + height * k > p.Y - gap
+				and top + 30 * k < p.Y + size.Y + gap
+			then
+				local after = math.max(left, p.X + size.X + gap)
+				local before = math.min(right, p.X - gap)
+				local rightK = (right - after) / box
+				local leftK = (before - left) / box
+				local underY = p.Y + size.Y + gap
+				local underK = math.min((right - left) / box, (bottom - underY) / height)
+				if underK > rightK and underK > leftK then
+					top, k = underY, math.max(0.1, math.min(k, underK))
+					x = center(left, right, k)
+				elseif rightK >= leftK then
+					k = math.max(0.1, math.min(k, rightK))
+					x = center(after, right, k)
+				else
+					k = math.max(0.1, math.min(k, leftK))
+					x = center(left, before, k)
+				end
+			end
+		end
 		skipScale.Scale = k
-
 		skipBox.Position = UDim2.fromOffset(x - origin.X, top + 30 * k - origin.Y)
 	end
 	holder:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
@@ -1116,10 +1170,26 @@ local function buildHud()
 			slot:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
 			slot:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
 		end
+		local watchSkin
+		watchSkin = function(button: Instance)
+			if button.Name == "FreeSkin" and button:IsA("GuiObject") then
+				button:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
+				button:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
+				button:GetPropertyChangedSignal("Visible"):Connect(placeSkip)
+				placeSkip()
+			end
+		end
+		if menuGui and not UserInputService.TouchEnabled then
+			menuGui.ChildAdded:Connect(watchSkin)
+			local free = menuGui:FindFirstChild("FreeSkin")
+			if free then
+				watchSkin(free)
+			end
+		end
 		placeSkip()
 	end)
 	placeSkip()
-	local skipHit = Hud.button(skipBox, "offer", 6, 6, SKIP, -1, function()
+	local skipHit = Hud.button(skipBox, "skipMedal", 6, 6, SKIP, -1, function()
 		if skipProduct and skipProduct.ProductId ~= 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
 		else
@@ -1129,13 +1199,13 @@ local function buildHud()
 	skipHit.Name = "SkipEvolve"
 	skipHit.ZIndex = 6
 	skipHit.Visible = false
-	OfferMedallion.mount(skipHit, skipBox, gui, SKIP)
+	OfferMedallion.mount(skipHit, skipBox, gui, SKIP, OfferPalette.Skip.Medal)
 	local defaultSkipIcon = UiConfig.FormIcons.Tornado
 	local skipIcon = Menu.icon(skipHit, defaultSkipIcon, SKIP / 2, 69, 76)
 	skipIcon.Name = "NextForm"
 	skipIcon.ZIndex = 8
-	local headline = Hud.block(skipHit, "OfferHeadline", "navy", 7, 0, 126, 34, 12, 9)
-	local title = Menu.label(headline, 63, 15, "SKIP EVOLVE", 24, nil, Color3.fromHex("FFF1B6"))
+	local headline = Hud.block(skipHit, "OfferHeadline", "skipTitle", 7, 0, 126, 34, 12, 9)
+	local title = Menu.label(headline, 63, 15, "SKIP EVOLVE", 24, nil, Color3.fromHex(OfferPalette.Skip.TitleInk))
 	Menu.fitText(title, 124)
 	title.Size = UDim2.fromOffset(title.Size.X.Offset, 27)
 	title.TextScaled = true
@@ -1143,10 +1213,12 @@ local function buildHud()
 	local pricePill = Menu.frame(skipHit, 16, 104, 108, 32)
 	pricePill.Name = "Price"
 	pricePill.ZIndex = 9
-	local priceTint = Hud.paint(pricePill, "navy", -1, 9)
+	local priceTint = Hud.paint(pricePill, "offerBlocked", -1, 9)
 	local priceAvailableColor, pricePreviewColor = Hud.colors("robux"), priceTint.Color
 	local priced = false
 	local skipPrice = Menu.label(pricePill, 54, 14, "SOON", 25)
+	local skipPriceOutline = skipPrice:FindFirstChildOfClass("UIStroke")
+	local skipPriceOutlineDefault = if skipPriceOutline then skipPriceOutline.Transparency else 0
 	Menu.fitText(skipPrice, 106)
 	skipPrice.Size = UDim2.fromOffset(skipPrice.Size.X.Offset, 27)
 	skipPrice.TextScaled = true
@@ -1165,6 +1237,10 @@ local function buildHud()
 		if available ~= priced then
 			priced = available
 			priceTint.Color = if available then priceAvailableColor else pricePreviewColor
+			Style.shopCaption(skipPrice, available)
+			if skipPriceOutline and not available then
+				skipPriceOutline.Transparency = skipPriceOutlineDefault
+			end
 		end
 		if skipProduct and skipProduct.ProductId ~= 0 then
 			-- preço real do site (Price_<Key>, PriceService); sem ele, o texto da Config
@@ -1277,7 +1353,15 @@ local function buildHud()
 	-- Gears que este rebirth vai dar (mesma conta do servidor, TornadoService.rebirth); XP segue subindo com a janela aberta
 	local function gearsGain(): number
 		local level, xp, rebirths = progress()
-		return Wind.gearsForRebirth(WindConfig :: any, rebirths + 1, xp / Tornado.xpToNext(cfg, level))
+		local _, coachingGears = Onboarding.rebirthReward(
+			rebirths,
+			rebirths + 1,
+			OnboardingConfig.FirstRebirthScrap,
+			OnboardingConfig.SecondRebirthGears
+		)
+		local multiplier = (localPlayer:GetAttribute("PerkGears") :: number?) or 1
+		return coachingGears
+			or Wind.gearsForRebirth(WindConfig :: any, rebirths + 1, xp / Tornado.xpToNext(cfg, level)) * multiplier
 	end
 	-- Textos e altura da janela conforme as linhas que valem
 	local function layout()
@@ -1302,7 +1386,9 @@ local function buildHud()
 		rows[5].Icon.Image = if unlocked then UiConfig.FormIcons[unlocked] or "" else ""
 		-- a última linha avisa os OBJECTS no 1º rebirth que os abre; depois mostra os Gears
 		local opensObjects = r + 1 == WindConfig.UnlockRebirths
-		rows[6].Text.Text = if opensObjects then "NEW: OBJECTS!" else `GEARS +{gain}`
+		rows[6].Text.Text = if opensObjects
+			then `NEW: OBJECTS! +{OnboardingConfig.FirstRebirthScrap} SCRAP`
+			else `GEARS +{gain}`
 		rows[6].Icon.Image = if opensObjects then WindConfig.Art.Chest else WindConfig.Art.GearIcon
 		rows[5].Frame.Visible = unlocked ~= nil
 		rows[6].Frame.Visible = opensObjects or gain > 0
@@ -1385,24 +1471,31 @@ local function buildHud()
 		local form = cfg.Forms[Tornado.form(cfg, level)].Name
 		local ratio = math.clamp(xp / need, 0, 1)
 		currentPortrait(form)
-		-- direita: próxima forma colorida + nível; se ainda depende de rebirth, silhueta + quantos rebirths
+		-- direita: próxima forma colorida + nível; a do PRÓXIMO rebirth também fica colorida (é o prêmio dele);
+		-- só a que depende de mais de um rebirth vira silhueta + quantos rebirths
 		local upcoming = cfg.Forms[Tornado.form(cfg, level) + 1]
 		local needed = if upcoming then Tornado.rebirthsFor(cfg, upcoming.From) else 0
 		local locked = needed > rebirths
-		nextPortrait(upcoming and upcoming.Name, locked)
+		nextPortrait(upcoming and upcoming.Name, needed > rebirths + 1)
 		updateSkip(level, rebirths, window.Visible)
 		nextText.TextSize = if locked then 30 else 34
 		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
 		local cap = Tornado.maxLevel(cfg, rebirths)
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
-		nextText.Text = if not upcoming
-			then "MAX FORM"
-			elseif locked and needed == rebirths + 1 then (if level >= cap
-				then (if rebirth then "REBIRTH NOW!" else "FILL XP BAR")
-				else `REBIRTH LVL {cap}`)
-			elseif locked then `NEED {needed} REBIRTHS`
-			else `NEXT: LVL {upcoming.From}`
+		if not upcoming then
+			NativeText.plain(nextText, "MAX FORM")
+		elseif locked and needed == rebirths + 1 then
+			if level >= cap then
+				NativeText.plain(nextText, if rebirth then "REBIRTH NOW!" else "FILL XP BAR")
+			else
+				NativeText.set(nextText, "hud_rebirth_level", { level = cap }, `REBIRTH LVL {cap}`)
+			end
+		elseif locked then
+			NativeText.set(nextText, "hud_need_rebirths", { count = needed }, `NEED {needed} REBIRTHS`)
+		else
+			NativeText.set(nextText, "hud_next_level", { level = upcoming.From }, `NEXT: LVL {upcoming.From}`)
+		end
 		-- No teto absoluto continua contando XP; não há próxima meta nem outro rebirth.
 		if level >= cap and rebirths >= Tornado.maxRebirths(cfg) then
 			local amount = string.format("%.3g", xp)
@@ -1411,12 +1504,15 @@ local function buildHud()
 				local grouped = string.gsub(digits, "(%d%d%d)", "%1,")
 				amount = string.gsub(string.reverse(grouped), "^,", "")
 			end
-			label.Text = `XP {amount}`
+			NativeText.set(label, "hud_xp_total", { value = amount }, `XP {amount}`)
+		elseif evolve or rebirth then
+			NativeText.plain(label, "XP FULL")
 		else
-			label.Text = if evolve or rebirth then "XP FULL" else `XP {short(xp)}/{short(need)}`
+			local current, goal = short(xp), short(need)
+			NativeText.set(label, "hud_xp_progress", { current = current, goal = goal }, `XP {current}/{goal}`)
 		end
 		formText.Text = string.upper(form)
-		levelText.Text = `LVL {level}`
+		NativeText.set(levelText, "hud_level", { level = level }, `LVL {level}`)
 		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
 		local buff = localPlayer:GetAttribute("BuffXp")
 		local mult = Tornado.xpBonus(cfg, rebirths) * (if type(buff) == "number" and buff > 1 then buff else 1)
@@ -1424,7 +1520,7 @@ local function buildHud()
 		bonusText.Text = if mult >= 10
 			then `XP {math.floor(mult + 0.5)}x`
 			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
-		clip.Size = UDim2.fromOffset((566 + E) * ratio, FILL_H)
+		xpBar.Set(ratio)
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		if compact then
 			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"
@@ -1463,6 +1559,7 @@ local function buildHud()
 			-- comemoração curta do nível novo (pulo da barra) + carta NEW LEVEL!
 			label.TextSize = 58
 			TweenService:Create(label, TweenInfo.new(0.35, Enum.EasingStyle.Back), { TextSize = 48 }):Play()
+			HudFx.react(xpBar.Root)
 			showLevelUp(lastLevel, level, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
 		end
 		loaded = true

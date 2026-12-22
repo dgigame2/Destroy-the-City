@@ -7,7 +7,7 @@ return table.freeze({
 	TutorialFlag = "TutorialActive",
 	BigScrap = 1000, -- card do DAILY: a partir daqui o ícone é a montanha de Scrap (antes do VIP)
 	EscSeconds = 6, -- quanto tempo o aviso "nível salvo" fica depois de fechar o menu do Roblox (ESC)
-	AutoOpenDelay = 2.5, -- segundos depois de entrar até abrir sozinha (1x por sessão, fora do tutorial)
+	AutoOpenDelay = 2.5, -- segundos depois da 1ª destruição da sessão até abrir sozinha (1x por dia, fora do tutorial)
 	-- faixas rolando atrás do menu do Roblox (Ui/PauseMarquee). Height = fração da tela; Unit e Speed em alturas da faixa
 	Marquee = table.freeze({
 		TopText = "DAILY REWARDS WAITING!",

@@ -12,11 +12,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local OfferPalette = require(Shared.Config.OfferPalette)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
-local Prices = require(Shared.Logic.Prices)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Motion = require(script.Parent.Parent.Ui.Motion)
@@ -95,7 +95,6 @@ function StarterHud.init()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	local pack = MonetizationConfig.Starter
 	local offer = product()
 	local available = offer ~= nil and offer.ProductId ~= 0
 	local window = Menu.window(
@@ -103,7 +102,7 @@ function StarterHud.init()
 		icons.StarterPack,
 		{ { Name = "PACK", Icon = icons.StarterPack, Height = 392 } },
 		760,
-		584
+		516 -- 392 do cartão + cabeçalho: sem sobra embaixo, a janela fica maior no celular
 	)
 	local pane = window.Panes[1]
 	window.OnOpen = function()
@@ -112,13 +111,18 @@ function StarterHud.init()
 		local have = owned()
 		local onSale = not have and item ~= nil and item.ProductId ~= 0
 		StarterCard.draw(pane, have, onSale, function(card)
-			local theme = if onSale then "shopBuy" else "shopBlocked"
+			local theme = if onSale then "shopBuy" elseif have then "shopOwned" else "shopBlocked"
 			local button = Menu.button(card, theme, PW / 2 - 120, 312, 240, 50, 11, if onSale then buy else nil)
-			local caption = if have then "OWNED" elseif onSale then `BUY  {Style.Robux} {pack.Price}` else "COMING SOON"
+			local caption = if have then "OWNED" elseif onSale then "" else "COMING SOON"
 			local label = Menu.label(button, 120, Menu.mid(50), caption, 17)
 			Menu.fitText(label, 230)
 			label.TextScaled = true
 			Style.shopCaption(label, onSale)
+			if have then
+				Style.ownedCaption(label)
+			elseif onSale then
+				StarterCard.bindPrice(label, true, "BUY  ")
+			end
 			return button
 		end)
 	end
@@ -129,7 +133,7 @@ function StarterHud.init()
 	holder.Name = "StarterButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button = Hud.button(holder, "offer", 6, TOP + 6, W, -1, function()
+	local button = Hud.button(holder, "starterMedal", 6, TOP + 6, W, -1, function()
 		if window.IsOpen() then
 			window.Close()
 		else
@@ -138,30 +142,15 @@ function StarterHud.init()
 	end)
 	button.Name = "StarterPack"
 	button.ZIndex = 6
-	OfferMedallion.mount(button, holder, gui, W)
+	OfferMedallion.mount(button, holder, gui, W, OfferPalette.Starter.Medal)
 	local iconSize = 92
 	local icon = Menu.icon(button, icons.StarterPack, W / 2, H * 0.54, iconSize)
 	icon.ZIndex = 8
-	local priceAttr = Prices.attr(pack.Key)
-	local advertised = if offer then offer.PriceLabel else pack.Price
-	local function badgePrice(): string
-		local price = if available
-			then Prices.label(ReplicatedStorage:GetAttribute(priceAttr), advertised)
-			else advertised
-		return `{Style.Robux} {price}`
-	end
-	local priceTag = Hud.price(button, 124, H - 28, badgePrice(), available)
-	if available then
-		local priceWatch = ReplicatedStorage:GetAttributeChangedSignal(priceAttr):Connect(function()
-			priceTag.Text = badgePrice()
-		end)
-		gui.Destroying:Once(function()
-			priceWatch:Disconnect()
-		end)
-	end
-	local nameplate = Hud.block(button, "Nameplate", "navy", 4, -15, W - 8, 49, 12, 9)
+	local priceTag = Hud.price(button, 124, H - 28, "", available)
+	StarterCard.bindPrice(priceTag, available, "")
+	local nameplate = Hud.block(button, "Nameplate", "starterTitle", 4, -15, W - 8, 49, 12, 9)
 	local tag = Style.heavy("Title", "STARTER\nPACK", 25)
-	tag.TextColor3 = Color3.fromHex("FFF1B6")
+	tag.TextColor3 = Color3.fromHex(OfferPalette.Starter.TitleInk)
 	tag.TextWrapped = false
 	tag.LineHeight = 0.87
 	tag.Size = UDim2.new(1, -8, 1, 0)
@@ -289,9 +278,15 @@ function StarterHud.init()
 		-- mesmo tamanho do botão SKIP EVOLVE (celular e PC) (a caixa dele tem a mesma largura de desenho que a nossa)
 		local skip = playerGui:FindFirstChild("TornadoHud")
 		skip = skip and skip:FindFirstChild("SkipEvolveBox")
-		if skip and skip:IsA("GuiObject") and skip.AbsoluteSize.X > 0 then
-			ideal = skip.AbsoluteSize.X / base.X
-			floor = ideal
+		if skip and skip:IsA("GuiObject") then
+			local reference = skip:GetAttribute("StarterReferenceScale")
+			if UserInputService.TouchEnabled and skip.AbsoluteSize.X > 0 then
+				ideal = skip.AbsoluteSize.X / base.X
+				floor = ideal
+			elseif type(reference) == "number" then
+				ideal = reference * skip.Size.X.Offset / base.X
+				floor = ideal
+			end
 		end
 		local k = ideal
 		local spot

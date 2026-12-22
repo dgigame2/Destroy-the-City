@@ -301,17 +301,17 @@ function MegaBuildings.SpaceCenter(V)
 	local box = V.box
 	local boxes = {
 		-- hangar (vão de portão azul na frente)
-		box(46, 38, 62, -30, 0, 0, "WallWhite"),
-		box(46.8, 1, 62.8, -30, 38, 0, "Trim"),
-		box(20, 28, 0.6, -30, 0, -31.3, "ToyBlue"),
-		box(46.4, 2, 0.6, -30, 30, -31.3, "ToyBlue"),
+		box(46, 38, 62, 30, 0, 0, "WallWhite"),
+		box(46.8, 1, 62.8, 30, 38, 0, "Trim"),
+		box(20, 28, 0.6, 30, 0, -31.3, "ToyBlue"),
+		box(46.4, 2, 0.6, 30, 30, -31.3, "ToyBlue"),
 		-- plataforma de lançamento
-		box(36, 6, 36, 28, 0, 0, "Concrete"),
+		box(36, 6, 36, -28, 0, 0, "Concrete"),
 	}
 	-- foguete: corpo em degraus, ogiva e aletas
 	local top = V.stack(
 		boxes,
-		28,
+		-28,
 		0,
 		6,
 		{ { 9, 12 }, { 9, 14 }, { 9, 14 }, { 8, 8 }, { 6.4, 4 }, { 4.4, 3 }, { 2.4, 2.4 } },
@@ -321,25 +321,25 @@ function MegaBuildings.SpaceCenter(V)
 			"WallWhite",
 		}
 	)
-	table.insert(boxes, box(1, 4, 1, 28, top, 0, "Metal"))
+	table.insert(boxes, box(1, 4, 1, -28, top, 0, "Metal"))
 	for _, dx in { -6.4, 6.4 } do
-		table.insert(boxes, box(3.4, 6, 3.4, 28 + dx, 6, 0, "ToyRed"))
+		table.insert(boxes, box(3.4, 6, 3.4, -28 + dx, 6, 0, "ToyRed"))
 	end
 	-- torre de serviço: quatro pernas, plataformas e braço até o foguete
 	local prev = 6
 	for _, y in { 14, 26, 38, 50, 58 } do
-		for _, x in { 39, 45 } do
+		for _, x in { -39, -45 } do
 			for _, z in { -3, 3 } do
 				table.insert(boxes, box(1.4, y - prev, 1.4, x, prev, z, "Steel"))
 			end
 		end
 		if y < 58 then
-			table.insert(boxes, box(7.4, 1, 8, 42, y, 0, "Metal"))
-			table.insert(boxes, box(5.8, 0.8, 1.2, 35.4, y + 0.1, 0, "Metal"))
+			table.insert(boxes, box(7.4, 1, 8, -42, y, 0, "Metal"))
+			table.insert(boxes, box(5.8, 0.8, 1.2, -35.4, y + 0.1, 0, "Metal"))
 		end
 		prev = y + 1
 	end
-	V.add(boxes, box(7.4, 1, 8, 42, 58, 0, "Metal"), box(3, 3, 3, 42, 59, 0, "Light"))
+	V.add(boxes, box(7.4, 1, 8, -42, 58, 0, "Metal"), box(3, 3, 3, -42, 59, 0, "Light"))
 	return { Name = "SpaceCenter", Tier = 7, Boxes = boxes }
 end
 

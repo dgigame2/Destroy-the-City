@@ -22,6 +22,7 @@ local ShopMenu = require(script.Parent.Parent.Ui.ShopMenu)
 local IndexMenu = require(script.Parent.Parent.Ui.IndexMenu)
 local SettingsMenu = require(script.Parent.Parent.Ui.SettingsMenu)
 local Options = require(script.Parent.Parent.Options)
+local PaintballOffer = require(script.Parent.Parent.Ui.PaintballOffer)
 
 local icons = MonetizationConfig.Icons
 local localPlayer = Players.LocalPlayer
@@ -66,9 +67,23 @@ function MenuController.init()
 	scale.Parent = grid
 
 	local openBundle: (string) -> ()
+	local openFree: (string?) -> ()
+	local index: TextButton
 	local indexWindow, manageSkin = IndexMenu.build(function(bundleKey)
 		openBundle(bundleKey)
+	end, function(formName)
+		openFree(formName)
 	end)
+	local _, openReward = PaintballOffer.build(function()
+		manageSkin("Paintball", not index.Visible)
+	end)
+	openFree = openReward
+	local freeSkin, setFreeSkinRoom = PaintballOffer.shortcut(gui, function()
+		openFree(nil)
+	end)
+	local freeScale = Instance.new("UIScale")
+	freeScale.Parent = freeSkin
+	local diameter = PaintballOffer.Diameter
 	local shopWindow, open = ShopMenu.build(manageSkin)
 	openBundle = open
 	local windows = {
@@ -141,7 +156,7 @@ function MenuController.init()
 	word.ZIndex = 7
 	word.Parent = shop
 	MenuFx.wire(shop, basket, "SHOP", 0)
-	local index = button("purple", icons.Index, "INDEX", windows.Index, 2)
+	index = button("purple", icons.Index, "INDEX", windows.Index, 2)
 	-- Usa a célula que o tutorial esconde; não acrescenta outro espaço no dock.
 	local early: TextButton
 	early = button("purple", icons.Skin, "SKINS", windows.Index, 2, function()
@@ -163,13 +178,16 @@ function MenuController.init()
 		local owned = false
 		if type(raw) == "string" then
 			local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
-			if ok and type(data) == "table" and type(data.Bundles) == "table" then
-				for _, bundle in MonetizationConfig.Bundles do
-					owned = owned or data.Bundles[bundle.Key] == true
+			if ok and type(data) == "table" then
+				owned = type(data.FreeSkins) == "table" and data.FreeSkins.Paintball == true
+				if type(data.Bundles) == "table" then
+					for _, bundle in MonetizationConfig.Bundles do
+						owned = owned or data.Bundles[bundle.Key] == true
+					end
 				end
 			end
 		end
-		early.Visible = candidate and owned
+		early.Visible = candidate and (owned or localPlayer:GetAttribute(PaintballOffer.OwnedAttribute) == true)
 	end
 	local function watchFocus(child: Instance)
 		if child:IsA("ScreenGui") and child.Name == "TutorialFocus" then
@@ -190,7 +208,7 @@ function MenuController.init()
 	index:GetPropertyChangedSignal("Visible"):Connect(updateEarly)
 	gui:GetPropertyChangedSignal("Enabled"):Connect(updateEarly)
 	GuiService:GetPropertyChangedSignal("MenuIsOpen"):Connect(updateEarly)
-	for _, attribute in { "TornadoLevel", "InMatch", "Perks" } do
+	for _, attribute in { "TornadoLevel", "InMatch", "Perks", PaintballOffer.OwnedAttribute } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(updateEarly)
 	end
 	updateEarly()
@@ -224,8 +242,17 @@ function MenuController.init()
 		local touch = UserInputService.TouchEnabled
 		local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
 		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, lp, -screen.Min.Y, screen.Height)
-		scale.Scale = d.Scale
-		grid.Position = UDim2.fromOffset(if touch then 6 else 10, d.Y)
+		local owned, seconds = PaintballOffer.state()
+		local dockY, freeY, dockScale, badgeScale =
+			PaintballOffer.desktopDock(area.Y, d, lp, not touch and (owned or seconds ~= nil))
+		scale.Scale = dockScale
+		grid.Position = UDim2.fromOffset(if touch then 6 else 10, dockY)
+		if not touch then
+			freeScale.Scale = math.max(0.1, badgeScale)
+			local half = diameter * badgeScale / 2
+			freeSkin.Position = UDim2.fromOffset(14 + half, freeY + half)
+			setFreeSkinRoom(owned or seconds ~= nil)
+		end
 		local m = UiLayout.leftMenu(d.Horizontal, lp, touch, d.Compact)
 		for target, r in { [shop] = m.Shop, [index] = m.Index, [settings] = m.Settings } :: { [GuiObject]: any } do
 			target.Position = UDim2.fromOffset(r.X + r.W / 2, r.Y + r.H / 2) -- botões com âncora no centro
@@ -235,6 +262,79 @@ function MenuController.init()
 		shop.Size = UDim2.fromOffset(m.Shop.W, m.Shop.H)
 		basket.Position = UDim2.fromOffset(sc.IconX, sc.IconY + (m.Shop.H - shopRect.H) / 2)
 	end
+	local function placeMobileReward()
+		if not UserInputService.TouchEnabled or not gui.Enabled then
+			return
+		end
+		local area, origin = gui.AbsoluteSize, gui.AbsolutePosition
+		if area.X <= 0 or area.Y <= 0 then
+			return
+		end
+		local blocked: { UiLayout.Rect } = {}
+		local function avoid(surfaceName: string, childName: string)
+			local surface = playerGui:FindFirstChild(surfaceName)
+			local box = surface and surface:FindFirstChild(childName, true)
+			if
+				surface
+				and surface:IsA("ScreenGui")
+				and surface.Enabled
+				and box
+				and box:IsA("GuiObject")
+				and box.Visible
+			then
+				local where, size = box.AbsolutePosition - origin, box.AbsoluteSize
+				if size.X > 0 and size.Y > 0 then
+					table.insert(blocked, UiLayout.rect(where.X, where.Y, size.X, size.Y))
+				end
+			end
+		end
+		avoid("StarterHud", "StarterButton")
+		avoid("QuestHud", "Panel")
+		avoid("BuffHud", "Offer") -- a Column tem altura 0: o bloco que ocupa lugar é a oferta
+		avoid("TornadoHud", "SkipEvolveBox")
+		avoid("TornadoHud", "XpBar")
+		avoid("PvpHud", "Keys")
+		avoid("WindObjects", "Currencies")
+		local limit = math.min(area.Y * 0.56, area.Y - 100)
+		local leftEdge = math.max(4, area.X * 0.48)
+		local preferred = math.clamp(math.min(area.X, area.Y) / 650, 0.52, 0.72)
+		for _, k in { preferred, math.min(preferred, 0.48), 0.40 } do
+			local size = diameter * k
+			local right = area.X - size - 8
+			for y = 7, limit - size, 6 do
+				for left = right, leftEdge, -8 do
+					local candidate = UiLayout.rect(left, y, size, size)
+					local clear = true
+					for _, other in blocked do
+						if UiLayout.intersects(candidate, other, 6) then
+							clear = false
+							break
+						end
+					end
+					if clear then
+						freeScale.Scale = k
+						freeSkin.Position = UDim2.fromOffset(left + size / 2, y + size / 2)
+						setFreeSkinRoom(true)
+						return
+					end
+				end
+			end
+		end
+		-- Never replace a different HUD control on a completely blocked safe area.
+		setFreeSkinRoom(false)
+	end
+	freeSkin:GetPropertyChangedSignal("Visible"):Connect(function()
+		fit()
+		placeMobileReward()
+	end)
+	gui:GetPropertyChangedSignal("Enabled"):Connect(placeMobileReward)
+	Style.onResize(gui, placeMobileReward)
+	task.spawn(function()
+		while gui.Parent do
+			placeMobileReward()
+			task.wait(0.4)
+		end
+	end)
 	Style.onResize(gui, fit)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(fit)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
@@ -244,7 +344,7 @@ function MenuController.init()
 		if processed then
 			return
 		end
-		if Options.matches("Shop", input) then
+		if Options.matches("Shop", input) and (shop.Visible or windows.Shop.IsOpen()) then -- escondido = tutorial
 			toggle(windows.Shop)
 		elseif Options.matches("Index", input) then
 			if windows.Index.IsOpen() then

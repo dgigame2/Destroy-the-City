@@ -1,7 +1,10 @@
 --!strict
 -- Bases do HUD de partida. Icones e rotulos ficam fora da camada de acabamento.
 
-local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
+local config = game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config
+local UiConfig = require(config.UiConfig)
+local UiPalette = require(config.UiPalette)
+local OfferPalette = require(config.OfferPalette)
 local Motion = require(script.Parent.Motion)
 local Style = require(script.Parent.Style)
 local Menu = require(script.Parent.Menu)
@@ -9,6 +12,17 @@ local c = UiConfig.LowPoly
 local white = Color3.new(1, 1, 1)
 local ink = Color3.fromHex(c.Ink)
 local Hud = {}
+
+local offerThemes = {
+	starterMedal = OfferPalette.Starter.Shell,
+	skipMedal = OfferPalette.Skip.Shell,
+	starterTitle = OfferPalette.Starter.Nameplate,
+	skipTitle = OfferPalette.Skip.Nameplate,
+}
+
+local function isMedal(theme: string): boolean
+	return theme == "offer" or theme == "starterMedal" or theme == "skipMedal"
+end
 
 local function round(parent: GuiObject, radius: number)
 	local corner = Instance.new("UICorner")
@@ -30,8 +44,14 @@ local function layer(parent: GuiObject, name: string, radius: number, z: number,
 end
 
 function Hud.colors(theme: string): ColorSequence
-	local p = (c.Colors :: any)[theme]
-	local offer = theme == "offer"
+	if theme == "robux" then
+		return ColorSequence.new(Color3.fromHex(UiPalette.Buy[1]), Color3.fromHex(UiPalette.Buy[2]))
+	end
+	if theme == "offerBlocked" then
+		return ColorSequence.new(Color3.fromHex(UiPalette.Blocked[1]), Color3.fromHex(UiPalette.Blocked[2]))
+	end
+	local p = offerThemes[theme] or (c.Colors :: any)[theme]
+	local offer = isMedal(theme)
 	return ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromHex(p[1])),
 		ColorSequenceKeypoint.new(if offer then 0.22 else 0.13, Color3.fromHex(p[2])),
@@ -96,7 +116,7 @@ function Hud.paint(target: GuiObject, theme: string, radius: number, z: number, 
 	local r = if radius < 0 then radius else math.max(0, radius - inset)
 	local face = layer(base, "Face", r, z, inset, if flat then 0 else c.Lift)
 	local g = Instance.new("UIGradient")
-	g.Rotation = if theme == "offer" then 36 else 90
+	g.Rotation = if isMedal(theme) then 36 else 90
 	g.Color = Hud.colors(theme)
 	g.Parent = face
 	if not flat then
@@ -110,33 +130,6 @@ function Hud.paint(target: GuiObject, theme: string, radius: number, z: number, 
 		finish(face, r)
 	end
 	return g
-end
-
--- A barra encolhe junto do progresso, mas o relevo sempre ocupa a mesma fração da altura.
-function Hud.barColors(top: Color3, bottom: Color3): ColorSequence
-	return ColorSequence.new({
-		ColorSequenceKeypoint.new(0, top:Lerp(white, 0.3)),
-		ColorSequenceKeypoint.new(0.18, top),
-		ColorSequenceKeypoint.new(0.75, top:Lerp(bottom, 0.65)),
-		ColorSequenceKeypoint.new(1, bottom),
-	})
-end
-
-function Hud.barFill(target: GuiObject, top: Color3, bottom: Color3, z: number): (UIGradient, Frame)
-	target.BackgroundTransparency = 1
-	local lip = layer(target, "FillLip", -1, z, 0, 0)
-	lip.BackgroundColor3 = bottom:Lerp(ink, 0.45)
-	local face = layer(lip, "FillFace", -1, z, 0, 0)
-	face.Size = UDim2.fromScale(1, 0.81)
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 90
-	gradient.Color = Hud.barColors(top, bottom)
-	gradient.Parent = face
-	local shine = layer(face, "TopShine", -1, z, 0, 0)
-	shine.Position = UDim2.fromScale(0.06, 0.13)
-	shine.Size = UDim2.fromScale(0.88, 0.14)
-	shine.BackgroundTransparency = 0.52
-	return gradient, lip
 end
 
 function Hud.block(
@@ -219,12 +212,15 @@ function Hud.shortcut(hit: GuiButton, id: string, title: string): ImageLabel
 end
 
 function Hud.price(button: GuiButton, w: number, y: number, amount: string, robuxAvailable: boolean?): TextLabel
-	local theme = if robuxAvailable then "robux" else "navy"
+	local theme = if robuxAvailable then "robux" else "offerBlocked"
 	local pill = Hud.block(button, "Price", theme, (button.Size.X.Offset - w) / 2, y, w, 46, -1, 9)
 	local price = Menu.label(pill, w / 2, 21, amount, 25)
 	Menu.fitText(price, w - 4)
 	price.TextScaled = true
 	price.ZIndex = 10
+	if robuxAvailable then
+		Style.shopCaption(price, true)
+	end
 	return price
 end
 

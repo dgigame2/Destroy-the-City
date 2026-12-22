@@ -1,0 +1,28 @@
+--!strict
+-- Generated from Wave_Break_24.json (Roblox X/Y/Z, common ground pivot).
+return table.freeze({
+	table.freeze({ Size = table.freeze({ 20.05, 5.885, 20.698 }), Center = table.freeze({ 0.025, 2.943, -2.851 }) }),
+	table.freeze({ Size = table.freeze({ 20.155, 7.683, 20.575 }), Center = table.freeze({ 0.025, 3.841, -2.936 }) }),
+	table.freeze({ Size = table.freeze({ 20.259, 10.259, 20.381 }), Center = table.freeze({ 0.025, 5.13, -3.043 }) }),
+	table.freeze({ Size = table.freeze({ 20.363, 12.347, 20.246 }), Center = table.freeze({ 0.025, 6.174, -3.114 }) }),
+	table.freeze({ Size = table.freeze({ 20.514, 13.367, 20.256 }), Center = table.freeze({ 0.048, 6.683, -3.094 }) }),
+	table.freeze({ Size = table.freeze({ 20.703, 13.827, 21.365 }), Center = table.freeze({ 0.09, 6.914, -2.479 }) }),
+	table.freeze({ Size = table.freeze({ 20.891, 14.011, 22.708 }), Center = table.freeze({ 0.133, 7.006, -1.7 }) }),
+	table.freeze({ Size = table.freeze({ 21.08, 14.166, 23.693 }), Center = table.freeze({ 0.175, 7.083, -1.068 }) }),
+	table.freeze({ Size = table.freeze({ 21.268, 14.202, 24.452 }), Center = table.freeze({ 0.217, 7.101, -0.54 }) }),
+	table.freeze({ Size = table.freeze({ 21.377, 14.114, 25.09 }), Center = table.freeze({ 0.219, 7.057, -0.082 }) }),
+	table.freeze({ Size = table.freeze({ 21.481, 13.89, 25.564 }), Center = table.freeze({ 0.219, 6.945, 0.295 }) }),
+	table.freeze({ Size = table.freeze({ 21.586, 13.52, 26.111 }), Center = table.freeze({ 0.219, 6.76, 0.715 }) }),
+	table.freeze({ Size = table.freeze({ 21.69, 12.99, 26.783 }), Center = table.freeze({ 0.219, 6.495, 1.203 }) }),
+	table.freeze({ Size = table.freeze({ 21.794, 12.397, 27.773 }), Center = table.freeze({ 0.219, 6.199, 1.875 }) }),
+	table.freeze({ Size = table.freeze({ 21.888, 11.626, 28.821 }), Center = table.freeze({ 0.213, 5.813, 2.581 }) }),
+	table.freeze({ Size = table.freeze({ 21.936, 10.693, 29.779 }), Center = table.freeze({ 0.185, 5.347, 3.155 }) }),
+	table.freeze({ Size = table.freeze({ 21.984, 9.693, 30.71 }), Center = table.freeze({ 0.157, 4.846, 3.522 }) }),
+	table.freeze({ Size = table.freeze({ 22.032, 8.75, 31.726 }), Center = table.freeze({ 0.129, 4.375, 3.904 }) }),
+	table.freeze({ Size = table.freeze({ 22.08, 7.28, 32.783 }), Center = table.freeze({ 0.101, 3.64, 4.281 }) }),
+	table.freeze({ Size = table.freeze({ 22.128, 5.465, 33.724 }), Center = table.freeze({ 0.073, 2.732, 4.568 }) }),
+	table.freeze({ Size = table.freeze({ 22.177, 4.176, 34.547 }), Center = table.freeze({ 0.045, 2.088, 4.735 }) }),
+	table.freeze({ Size = table.freeze({ 22.242, 3.065, 35.278 }), Center = table.freeze({ 0.025, 1.533, 4.836 }) }),
+	table.freeze({ Size = table.freeze({ 22.346, 1.81, 36.002 }), Center = table.freeze({ 0.025, 0.905, 4.962 }) }),
+	table.freeze({ Size = table.freeze({ 22.45, 1.237, 36.431 }), Center = table.freeze({ 0.025, 0.619, 5.015 }) }),
+})

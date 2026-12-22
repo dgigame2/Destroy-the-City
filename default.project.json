@@ -76,6 +76,11 @@
 				}
 			}
 		},
+		"StarterGui": {
+			"$properties": {
+				"ScreenOrientation": "LandscapeSensor"
+			}
+		},
 		"Workspace": {
 			"$properties": {
 				"StreamingEnabled": false

@@ -23,6 +23,7 @@ local Remotes = require(Shared.Remotes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
 local Style = require(script.Parent.Style)
+local WindowFx = require(script.Parent.WindowFx)
 
 local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
@@ -48,7 +49,7 @@ export type Snapshot = {
 	},
 	Gifts: { Rewards.Gift },
 	GiftPrize: { string },
-	GiftIcon: { [number]: string }, -- ícone do prêmio: arte da caixa ou do buff de XP
+	GiftIcon: { [number]: string }, -- ícone do prêmio: arte da caixa, do buff de XP ou do Scrap
 	GiftBand: { [number]: string }, -- "Base" | "Crate" | "Big" (cor do cartão)
 	Next: Rewards.Gift?,
 	Goals: { Goal },
@@ -99,7 +100,7 @@ local function loginDay(day: number, mult: number): (string, string, string)
 	return MonetizationConfig.Icons[pile], `{prize.Scrap}`, `{prize.Scrap} SCRAP`
 end
 
--- Ícone do prêmio sem moeda (presente/toast): arte da caixa, senão o ícone do buff de XP; nil = nenhum dos dois.
+-- Ícone do prêmio (presente/toast): arte da caixa, senão o ícone do buff de XP, senão o do Scrap; nil = nenhum.
 local function prizeIcon(prize: any): string?
 	for _, crate in WindConfig.Crates do
 		if crate.Id == prize.Crate then
@@ -111,7 +112,10 @@ local function prizeIcon(prize: any): string?
 		local icons = UiConfig.BuffHud.Icons
 		return if buff.Mult < 2 then icons.XpLow else icons.Xp
 	end
-	return nil
+	if (prize.Scrap or 0) > 0 then
+		return MonetizationConfig.Icons.ScrapSmall
+	end
+	return if (prize.XpBar or 0) > 0 then UiConfig.BuffHud.Icons.Xp else nil -- XP puro: sem buff, sem caixa
 end
 
 function RewardsData.snapshot(): Snapshot
@@ -140,7 +144,7 @@ function RewardsData.snapshot(): Snapshot
 	for i, gift in s.Gifts or {} do
 		unlock[i] = gift.Minutes * 60
 		claimed[i] = gift.Claimed == true
-		snapshot.GiftPrize[i] = Rewards.prizeText(gift.XpBar, gift.Scrap, gift.Buff, gift.Crate)
+		snapshot.GiftPrize[i] = Rewards.prizeText(gift.XpBar, gift.Scrap, gift.Buff, gift.Crate, gift.Gears)
 		snapshot.GiftBand[i] = if i == #s.Gifts then "Big" elseif gift.Crate then "Crate" else "Base"
 		local icon = prizeIcon(gift)
 		if icon then
@@ -364,6 +368,9 @@ local function toastTop(gui: ScreenGui): number
 end
 
 local function showGot(info: any)
+	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
+		return
+	end
 	local look = UiConfig.RewardToast
 	local lines = {}
 	local hasScrap = (info.Scrap or 0) > 0
@@ -382,6 +389,9 @@ local function showGot(info: any)
 	end
 	if hasGears then
 		table.insert(lines, `+{info.Gears} GEARS`)
+	end
+	if info.Offline then
+		table.insert(lines, "WHILE OFFLINE")
 	end
 	if info.Got then
 		table.insert(lines, tostring(info.Got))
@@ -498,6 +508,9 @@ local function showGot(info: any)
 	toastToken += 1
 	local token = toastToken
 	gui.Enabled = true
+	if toastRow then
+		task.defer(WindowFx.burst, toastRow) -- showGot só roda com o prêmio confirmado pelo servidor
+	end
 	task.delay(look.Seconds, function()
 		if toastToken == token then
 			stopCurrencyBurst()
@@ -533,6 +546,18 @@ function RewardsData.claim(kind: string, index: number?, onPaid: ((info: any) ->
 		end
 		notify()
 	end)
+end
+
+-- Scrap ganho fora do jogo (o servidor já somou ao carregar): avisa uma vez, com o jogador já na partida.
+function RewardsData.welcomeBack()
+	while localPlayer:GetAttribute("Retention") == nil or localPlayer:GetAttribute("InMatch") ~= true do
+		task.wait(0.5)
+	end
+	local scrap = localPlayer:GetAttribute("OfflineScrap")
+	if type(scrap) == "number" and scrap > 0 then
+		Feedback.play("Reward", { NoNumber = true })
+		showGot({ Scrap = scrap, Offline = true })
+	end
 end
 
 -- Dia UTC da retenção (nil = ainda sem dados).

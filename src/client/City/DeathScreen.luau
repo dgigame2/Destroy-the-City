@@ -6,7 +6,6 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProductConfig = require(Shared.Config.ProductConfig)
@@ -20,6 +19,9 @@ local Feedback = require(script.Parent.Parent.Feedback)
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
+local ShopFx = require(script.Parent.Parent.Ui.ShopFx)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local DeathScreen = {}
@@ -30,10 +32,12 @@ local pcfg = PvpConfig :: Pvp.Config
 local localPlayer = Players.LocalPlayer
 
 local holder: Frame
+local fitScale: UIScale
+local skullArt: GuiObject
+local leaving: Tween? = nil
 local title: TextLabel
 local line: TextLabel
-local progressFill: Frame? = nil
-local shine: UIGradient? = nil
+local progress: ProgressBar.Bar? = nil
 local evolvePrice: TextLabel? = nil
 local evolvePriceText = ""
 local tip: TextLabel? = nil
@@ -41,7 +45,7 @@ local tipIndex = 0
 local token = 0
 local SIZE = Vector2.new(500, 380)
 local SHORT_H = 330 -- tela baixa (UiConfig.CompactHeight): sem a linha da dica, o painel acaba logo abaixo do REVIVE
-local subtitles: { TextLabel } = {} -- linhas pequenas dos botões: 12 pt, 14 pt em tela baixa
+local subtitles: { TextLabel } = {} -- linhas de preço dos botões (UiConfig.DeathOffer)
 
 local function build()
 	local gui = Instance.new("ScreenGui")
@@ -59,6 +63,7 @@ local function build()
 	-- celular curto: encolhe para caber (10/12). Abaixo do HUD (topo ~70 px) e acima da borda, sem passar de 1x
 	local fit = Instance.new("UIScale")
 	fit.Parent = holder
+	fitScale = fit
 	local function refit()
 		local area = gui.AbsoluteSize
 		-- celular curto (decisão do usuário 11/12): esconde a dica e sobe as linhas pequenas para 14 pt; não encolhe
@@ -74,7 +79,8 @@ local function build()
 			tip.Visible = not short
 		end
 		for _, label in subtitles do
-			label.TextSize = math.floor((if short then 14 else 12) * 1.3 + 0.5) -- mesma conta do Menu.label
+			label.TextSize =
+				math.floor((if short then UiConfig.DeathOffer.Short else UiConfig.DeathOffer.Price) * 1.3 + 0.5) -- mesma conta do Menu.label
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
@@ -93,16 +99,13 @@ local function build()
 	titleSize.MaxTextSize = 21
 	titleSize.Parent = title
 	title.Parent = banner
-	local track = Style.block("Progress", "dark", UDim2.new(1, -90, 0, 22), 3, -1, false)
-	track.AnchorPoint = Vector2.new(0.5, 0)
-	track.Position = UDim2.new(0.5, 0, 0, 106)
-	track.Parent = holder
-	progressFill = Style.block("Fill", "orange", UDim2.fromScale(0, 1), 4, -1, false)
-	progressFill.Parent = track
+	progress = ProgressBar.new(holder, 45, 104, SIZE.X - 90, 26, ProgressBar.color("Death"), 4)
 	local skull = Style.art("Skull", UiConfig.Icons.Skull, UDim2.fromOffset(72, 72), 8)
 	skull.AnchorPoint = Vector2.new(0.5, 0.5)
 	skull.Position = UDim2.fromOffset(12, 6)
 	skull.Parent = holder
+	skullArt = skull
+	OfferFx.shine(banner, UDim.new(0, 14))
 	line = Style.label("Line", "", 18)
 	line.Position = UDim2.fromOffset(10, 70)
 	line.Size = UDim2.new(1, -20, 0, 32)
@@ -110,7 +113,7 @@ local function build()
 	line.TextWrapped = true
 	line.AutomaticSize = Enum.AutomaticSize.None
 	line.Parent = holder
-	-- Compras da tela de morte (o servidor entrega em Grants): REVIVE & EVOLVE (arco-íris) em cima do REVIVE HERE
+	-- Compras da tela de morte (o servidor entrega em Grants): REVIVE & EVOLVE em cima do REVIVE HERE
 	local function find(key: string): ProductConfig.Product?
 		for _, candidate in ProductConfig do
 			if candidate.Key == key then
@@ -128,29 +131,55 @@ local function build()
 	end
 	local evolveProduct = find("ReviveEvolve")
 	local evolveAvailable = evolveProduct ~= nil and evolveProduct.ProductId ~= 0
-	local evolve = Menu.button(holder, if evolveAvailable then "green" else "purple", 30, 146, 440, 80, 16, function()
-		buy(evolveProduct)
-	end)
-	shine = if evolveAvailable then nil else Style.rainbow(evolve)
-	Menu.label(evolve, 220, 28, "REVIVE & EVOLVE", 18)
-	evolvePrice = Menu.label(evolve, 220, 56, "", 12)
-	table.insert(subtitles, evolvePrice :: TextLabel)
+	local evolve = Menu.button(
+		holder,
+		if evolveAvailable then "shopBuy" else "shopBlocked",
+		30,
+		146,
+		440,
+		80,
+		16,
+		function()
+			buy(evolveProduct)
+		end
+	)
+	local evolveText = Menu.label(evolve, 220, 26, "REVIVE & EVOLVE", 20)
+	local evolveCost = Menu.label(evolve, 220, 55, "", UiConfig.DeathOffer.Price)
+	Style.shopCaption(evolveText, evolveAvailable)
+	Style.shopCaption(evolveCost, evolveAvailable)
+	evolvePrice = evolveCost
+	table.insert(subtitles, evolveCost)
 	local product = find("Revive")
 	local reviveAvailable = product ~= nil and product.ProductId ~= 0
-	local revive = Menu.button(holder, if reviveAvailable then "green" else "purple", 30, 238, 440, 70, 14, function()
-		buy(product)
-	end)
-	Menu.label(revive, 220, 24, "REVIVE HERE", 16)
-	table.insert(
-		subtitles,
-		Menu.label(
-			revive,
-			220,
-			48,
-			`{Style.Robux} {if product then product.PriceLabel else "?"} · GET YOUR LEVEL BACK`,
-			12
-		)
+	local revive = Menu.button(
+		holder,
+		if reviveAvailable then "shopBuy" else "shopBlocked",
+		30,
+		238,
+		440,
+		70,
+		14,
+		function()
+			buy(product)
+		end
 	)
+	local reviveText = Menu.label(revive, 220, 22, "REVIVE HERE", 16)
+	local reviveCost = Menu.label(
+		revive,
+		220,
+		47,
+		`{if product and reviveAvailable then `{Style.Robux} {product.PriceLabel}` else "SOON"} · GET YOUR LEVEL BACK`,
+		UiConfig.DeathOffer.Price
+	)
+	Style.shopCaption(reviveText, reviveAvailable)
+	Style.shopCaption(reviveCost, reviveAvailable)
+	for button, available in { [evolve] = evolveAvailable, [revive] = reviveAvailable } do
+		ShopFx.button(button)
+		if available then
+			OfferFx.shine(button, UDim.new(0, 14))
+		end
+	end
+	table.insert(subtitles, reviveCost)
 	tip = Style.label("Tip", "", 14)
 	tip.Position = UDim2.fromOffset(20, 322)
 	tip.Size = UDim2.new(1, -40, 0, 40)
@@ -160,7 +189,7 @@ local function build()
 	tip.ZIndex = 5
 	tip.Parent = holder
 	refit()
-	evolvePriceText = `{Style.Robux} {if evolveProduct then evolveProduct.PriceLabel else "?"}`
+	evolvePriceText = if evolveProduct and evolveAvailable then `{Style.Robux} {evolveProduct.PriceLabel}` else "SOON"
 end
 
 -- Caveira + REVENGE em cima de quem te matou, até você acertar de volta, ele morrer/sair ou passar REVENGE_SECONDS.
@@ -192,6 +221,7 @@ local function markRevenge(userId: number)
 	skull.AnchorPoint = Vector2.new(0.5, 0)
 	skull.Position = UDim2.fromScale(0.5, 0)
 	skull.Parent = mark
+	OfferFx.enter(skull)
 	local text = Style.label("Text", "REVENGE", 22)
 	text.AnchorPoint = Vector2.new(0.5, 0)
 	text.Position = UDim2.new(0.5, 0, 0, 62)
@@ -227,8 +257,8 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any, kill
 		elseif loss > 0 then `Lost {math.floor(loss)} XP ({math.floor(pcfg.DeathXpLoss * 100)}% of your bar)`
 		elseif could then "You already had enough XP to EVOLVE! Press R sooner."
 		else `You were {pct}% of the way to LV {level + 1}!`
-	if progressFill then
-		progressFill.Size = UDim2.fromScale(math.clamp(pct / 100, 0.05, 1), 1)
+	if progress then
+		progress.Set(pct / 100, `{pct}%`)
 	end
 	if type(killerId) == "number" then
 		markRevenge(killerId)
@@ -249,22 +279,21 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any, kill
 	token += 1
 	local mine = token
 	holder.Visible = true
-	holder.Size = UDim2.fromOffset(SIZE.X * 0.86, SIZE.Y * 0.86)
-	TweenService:Create(holder, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(SIZE.X, SIZE.Y) })
-		:Play()
+	if leaving then
+		leaving:Cancel()
+		leaving = nil
+	end
+	OfferFx.enter(holder, fitScale.Scale)
+	OfferFx.enter(skullArt)
+	OfferFx.burst(holder, UDim2.fromOffset(12, 6))
 	Feedback.shake(0.8, 0.4)
-	task.spawn(function() -- o arco-íris corre enquanto a tela está aberta
-		local t = 0
-		while token == mine and holder.Visible do
-			t += task.wait(1 / 30)
-			if shine then
-				shine.Offset = Vector2.new(math.sin(t * 1.5) * 0.25, 0)
-			end
-		end
-	end)
 	task.delay(SECONDS, function()
 		if token == mine then
-			holder.Visible = false
+			local scale = fitScale.Scale
+			leaving = OfferFx.exit(holder, function()
+				holder.Visible = false
+				fitScale.Scale = scale
+			end, scale)
 		end
 	end)
 end

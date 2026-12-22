@@ -16,15 +16,19 @@ return function(t)
 		t.equal(cfg.Gifts[8].Minutes, 90)
 	end)
 
-	t.test("presente de sessão nunca dá Scrap (só buff ou caixa que existe)", function()
+	t.test("presentes: 1.5x nos 10 min iniciais, moedas e caixa no meio, 2x só no fim", function()
 		local WindConfig = require("../src/shared/Config/WindConfig")
 		local crates = {}
 		for _, crate in WindConfig.Crates do
 			crates[crate.Id] = true
 		end
-		for _, gift in cfg.Gifts do
-			t.equal(gift.Scrap, 0)
-			t.truthy(gift.Buff ~= nil or crates[gift.Crate] == true)
+		for i, gift in cfg.Gifts do
+			local mult = if gift.Buff then gift.Buff.Mult else nil
+			t.equal(mult, if i <= 4 then 1.5 elseif i >= 7 then 2 else nil)
+			t.truthy(gift.Crate == nil or crates[gift.Crate] == true)
+			-- farm reentrando: moeda só nos do meio e pequena
+			t.equal(gift.Scrap, if i == 5 then 200 else 0)
+			t.equal(gift.Gears, if i == 6 then 5 else nil)
 		end
 		t.equal(cfg.Gifts[6].Crate, "Neighborhood")
 		t.equal(cfg.Gifts[8].Crate, "Airport")
@@ -47,6 +51,24 @@ return function(t)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 1.5), nil)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, "1"), nil)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 0 / 0), nil)
+	end)
+
+	t.test("Scrap offline: mínimo fora, teto de 8 h, nada antes do rebirth 1 e lixo no save = 0", function()
+		local now = 1_800_000_000
+		local function away(seconds, rebirths)
+			return Retention.offlineScrap(cfg, now - seconds, now, rebirths)
+		end
+		t.equal(away(599, 1), 0)
+		t.equal(away(600, 1), 10)
+		t.equal(away(8 * 3600, 1), 480)
+		t.equal(away(30 * 86400, 1), 480)
+		t.equal(away(8 * 3600, 4), 1200)
+		t.equal(away(8 * 3600, 0), 0)
+		t.equal(away(-3600, 1), 0) -- relógio do outro servidor adiantado
+		for _, bad in { "x", 0, -5, 0 / 0, math.huge, {} } do
+			t.equal(Retention.offlineScrap(cfg, bad, now, 1), 0)
+		end
+		t.equal(Retention.offlineScrap(cfg, nil, now, 1), 0) -- save antigo ou jogador novo
 	end)
 
 	-- quest ativa `i` completa (Progress = Target)

@@ -1,7 +1,7 @@
 --!strict
 -- Banner de região: ao cruzar o limite (RegionClient.onRegionChanged) mostra o nome grande e "LV 9+ · texto"
 -- embaixo do EVOLVE, por UiConfig.RegionBanner.Hold segundos. Entrada: desce e aparece, nome com overshoot, linha
--- de baixo logo depois. Saída: sobe e some rápido. Região nova no meio reinicia. Some durante o tutorial.
+-- de baixo logo depois. Saída: sobe e some rápido. Região nova no meio reinicia. No tutorial fica embaixo do objetivo.
 -- Só texto com contorno sobre uma faixa escura que some nas pontas (não tapa o jogo nem recebe clique).
 
 local GuiService = game:GetService("GuiService")
@@ -11,14 +11,16 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RewardsConfig = require(Shared.Config.RewardsConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 
+local Motion = require(script.Parent.Parent.Ui.Motion)
 local Style = require(script.Parent.Parent.Ui.Style)
 local RegionClient = require(script.Parent.RegionClient)
 
 local look = UiConfig.RegionBanner
-local YELLOW = Color3.fromRGB(255, 228, 90)
-local LIGHT = Color3.fromRGB(228, 244, 255)
+local YELLOW = Color3.fromHex("#FFD36E")
+local LIGHT = Color3.fromHex("#F5F8FF")
 
 local RegionBanner = {}
 
@@ -86,15 +88,23 @@ function RegionBanner.init()
 	local namePop = Instance.new("UIScale")
 	namePop.Parent = name
 	local info = line(root, look.Name + 4, look.Info, LIGHT)
+	local shineName = Motion.gleam(name)
 
 	-- embaixo do EVOLVE (mesmo se ele estiver escondido: o lugar é fixo), no centro
 	local function anchorY(): number
+		local below = 0
+		if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then -- o objetivo do tutorial vem logo abaixo do EVOLVE
+			local tutorialGui = playerGui:FindFirstChild("TutorialBanner")
+			local objective = tutorialGui and tutorialGui:FindFirstChildOfClass("Frame")
+			local used = if objective then objective.Size.Y.Offset else 0
+			below = (if used > 0 then used else TutorialConfig.Banner.H) + TutorialConfig.Banner.Gap
+		end
 		local tornadoHud = playerGui:FindFirstChild("TornadoHud")
 		local evolve = tornadoHud and tornadoHud:FindFirstChild("Evolve", true)
 		if evolve and evolve:IsA("GuiObject") then
-			return evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap
+			return evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap + below
 		end
-		return gui.AbsoluteSize.Y * 0.28
+		return gui.AbsoluteSize.Y * 0.28 + below
 	end
 
 	local serial = 0
@@ -144,9 +154,6 @@ function RegionBanner.init()
 	end
 
 	local function show(region: { Name: string, Info: string, Recommended: string? })
-		if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
-			return
-		end
 		serial += 1
 		local mine = serial
 		stop()
@@ -182,6 +189,7 @@ function RegionBanner.init()
 				end
 			end
 		end
+		shineName()
 		task.delay(look.In + look.Stagger + look.Hold, hide, mine)
 	end
 

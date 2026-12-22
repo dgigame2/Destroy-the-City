@@ -33,6 +33,9 @@ local PullFx = require(script.Parent.PullFx)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
+local HudFxConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.HudFxConfig)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Options = require(script.Parent.Parent.Options)
 
@@ -212,34 +215,13 @@ end
 
 -- ===== HUD =====
 
-local function bar(parent: Instance, name: string, color: Color3): (Frame, Frame)
-	local back = Instance.new("Frame")
-	back.Name = name
-	back.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-	back.BorderSizePixel = 0
-	local bc = Instance.new("UICorner")
-	bc.CornerRadius = UDim.new(1, 0)
-	bc.Parent = back
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.BackgroundColor3 = color
-	fill.BorderSizePixel = 0
-	fill.Size = UDim2.fromScale(1, 1)
-	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(1, 0)
-	fc.Parent = fill
-	fill.Parent = back
-	back.Parent = parent
-	return back, fill
-end
-
 local function ratioOf(player: Player): number
 	local hp = (player:GetAttribute("Hp") :: number?) or 0
 	local maxHp = (player:GetAttribute("MaxHp") :: number?) or 1
 	return math.clamp(hp / maxHp, 0, 1)
 end
 
-local HP_COLOR = Color3.fromRGB(235, 70, 70)
+local HP_COLOR = ProgressBar.color("Hp")
 local LOCKED_COLOR = Color3.fromRGB(170, 175, 185)
 local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 
@@ -288,42 +270,21 @@ local function cooldownCover(key: GuiObject, center: UDim2, size: UDim2, layer: 
 	corner.Parent = disk
 	disk.Parent = clip
 	holder.Parent = key
+	local since: number? = nil
 	return function(fraction: number)
 		local f = math.clamp(fraction, 0, 1)
+		if f > 0 then
+			since = since or os.clock()
+		elseif since then
+			if os.clock() - since >= HudFxConfig.ReadyMin then
+				HudFx.react(key)
+			end
+			since = nil
+		end
 		holder.Visible = f > 0
 		if f > 0 then
 			clip.Size = UDim2.fromScale(1, f)
 			disk.Size = UDim2.fromScale(1, 1 / f)
-		end
-	end
-end
-
--- Desktop: colore só a parte de baixo da tecla, sem disco atrás nem trocar a letra por um número.
-local function keyCooldownFill(label: TextLabel): (number) -> ()
-	local ink = label:Clone()
-	ink.Name = "CooldownTint"
-	ink.AnchorPoint = Vector2.new(0, 1)
-	ink.Position = UDim2.fromScale(0, 1)
-	ink.TextColor3 = Color3.fromRGB(179, 161, 213)
-	ink.ZIndex = label.ZIndex + 1
-
-	local clip = Instance.new("Frame")
-	clip.Name = "CooldownFill"
-	clip.AnchorPoint = Vector2.new(0, 1)
-	clip.Position = UDim2.fromScale(0, 1)
-	clip.BackgroundTransparency = 1
-	clip.ClipsDescendants = true
-	clip.ZIndex = ink.ZIndex
-	clip.Visible = false
-	ink.Parent = clip
-	clip.Parent = label
-	return function(fraction: number)
-		local f = math.clamp(fraction, 0, 1)
-		clip.Visible = f > 0
-		if f > 0 then
-			ink.Text = label.Text
-			clip.Size = UDim2.fromScale(1, f)
-			ink.Size = UDim2.fromScale(1, 1 / f)
 		end
 	end
 end
@@ -343,21 +304,12 @@ local function buildHud(): () -> ()
 	hpHolder.AnchorPoint = Vector2.new(0.5, 1)
 	hpHolder.Size = UDim2.fromOffset(666, 84)
 	hpHolder.Parent = gui
-	Hud.block(hpHolder, "Track", "track", 54, 9, 612, 72, -1, 2)
-	local clip = Instance.new("Frame")
-	clip.Name = "Fill"
-	clip.BackgroundTransparency = 1
-	clip.ClipsDescendants = true
-	clip.Position = UDim2.fromOffset(60, 15)
-	clip.ZIndex = 3
-	clip.Parent = hpHolder
-	local fill = Menu.frame(clip, 0, 0, 600, 56)
-	fill.Name = "FillArt"
-	fill.ZIndex = 3
-	Hud.paint(fill, "health", -1, 3, true)
+	local hpBar = ProgressBar.new(hpHolder, 54, 9, 612, 72, HP_COLOR)
 	local heart = Style.art("Heart", hudArt.Heart, UDim2.fromOffset(120, 112), 7)
 	heart.Position = UDim2.fromOffset(-8, -14)
 	heart.Parent = hpHolder
+	HudFx.enter(heart)
+	HudFx.idle(heart)
 	local hpText = Hud.caption(hpHolder, "HpText", "", 365, 42, 500, 44, 5)
 	local leader = Style.block("Crown", "navy", UDim2.fromOffset(260, 46), 3, 16)
 	leader.AnchorPoint = Vector2.new(0.5, 1)
@@ -456,12 +408,14 @@ local function buildHud(): () -> ()
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.45)
 		icon.Parent = blast
+		HudFx.sheen(blast, 15, 7)
+		HudFx.idle(icon)
 		local name = Style.heavy("BlastName", "PULL", 15)
 		name.AnchorPoint = Vector2.new(0.5, 0)
 		name.Position = UDim2.new(0.5, 0, 1, 2)
 		name.Size = UDim2.fromOffset(90, 24)
 		name.Parent = blast
-		local blastCover = cooldownCover(blast, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
+		local blastCover = cooldownCover(blast, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.15, 1.15))
 		RunService.RenderStepped:Connect(function()
 			blastCover((nextBurst - os.clock()) / pcfg.Burst.Cooldown)
 		end)
@@ -492,6 +446,9 @@ local function buildHud(): () -> ()
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromOffset(if skill then 220 else 222, if skill then 33 else 35)
 		icon.Parent = block
+		HudFx.sheen(block, 22, 5)
+		HudFx.enter(icon)
+		HudFx.idle(icon)
 		return block
 	end
 	local qHit, qText = Style.artButton("SpecialButton", "", "", keySize, if touch then 32 else 27)
@@ -519,26 +476,26 @@ local function buildHud(): () -> ()
 	qHit.Activated:Connect(function()
 		special(true)
 	end)
-	local skillCover = if touch
-		then cooldownCover(qHit, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
-		else keyCooldownFill(qText)
+	-- mesmo disco escuro e número do ATTACK; no toque o disco cobre a tecla
+	local lp = UiConfig.LowPoly
+	local skillCover = cooldownCover(
+		qHit,
+		UDim2.fromScale(0.5, 0.5),
+		if touch then UDim2.fromScale(1.15, 1.15) else UDim2.fromOffset(lp.AttackDisk, lp.AttackDisk),
+		8
+	)
 	local skillTime: TextLabel? = nil
 	if not touch then
-		local badge = Style.hudText(qHit, "SkillCooldownSeconds", 0, 0, 46, 15, 2)
-		badge.Position = UDim2.new(0.5, 0, 0.5, 25)
-		badge.Active = false
-		badge.Visible = false
-		skillTime = badge
+		local seconds = Style.hudText(qHit, "SkillCooldownSeconds", 0, 0, lp.AttackDisk, lp.AttackDiskText, 2)
+		seconds.Position = UDim2.new(0.5, 0, 0.5, lp.AttackDisk / 2 - 6) -- embaixo: a letra fica à vista
+		seconds.Active = false
+		skillTime = seconds
 	end
 	RunService.RenderStepped:Connect(function()
 		local remaining = nextSpecial - os.clock()
 		skillCover(if specialCooldown > 0 then remaining / specialCooldown else 0)
 		if skillTime then
-			local text = if remaining > 0 then `{math.ceil(remaining)}s` else ""
-			if skillTime.Text ~= text then
-				skillTime.Text = text
-				skillTime.Visible = text ~= ""
-			end
+			skillTime.Text = if remaining > 0 then tostring(math.ceil(remaining)) else ""
 		end
 	end)
 	if touch then
@@ -546,10 +503,8 @@ local function buildHud(): () -> ()
 		skillIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		skillIcon.Position = UDim2.fromScale(0.5, 0.45)
 		skillIcon.Parent = qHit
-		-- o número da recarga substitui o ícone (sugestão do GPT: lê melhor no celular)
-		RunService.RenderStepped:Connect(function()
-			skillIcon.Visible = nextSpecial <= os.clock()
-		end)
+		HudFx.sheen(qHit, 15, 7)
+		HudFx.idle(skillIcon)
 		local qName = Style.heavy("SkillName", "SKILL", 15)
 		qName.AnchorPoint = Vector2.new(0.5, 0)
 		qName.Position = UDim2.new(0.5, 0, 1, 2)
@@ -565,12 +520,11 @@ local function buildHud(): () -> ()
 		click.Position = UDim2.fromOffset(41, 33)
 		click.Parent = plate("ATTACK", UiConfig.LowPoly.KeyGap)
 		local icon = mouseIcon(click)
-		local lp = UiConfig.LowPoly
 		local attackCover =
 			cooldownCover(click, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(lp.AttackDisk, lp.AttackDisk), 8)
 		local attackTime = Style.hudText(click, "Time", 34, 28, 68, 27, 3)
 		local diskTime = Style.hudText(click, "DiskTime", 0, 0, lp.AttackDisk, lp.AttackDiskText, 2)
-		diskTime.Position = UDim2.fromScale(0.5, 0.5)
+		diskTime.Position = UDim2.new(0.5, 0, 0.5, lp.AttackDisk / 2 - 6)
 		RunService.RenderStepped:Connect(function()
 			local left = nextBurst - os.clock()
 			attackCover(left / pcfg.Burst.Cooldown)
@@ -578,13 +532,12 @@ local function buildHud(): () -> ()
 			local mouse = Options.get().Keys.Blast == "MouseButton1"
 			icon.Visible = mouse
 			diskTime.Text = if left > 0 then string.format("%.1f", left) else ""
-			attackTime.Text = if left > 0 or mouse then "" else Options.keyText("Blast")
+			attackTime.Text = if mouse then "" else Options.keyText("Blast")
 		end)
 	end
 
 	return function()
-		local ratio = ratioOf(localPlayer)
-		clip.Size = UDim2.fromOffset(600 * ratio, 56)
+		hpBar.Set(ratioOf(localPlayer))
 		local hp = math.ceil((localPlayer:GetAttribute("Hp") :: number?) or 0)
 		local serverNow = Workspace:GetServerTimeNow()
 		local shieldLeft = ((localPlayer:GetAttribute("ShieldUntil") :: number?) or 0) - serverNow
@@ -605,7 +558,7 @@ local function buildHud(): () -> ()
 end
 
 -- nível + vida em cima do tornado dos outros
-type Tag = { Gui: BillboardGui, Label: TextLabel, Fill: Frame, Crown: Frame, Lock: Frame }
+type Tag = { Gui: BillboardGui, Label: TextLabel, Bar: ProgressBar.Bar, Crown: Frame, Lock: Frame }
 local tags: { [Player]: Tag } = {}
 
 local function tagFor(player: Player): Tag
@@ -638,11 +591,9 @@ local function tagFor(player: Player): Tag
 	label.Size = UDim2.fromOffset(0, 20)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Parent = header
-	local back, fill = bar(gui, "Hp", HP_COLOR)
-	back.Position = UDim2.fromOffset(5, 22)
-	back.Size = UDim2.new(1, -10, 0, 8)
+	local hp = ProgressBar.new(gui, 5, 21, 100, 13, HP_COLOR, 1)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	tag = { Gui = gui, Label = label, Fill = fill, Crown = crown, Lock = lock }
+	tag = { Gui = gui, Label = label, Bar = hp, Crown = crown, Lock = lock }
 	tags[player] = tag
 	return tag
 end
@@ -659,7 +610,7 @@ local function updateTags()
 	local king = Tornado.biggest(entries)
 	if crownHolder and crownLabel then
 		local leader = if king then Players:GetPlayerByUserId(king) else nil
-		crownHolder.Visible = leader ~= nil
+		crownHolder.Visible = leader ~= nil and localPlayer:GetAttribute("TutorialActive") ~= true
 		if leader then
 			crownLabel.Text = leader.DisplayName
 			if crownLevel then
@@ -694,7 +645,7 @@ local function updateTags()
 		tag.Lock.Visible = not open
 		tag.Label.Text = `LV {level}`
 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR
-		tag.Fill.Size = UDim2.fromScale(ratioOf(player), 1)
+		tag.Bar.Set(ratioOf(player))
 	end
 end
 

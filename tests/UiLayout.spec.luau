@@ -7,6 +7,8 @@ local UiConfig = require("../src/shared/Config/UiConfig")
 local IndexLayout = require("../src/shared/Logic/IndexLayout")
 local IndexConfig = require("../src/shared/Config/IndexConfig")
 local WindConfig = require("../src/shared/Config/WindConfig")
+local TornadoConfig = require("../src/shared/Config/TornadoConfig")
+local MonetizationConfig = require("../src/shared/Config/MonetizationConfig")
 
 -- Tamanhos em pontos (como o Roblox enxerga), deitado. Insets: L, R, B (pontos).
 -- MEDIDOS das especificações públicas dos aparelhos; bordas seguras = ESTIMATIVA dos valores do iOS/Android.
@@ -176,32 +178,129 @@ return function(t)
 		end)
 	end
 
-	t.test("INDEX > OBJECTS: 72% catálogo / 28% detalhe, sem sobrepor, e celular estreito vira etapas", function()
-		local ic = IndexConfig :: any
-		local catalog, detail = IndexLayout.split(536, 400, ic)
-		t.equal(catalog.W + ic.Gap + detail.W, 536) -- ocupa exatamente a largura útil
-		t.truthy(math.abs(catalog.W / (536 - ic.Gap) - 0.72) < 0.01)
-		t.truthy(not IndexLayout.intersects(catalog, detail))
-		t.truthy(catalog.W > detail.W * 2.4)
-		-- grade do catálogo: todas as células dentro da largura, sem cruzar, alvo de toque >= 44 px reais na menor escala
-		local w = ic.Wide
-		local cells, height = IndexLayout.grid(catalog.W - w.Scroll, #WindConfig.Objects, w.Columns, w.TileH, w.Gap)
-		t.equal(#cells, #WindConfig.Objects)
+	-- confere uma página: células dentro da área, sem cruzar entre si nem com a faixa das setas
+	local function checkTiles(w: number, h: number, look: IndexLayout.Tiles, strip: boolean): (number, number)
+		local count = #WindConfig.Objects
+		local cells, pages, nav = IndexLayout.tiles(w, h, count, look, strip)
+		t.truthy(#cells * pages >= count and #cells * (pages - 1) < count) -- todos aparecem, sem página vazia
+		t.truthy(pages == 1 or nav ~= nil)
 		for i, a in cells do
-			t.truthy(a.X >= 0 and a.X + a.W <= catalog.W - w.Scroll + 0.001)
-			t.truthy(a.Y + a.H <= height + 0.001)
+			t.truthy(a.X >= 0 and a.Y >= 0 and a.X + a.W <= w + 0.001 and a.Y + a.H <= h + 0.001)
+			t.truthy(math.min(a.W, a.H) >= look.Tile - 0.001)
+			t.truthy(nav == nil or not IndexLayout.intersects(a, nav))
 			for j = i + 1, #cells do
-				t.truthy(not IndexLayout.intersects(a, cells[j]))
+				t.truthy(a.X + a.W <= cells[j].X + 0.001 or a.Y + a.H <= cells[j].Y + 0.001)
 			end
 		end
-		t.truthy(cells[1].W * ic.MinScale >= ic.MinTarget * 0.5 and w.TileH * ic.MinScale >= ic.MinTarget)
-		-- estreito: lista de uma coluna, linha e botão VOLTAR com 44+ px reais; texto de 25 (desenho) fica >= 12 reais
-		local rows = IndexLayout.list(536 - ic.Narrow.Scroll, #WindConfig.Objects, ic.Narrow.RowH, ic.Narrow.Gap)
-		t.truthy(ic.Narrow.RowH * ic.MinScale >= ic.MinTarget and ic.Narrow.BackH * ic.MinScale >= ic.MinTarget)
-		t.truthy(25 * ic.MinScale >= ic.MinRealText)
-		t.truthy(not IndexLayout.intersects(rows[1], rows[2]))
-		t.truthy(IndexLayout.isNarrow(844, ic) and not IndexLayout.isNarrow(1366, ic))
-		t.equal(IndexLayout.found({ "a", "b", "c" }, { a = {}, c = {} }), 2)
-		t.equal(IndexLayout.found({ "a" }, nil), 0)
+		return math.min(cells[1].W, cells[1].H), pages
+	end
+
+	t.test("INDEX > OBJECTS: grade e detalhe inteiros, sem rolagem, com alvo de 44 px em 854x394", function()
+		local ic = IndexConfig :: any
+		local catalog, detail = IndexLayout.split(536, 166, ic)
+		t.equal(catalog.W + ic.Gap + detail.W, 536) -- ocupa exatamente a largura útil
+		t.truthy(not IndexLayout.intersects(catalog, detail))
+		-- 166 = menor painel (janela de 350 com abas em faixa: celular curto e PC 16:9); 854x394 menos a barra do
+		-- Roblox (58) dá escala (336 - 16) / 350
+		local scale = (394 - 58 - 16) / 350
+		local side, pages = checkTiles(catalog.W, 166, ic.Tiles, true)
+		t.truthy(side * scale >= 44 - 0.2 and ic.Tiles.NavH * scale >= 43.8)
+		t.truthy(pages <= 4)
+		checkTiles(catalog.W, 248, ic.Tiles, true) -- tablet
+		-- detalhe: cabeçalho + efeito + origem dentro do painel; sobram 3 linhas de efeito no texto padrão
+		local d = ic.Detail
+		local about = 166 - d.Pad - d.Bottom - d.Art - 3 - d.Source
+		t.truthy(about >= 3 * d.Text * 1.2)
+		t.truthy(d.Text * scale >= 12)
+	end)
+
+	t.test("INDEX > FORMS e SKINS: tudo no menor painel (166), sem rolagem", function()
+		local ic = IndexConfig :: any
+		local catalog, side = IndexLayout.split(536, 166, ic)
+		local forms = #TornadoConfig.Forms
+		for _, h in { 166, 248, 343 } do
+			local cells, pages = IndexLayout.tiles(catalog.W, h, forms, ic.Tiles, false)
+			t.truthy(pages == 1 and #cells >= forms)
+			t.truthy(cells[forms].Y + cells[forms].H <= h + 0.001 and cells[1].W >= ic.Tiles.Tile)
+			local f = ic.Forms
+			local at = IndexLayout.formDetail(h, f)
+			local statW = side.W - f.HeroW - f.Gap
+			t.truthy(at.Y >= 0 and at.Y + at.SkillY + f.SkillH <= h + 0.001)
+			t.truthy(at.Y + at.HeroH + f.LevelH <= h + 0.001 and at.HeroH >= 130)
+			t.truthy(4 * at.Step + f.SkillGap <= at.SkillY + 0.001)
+			t.truthy(f.BarH + 3 <= at.Step and f.BarText * 1.3 + 6 <= f.BarH) -- barras não encostam; texto dentro
+			t.truthy(statW - 2 * f.BarPad - f.ValueW >= 72)
+		end
+		local k = ic.Skins
+		local options = 2 + #MonetizationConfig.Bundles -- padrão + bundles + Paintball
+		local _, used = IndexLayout.grid(side.W, options, k.Cols, k.OptionH, k.Gap)
+		t.truthy(used + k.StateH + k.ActionH <= 166)
+		t.truthy(k.PreviewSide + 2 * k.Line <= 166)
+		t.truthy(catalog.W - 2 * (k.Edge + k.Arrow + k.Gap) >= k.PreviewSide)
+	end)
+
+	t.test("OBJECTS > INVENTORY: grade rolável e cartão inteiro, do 640x360 ao PC", function()
+		local look, K = WindConfig.Inventory, WindConfig.Compact
+		local function check(areaW: number, areaH: number): number
+			local full = math.min(1, (areaW - 16) / 990, (areaH - 16) / 540)
+			local compact = full < K.Below
+			local scale = if compact then math.min(K.Scale, (areaH - 12) / K.MinH) else full
+			local w = if compact then math.min(990, (areaW - 12) / scale) else 990
+			local h = if compact then math.min(540, (areaH - 12) / scale) else 540
+			-- mesmas bordas de WindClient.applyLayout
+			local listW = w - (if compact then 20 else 178) - 20
+			local listH = h - (if compact then K.Header + 24 + K.Tabs + 4 else 110 + 66) - 10
+			local gridW = listW - look.DetailW - look.Gap
+			local cells = IndexLayout.scrollTiles(gridW, #WindConfig.Objects, look.Tiles)
+			local last = cells[#cells]
+			t.truthy(cells[1].W >= look.Tiles.Tile and cells[1].H <= listH and last.X + last.W <= gridW)
+			-- cartão: o texto do efeito tem 2 linhas de 14+ antes dos botões
+			t.truthy(listH - look.SubY - look.ButtonH - 2 * look.Pad >= 34)
+			return cells[1].W * scale
+		end
+		t.truthy(check(854, 394 - 58) >= 44)
+		t.truthy(check(1366, 768 - 58) >= 44)
+		check(1920, 1080 - 58)
+		check(844 - 94, 390 - 58 - 21)
+		check(667, 375 - 58)
+		check(640, 360 - 58)
+	end)
+
+	t.test("OBJECTS > CRATES: chances inteiras acima do BUY, com e sem a dica", function()
+		local K, cards = WindConfig.Compact, WindConfig.CrateCard
+		local function check(areaW: number, areaH: number, coach: boolean)
+			local compact = math.min(1, (areaW - 16) / 990, (areaH - 16) / 540) < K.Below
+			local scale = UiLayout.objectsScale(areaW, areaH, K)
+			local w = if compact then math.min(990, (areaW - 12) / scale) else 990
+			local h = if compact then math.min(540, (areaH - 12) / scale) else 540
+			-- mesmas bordas de WindClient.applyLayout
+			local beside = compact and w - 20 - K.CoachX - 12 >= K.CoachMinW
+			local line = if coach and not beside then (if compact then K.CoachH else 34) + 4 else 0
+			local cardH = h - (if compact then K.Header + 24 + K.Tabs + 4 else 110 + 66) - line - 10
+			local r = UiLayout.crateCard(cardH, compact, cards, K.BuyH)
+			local m: any = if compact then cards.Compact else cards.Wide
+			t.truthy(r.ChipY + m.ChipH + 8 <= r.BuyY + 0.001)
+			t.truthy(r.OddsY + m.OddsH <= r.ChipY)
+			t.truthy(m.NameY + m.NameH <= math.min(r.HeroY, r.OddsY))
+			t.truthy(r.HeroH >= 90)
+			if compact then
+				t.truthy(r.HeroY + r.HeroH <= r.BuyY and m.HeroX + m.HeroW <= m.ChipX)
+				t.truthy(m.ChipX + 2 * m.ChipStep + m.ChipW <= K.CardW)
+			else
+				t.truthy(r.HeroY + r.HeroH <= r.OddsY)
+				t.truthy(2 * m.ChipStep + m.ChipW <= K.CardWide)
+			end
+		end
+		for _, coach in { false, true } do
+			check(1920, 1080 - 58, coach)
+			check(1366, 768 - 58, coach)
+			check(854, 394 - 58, coach)
+			check(844 - 94, 390 - 58 - 21, coach)
+			check(667, 375 - 58, coach)
+			check(640, 360 - 58, coach)
+			check(568, 320 - 58, coach)
+			check(600, 320, coach) -- janela estreita e baixa: a dica vai para uma linha própria
+			check(375, 667 - 58, coach) -- em pé
+		end
 	end)
 end

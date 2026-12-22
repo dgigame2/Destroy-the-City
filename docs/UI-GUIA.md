@@ -84,12 +84,12 @@ Regra: HUD < menus < telas de morte/recompensa < números de feedback. Gui nova 
 |---|---|
 | `Style.block(name, theme, size, z, radius?, glint?)` | Bloco pintado (gradiente, studs, borda, brilho). Base de todo painel/botão novo. |
 | `Style.paint(target, theme, radius?, glint?)` | Pintar um Frame que já existe com o mesmo visual. Glint ligado por padrão. |
-| `Style.rainbow(target)` | Gradiente arco-íris (botões premium: REVIVE & EVOLVE, SKIP). Quem chama anima o `Offset`. |
+| `Style.shopCaption(label, comprável)` / `Style.ownedCaption(label)` | Texto dos botões de compra. Verde vivo (`shopBuy`) é só de compra com Robux; regras em `ESTUDO-CORES-COMPRA.md`. |
 | `Style.heavy(name, text, size)` | Texto do jogo: Montserrat Heavy branca, contorno preto 3 px. Padrão para tudo sobre o mundo. |
 | `Style.label(name, text, size?)` | Texto com contorno da paleta; sem `size` vira TextScaled (14..96). |
 | `Style.artButton(name, id, text, size, textSize)` | Botão com a arte do usuário (hover 1.04, aperto 0.93). |
 | `Style.hudScale(gui)` / `Style.onResize(gui, fn)` | Escala do HUD pela altura da tela e pelo UI SIZE do Settings. |
-| `Menu.window(title, icon, tabs, w, h, theme)` | Janela padrão: cabeçalho, abas, painel com rolagem, X. Cabeçalho e aba ativa na cor do botão do menu (SHOP laranja, INDEX e REWARDS roxo, SETTINGS grafite (cinza), OBJECTS ciano). Toda janela nova usa esta. |
+| `Menu.window(title, icon, tabs, w, h, theme)` | Janela padrão: cabeçalho, abas, painel com rolagem, X. Cabeçalho e aba ativa na cor do botão do menu (SHOP vermelho vivo, com cartões em cores vibrantes e detalhes dourados, ver `Config/ShopPalette`; texto branco sempre com contorno escuro; INDEX e REWARDS roxo, SETTINGS grafite (cinza), OBJECTS ciano). Fundo cinza com leve tom por janela em `Config/WindowPalette`. A SHOP mostra uma oferta inteira por página (600x246); a rolagem parada só se alinha se já estiver quase na página (`ShopFxConfig.Scroll`). Toda janela nova usa esta. |
 | `Menu.button(parent, theme, x, y, w, h, radius?, onClick?)` | Botão dentro de janela (centro como âncora, hover 1.04, aperto 0.93). |
 | `Menu.block / label / paragraph / icon` | Peças de janela em coordenadas de design. |
 | `Menu.exclusive(window)` | Só uma janela aberta por vez. |
@@ -111,6 +111,10 @@ Não use emoji em texto (a fonte pode não ter o glifo).
 
 - **Hierarquia:** uma coisa principal por tela. Tamanho e cor dizem a ordem de leitura: título amarelo grande >
   imagem > nome branco > números verdes > dica pequena e meio transparente.
+- **Sem caixa dentro de caixa (regra do usuário, 21/12):** caixa (`Style.paint`, `Style.block`, `Menu.block`) só no que
+  é clicável e no card principal. Texto, ícone, barra, preço e bônus vão direto no card: sem fundo, contorno de caixa,
+  textura ou faixa. Para agrupar, use `Menu.frame` (transparente); a leitura vem do contorno do texto
+  (`Menu.label`/`Style.heavy`) e a barra é lisa (trilho + preenchimento). Lista do que falta: `docs/ESTUDO-CAIXAS-UI.md`.
 - **Toque mínimo:** 44 px desenhado (48 para botões do HUD), medido **depois** da escala. Ícone pequeno pode ter
   área de toque maior e invisível em volta.
 - **Texto mínimo:** 12 px desenhado. Atenção: `UITextSizeConstraint` e `TextSize` contam **antes** do UIScale.
@@ -222,7 +226,7 @@ Recompensa boa é uma **sequência**, não tudo de uma vez. Molde (usado na NEW 
 | NEW LEVEL | `City/LevelUpScreen.luau` + `UiConfig.LevelUp` | Sem fundo; entrada em etapas; desvia do HUD com `LevelUp.place` |
 | Tela de morte + REVIVE & EVOLVE | `City/DeathScreen.luau` | 500x380 com UIScale que encolhe para caber (10/12) |
 | SHOP / INDEX / SETTINGS | `Ui/ShopMenu`, `Ui/IndexMenu`, `Ui/SettingsMenu` | `Menu.window`; abre/fecha sem animação |
-| OBJECTS e carteira | `City/WindClient.luau` | Janela própria 990x540, não usa `Menu.window` |
+| OBJECTS e carteira | `City/WindClient.luau` | Janela própria 990x540, não usa `Menu.window`. INVENTORY sem rolagem: `Ui/ObjectGrid` (grade ou páginas, também no INDEX > OBJECTS) + cartão do objeto escolhido |
 | Botões do menu | `Controllers/MenuController.luau` | Grade 2x2 em (10 px, 42% da altura) |
 | Avisos, toast, popup | `Ui/Screens.luau` + `Controllers/InterfaceController.luau` | NoticesUI |
 
@@ -234,6 +238,7 @@ Recompensa boa é uma **sequência**, não tudo de uma vez. Molde (usado na NEW 
 - [ ] Retângulos calculados em 667x375 e 1920x1080: nada encosta (8 px), nada sai da tela, analógico e pulo livres.
 - [ ] Toques ≥ 44 px e texto ≥ 12 px **depois** da escala.
 - [ ] `ScreenInsets` definido; nada sob a barra do Roblox.
+- [ ] Nenhuma caixa dentro de caixa: só botões e o card principal são pintados.
 - [ ] Componentes da casa (`Style`, `Menu`); números e cores no Config.
 - [ ] `Activated` nos botões; layout por `PreferredInput`.
 - [ ] Animação: entrada ≤ 0.35 s (recompensa ≤ ~1.2 s no total), saída mais rápida com `In`, pular funciona no
@@ -248,3 +253,6 @@ Recompensa boa é uma **sequência**, não tudo de uma vez. Molde (usado na NEW 
 
 1920x1080, 1366x768, 844x390, 667x375 (mínima), mais um celular com entalhe deitado nos dois lados.
 No Studio: aba Test > Device (Device Emulator), com o Play rodando. Skill `rbx-device-simulator-lua` automatiza.
+
+## Barra de progresso (21/12)
+Toda barra usa `client/Ui/ProgressBar.luau` (cápsula grossa): `ProgressBar.new(pai, x, y, w, h, cor, z)` e `Set(fração, texto, cor, segundos)`. Números e cores em `ProgressBarConfig`. Não desenhar barra à mão.

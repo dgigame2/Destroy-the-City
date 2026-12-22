@@ -19,7 +19,7 @@ MovementController.init()
 require(script.City.CityClient).init()
 require(script.City.TornadoClient).init() -- o jogador é o tornado (visual, colisão e barra de XP)
 require(script.City.PvpClient).init() -- PULL (clique), Q, vida e escudo (o servidor decide)
-require(script.City.PullFx).init() -- animação do PULL: sucção em espiral + pop
+require(script.City.PullFx).init() -- animação do PULL: sucção em espiral + onda de choque
 require(script.City.TargetBars).init() -- barra de vida do que está apanhando perto de você
 require(script.City.FirstGuide).init() -- caminho até o primeiro alvo elegível, até ganhar XP ou evoluir
 require(script.City.TutorialClient).init() -- tutorial (destroy, fill, EVOLVE), esconde UIs avançadas e dica quando parado

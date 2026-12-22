@@ -26,7 +26,10 @@ function Motion.accent(icon: GuiObject, turn: number?)
 end
 
 function Motion.button(button: GuiButton, visual: GuiObject?)
-	local scale = scaleFor(visual or button)
+	local target = visual or button
+	local scale = scaleFor(target)
+	-- descida pelo AnchorPoint: não briga com quem muda a Position (glide, layout)
+	local rest: Vector2? = nil
 	local hover, selected = false, false
 	local held: InputObject? = nil
 	local function update()
@@ -35,12 +38,24 @@ function Motion.button(button: GuiButton, visual: GuiObject?)
 		-- atributos "Hover"/"Press" no botão trocam a escala padrão (menu da esquerda: UiConfig.LeftMenu)
 		local press = (button:GetAttribute("Press") :: number?) or c.Press
 		local goal = if down then press elseif hot then (button:GetAttribute("Hover") :: number?) or c.Hover else 1
-		local time = if down then c.DownTime elseif hot then c.HoverTime else c.ReleaseTime
+		-- "Release" = segundos da mola ao soltar; "Lift" = px que a face sobe no hover
+		local time = if down
+			then c.DownTime
+			else (button:GetAttribute("Release") :: number?) or (if hot then c.HoverTime else c.ReleaseTime)
+		local lift = (button:GetAttribute("Lift") :: number?) or 0
 		local info = TweenInfo.new(
 			if GuiService.ReducedMotionEnabled then 0 else time,
 			if down then Enum.EasingStyle.Quad else Enum.EasingStyle.Back
 		)
 		TweenService:Create(scale, info, { Scale = if GuiService.ReducedMotionEnabled then 1 else goal }):Play()
+		if (down or lift > 0) and not rest then
+			rest = target.AnchorPoint
+		end
+		if rest then
+			local offset = if GuiService.ReducedMotionEnabled then 0 elseif down then c.Drop elseif hot then -lift else 0
+			local drop = offset / math.max(target.AbsoluteSize.Y, 1)
+			TweenService:Create(target, info, { AnchorPoint = rest - Vector2.new(0, drop) }):Play()
+		end
 		for _, child in button:GetChildren() do
 			local turn = child:GetAttribute("MotionTurn")
 			if turn and child:IsA("GuiObject") then
@@ -120,8 +135,17 @@ function Motion.button(button: GuiButton, visual: GuiObject?)
 	button.Activated:Connect(release)
 end
 
+export type PanelLook = {
+	Open: number,
+	Close: number,
+	From: number,
+	To: number,
+	OnShow: (fresh: boolean) -> (), -- fresh = estava fechada; false = reabriu no meio do fechamento
+	OnHide: () -> (),
+}
+
 -- Uma unica escala. Guardar a medida final separada evita acumular zoom ao reabrir.
-function Motion.panel(root: GuiObject)
+function Motion.panel(root: GuiObject, look: PanelLook?)
 	local scale = scaleFor(root)
 	local base = 1
 	local current: Tween? = nil
@@ -150,14 +174,22 @@ function Motion.panel(root: GuiObject)
 		end
 		Motion.onPanel("Open")
 		stop()
-		if not root.Visible then
-			scale.Scale = base * c.StartScale
+		local fresh = not root.Visible
+		if fresh then
+			scale.Scale = base * (if look then look.From else c.StartScale)
 		end
 		root.Visible = true
+		if look then
+			look.OnShow(fresh)
+		end
 		if GuiService.ReducedMotionEnabled then
 			scale.Scale = base
 		else
-			local tween = TweenService:Create(scale, TweenInfo.new(c.Open, Enum.EasingStyle.Back), { Scale = base })
+			local tween = TweenService:Create(
+				scale,
+				TweenInfo.new(if look then look.Open else c.Open, Enum.EasingStyle.Back),
+				{ Scale = base }
+			)
 			current = tween
 			tween:Play()
 		end
@@ -168,6 +200,9 @@ function Motion.panel(root: GuiObject)
 		end
 		Motion.onPanel("Close")
 		stop()
+		if look then
+			look.OnHide()
+		end
 		if GuiService.ReducedMotionEnabled then
 			root.Visible = false
 			return
@@ -175,8 +210,8 @@ function Motion.panel(root: GuiObject)
 		closing = true
 		local tween = TweenService:Create(
 			scale,
-			TweenInfo.new(c.Close, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Scale = base * c.StartScale }
+			TweenInfo.new(if look then look.Close else c.Close, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Scale = base * (if look then look.To else c.StartScale) }
 		)
 		current = tween
 		tween.Completed:Once(function(state)

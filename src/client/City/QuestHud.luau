@@ -16,9 +16,12 @@ local Rewards = require(Shared.Logic.Rewards)
 
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local NativeText = require(script.Parent.Parent.Ui.NativeText)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
+local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 
 local look = UiConfig.QuestHud
@@ -164,9 +167,7 @@ type Row = {
 	Prize: TextLabel,
 	Coin: ImageLabel, -- ícone da moeda do prêmio (Scrap ou Gears), à direita do "+N"
 	Check: Frame,
-	Fill: Frame,
-	Gradient: UIGradient,
-	Lip: Frame,
+	Bar: ProgressBar.Bar,
 	Sweep: Tween,
 	Pulse: Tween,
 	ClaimScale: UIScale,
@@ -174,7 +175,7 @@ type Row = {
 	Gleam: Frame,
 	Content: Frame,
 	Last: number,
-	FillTween: Tween?,
+	SourceText: string,
 	Divider: Frame,
 	BarText: TextLabel,
 	Index: number,
@@ -258,6 +259,7 @@ function QuestHud.init()
 		name.TextScaled = true -- TextWrapped=false pode desligar a escala no Roblox
 		local kindIcon = Menu.icon(content, "", look.Icon / 2, look.Row / 2, look.Icon)
 		kindIcon.Name = "KindIcon"
+		HudFx.idle(kindIcon)
 		local prizeHeight = look.Row - look.Bar
 		local coin = Menu.icon(content, COIN.Scrap, innerW - look.PrizeIcon / 2, prizeHeight / 2, look.PrizeIcon)
 		coin.Name = "Coin"
@@ -268,21 +270,12 @@ function QuestHud.init()
 		prize.TextXAlignment = Enum.TextXAlignment.Right
 		prize.Size = UDim2.fromOffset(column - look.PrizeIcon - look.PrizeGap, prizeHeight)
 
-		local track = rounded(content, barW, look.Bar, rgb(look.Track), look.Bar / 2)
-		track.Name = "Progress"
-		track.Position = UDim2.fromOffset(look.Inset, look.Row - look.Bar)
-		outline(track, rgb(look.TrackEdge))
-		local recess = Instance.new("UIGradient")
-		recess.Rotation = 90
-		recess.Color = ColorSequence.new(Color3.fromRGB(120, 137, 169), WHITE)
-		recess.Parent = track
-		local fill = rounded(track, 0, look.Bar, WHITE, look.Bar / 2)
-		fill.Name = "Fill"
-		local gradient, lip = Hud.barFill(fill, rgb(look.Water), rgb(look.Deep), 2)
-		local gleam = Menu.frame(track, 0, 0, barW, look.Bar)
+		local bar =
+			ProgressBar.new(content, look.Inset, look.Row - look.Bar, barW, look.Bar, ProgressBar.color("Quest"), 2)
+		local gleam = Menu.frame(bar.Root, 0, 0, barW, look.Bar)
 		gleam.Visible = false
 		local sweep = shine(gleam)
-		local barText = text(track, "Count", look.BarText, WHITE)
+		local barText = text(bar.Root, "Count", look.BarText, WHITE)
 		barText.AnchorPoint = Vector2.new(0.5, 0.5)
 		barText.Position = UDim2.fromScale(0.5, 0.5)
 		barText.AutomaticSize = Enum.AutomaticSize.X
@@ -311,9 +304,7 @@ function QuestHud.init()
 			Prize = prize,
 			Coin = coin,
 			Check = check,
-			Fill = fill,
-			Gradient = gradient,
-			Lip = lip,
+			Bar = bar,
 			Sweep = sweep,
 			Pulse = pulse,
 			ClaimScale = claimScale,
@@ -321,7 +312,7 @@ function QuestHud.init()
 			Gleam = gleam,
 			Content = content,
 			Last = -1,
-			FillTween = nil,
+			SourceText = "",
 			Divider = divider,
 			BarText = barText,
 			Index = i,
@@ -663,14 +654,24 @@ function QuestHud.init()
 				continue
 			end
 			local done = Rewards.goalDone(goal)
-			local replaced = row.Name.Text ~= goal.Text or row.Index ~= goal.Index or goal.Progress < row.Last
+			local replaced = row.SourceText ~= goal.Text or row.Index ~= goal.Index or goal.Progress < row.Last
 			local gained = not replaced and row.Last >= 0 and goal.Progress > row.Last
 			local changed = replaced or row.Last ~= goal.Progress or row.Done ~= done
 			row.Index = goal.Index
 			row.Done = done
 			row.Full = goal.Prize
 			row.Divider.Visible = i < #goals
-			row.Name.Text = goal.Text
+			row.SourceText = goal.Text
+			if goal.Kind == "Destroy" or goal.Kind == "Props" then
+				NativeText.set(
+					row.Name,
+					if goal.Kind == "Destroy" then "quest_destroy_buildings" else "quest_smash_props",
+					{ count = goal.Target },
+					goal.Text
+				)
+			else
+				NativeText.plain(row.Name, goal.Text)
+			end
 			local iconId = (look.Icons :: any)[goal.Kind or ""] or ""
 			row.Icon.Image = iconId
 			row.Icon.Visible = iconId ~= ""
@@ -678,30 +679,31 @@ function QuestHud.init()
 			row.Coin.Image = COIN[goal.Currency] or COIN.Scrap
 			row.Check.Visible = done
 			if changed then
-				local top, bottom =
-					if done then rgb(look.Lime) else rgb(look.Water), if done then rgb(look.Grass) else rgb(look.Deep)
-				row.Gradient.Color = Hud.barColors(top, bottom)
-				row.Lip.BackgroundColor3 = bottom:Lerp(Color3.fromHex(UiConfig.LowPoly.Ink), 0.45)
-				row.BarText.Text = if done then "CLAIM" else Rewards.goalProgress(goal.Kind, goal.Progress, goal.Target)
+				local progressText = if done
+					then "CLAIM"
+					else Rewards.goalProgress(goal.Kind, goal.Progress, goal.Target)
+				if not done and goal.Kind == "Minutes" then
+					NativeText.set(
+						row.BarText,
+						"quest_minutes",
+						{ count = math.floor(math.clamp(goal.Progress, 0, goal.Target)) },
+						progressText
+					)
+				else
+					NativeText.plain(row.BarText, progressText)
+				end
 				row.BarText.Position =
 					UDim2.new(0.5, if done then (look.Check + UiConfig.LabelInset) / 2 else 0, 0.5, 0)
 				local pct = math.clamp(goal.Progress / goal.Target, 0, 1)
-				local size = UDim2.fromScale(pct, 1)
-				row.Fill.Visible = pct > 0
-				if row.FillTween then
-					row.FillTween:Cancel()
-				end
-				if animate and gained then
-					local tween = TweenService:Create(
-						row.Fill,
-						TweenInfo.new(look.FillTime, Enum.EasingStyle.Quad),
-						{ Size = size }
-					)
-					row.FillTween = tween
-					tween:Play()
+				local moving = animate and gained
+				row.Bar.Set(
+					pct,
+					nil,
+					ProgressBar.color(if done then "QuestDone" else "Quest"),
+					if moving then look.FillTime else nil
+				)
+				if moving then
 					Motion.pop(row.Icon)
-				else
-					row.Fill.Size = size
 				end
 				if animate and replaced and row.Last >= 0 then
 					row.Content.Position = UDim2.new(0.5, look.EnterX, 0.5, 0)

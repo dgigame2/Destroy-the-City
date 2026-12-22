@@ -1,0 +1,53 @@
+local Perks = require("../src/shared/Logic/Perks")
+local TornadoSkins = require("../src/shared/Logic/TornadoSkins")
+local cfg = require("../src/shared/Config/MonetizationConfig")
+local reward = require("../src/shared/Config/FreeSkinRewardConfig").Paintball
+
+return function(t)
+	t.test("old profiles start locked; saved time never uses wall clock", function()
+		local old = Perks.sanitize(cfg, { EquippedSkin = "Paintball", BoostUntil = 9999999999 })
+		t.equal(old.FreeSkinSeconds, 0)
+		t.equal(old.FreeSkins.Paintball, nil)
+		t.equal(old.EquippedSkin, nil)
+		local rejoined = Perks.sanitize(cfg, { FreeSkinSeconds = 340.25 })
+		t.near(rejoined.FreeSkinSeconds, 340.25)
+		t.equal(Perks.sanitize(cfg, { FreeSkinSeconds = math.huge }).FreeSkinSeconds, 0)
+	end)
+
+	t.test("Paintball requires exact time and explicit claim; duplicate is harmless", function()
+		local data = Perks.new()
+		Perks.tickFreeSkin(data, 599.9)
+		local ok, why = Perks.claimFreeSkin(data, "Paintball")
+		t.falsy(ok)
+		t.equal(why, "not_ready")
+		Perks.tickFreeSkin(data, 0.11)
+		t.equal(data.FreeSkinSeconds, reward.Seconds)
+		t.equal(data.FreeSkins.Paintball, nil)
+		ok, why = Perks.claimFreeSkin(data, {})
+		t.falsy(ok)
+		t.equal(why, "invalid_skin")
+		ok, why = Perks.claimFreeSkin(data, "Paintball")
+		t.truthy(ok)
+		t.equal(why, "claimed")
+		t.equal(data.EquippedSkin, nil)
+		ok, why = Perks.claimFreeSkin(data, "Paintball")
+		t.truthy(ok)
+		t.equal(why, "already_claimed")
+	end)
+
+	t.test("owned Paintball and equipped choice survive save/load and cannot open paid skins", function()
+		local d = Perks.new()
+		Perks.tickFreeSkin(d, 600)
+		t.truthy(Perks.claimFreeSkin(d, "Paintball"))
+		d.EquippedSkin = "Paintball"
+		local resumed = Perks.sanitize(cfg, d)
+		local skins =
+			{ Models = { Candy = "CandyModel", Paintball = "PaintballModel" }, Default = "Default", Form = "Breeze" }
+		t.equal(resumed.EquippedSkin, "Paintball")
+		t.truthy(TornadoSkins.canEquip(skins, cfg.Bundles, resumed.Bundles, "Paintball", resumed.FreeSkins))
+		t.falsy(TornadoSkins.canEquip(skins, cfg.Bundles, resumed.Bundles, "Candy", resumed.FreeSkins))
+		t.falsy(TornadoSkins.canEquip(skins, cfg.Bundles, resumed.Bundles, "Paintball", {}))
+		skins.Models.Paintball = nil
+		t.falsy(TornadoSkins.canEquip(skins, cfg.Bundles, resumed.Bundles, "Paintball", resumed.FreeSkins))
+	end)
+end

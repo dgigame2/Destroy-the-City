@@ -21,8 +21,7 @@ local Builder = require(Shared.City.Builder)
 local CityWorld = require(Shared.City.CityWorld)
 local Templates = require(Shared.Buildings.Templates)
 local Tornado = require(Shared.Logic.Tornado)
-local Tutorial = require(Shared.Logic.Tutorial)
-local TutorialConfig = require(Shared.Config.TutorialConfig)
+local ObjectCoach = require(script.Parent.ObjectCoach)
 local Wind = require(Shared.Logic.Wind)
 local ObjectDisplay = require(Shared.Logic.ObjectDisplay)
 local UiLayout = require(Shared.Logic.UiLayout)
@@ -37,7 +36,10 @@ local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local ObjectGrid = require(script.Parent.Parent.Ui.ObjectGrid)
+local WindowFx = require(script.Parent.Parent.Ui.WindowFx)
 local MenuFx = require(script.Parent.Parent.Ui.MenuFx)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local CrateFx = require(script.Parent.Parent.Ui.CrateFx)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
@@ -45,6 +47,7 @@ local Feedback = require(script.Parent.Parent.Feedback)
 local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
 local WindEffects = require(script.Parent.WindEffects)
 local WindMotionPlayer = require(script.Parent.WindMotionPlayer)
+local PaintballOffer = require(script.Parent.Parent.Ui.PaintballOffer)
 local OrbitVisual = require(Shared.Logic.OrbitVisual)
 local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
 local RegionClient = require(script.Parent.RegionClient)
@@ -336,7 +339,7 @@ end
 
 -- Janela da coleção (arte em assets/ui/objects; mockup do usuário 28/11) --------------------------------------
 
-local W, H, HEADER, ROW = 990, 540, 74, 92
+local W, H, HEADER = 990, 540, 74
 local TABS = 56 -- altura da barra INVENTORY / CRATES no topo da área branca
 local SLOTCOL = 140 -- coluna fixa dos 3 slots à direita da lista (a janela cresceu essa largura)
 local hudArt = require(Shared.Config.UiConfig).HudArt
@@ -376,16 +379,8 @@ local function image(name: string, id: string, size: UDim2, z: number): ImageLab
 end
 
 -- Textura de stud repetida (infinita) por cima de uma superfície, com os mesmos cantos dela.
-local function studs(parent: GuiObject, z: number, radius: number, transparency: number)
-	local tile = image("Studs", WindConfig.Art.Stud, UDim2.fromScale(1, 1), z)
-	tile.ScaleType = Enum.ScaleType.Tile
-	tile.TileSize = UDim2.fromOffset(32, 32)
-	tile.ImageTransparency = transparency
-	corner(tile, radius)
-	tile.Parent = parent
-end
-
 type Row = {
+	Frame: ImageLabel,
 	Sub: TextLabel,
 	Pieces: TextLabel,
 	Button: ImageButton,
@@ -397,7 +392,6 @@ type Row = {
 
 local function buildUi()
 	local art = WindConfig.Art
-	local navy = Color3.fromRGB(18, 32, 72)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "WindObjects"
 	gui.ResetOnSpawn = false
@@ -460,6 +454,7 @@ local function buildUi()
 	regionName.TextColor3 = Color3.fromHex(dock.Gold)
 	local regionIcon = Menu.icon(regionLine, regionLook.Icon, regionLook.H / 2, regionLook.H / 2, regionLook.H)
 	regionIcon.ZIndex = 6
+	HudFx.idle(regionIcon)
 	local function showRegion(region: { Name: string }?)
 		regionLine.Visible = region ~= nil
 		if region then
@@ -493,6 +488,7 @@ local function buildUi()
 		amount.Size = UDim2.new(1, -80, 1, 0)
 		amount.ZIndex = 6
 		amount.Parent = line
+		HudFx.idle(img)
 		return line, amount, Motion.coin(img)
 	end
 	local scrapLine, scrapAmount, scrapPop = coin(1, art.ScrapIcon)
@@ -527,9 +523,10 @@ local function buildUi()
 	Menu.exclusive(window)
 	window.Active = true
 	window.ZIndex = 20
-	Style.paint(window, "navy", 26)
+	Style.paint(window, "windowObjects", 26)
 	window.Parent = gui
-	local panel = Motion.panel(window)
+	local windowLook, attachStage = WindowFx.stage()
+	local panel = Motion.panel(window, windowLook)
 
 	local header = Instance.new("Frame")
 	header.Name = "Header"
@@ -600,7 +597,6 @@ local function buildUi()
 	inner.BackgroundTransparency = 1
 	inner.ZIndex = 21
 	inner.Parent = window
-	studs(inner, 21, 18, 0.6)
 
 	-- slots: só indicadores (equipar/tirar continua nos botões da lista); quadrados pela altura da coluna
 	local slotCol = Instance.new("Frame")
@@ -655,7 +651,7 @@ local function buildUi()
 		priceBack.Size = UDim2.fromScale(0.9, 0.2)
 		priceBack.ZIndex = 23
 		priceBack.Visible = false
-		Style.paint(priceBack, "green", 8, false)
+		Style.paint(priceBack, "shopBuy", 8, false)
 		priceBack.Parent = base
 		local caption = Style.heavy("Caption", `SLOT {i}`, 22)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
@@ -686,54 +682,22 @@ local function buildUi()
 		iconOf[object.Id] = object.Icon
 	end
 
-	-- barra de rolagem desenhada (sem esticar imagem): trilho azul-claro estreito + puxador arredondado
-	local track = Instance.new("Frame")
-	track.Name = "Track"
-	track.BackgroundColor3 = Color3.fromRGB(214, 244, 255)
-	track.AnchorPoint = Vector2.new(1, 0)
-	track.Position = UDim2.new(1, -10, 0, TABS + 12)
-	track.Size = UDim2.new(0, 12, 1, -TABS - 24)
-	track.ZIndex = 22
-	corner(track, 6)
-	stroke(track, navy, 2)
-	track.Parent = inner
-	local thumb = Instance.new("Frame")
-	thumb.Name = "Thumb"
-	thumb.BackgroundColor3 = Color3.fromRGB(36, 149, 232)
-	thumb.AnchorPoint = Vector2.new(0.5, 0)
-	thumb.ZIndex = 23
-	corner(thumb, 4)
-	stroke(thumb, navy, 2)
-	thumb.Parent = track
-
-	local list = Instance.new("ScrollingFrame")
+	-- INVENTORY: grade rolável de ícones (Ui/ObjectGrid) à esquerda e o cartão do objeto escolhido à direita
+	local list = Instance.new("Frame")
 	list.Name = "List"
 	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
 	list.Position = UDim2.fromOffset(10, TABS + 10)
-	list.Size = UDim2.new(1, -18, 1, -TABS - 20) -- a barra cai no meio do trilho
-	list.ScrollBarThickness = 0 -- a barra é o Track/Thumb acima
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.CanvasSize = UDim2.new()
+	list.Size = UDim2.new(1, -20, 1, -TABS - 20)
 	list.ZIndex = 23
 	list.Parent = inner
-	local function placeThumb()
-		local view, canvas = list.AbsoluteWindowSize.Y, list.AbsoluteCanvasSize.Y
-		local frac = if canvas > 0 then math.clamp(view / canvas, 0.15, 1) else 1
-		local room = math.max(canvas - view, 1)
-		local t = math.clamp(list.CanvasPosition.Y / room, 0, 1)
-		thumb.Size = UDim2.new(0, 6, frac, -6)
-		thumb.Position = UDim2.new(0.5, 0, (1 - frac) * t, 3)
-		track.Visible = frac < 1 and list.Visible
-	end
-	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize", "Visible" } do
-		list:GetPropertyChangedSignal(prop):Connect(placeThumb)
-	end
-	task.defer(placeThumb)
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 8)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = list
+	local look = WindConfig.Inventory
+	local tiles = Menu.frame(list, 0, 0, 0, 0)
+	tiles.Name = "Tiles"
+	tiles.ZIndex = 24
+	local selectObject: (string) -> () = function() end
+	local grid = ObjectGrid.build(tiles, look.Tiles, false, function(id)
+		selectObject(id)
+	end)
 
 	local asking = false
 	local upgrades: { [string]: Wind.Owned } = {}
@@ -757,10 +721,13 @@ local function buildUi()
 					refresh()
 					local object = objectOf(id)
 					if object then
-						InterfaceController.toast(`{object.Name} UPGRADED: {receipt.Stars} STARS`, nil, true)
+						local firstUpgrade = not (data.Onboarding and data.Onboarding.GearUpgrade == true)
+						local message = if firstUpgrade
+							then `{object.Name}: {receipt.Stars} stars. It is stronger now!`
+							else `{object.Name} UPGRADED: {receipt.Stars} STARS`
+						InterfaceController.toast(message, nil, true)
 					end
 				end
-				localPlayer:SetAttribute("TutorialGearsUpgraded", true)
 			end
 			if name == Remotes.Names.Functions.WindEquip then
 				Feedback.play("Equip", { NoNumber = true, Pitch = if unequip then 0.75 else 1 })
@@ -815,6 +782,10 @@ local function buildUi()
 		for tabName, tab in tabButtons do
 			tab.Button.Image = if tabName == name then art.ButtonBase else art.Other
 		end
+		refresh()
+		if window.Visible then
+			task.defer(WindowFx.enter, inner)
+		end
 	end
 	for index, tabName in { "inventory", "crates" } do
 		local hit, hitText = Style.artButton("Tab", art.Other, string.upper(tabName), UDim2.fromOffset(230, 46), 26)
@@ -829,6 +800,7 @@ local function buildUi()
 			setTab(tabName)
 		end)
 	end
+	attachStage({ Root = window, Header = header, Icon = chest, Tabs = tabHits :: any, Close = closeHit })
 	-- Animação de abrir: a caixa balança, estoura e os objetos sorteados aparecem (cobre a janela até o OK).
 	local overlay = Instance.new("Frame")
 	overlay.Name = "Opening"
@@ -1115,7 +1087,7 @@ local function buildUi()
 		card.Position = if instant then spot else UDim2.new(spot.X.Scale, 0, spot.Y.Scale, spot.Y.Offset + 50)
 		card.Size = if instant then cardSize else UDim2.fromOffset(0, 0)
 		card.ZIndex = 43
-		Style.paint(card, "navy", 18)
+		Style.paint(card, "windowObjectsTile", 18)
 		stroke(card, tint, 2 + tier)
 		card.Parent = overlay
 		local icon =
@@ -1169,46 +1141,22 @@ local function buildUi()
 		return tier
 	end
 
-	-- Dicas opcionais no próprio contexto, uma vez por passo, apenas no primeiro desbloqueio.
-	local taught = {}
-	local function teachObjects()
-		local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
-		if rebirths ~= cfg.UnlockRebirths then
-			return
-		end
-		local blob = localPlayer:GetAttribute("Wind")
-		if type(blob) ~= "string" then
-			return
-		end
-		local ok, data = pcall(HttpService.JSONDecode, HttpService, blob)
-		if not ok or type(data) ~= "table" then
-			return
-		end
-		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") ~= false
-		local crate = Tutorial.affordableCrate(
-			cfg,
-			rebirths,
-			(localPlayer:GetAttribute("Scrap") :: number?) or 0,
-			data.Legacy == true,
-			restricted
-		)
-		local tip = Tutorial.objectTip(
-			true,
-			type(data.Equipped) == "table" and #data.Equipped > 0,
-			type(data.Owned) == "table" and next(data.Owned) ~= nil,
-			restricted,
-			crate ~= nil
-		)
-		if tip == nil or taught[tip] then
-			return
-		end
-		taught[tip] = true
-		local text = if tip == "equip"
-			then TutorialConfig.Text.Equip
-			elseif tip == "crate" then TutorialConfig.Text.Crate
-			else TutorialConfig.Text.Scrap
-		InterfaceController.toast(text, nil, true)
-	end
+	-- Non-blocking goal linked to the real Scrap/Gear balances.
+	local coach = {
+		Label = Style.heavy("Onboarding", "", 22),
+		Step = nil :: ObjectCoach.Step?,
+		Announced = nil :: ObjectCoach.Step?,
+		Tip = nil :: string?, -- objeto da dica já mostrado
+	}
+	coach.Label.TextWrapped = true
+	coach.Label.TextScaled = true
+	coach.Label.BackgroundColor3 = Color3.fromRGB(16, 41, 66)
+	coach.Label.BackgroundTransparency = 0.14
+	coach.Label.TextColor3 = Color3.fromRGB(207, 242, 255)
+	coach.Label.ZIndex = 25
+	coach.Label.Visible = false
+	coach.Label.Parent = inner
+	corner(coach.Label, 8)
 
 	local function playOpening(crateDef: any, results: { { Id: string, Result: string } }, box: ImageLabel)
 		gen += 1
@@ -1348,7 +1296,7 @@ local function buildUi()
 			local okHit, okText = Style.artButton(
 				"Ok",
 				art.Buy,
-				"OK",
+				if (localPlayer:GetAttribute("Rebirths") or 0) == cfg.UnlockRebirths then "SEE MY OBJECT" else "OK",
 				UDim2.fromOffset(220, if compact then WindConfig.Compact.BuyH else 66),
 				34
 			)
@@ -1361,7 +1309,12 @@ local function buildUi()
 				if mine == gen then
 					overlay.Visible = false
 					opening = false
-					teachObjects()
+					if (localPlayer:GetAttribute("Rebirths") or 0) == cfg.UnlockRebirths or coach.Step == "equip" then
+						setTab("inventory")
+						if results[1] then
+							selectObject(results[1].Id)
+						end
+					end
 				end
 			end)
 		end
@@ -1512,7 +1465,7 @@ local function buildUi()
 
 	type CrateView = {
 		Card: Frame,
-		Header: Frame,
+		Header: TextLabel,
 		Hero: Frame,
 		Fx: CrateFx.Rig,
 		Icon: ImageLabel,
@@ -1530,23 +1483,16 @@ local function buildUi()
 		card.LayoutOrder = index
 		card.Size = UDim2.new(0, WindConfig.Compact.CardWide, 1, 0)
 		card.ZIndex = 24
-		Style.paint(card, "navy", 18)
+		Style.paint(card, "windowObjectsTile", 18)
 		card.Parent = cratesPane
 		view.Card = card
+		WindowFx.card(card, index)
 		local theme = CrateFx.theme(crateDef.Id)
-		local plate = Style.block("CrateHeader", theme.Header, UDim2.new(1, -14, 0, 40), 25, 12)
-		plate.Position = UDim2.fromOffset(7, 5)
-		plate.Parent = card
-		view.Header = plate
-		local badge = image("Badge", crateDef.Icon, UDim2.fromOffset(32, 32), 26)
-		badge.AnchorPoint = Vector2.new(0, 0.5)
-		badge.Position = UDim2.new(0, 7, 0.5, -2)
-		badge.Parent = plate
+		-- nome direto no card (posição e tamanho em applyLayout); a arte grande logo abaixo já mostra a caixa
 		local cardName = Style.heavy("Name", crateDef.Name, 20)
-		cardName.Position = UDim2.fromOffset(43, 0)
-		cardName.Size = UDim2.new(1, -51, 1, -4)
 		cardName.ZIndex = 26
-		cardName.Parent = plate
+		cardName.Parent = card
+		view.Header = cardName
 		local hero = Menu.frame(card, 0, 0, 138, 132)
 		hero.Name = "CrateHero"
 		hero.ZIndex = 25
@@ -1591,6 +1537,11 @@ local function buildUi()
 			rarityText.Size = UDim2.new(1, -4, 0, 15)
 			rarityText.TextColor3 = Color3.new(1, 1, 1):Lerp(tint, 0.68)
 			rarityText.ZIndex = 26
+			local rarityLimit = rarityText:FindFirstChildOfClass("UITextSizeConstraint")
+			if rarityLimit then
+				rarityLimit.MinTextSize = 8 -- "Uncommon" e "Legendary" não cabem na ficha com o piso de 14
+			end
+			rarityText.TextScaled = true
 			rarityText.Parent = chip
 			local chipIcon = image("Icon", object.Icon, UDim2.fromOffset(48, 48), 27)
 			chipIcon.AnchorPoint = Vector2.new(0.5, 0)
@@ -1663,13 +1614,27 @@ local function buildUi()
 	-- Tela estreita: a janela encolhe para a tela (escala fixa), cabeçalho e abas compactos, caixas em vitrine
 	-- horizontal (a próxima caixa aparece pela borda), BUY com alvo >= 44 px. Largo: mesmas medidas de sempre.
 	local K = WindConfig.Compact
+	-- tela muito baixa (~280 px úteis): encolhe mais um pouco para o BUY não cobrir as chances da caixa
+	local function compactScale(area: Vector2): number
+		return UiLayout.objectsScale(area.X, area.Y, K)
+	end
 	local function applyLayout(c: boolean, area: Vector2)
 		compact = c
 		window.Size = if c
-			then UDim2.fromOffset(math.min(W, (area.X - 12) / K.Scale), math.min(H, (area.Y - 12) / K.Scale))
+			then UDim2.fromOffset(
+				math.min(W, (area.X - 12) / compactScale(area)),
+				math.min(H, (area.Y - 12) / compactScale(area))
+			)
 			else UDim2.fromOffset(W, H)
 		local head = if c then K.Header else HEADER
-		local top = if c then K.Tabs + 4 else TABS + 10 -- onde começam lista e caixas dentro de Inner
+		local tabsBottom = if c then K.Tabs + 4 else TABS + 10
+		local coachHeight = if c then K.CoachH else 34
+		-- celular deitado: a dica fica ao lado das abas; numa linha própria, o BUY das caixas subia em cima das chances
+		local coachRoom = window.Size.X.Offset - 20 - K.CoachX - 12
+		local beside = c and coachRoom >= K.CoachMinW
+		coach.Label.Position = if beside then UDim2.fromOffset(K.CoachX, 4) else UDim2.fromOffset(12, tabsBottom)
+		coach.Label.Size = if beside then UDim2.fromOffset(coachRoom, 52) else UDim2.new(1, -28, 0, coachHeight)
+		local top = tabsBottom + (if coach.Label.Visible and not beside then coachHeight + 4 else 0) -- onde começam lista e caixas dentro de Inner
 		header.Position = if c then UDim2.fromOffset(10, 8) else UDim2.fromOffset(14, 12)
 		header.Size = UDim2.new(1, if c then -20 else -28, 0, head)
 		local chestSize = if c then 44 else 78
@@ -1692,10 +1657,12 @@ local function buildUi()
 			then UDim2.new(1, -20, 1, -(8 + head + 8) - 8)
 			else UDim2.new(1, -28 - SLOTCOL - 10, 1, -HEADER - 36)
 		slotCol.Visible = not c
-		track.Position = UDim2.new(1, -10, 0, top + 2)
-		track.Size = UDim2.new(0, 12, 1, -top - 14)
 		list.Position = UDim2.fromOffset(10, top)
-		list.Size = UDim2.new(1, -18, 1, -top - 10)
+		list.Size = UDim2.new(1, -20, 1, -top - 10)
+		local gridW = window.Size.X.Offset + inner.Size.X.Offset - 20 - look.DetailW - look.Gap
+		local gridH = window.Size.Y.Offset + inner.Size.Y.Offset - top - 10
+		tiles.Size = UDim2.fromOffset(gridW, gridH)
+		grid.Resize(gridW, gridH)
 		cratesPane.Position = UDim2.fromOffset(10, top)
 		cratesPane.Size = UDim2.new(1, -20, 1, -top - 10)
 		cratesPane.ScrollBarThickness = 6
@@ -1707,31 +1674,34 @@ local function buildUi()
 			hit.Position = UDim2.fromOffset(12 + (i - 1) * (w + 12), if c then 4 else 6)
 		end
 
+		local m: any = if c then WindConfig.CrateCard.Compact else WindConfig.CrateCard.Wide
+		local place = UiLayout.crateCard(gridH, c, WindConfig.CrateCard, K.BuyH)
 		for _, v in crateViews do
 			v.Card.Size = UDim2.new(0, if c then K.CardW else K.CardWide, 1, 0)
-			v.Header.Position = UDim2.fromOffset(7, if c then 3 else 5)
-			v.Header.Size = UDim2.new(1, -14, 0, if c then 34 else 40)
-			v.Hero.AnchorPoint = if c then Vector2.zero else Vector2.new(0.5, 0)
-			v.Hero.Position = if c then UDim2.fromOffset(6, 34) else UDim2.new(0.5, 0, 0, 43)
-			v.Hero.Size = if c then UDim2.fromOffset(103, 101) else UDim2.fromOffset(144, 128)
-			v.Odds.AnchorPoint = if c then Vector2.zero else Vector2.new(0.5, 0)
-			v.Odds.Position = if c then UDim2.fromOffset(112, 37) else UDim2.new(0.5, 0, 0, 170)
-			v.Odds.Size = if c then UDim2.new(1, -120, 0, 18) else UDim2.new(1, -16, 0, 22)
+			v.Header.Position = UDim2.fromOffset(7, m.NameY)
+			v.Header.Size = UDim2.new(1, -14, 0, m.NameH)
+			local anchor = if c then Vector2.zero else Vector2.new(0.5, 0)
+			v.Hero.AnchorPoint = anchor
+			v.Hero.Position = if c then UDim2.fromOffset(m.HeroX, place.HeroY) else UDim2.new(0.5, 0, 0, place.HeroY)
+			v.Hero.Size = UDim2.fromOffset(m.HeroW, place.HeroH)
+			v.Odds.AnchorPoint = anchor
+			v.Odds.Position = if c then UDim2.fromOffset(m.ChipX, place.OddsY) else UDim2.new(0.5, 0, 0, place.OddsY)
+			v.Odds.Size = if c then UDim2.new(1, -120, 0, m.OddsH) else UDim2.new(1, -16, 0, m.OddsH)
 			v.Odds.TextSize = if c then 14 else 18
 			for i, entry in v.Chips do
-				entry.Chip.AnchorPoint = if c then Vector2.zero else Vector2.new(0.5, 0)
+				entry.Chip.AnchorPoint = anchor
 				entry.Chip.Position = if c
-					then UDim2.fromOffset(112 + (i - 1) * 72, 54)
-					else UDim2.new(0.5, (i - 2) * 94, 0, 192)
-				entry.Chip.Size = if c then UDim2.fromOffset(68, 76) else UDim2.fromOffset(84, 88)
+					then UDim2.fromOffset(m.ChipX + (i - 1) * m.ChipStep, place.ChipY)
+					else UDim2.new(0.5, (i - 2) * m.ChipStep, 0, place.ChipY)
+				entry.Chip.Size = UDim2.fromOffset(m.ChipW, m.ChipH)
 				local iconSize = if c then 34 else 46
 				entry.Icon.Size = UDim2.fromOffset(iconSize, iconSize)
 				entry.Text.TextSize = if c then 17 else 20
 				entry.Rarity.TextSize = if c then 11 else 12
 			end
 			for _, buy in v.Buys do
-				buy.Size = UDim2.new(0.5, -14, 0, if c then K.BuyH else 56)
-				buy.Position = UDim2.new(buy.Position.X.Scale, buy.Position.X.Offset, 1, if c then -4 else -8)
+				buy.Size = UDim2.new(0.5, -14, 0, if c then K.BuyH else m.BuyH)
+				buy.Position = UDim2.new(buy.Position.X.Scale, buy.Position.X.Offset, 1, -m.Bottom)
 			end
 		end
 	end
@@ -1764,34 +1734,45 @@ local function buildUi()
 	end
 
 	local rows: { [string]: Row } = {}
-	for index, object in ObjectDisplay.sorted(WindConfig.Objects, WindConfig.RarityRank) do
-		local row = image(object.Id, art.Row, UDim2.new(1, -24, 0, ROW), 24)
-		row.LayoutOrder = index
+	local shown: string? = nil
+	selectObject = function(wanted: string)
+		local id = if rows[wanted] then wanted else ObjectGrid.List[1].Id -- save com objeto que saiu do catálogo
+		if shown and rows[shown] then
+			rows[shown].Frame.Visible = false
+		end
+		shown = id
+		rows[id].Frame.Visible = true
+		grid.Select(id)
+	end
+	-- cartão: ícone, nome, estrelas + peças, efeito e botões embaixo; tudo cabe na altura da lista
+	for _, object in ObjectGrid.List do
+		local row = image(object.Id, art.Row, UDim2.new(0, look.DetailW, 1, 0), 24)
+		row.AnchorPoint = Vector2.new(1, 0)
+		row.Position = UDim2.fromScale(1, 0)
+		row.Visible = false
 		row.ScaleType = Enum.ScaleType.Slice
 		row.SliceCenter = Rect.new(24, 24, 744, 72)
 		row.Parent = list
 
-		local icon = image("Icon", object.Icon, UDim2.fromOffset(84, 84), 25)
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 14, 0.5, 0)
+		local icon = image("Icon", object.Icon, UDim2.fromOffset(look.Icon, look.Icon), 25)
+		icon.Position = UDim2.fromOffset(look.Pad, look.Pad)
 		icon.Parent = row
 
+		local textX = look.Pad * 2 + look.Icon
 		local label = Style.heavy("Name", "", 32)
 		label.RichText = true
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Position = UDim2.fromOffset(112, 5)
-		label.Size = UDim2.new(1, -476, 0, 32)
+		label.Position = UDim2.fromOffset(textX, look.Pad)
+		label.Size = UDim2.new(1, -textX - look.Pad, 0, look.NameH)
 		label.TextWrapped = false
 		label.TextScaled = true
 		local nameLimit = label:FindFirstChildOfClass("UITextSizeConstraint")
 		if nameLimit then
 			nameLimit.MinTextSize = 13
-			nameLimit.MaxTextSize = 31
+			nameLimit.MaxTextSize = 28
 		end
-		-- Raridade e nome compartilham somente a largura anterior aos controles.
 		label.ZIndex = 25
 		label.Parent = row
-		local normalNameSize = label.Size
 		local ar = UiConfig.EmojiArt
 		local strip: Frame? = nil
 		local badges: { ImageLabel } = {}
@@ -1802,15 +1783,6 @@ local function buildUi()
 			for _, badge in badges do
 				ready = ready and badge.IsLoaded
 			end
-			label.Size = if ready
-				then UDim2.new(
-					normalNameSize.X.Scale,
-					normalNameSize.X.Offset - ar.InventoryGap - (ar.InventoryStar + ar.InventoryGap) * cfg.MaxStars,
-					normalNameSize.Y.Scale,
-					normalNameSize.Y.Offset
-				)
-				else normalNameSize
-			label.TextTruncate = if ready then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None
 			label.Text = if count and not ready
 				then `{currentName} <font color="#FFD23C">{stars(count)}</font>`
 				else currentName
@@ -1822,25 +1794,17 @@ local function buildUi()
 			local group = Instance.new("Frame")
 			group.Name = "RankArt"
 			group.BackgroundTransparency = 1
-			group.AnchorPoint = Vector2.new(0, 0.5)
+			group.Position = UDim2.fromOffset(textX, look.StarsY)
 			group.ZIndex = 26
-			group.Parent = label
+			group.Parent = row
 			strip = group
 			for i = 1, cfg.MaxStars do
 				local badge =
 					SvgIcons.image(group, "Rank" .. i, UDim2.fromOffset(ar.InventoryStar, ar.InventoryStar), 26)
-				badge.Position = UDim2.fromOffset((i - 1) * (ar.InventoryStar + ar.InventoryGap), -ar.InventoryStar / 2)
+				badge.Position = UDim2.fromOffset((i - 1) * (ar.InventoryStar + ar.InventoryGap), 0)
 				badges[i] = badge
 				badge:GetPropertyChangedSignal("IsLoaded"):Connect(updateName)
 			end
-			local function locateStrip()
-				local width = label.AbsoluteSize.X
-				if width > 0 then
-					group.Position = UDim2.new(math.min(1, label.TextBounds.X / width), ar.InventoryGap, 0.5, 0)
-				end
-			end
-			label:GetPropertyChangedSignal("TextBounds"):Connect(locateStrip)
-			label:GetPropertyChangedSignal("AbsoluteSize"):Connect(locateStrip)
 		end
 		local function setName(name: string, rank: number?)
 			if name == currentName and rank == count then
@@ -1856,8 +1820,9 @@ local function buildUi()
 		end
 		local sub = Style.heavy("Sub", "", 22)
 		sub.TextXAlignment = Enum.TextXAlignment.Left
-		sub.Position = UDim2.fromOffset(112, 39)
-		sub.Size = UDim2.new(1, -476, 0, 34)
+		sub.TextYAlignment = Enum.TextYAlignment.Top
+		sub.Position = UDim2.fromOffset(look.Pad, look.SubY)
+		sub.Size = UDim2.new(1, -2 * look.Pad, 1, -look.SubY - look.ButtonH - 2 * look.Pad)
 		sub.ZIndex = 25
 		sub.TextWrapped = true
 		sub.TextScaled = true
@@ -1867,31 +1832,33 @@ local function buildUi()
 			subMax.MaxTextSize = 22
 		end
 		sub.Parent = row
-		local pieces = Style.heavy("Pieces", "", 14)
+		local pieces = Style.heavy("Pieces", "", 15)
 		pieces.TextXAlignment = Enum.TextXAlignment.Left
 		pieces.TextColor3 = Color3.fromRGB(224, 234, 255)
-		pieces.Position = UDim2.fromOffset(112, 73)
-		pieces.Size = UDim2.new(1, -476, 0, 16)
+		local piecesX = textX + (ar.InventoryStar + ar.InventoryGap) * cfg.MaxStars + look.Pad
+		pieces.Position = UDim2.fromOffset(piecesX, look.StarsY)
+		pieces.Size = UDim2.new(1, -piecesX - look.Pad, 0, ar.InventoryStar)
 		pieces.ZIndex = 25
 		pieces.Parent = row
 
-		local button, text = Style.artButton("Action", art.Locked, "", UDim2.fromOffset(210, 66), 30)
-		button.AnchorPoint = Vector2.new(1, 0.5)
-		button.Position = UDim2.new(1, -14, 0.5, 0)
+		local button, text = Style.artButton("Action", art.Locked, "", UDim2.new(), 24)
+		button.AnchorPoint = Vector2.new(1, 1)
+		button.Position = UDim2.new(1, -look.Pad, 1, -look.Pad)
 		button.ZIndex = 25
 		text.ZIndex = 26
 		button.Parent = row
 		-- Gears: +1★ direto (só aparece com o objeto, Gears abertos e abaixo de 5★)
 		-- botão +1★: "+1 ★" em cima, engrenagem + preço embaixo; amarelo só se dá para comprar
-		local starHit, starTop = Style.artButton("Star", art.Buy, "", UDim2.fromOffset(120, 76), 32)
-		starHit.AnchorPoint = Vector2.new(1, 0.5)
-		starHit.Position = UDim2.new(1, -234, 0.5, 0)
+		local starHit, starTop =
+			Style.artButton("Star", art.Buy, "", UDim2.new(look.StarW, -look.Pad, 0, look.ButtonH), 21)
+		starHit.AnchorPoint = Vector2.new(0, 1)
+		starHit.Position = UDim2.new(0, look.Pad, 1, -look.Pad)
 		starHit.ZIndex = 25
 		starTop.RichText = true
 		starTop.Text = "+1     "
-		local starIcon = image("StarIcon", UiConfig.Icons.Star, UDim2.fromOffset(34, 34), 27)
+		local starIcon = image("StarIcon", UiConfig.Icons.Star, UDim2.fromOffset(23, 23), 27)
 		starIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-		starIcon.Position = UDim2.new(0.5, 22, 0.31, 0)
+		starIcon.Position = UDim2.new(0.5, 16, 0.31, 0)
 		starIcon.Parent = starHit
 		starTop.Size = UDim2.fromScale(1, 0.55)
 		starTop.Position = UDim2.fromScale(0, 0.04)
@@ -1911,62 +1878,28 @@ local function buildUi()
 		priceList.Padding = UDim.new(0, 4)
 		priceList.SortOrder = Enum.SortOrder.LayoutOrder
 		priceList.Parent = price
-		local priceIcon = image("Gear", art.GearIcon, UDim2.fromOffset(24, 24), 26)
+		local priceIcon = image("Gear", art.GearIcon, UDim2.fromOffset(18, 18), 26)
 		priceIcon.ScaleType = Enum.ScaleType.Fit
 		priceIcon.Parent = price
-		local starText = Style.heavy("Cost", "", 24)
+		local starText = Style.heavy("Cost", "", 17)
 		starText.AutomaticSize = Enum.AutomaticSize.X
-		starText.Size = UDim2.fromOffset(0, 28)
+		starText.Size = UDim2.fromOffset(0, 21)
 		starText.LayoutOrder = 1
 		starText.ZIndex = 26
 		starText.Parent = price
 		starHit.Activated:Connect(function()
 			ask(Remotes.Names.Functions.WindStar, object.Id)
 		end)
-		-- When the available row is narrow, move the controls below the copy instead of
-		-- shrinking the text into the negative width left by two fixed-size buttons.
-		local previousCompact: boolean? = nil
-		local previousStar: boolean? = nil
-		local function fitRow()
-			local width = row.AbsoluteSize.X
-			if width <= 0 then
-				return
-			end
-			local narrow = width < 615
-			local showStar = starHit.Visible
-			if narrow == previousCompact and showStar == previousStar then
-				return
-			end
-			previousCompact, previousStar = narrow, showStar
-			row.Size = UDim2.new(1, -24, 0, if narrow then 160 else ROW)
-			icon.Size = UDim2.fromOffset(if narrow then 60 else 84, if narrow then 60 else 84)
-			icon.Position = if narrow then UDim2.fromOffset(8, 39) else UDim2.new(0, 14, 0.5, 0)
-			label.Position = UDim2.fromOffset(if narrow then 76 else 112, 5)
-			normalNameSize = UDim2.new(1, if narrow then -88 else -476, 0, 32)
-			sub.Position = UDim2.fromOffset(if narrow then 76 else 112, 39)
-			sub.Size = UDim2.new(1, if narrow then -88 else -476, 0, if narrow then 47 else 34)
-			pieces.Position = UDim2.fromOffset(if narrow then 76 else 112, if narrow then 87 else 73)
-			pieces.Size = UDim2.new(1, if narrow then -88 else -476, 0, 16)
-			-- 54 design px remains a full-size touch target at the compact 0.85 scale.
-			button.Size = if narrow
-				then UDim2.new(if showStar then 0.56 else 1, -16, 0, 54)
-				else UDim2.fromOffset(210, 66)
-			button.Position = if narrow then UDim2.new(1, -8, 0, 130) else UDim2.new(1, -14, 0.5, 0)
-			starHit.Size = if narrow then UDim2.new(0.44, -12, 0, 54) else UDim2.fromOffset(120, 76)
-			starHit.Position = if narrow then UDim2.new(0.44, -4, 0, 130) else UDim2.new(1, -234, 0.5, 0)
-			text.TextSize = if narrow then 22 else 30
-			starTop.TextSize = if narrow then 21 else 32
-			starIcon.Size = UDim2.fromOffset(if narrow then 23 else 34, if narrow then 23 else 34)
-			starIcon.Position = UDim2.new(0.5, if narrow then 16 else 22, 0.31, 0)
-			priceIcon.Size = UDim2.fromOffset(if narrow then 18 else 24, if narrow then 18 else 24)
-			starText.TextSize = if narrow then 17 else 24
-			starText.Size = UDim2.fromOffset(0, if narrow then 21 else 28)
-			updateName()
+		-- sem o botão da estrela, o de equipar ocupa a largura toda
+		local function fitButtons()
+			button.Size = if starHit.Visible
+				then UDim2.new(1 - look.StarW, -2 * look.Pad, 0, look.ButtonH)
+				else UDim2.new(1, -2 * look.Pad, 0, look.ButtonH)
 		end
-		row:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRow)
-		starHit:GetPropertyChangedSignal("Visible"):Connect(fitRow)
-		fitRow()
+		starHit:GetPropertyChangedSignal("Visible"):Connect(fitButtons)
+		fitButtons()
 		rows[object.Id] = {
+			Frame = row,
 			Sub = sub,
 			Pieces = pieces,
 			Button = button,
@@ -2009,6 +1942,7 @@ local function buildUi()
 	local function setButton(row: Row, id: string, text: string)
 		row.Button.Image = id
 		row.Text.Text = text
+		Style.shopCaption(row.Text, id == art.RobuxBuy)
 	end
 
 	-- selo (bolinha, MenuFx.badge) do botão OBJECTS: objeto novo ainda não visto (até abrir a janela), objeto que dá para subir
@@ -2095,6 +2029,7 @@ local function buildUi()
 			local buyable = not locked and i > slots and slotProduct ~= nil
 			view.PriceBack.Visible = buyable and slotProduct.ProductId ~= 0
 			view.Caption.Text = if buyable then `{Style.Robux} {priceOf(slotProduct)}` else `SLOT {i}`
+			Style.shopCaption(view.Caption, view.PriceBack.Visible)
 		end
 		-- sem permissão para caixa paga (PolicyService, servidor): o BUY some (as ODDS continuam à vista)
 		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
@@ -2116,7 +2051,43 @@ local function buildUi()
 			end
 		end
 		local newest = Wind.crateSpotlight(cfg, { Legacy = access.Legacy, Scrap = scrap } :: any, rebirthsNow)
-		local newestIndex = if newest then table.find(cfg.Crates, newest) or 1 else 1
+		local step, hint, tipId, message = ObjectCoach.read(
+			cfg,
+			rebirthsNow,
+			data,
+			scrap,
+			gears,
+			localPlayer:GetAttribute("PaidRandomRestricted"),
+			cratesPane.Visible,
+			level
+		)
+		local previousStep = coach.Step
+		coach.Step = step
+		coach.Label.Text = hint or ""
+		if coach.Label.Visible ~= (hint ~= nil) then
+			coach.Label.Visible = hint ~= nil
+			local area = gui.AbsoluteSize
+			if area.X > 0 and area.Y > 0 then
+				applyLayout(compact, area)
+			end
+		end
+		-- o aviso sai do passo (saldo real), nunca só do rebirth: não manda comprar sem Scrap/Gears
+		if previousStep == "equip" and step == nil and panel.IsOpen() then
+			InterfaceController.toast("Object equipped!", nil, true)
+		elseif localPlayer:GetAttribute("InMatch") == true and step ~= coach.Announced then
+			if message and not panel.IsOpen() then
+				InterfaceController.toast(message, nil, true)
+				coach.Announced = step
+			end
+		end
+		grid.Update(owned, equipped)
+		if tipId and tipId ~= coach.Tip then
+			selectObject(tipId)
+		elseif not window.Visible or shown == nil then
+			selectObject(tipId or equipped[1] or next(owned) or ObjectGrid.List[1].Id)
+		end
+		coach.Tip = tipId
+		local newestIndex = if step == "buy" then 1 elseif newest then table.find(cfg.Crates, newest) or 1 else 1
 		if newestIndex ~= shownNewest then
 			shownNewest = newestIndex
 		end
@@ -2191,9 +2162,12 @@ local function buildUi()
 		regionName.Size = UDim2.fromOffset(width - regionLook.H - 8, regionLook.Name + 4)
 		scrapLine.Size = UDim2.fromOffset(width, dock.WalletRow)
 		gearLine.Size = UDim2.fromOffset(width, dock.WalletRow)
-		openScale.Scale = d.Scale
+		local owned, seconds = PaintballOffer.state()
+		local dockY, _, dockScale = PaintballOffer.desktopDock(area.Y, d, dock, not touch and (owned or seconds ~= nil))
+		openScale.Scale = dockScale
 		local r = UiLayout.leftMenu(d.Horizontal, dock, touch, d.Compact).Objects
-		openHit.Position = UDim2.fromOffset((if touch then 6 else 10) + r.X * d.Scale, d.Y + (r.Y + r.H / 2) * d.Scale)
+		openHit.Position =
+			UDim2.fromOffset((if touch then 6 else 10) + r.X * dockScale, dockY + (r.Y + r.H / 2) * dockScale)
 		wallet.Position = UDim2.fromOffset(if touch then 6 else 14, d.WalletY)
 		walletScale.Scale = d.Wallet
 	end
@@ -2206,18 +2180,35 @@ local function buildUi()
 		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
 		local c = full < WindConfig.Compact.Below
 		applyLayout(c, area)
-		panel.Fit(if c then WindConfig.Compact.Scale else full)
+		panel.Fit(if c then compactScale(area) else full)
 		fitDock()
 	end
 	Style.onResize(gui, resize)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(fitDock)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitDock)
+	local counted = localPlayer:GetAttribute(PaintballOffer.SecondsAttribute) ~= nil
+	localPlayer:GetAttributeChangedSignal(PaintballOffer.SecondsAttribute):Connect(function()
+		local available = localPlayer:GetAttribute(PaintballOffer.SecondsAttribute) ~= nil
+		if counted ~= available then
+			counted = available
+			fitDock()
+		end
+	end)
+	localPlayer:GetAttributeChangedSignal(PaintballOffer.OwnedAttribute):Connect(fitDock)
 	resize()
 
 	local function toggleWindow(delayed: boolean?)
 		-- travado: só o aviso na tela, a janela não abre
 		if not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
-			InterfaceController.toast(`REQUIRES REBIRTH {cfg.UnlockRebirths}`)
+			-- diz também para que serve o Scrap (no rebirth 0 ele ainda não aparece); sem caixa paga, só o requisito
+			Feedback.play("Denied", { NoNumber = true })
+			InterfaceController.toast(
+				if localPlayer:GetAttribute("PaidRandomRestricted") == true
+					then `REQUIRES REBIRTH {cfg.UnlockRebirths}`
+					else `REBIRTH {cfg.UnlockRebirths} OPENS OBJECTS: BUY THEM WITH SCRAP`,
+				nil,
+				true
+			)
 			return
 		end
 		if panel.IsOpen() then
@@ -2228,10 +2219,15 @@ local function buildUi()
 				localPlayer:SetAttribute("TutorialObjectsOpened", true)
 				seenObjects.mark(lastOwned)
 				refresh()
-				if cratesPane.Visible then
+				if coach.Step == "buy" or coach.Step == "scrap" then
+					setTab("crates")
+				elseif coach.Step == "gear" or coach.Step == "moreGears" or coach.Step == "equip" then
+					coach.Tip = nil -- a dica volta a escolher o objeto dela
+					setTab("inventory")
+				elseif cratesPane.Visible then
 					task.defer(focusNewest)
 				end
-				teachObjects()
+				refresh()
 			end
 			if delayed then
 				MenuFx.later(show)
@@ -2255,12 +2251,8 @@ local function buildUi()
 			refresh()
 		end
 	end)
-	localPlayer:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(function()
-		refresh()
-		if panel.IsOpen() then
-			teachObjects()
-		end
-	end)
+	localPlayer:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("InMatch"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
 		if not Wind.unlocked(cfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
 			window.Visible = false
@@ -2268,18 +2260,16 @@ local function buildUi()
 		refresh()
 	end)
 	localPlayer:GetAttributeChangedSignal("Gears"):Connect(function()
-		if window.Visible then
+		if window.Visible or coach.Step == "moreGears" then
 			refresh()
 		else
 			attention()
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Scrap"):Connect(function()
-		if window.Visible then
+		local balance = (localPlayer:GetAttribute("Scrap") :: number?) or 0
+		if window.Visible or (coach.Step == "scrap" and balance >= cfg.Crates[1].Price) then
 			refresh()
-			if not opening then
-				teachObjects()
-			end
 		else
 			attention()
 		end

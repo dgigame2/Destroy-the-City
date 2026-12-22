@@ -13,6 +13,7 @@ export type Gift = {
 	Scrap: number,
 	Buff: { Mult: number, Seconds: number }?,
 	Crate: string?,
+	Gears: number?,
 }
 -- Scales = a meta sobe com o nível do tornado na hora do sorteio (contagem de destruição); sem o campo = meta fixa.
 export type Goal = {
@@ -33,6 +34,7 @@ export type Config = {
 	GoalGears: number,
 	Goals: { Goal },
 	Stay: { XpBar: number, Cooldown: number, MinPlayed: number },
+	Offline: { PerHour: number, PerRebirth: number, MinSeconds: number, MaxSeconds: number },
 }
 
 -- Quests ativas (salvas em PlayerData.Goals). Ids/Progress/Claimed têm o mesmo tamanho. Claimed fica sempre false
@@ -84,6 +86,25 @@ function Retention.claimAllGifts(cfg: Config, claimed: { [number]: boolean }): {
 		end
 	end
 	return out
+end
+
+-- ───── Scrap offline ─────
+
+-- Scrap por hora fora do jogo (0 antes do rebirth 1).
+function Retention.offlineRate(cfg: Config, rebirths: number): number
+	return if rebirths < 1 then 0 else cfg.Offline.PerHour + cfg.Offline.PerRebirth * (rebirths - 1)
+end
+
+-- Scrap ganho entre o último save (`lastSeen`, os.time() do servidor; vem do save, pode ser lixo ou nil) e agora.
+function Retention.offlineScrap(cfg: Config, lastSeen: any, now: number, rebirths: number): number
+	if type(lastSeen) ~= "number" or lastSeen ~= lastSeen or lastSeen <= 0 then
+		return 0
+	end
+	local away = now - lastSeen
+	if away < cfg.Offline.MinSeconds then
+		return 0
+	end
+	return math.floor(Retention.offlineRate(cfg, rebirths) * math.min(away, cfg.Offline.MaxSeconds) / 3600)
 end
 
 -- ───── Quests rotativas ─────

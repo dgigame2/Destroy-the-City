@@ -21,6 +21,7 @@ local localPlayer = Players.LocalPlayer
 local listeners: { (RegionConfig.Region) -> () } = {}
 local byId: { [string]: RegionConfig.Region } = {}
 local currentId: string? = nil
+local regionSet: Regions.Set? = nil
 
 function RegionClient.onRegionChanged(callback: (RegionConfig.Region) -> ())
 	table.insert(listeners, callback)
@@ -28,6 +29,12 @@ end
 
 function RegionClient.current(): RegionConfig.Region?
 	return if currentId then byId[currentId] else nil
+end
+
+-- Id da região de um ponto; nil até o mapa montar (ou mapa sem regiões).
+function RegionClient.at(x: number, z: number): string?
+	local set = regionSet
+	return if set then Regions.find(set, x, z) else nil
 end
 
 local function setup(): (Regions.Set?, number?)
@@ -57,6 +64,7 @@ function RegionClient.init()
 				set, margin = setup()
 			end
 		end
+		regionSet = set
 		while true do
 			task.wait(RegionConfig.Check)
 			local character = localPlayer.Character

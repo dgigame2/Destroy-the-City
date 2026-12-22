@@ -4,20 +4,38 @@
 
 local RetentionConfig = {
 	-- Presentes por tempo de jogo NA SESSÃO (conta só com o tornado na partida; não salva, zera ao entrar de novo).
-	-- 12/12 (usuário: "bem generoso"): os primeiros dão buff de XP por tempo (quem não tem rebirth não usa Scrap),
-	-- depois caixas; o de 60 min é a Airport Crate (antes do rebirth fica guardada).
-	-- 20/12 (usuário): presente de sessão NUNCA dá Scrap (sair e entrar repetia ~7000 Scrap a cada 20 min).
-	-- Só buff de XP (teto da soma: OrbConfig.Buff.RewardMaxSeconds) e caixa. Não há buff de velocidade no jogo.
+	-- 21/12 (usuário): 10 min iniciais = XP 1.5x leve (pode ainda não ter rebirth); meio = Scrap, Gears e caixa;
+	-- fim = XP 2x com caixa. Os presentes zeram ao reentrar: Scrap e Gears ficam pequenos e só nos do meio. Farm máximo
+	-- reentrando: 800 Scrap/h (ciclos de 15 min) ou 600 Scrap + 3 Neighborhood + 15 Gears/h (ciclos de 20 min).
+	-- Buff: 1.5x e 2x correm um depois do outro (Orbs.addBuff); teto de cada um: OrbConfig.Buff.RewardMaxSeconds.
 	Gifts = table.freeze({
-		table.freeze({ Minutes = 1, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 2, Seconds = 180 }) }),
-		table.freeze({ Minutes = 3, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 2, Seconds = 300 }) }),
-		table.freeze({ Minutes = 6, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 2, Seconds = 600 }) }),
-		table.freeze({ Minutes = 10, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 2, Seconds = 900 }) }),
-		table.freeze({ Minutes = 15, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 2, Seconds = 1200 }) }),
-		table.freeze({ Minutes = 20, XpBar = 0, Scrap = 0, Crate = "Neighborhood" }),
-		table.freeze({ Minutes = 60, XpBar = 0, Scrap = 0, Crate = "Airport" }),
-		table.freeze({ Minutes = 90, XpBar = 0, Scrap = 0, Crate = "Airport" }),
+		table.freeze({ Minutes = 1, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 180 }) }),
+		table.freeze({ Minutes = 3, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 300 }) }),
+		table.freeze({ Minutes = 6, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 300 }) }),
+		table.freeze({ Minutes = 10, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 600 }) }),
+		table.freeze({ Minutes = 15, XpBar = 0, Scrap = 200 }),
+		table.freeze({ Minutes = 20, XpBar = 0, Scrap = 0, Gears = 5, Crate = "Neighborhood" }),
+		table.freeze({
+			Minutes = 60,
+			XpBar = 0,
+			Scrap = 0,
+			Crate = "Airport",
+			Buff = table.freeze({ Mult = 2, Seconds = 900 }),
+		}),
+		table.freeze({
+			Minutes = 90,
+			XpBar = 0,
+			Scrap = 0,
+			Crate = "Airport",
+			Buff = table.freeze({ Mult = 2, Seconds = 1200 }),
+		}),
 	}),
+
+	-- SCRAP OFFLINE (21/12): por hora fora = PerHour + PerRebirth x (rebirths - 1); nada antes do rebirth 1 (Scrap ainda
+	-- fechado). Fora menos de MinSeconds não paga; conta no máximo MaxSeconds. Conta: só destruindo, o bot do xprate
+	-- (x0,6, sem objetos nem quests) ganha ~1770 Scrap/h no R1, 3720 no R4 e 8950 no R7; offline dá 60, 150 e 240/h
+	-- (3 a 4%). 8 h fora no R1 = 480 Scrap, ~16 min jogando. A CALIBRAR com o ganho medido em Play.
+	Offline = table.freeze({ PerHour = 60, PerRebirth = 30, MinSeconds = 600, MaxSeconds = 8 * 3600 }),
 
 	-- QUESTS rotativas (antes "metas do dia"): GoalCount ativas ao mesmo tempo, sorteadas de Goals sem repetir as ativas.
 	-- CLAIM (quest completa) paga na hora e TROCA aquela quest por outra sorteada. Sem limite por dia: prêmio pequeno.

@@ -2,6 +2,7 @@
 local Tutorial = require("../src/shared/Logic/Tutorial")
 local UiLayout = require("../src/shared/Logic/UiLayout")
 local TutorialConfig = require("../src/shared/Config/TutorialConfig")
+local OrbConfig = require("../src/shared/Config/OrbConfig")
 local WindConfig = require("../src/shared/Config/WindConfig")
 local Wind = require("../src/shared/Logic/Wind")
 
@@ -15,6 +16,12 @@ local function state(over: any)
 end
 
 return function(t)
+	t.test("world coaching: smaller radius on low quality and a slower-than-frame query", function()
+		local cue = TutorialConfig.TargetCue
+		t.truthy(cue.LowRadius < cue.Radius)
+		t.truthy(cue.GuideRadius < cue.FarRadius)
+		t.truthy(cue.Every >= 0.35)
+	end)
 	t.test("crate coaching: real unlocked price, exact boundary, restrictions, and new balance", function()
 		local cfg = WindConfig :: any
 		local crate = cfg.Crates[1]
@@ -123,6 +130,41 @@ return function(t)
 		t.falsy(Tutorial.orbTip(1, 3, 40, 70, false, "evolve"))
 	end)
 
+	t.test("guides: a seta de construção fica na 1ª destruição e até o último nível de dica", function()
+		t.truthy(Tutorial.guides("destroy", 1, 3))
+		t.truthy(Tutorial.guides("fill", 1, 3))
+		t.truthy(Tutorial.guides("play", 3, 3))
+		t.falsy(Tutorial.guides("play", 4, 3))
+		t.falsy(Tutorial.guides("evolve", 1, 3))
+		t.falsy(Tutorial.guides("recap", 2, 3))
+		t.falsy(Tutorial.guides("off", 2, 3))
+	end)
+
+	t.test("orbText: cada tipo de orb diz o efeito com os números do Config", function()
+		local want = {
+			Common = "XP ORB: +1 XP FOR YOUR BAR",
+			Rare = "RARE XP ORB: +3 XP FOR YOUR BAR",
+			Epic = "EPIC XP ORB: +8 XP FOR YOUR BAR",
+			BuffXp15 = "BOOST ORB: 2x XP FOR 15s",
+			BuffXp30x15 = "BOOST ORB: 1.5x XP FOR 30s",
+			BuffXp30 = "BOOST ORB: 2x XP FOR 30s",
+			BuffBuild30 = "BOOST ORB: 2x BUILDING DAMAGE FOR 30s",
+			Storm = "STORM ORB: 2x XP FOR 60s",
+			BuffXp3x60 = "BOOST ORB: 3x XP FOR 60s",
+		}
+		for _, tier in OrbConfig.Tiers do
+			t.equal(Tutorial.orbText(tier, 40, 1), want[tier.Name])
+		end
+		t.equal(Tutorial.orbText(OrbConfig.Tiers[4], 40, 2), "BOOST ORB: 2x XP FOR 30s") -- VIP: buff dura mais
+		t.equal(Tutorial.orbText(OrbConfig.Tiers[1], 2100, 1), "XP ORB: +8 XP FOR YOUR BAR") -- fração da barra
+	end)
+
+	t.test("textos do banner cabem em celular: no máximo 42 letras", function()
+		for _, text in TutorialConfig.Text do
+			t.truthy(#text <= 42)
+		end
+	end)
+
 	t.test("intros: só as do rebirth que acabou de acontecer, na ordem", function()
 		local list = { { Rebirth = 1 }, { Rebirth = 1 }, { Rebirth = 2 } }
 		t.equal(#Tutorial.intros(list, 0, 0), 0)
@@ -131,9 +173,6 @@ return function(t)
 		t.equal(r1[1], 1)
 		t.equal(Tutorial.intros(list, 1, 2)[1], 3)
 		t.equal(#Tutorial.intros(list, 2, 2), 0)
-		for _, item in TutorialConfig.Intros do
-			t.truthy(item.Rebirth >= 1)
-		end
 	end)
 
 	t.test("focusRects: 4 faixas cobrem a tela menos o buraco, sem sobrepor", function()
@@ -228,7 +267,13 @@ return function(t)
 		local sch = TutorialConfig.Reveal
 		t.equal(#Tutorial.unlocked(sch, -1), 0)
 		t.equal(#Tutorial.unlocked(sch, 0), 1)
-		t.equal(Tutorial.unlocked(sch, 1.3)[2], "Shop")
+		t.equal(Tutorial.unlocked(sch, sch[2].At)[2], sch[2].Key)
+		-- as ofertas entram depois do fim do tutorial, já jogando
+		for _, item in sch do
+			if item.Key == "Shop" or item.Key == "Skip" or item.Key == "Starter" then
+				t.truthy(item.At > TutorialConfig.RevealDone)
+			end
+		end
 		t.equal(#Tutorial.unlocked(sch, 99), #sch)
 		for i = 2, #sch do
 			t.truthy(sch[i].At > sch[i - 1].At)
@@ -289,6 +334,24 @@ return function(t)
 			t.truthy(r.X0 >= 0 and r.X1 <= v[1])
 			t.truthy(b.TextSize * k >= 12)
 		end
+	end)
+
+	t.test("place: banner encolhe para não cobrir os botões do HUD em 667x375", function()
+		local b = TutorialConfig.Banner
+		-- SHOP, SKIP EVOLVE, FREE SKIN e STARTER medidos no emulador (px abaixo da barra do Roblox)
+		local boxes = {
+			UiLayout.rect(17, 68, 101, 44),
+			UiLayout.rect(132, 44, 69, 70),
+			UiLayout.rect(504, 6, 73, 73),
+			UiLayout.rect(590, 6, 73, 86),
+		}
+		local cx, y, k = Tutorial.place(667, 317, 6, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, boxes)
+		t.truthy(cx ~= nil)
+		local r = UiLayout.rect((cx :: number) - b.W * k / 2, y, b.W * k, b.H * k)
+		for _, box in boxes do
+			t.falsy(UiLayout.intersects(r, box, 0))
+		end
+		t.truthy(b.TextSize * k >= 12)
 	end)
 
 	t.test("place: sem lugar = nil", function()

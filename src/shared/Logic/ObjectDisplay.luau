@@ -210,4 +210,11 @@ function ObjectDisplay.describe(item: Object, stars: number?, level: number?, de
 	return if #parts == 0 then item.Text else table.concat(parts, " · ")
 end
 
+-- Para que servem os Gears, com o efeito real deste objeto agora e com +1 estrela.
+function ObjectDisplay.gearText(item: Object, stars: number, cost: number, level: number?): string
+	local now, after = ObjectDisplay.describe(item, stars, level), ObjectDisplay.describe(item, stars + 1, level)
+	local gain = if now == after then "" else `: {now} becomes {after}`
+	return `Gears make objects stronger. {cost} Gears = +1 star on {item.Name}{gain}.`
+end
+
 return ObjectDisplay

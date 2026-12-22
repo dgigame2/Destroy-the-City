@@ -36,33 +36,287 @@ return table.freeze({
 	-- TapSeconds sem soltar não é tap: se ficou parado vira segurar (carga), se mexeu é câmera e é ignorado.
 	TouchTap = table.freeze({ SlopPx = 12, TapSeconds = 0.25 }),
 
-	-- Animação do PULL (client/City/PullFx). Sem disco no chão (Neon grande no chão vira mancha branca): só fios de vento
-	-- (Parts finas) acima do chão. Streaks x QualityTier.Particles x Effects/100 (mínimo MinStreaks).
-	--   Toque: fios entram em espiral pelo cone da frente (Spin = radianos girados) durante Pull.PullSeconds + pop.
-	--   Segurando (só o jogador local): Swirl fios giram no pé do tornado, no MESMO sentido dele (SpinDir), puxando
-	--   para dentro: raio vai de SwirlOut para SwirlIn (x raio do tornado) a cada SwirlLoop segundos.
-	--   Soltar com carga: ReleaseStreaks fios em volta do tornado INTEIRO entrando em espiral (ReleaseSpin).
-	--   Pop: bola translúcida na frente do tornado, acima do chão.
+	-- Animação do PULL (client/City/PullFx; poses em Logic/PullPose). Malhas de SkillAssets/PullFx, geradas em
+	-- assets/blender/PullFx (pull_core.py tem estes mesmos números). Só desenho: nada aqui muda alcance ou dano.
+	-- Tamanhos em x raio do tornado; H0/H1/H das fitas e ondas em x altura da forma (raio x Forms.Height); H dos anéis
+	-- em x raio. Tempos em segundos. Curvas = {tempo, valor}. Angle 0 = direção do ataque. Nada encosta no chão.
+	-- Qualidade (Particles x Effects) corta do fim das listas até o mínimo; a primeira onda de choque aparece sempre.
 	PullFx = table.freeze({
-		Streaks = 10,
-		MinStreaks = 3,
-		Spin = 2.2,
-		Thickness = 0.12, -- x raio do tornado
-		Length = 0.9, -- x raio do tornado
-		MinHeight = 0.6, -- studs acima do chão (nunca encosta nele)
-		PopSize = 1.6,
-		PopSeconds = 0.18,
-		Swirl = 8,
-		SwirlSpeed = 5, -- rad/s
-		SwirlLoop = 0.5,
-		SwirlOut = 1.7,
-		SwirlIn = 0.9,
-		SpinDir = -1, -- o corpo gira com CFrame.Angles(0, +a, 0): no plano X/Z isso é ângulo diminuindo
-		ReleaseStreaks = 14,
-		ReleaseSpin = 3.2,
-		ReleaseMinCharge = 0.1, -- carga mínima para a animação em volta do tornado todo
-		Color = table.freeze({ 223, 247, 255 }),
-		PopColor = table.freeze({ 140, 220, 255 }),
+		Grow = 1.1, -- o desenho um pouco maior que o corpo do tornado
+		ReleaseMinCharge = 0.1, -- carga mínima para a animação de soltar (abaixo disso = toque)
+		ReleaseFade = 0.06, -- ao soltar, os anéis da carga somem neste tempo
+		SecondWaveScale = 0.6, -- qualidade abaixo disto fica só com a primeira onda
+		Glow = 1, -- emissivo das malhas
+		FlashGlow = 0.35, -- brilho a mais no clarão
+		-- Size/Center da malha com escala 1 (o pivô é o eixo do tornado, não o centro da malha)
+		Pieces = table.freeze({
+			WindRibbon_Short = { Size = { 0.9615, 0.0812, 0.4909 }, Center = { 0.5193, 0, -0.2454 } },
+			WindRibbon_Long = { Size = { 1.3027, 0.1113, 0.6053 }, Center = { 0.3487, 0, -0.3026 } },
+			ChargeSpiral = { Size = { 1.7038, 0.16, 1.3362 }, Center = { 0.1481, 0.08, -0.1949 } },
+			ReleaseSpiral = { Size = { 1.8699, 1, 1.74 }, Center = { 0.065, 0.5, -0.0773 } },
+			ShockWave = { Size = { 2, 0.42, 2 }, Center = { 0, 0, -0.0168 } },
+			ShockWave_Threads = { Size = { 1.8448, 0.3624, 2.009 }, Center = { 0.1084, 0.0188, -0.0295 } },
+		}),
+		Pitch = table.freeze({ WindRibbon_Short = 0.55, WindRibbon_Long = 0.38 }), -- abertura da espiral de cada malha
+		Suction = table.freeze({
+			Power = 1.9,
+			Alpha = table.freeze({ { 0, 0 }, { 0.02, 0.8 }, { 0.06, 1 }, { 0.17, 1 }, { 0.2, 0.7 }, { 0.225, 0 } }),
+		}),
+		Tap = table.freeze({
+			Fat = 1.1,
+			Min = 4,
+			Ribbons = table.freeze({
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = -50,
+					R0 = 1.4,
+					R1 = 0.62,
+					H0 = 0.5,
+					H1 = 0.6,
+					Tilt = 8,
+					Extra = 20,
+					Delay = 0,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = 40,
+					R0 = 1.3,
+					R1 = 0.5,
+					H0 = 0.36,
+					H1 = 0.48,
+					Tilt = -6,
+					Extra = 30,
+					Delay = 0,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = 165,
+					R0 = 1.12,
+					R1 = 0.58,
+					H0 = 0.62,
+					H1 = 0.68,
+					Tilt = 9,
+					Extra = 10,
+					Delay = 0.008,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = 95,
+					R0 = 1.15,
+					R1 = 0.42,
+					H0 = 0.24,
+					H1 = 0.38,
+					Tilt = 5,
+					Extra = 30,
+					Delay = 0.012,
+				},
+				{
+					Mesh = "WindRibbon_Short",
+					Angle = 5,
+					R0 = 1.5,
+					R1 = 0.66,
+					H0 = 0.7,
+					H1 = 0.72,
+					Tilt = 10,
+					Extra = 0,
+					Delay = 0.005,
+				},
+				{
+					Mesh = "WindRibbon_Short",
+					Angle = -100,
+					R0 = 1.12,
+					R1 = 0.46,
+					H0 = 0.34,
+					H1 = 0.5,
+					Tilt = -5,
+					Extra = 20,
+					Delay = 0.016,
+				},
+				{
+					Mesh = "WindRibbon_Short",
+					Angle = -30,
+					R0 = 1.45,
+					R1 = 0.5,
+					H0 = 0.32,
+					H1 = 0.44,
+					Tilt = 4,
+					Extra = 0,
+					Delay = 0.016,
+				},
+			}),
+		}),
+		Charge = table.freeze({
+			MinRings = 3,
+			Rings = table.freeze({
+				{ R = 0.8, H = 0.32, Tilt = 6, Phase = 0, Speed = 1 },
+				{ R = 0.98, H = 0.68, Tilt = -7, Phase = 130, Speed = 0.85 },
+				{ R = 0.88, H = 0.5, Tilt = 8, Phase = 250, Speed = 1.15 },
+				{ R = 1.06, H = 0.88, Tilt = 6, Phase = 60, Speed = 0.95 },
+			}),
+			Spin = table.freeze({ { 0, 3 }, { 0.3, 4 }, { 0.6, 8 }, { 0.85, 13 }, { 1, 15 }, { 1.15, 11 } }), -- rad/s
+			Tighten = table.freeze({
+				{ 0.15, 1.12 },
+				{ 0.3, 1.12 },
+				{ 0.6, 1.2 },
+				{ 0.85, 0.95 },
+				{ 0.97, 0.88 },
+				{ 1.02, 1.08 },
+				{ 1.15, 0.95 },
+			}),
+			Alpha = table.freeze({
+				{ 0.1, 0 },
+				{ 0.15, 0.06 },
+				{ 0.3, 0.38 },
+				{ 0.6, 0.62 },
+				{ 0.85, 0.9 },
+				{ 1, 1 },
+				{ 1.15, 0.85 },
+			}),
+			Flash = table.freeze({ { 0.93, 0 }, { 1, 1 }, { 1.12, 0 } }),
+			Threads = table.freeze({
+				Mesh = "WindRibbon_Short",
+				Count = 4,
+				Min = 2,
+				Loop = 0.36,
+				From = 1.4,
+				To = 0.45,
+				H = 0.42,
+				Tilt = 8,
+				Alpha = table.freeze({ { 0.58, 0 }, { 0.72, 0.8 }, { 1, 1 }, { 1.15, 0.75 } }),
+			}),
+		}),
+		Release = table.freeze({
+			Fat = 0.95,
+			Min = 5,
+			Ribbons = table.freeze({
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = -55,
+					R0 = 1.85,
+					R1 = 0.62,
+					H0 = 0.3,
+					H1 = 0.62,
+					Tilt = 7,
+					Extra = 60,
+					Delay = 0,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = 35,
+					R0 = 1.75,
+					R1 = 0.66,
+					H0 = 0.42,
+					H1 = 0.76,
+					Tilt = -5,
+					Extra = 70,
+					Delay = 0,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = 130,
+					R0 = 1.45,
+					R1 = 0.55,
+					H0 = 0.24,
+					H1 = 0.52,
+					Tilt = 6,
+					Extra = 60,
+					Delay = 0,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = -140,
+					R0 = 1.4,
+					R1 = 0.7,
+					H0 = 0.52,
+					H1 = 0.84,
+					Tilt = 8,
+					Extra = 50,
+					Delay = 0.01,
+				},
+				{
+					Mesh = "WindRibbon_Long",
+					Angle = -10,
+					R0 = 1.85,
+					R1 = 0.52,
+					H0 = 0.2,
+					H1 = 0.44,
+					Tilt = 0,
+					Extra = 50,
+					Delay = 0.01,
+				},
+				{
+					Mesh = "WindRibbon_Short",
+					Angle = 55,
+					R0 = 1.8,
+					R1 = 0.68,
+					H0 = 0.6,
+					H1 = 0.8,
+					Tilt = 8,
+					Extra = 40,
+					Delay = 0.005,
+				},
+				{
+					Mesh = "WindRibbon_Short",
+					Angle = -40,
+					R0 = 1.9,
+					R1 = 0.72,
+					H0 = 0.66,
+					H1 = 0.86,
+					Tilt = 9,
+					Extra = 40,
+					Delay = 0.015,
+				},
+				{
+					Mesh = "WindRibbon_Short",
+					Angle = 180,
+					R0 = 1.35,
+					R1 = 0.48,
+					H0 = 0.34,
+					H1 = 0.56,
+					Tilt = -5,
+					Extra = 40,
+					Delay = 0.015,
+				},
+			}),
+			Spirals = table.freeze({
+				Min = 1,
+				Phases = table.freeze({ -70, 50, 170 }),
+				Spin = 200,
+				R0 = 1.2,
+				R1 = 0.72,
+				H0 = 0.22,
+				H1 = 0.42,
+				Tall = 0.95,
+				Alpha = table.freeze({ { 0.02, 0 }, { 0.08, 0.8 }, { 0.17, 0.95 }, { 0.2, 0.6 }, { 0.225, 0 } }),
+			}),
+		}),
+		Shock = table.freeze({
+			Seconds = 0.24,
+			Waves = table.freeze({
+				{
+					Tap = { R = 1.22, Push = 0.26, Band = 1 },
+					Charged = { R = 1.8, Push = 0.4, Band = 1.35 },
+					H = 0.52,
+					Tilt = 9,
+					Delay = 0,
+					MinCharge = 0,
+				},
+				{
+					Tap = { R = 0.9, Push = 0.18, Band = 0.7 },
+					Charged = { R = 1.4, Push = 0.3, Band = 1 },
+					H = 0.74,
+					Tilt = 14,
+					Delay = 0.04,
+					MinCharge = 0.5,
+				},
+			}),
+			Scale = table.freeze({ { 0, 0.36 }, { 0.04, 0.68 }, { 0.08, 0.88 }, { 0.16, 0.97 }, { 0.24, 1 } }),
+			Band = table.freeze({ { 0, 0.5 }, { 0.04, 1 }, { 0.08, 1.15 }, { 0.16, 0.8 }, { 0.24, 0.35 } }),
+			Alpha = table.freeze({ { 0, 0.85 }, { 0.04, 0.95 }, { 0.08, 1 }, { 0.16, 0.45 }, { 0.24, 0 } }),
+			ThreadLead = table.freeze({ { 0, 1 }, { 0.08, 1.03 }, { 0.24, 0.9 } }),
+			Flash = table.freeze({ { 0, 0.7 }, { 0.06, 0.35 }, { 0.12, 0 } }),
+			ThreadSpin = 70, -- graus que os fios giram durante a onda
+		}),
 	}),
 
 	-- Skills (Q) de cada forma: Config/SkillConfig.

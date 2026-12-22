@@ -77,7 +77,8 @@ function Rewards.prizeText(
 	xpBar: number,
 	scrap: number,
 	buff: { Mult: number, Seconds: number }?,
-	crate: string?
+	crate: string?,
+	gears: number?
 ): string
 	local parts = {}
 	if crate then
@@ -91,6 +92,9 @@ function Rewards.prizeText(
 	end
 	if scrap > 0 then
 		table.insert(parts, `+{scrap} SCRAP`)
+	end
+	if gears and gears > 0 then
+		table.insert(parts, `+{gears} GEARS`)
 	end
 	return table.concat(parts, " ")
 end

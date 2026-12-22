@@ -1,5 +1,5 @@
 --!strict
--- Partida: monta a cidade em DADOS (CityService) e põe cada jogador nela (nascimento na praça).
+-- Partida: monta a cidade em DADOS (CityService) e põe cada jogador nela (nascimento na região do nível, nunca na SAFE ZONE).
 -- Um place só, sem lobby: qualquer jogador que entra joga na cidade de RunConfig.City. A cidade se regenera
 -- (CityService); XP e progresso são do TornadoService.
 -- Estado para o cliente (atributos do ReplicatedStorage): MatchState ("Loading" | "Playing" | "Victory"),
@@ -15,11 +15,14 @@ local DifficultyConfig = require(Shared.Config.DifficultyConfig)
 local MapConfig = require(Shared.Config.MapConfig)
 local CityWorld = require(Shared.City.CityWorld)
 local Revive = require(Shared.Logic.Revive)
+local FarmSpot = require(Shared.Logic.FarmSpot)
+local Regions = require(Shared.Logic.Regions)
 local StarterCluster = require(Shared.Logic.StarterCluster)
-local Tutorial = require(Shared.Logic.Tutorial)
 local Resistance = require(Shared.Logic.Resistance)
 local Tornado = require(Shared.Logic.Tornado)
+local CityPlans = require(Shared.Config.CityPlans)
 local MatchConfig = require(Shared.Config.MatchConfig)
+local RegionConfig = require(Shared.Config.RegionConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 
@@ -45,6 +48,7 @@ local function findDifficulty(id: string)
 	return DifficultyConfig[1]
 end
 
+-- Reserva: praça. Só se o mapa não tiver regiões ou os pontos delas falharem.
 local function spawnPoint(): Vector3
 	local layout = CityService.layout()
 	local spawns = layout and layout.Spawns[1]
@@ -53,6 +57,73 @@ local function spawnPoint(): Vector3
 		return Vector3.new(s[1], s[2] + 4, s[3])
 	end
 	return Vector3.new(0, 20, 0)
+end
+
+local regionSet: Regions.Set? = nil
+local farmRegions: { [number]: string | false } = {} -- nível -> região recomendada (o mapa não muda na partida)
+
+local function regionAt(x: number, z: number): string?
+	return if regionSet then Regions.find(regionSet, x, z) else nil
+end
+
+-- Região recomendada do nível: a mesma conta da seta/brilho do cliente (Logic/FarmSpot).
+local function farmRegion(level: number): string?
+	local known = farmRegions[level]
+	if known == nil then
+		local layout = CityService.layout()
+		local infos = {}
+		for id in layout.Placements do
+			infos[id] = CityService.info(id)
+		end
+		local found = FarmSpot.recommend(
+			MatchConfig.Resistance,
+			TutorialConfig.Spawn,
+			TutorialConfig.Farm,
+			infos,
+			layout.Placements,
+			regionAt,
+			level,
+			Tornado.form(TornadoConfig, level)
+		)
+		known = found or false
+		farmRegions[level] = known
+	end
+	return known or nil
+end
+
+-- Um dos pontos da região do nível, ao acaso (o próximo se estiver tapado), virado para a construção mais perto.
+local function regionSpawn(level: number): CFrame?
+	local layout, maps = CityService.layout(), RegionConfig.Maps[RunConfig.City.Map]
+	local id = if layout and maps then farmRegion(level) else nil
+	if id == nil then
+		return nil
+	end
+	local spots = if maps.Default.Id == id then maps.Default.Spawns else nil
+	for _, region in maps.Regions do
+		if region.Id == id then
+			spots = region.Spawns
+		end
+	end
+	if spots == nil then
+		return nil
+	end
+	local plan = (CityPlans :: any)[RunConfig.City.Map]
+	local first = math.random(#spots)
+	for i = 0, #spots - 1 do
+		local spot = spots[(first + i - 1) % #spots + 1]
+		local x, z = Regions.toStuds(spot, plan.Width, plan.Depth, layout.Size[1], layout.Size[2])
+		local y = CityService.groundAt(x, z)
+		if y and not CityService.inSafeZone(x, z) and #CityService.query(x, z, TutorialConfig.Spawn.Clear, 1) == 0 then
+			local at = Vector3.new(x, y + 4, z)
+			local near = CityService.query(x, z, TutorialConfig.TargetCue.GuideRadius, 1)[1]
+			if near == nil then
+				return CFrame.new(at)
+			end
+			local box = (CityService.info(near) :: any).Box
+			return CFrame.lookAt(at, Vector3.new((box[1] + box[3]) / 2, at.Y, (box[2] + box[4]) / 2))
+		end
+	end
+	return nil
 end
 
 -- Primeiro Breeze: fora da zona segura, de frente para uma estrutura acessivel.
@@ -80,6 +151,7 @@ local function pickStarterSpot(): any
 			and info.MinLevel <= 1
 			and Resistance.factor(MatchConfig.Resistance, info.Class, form, 1, info.MinLevel) == 1
 			and not CityService.inSafeZone(p.X, p.Z)
+			and regionAt(p.X, p.Z) == farmRegion(1)
 		then
 			eligible[id] = true
 		end
@@ -111,59 +183,22 @@ local function tutorialSpawn(player: Player): CFrame?
 	local at = Vector3.new(spot.x, spot.y + 4, spot.z)
 	return CFrame.lookAt(at, Vector3.new((box[1] + box[3]) / 2, at.Y, (box[2] + box[4]) / 2))
 end
--- Preserve the previous tutorial landing for returning players outside the first Breeze.
-local function previousTutorialSpawn(): CFrame?
-	local layout, state = CityService.layout(), CityService.state()
-	if not layout or not state then
-		return nil
-	end
-	local base = spawnPoint()
-	local found: { { number } } = {}
-	for id, p in layout.Placements do
-		local info = CityService.info(id)
-		if
-			info
-			and not p.Removed
-			and info.Xp > 0
-			and info.MinLevel <= 1
-			and not state.Dead[id]
-			and not CityService.inSafeZone(p.X, p.Z)
-		then
-			table.insert(found, { id, (p.X - base.X) ^ 2 + (p.Z - base.Z) ^ 2, if info.Class > 0 then 1 else 0 })
-		end
-	end
-	table.sort(found, function(a, b)
-		return if a[3] ~= b[3] then a[3] > b[3] else a[2] < b[2]
-	end)
-	local sp = TutorialConfig.Spawn
-	for i = 1, math.min(#found, sp.Tries) do
-		local box = (CityService.info(found[i][1]) :: any).Box
-		for _, spot in Tutorial.spawnSpots(box, sp.Clear + sp.Gap, base.X, base.Z) do
-			local x, z = spot[1], spot[2]
-			local y = CityService.groundAt(x, z)
-			if y and not CityService.inSafeZone(x, z) and #CityService.query(x, z, sp.Clear, 1) == 0 then
-				local at = Vector3.new(x, y + 4, z)
-				return CFrame.lookAt(at, Vector3.new((box[1] + box[3]) / 2, at.Y, (box[2] + box[4]) / 2))
-			end
-		end
-	end
-	return nil
-end
--- Somente o Breeze da primeira vida recebe a regra nova.
+-- Todo nascimento (entrada, derrota, rebirth): região do nível. Só a 1ª vida do Breeze, antes da 1ª destruição, usa o
+-- ponto ensinado pelo tutorial (com alvo fixo), que fica na mesma região.
 local function birthPlace(player: Player): CFrame
 	player:SetAttribute("StarterTargetId", nil)
-	if player:GetAttribute("TornadoLevel") == 1 and (player:GetAttribute("Rebirths") or 0) == 0 then
+	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+	if
+		level == 1
+		and (player:GetAttribute("Rebirths") or 0) == 0
+		and player:GetAttribute("TutorialFirstDestroy") ~= true
+	then
 		local ok, cf = pcall(tutorialSpawn, player)
 		if ok and cf then
 			return cf
 		end
-	elseif player:GetAttribute("TutorialDone") == false then
-		local ok, cf = pcall(previousTutorialSpawn)
-		if ok and cf then
-			return cf
-		end
 	end
-	return CFrame.new(spawnPoint())
+	return regionSpawn(level) or CFrame.new(spawnPoint())
 end
 
 local reviveAt: { [Player]: CFrame } = {} -- reviver por Robux: nasce onde morreu, uma vez
@@ -172,8 +207,7 @@ local reviveAt: { [Player]: CFrame } = {} -- reviver por Robux: nasce onde morre
 function MatchService.toSpawn(player: Player)
 	local character = player.Character
 	if character then
-		player:SetAttribute("StarterTargetId", nil)
-		character:PivotTo(CFrame.new(spawnPoint()))
+		character:PivotTo(birthPlace(player))
 	end
 end
 
@@ -251,6 +285,13 @@ function MatchService.run()
 	local difficulty = findDifficulty(RunConfig.City.Difficulty)
 	LightingService.applyBiome(map.Biome.Lighting)
 	CityService.load(map, difficulty.MapScale)
+	local regions, plan = RegionConfig.Maps[map.Id], (CityPlans :: any)[map.Id]
+	local layout = CityService.layout()
+	if regions and plan and layout then
+		regionSet =
+			Regions.compile(regions.Default.Id, regions.Regions, plan.Width, plan.Depth, layout.Size[1], layout.Size[2])
+	end
+	table.clear(farmRegions)
 	cachedSpot = pickStarterSpot()
 	cachedVersion = CityService.occupancyVersion()
 	ReplicatedStorage:SetAttribute("RunStyle", map.Style) -- clima do cliente (AmbienceController)

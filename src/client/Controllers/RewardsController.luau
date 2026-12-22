@@ -1,6 +1,7 @@
 --!strict
 -- Botão REWARDS no HUD (ao lado direito do painel de XP): bolinha vermelha quando há prêmio e contagem do próximo
--- presente embaixo. Abre a janela REWARDS sozinha 1x por DIA (dia UTC da retenção), guardado nas opções salvas
+-- presente embaixo. Abre a janela REWARDS sozinha 1x por DIA (dia UTC da retenção), só depois da primeira
+-- destruição da sessão (atributo SessionDestroyed, do servidor), guardado nas opções salvas
 -- (Settings.RewardsDay): sem remote novo e sem mexer no save da retenção. Some durante o tutorial (atributo
 -- RewardsConfig.TutorialFlag). No menu do Roblox, salva o progresso sem mostrar confirmação.
 
@@ -46,6 +47,20 @@ function RewardsController.init()
 	end)
 	local window = built.Window
 
+	-- Já viu a janela hoje? Marca o dia e devolve true só na primeira vez. Sem as opções salvas não grava: apagaria
+	-- as opções do jogador com os padrões.
+	local function markSeen(): boolean
+		local today = RewardsData.today()
+		if today == nil or type(localPlayer:GetAttribute("Settings")) ~= "string" then
+			return false
+		end
+		if Options.get().RewardsDay == today then
+			return false
+		end
+		Options.set("RewardsDay", today)
+		return true
+	end
+
 	-- botão: mesmo tamanho e estilo dos outros da grade (ícone + nome)
 	local holder = Menu.frame(gui, 0, 0, 96, 96)
 	holder.Name = "RewardsButton"
@@ -55,6 +70,7 @@ function RewardsController.init()
 		if window.IsOpen() then
 			window.Close()
 		else
+			markSeen() -- abriu na mão: não abre sozinha de novo hoje
 			MenuFx.later(window.Open)
 		end
 	end)
@@ -109,21 +125,26 @@ function RewardsController.init()
 		end
 	end)
 
-	-- abre sozinha 1x por dia (mostra o dia do login), quando os dados chegam e fora do tutorial. Espera as opções
-	-- salvas chegarem: gravar antes disso apagaria as opções do jogador com os padrões.
-	task.delay(RewardsConfig.AutoOpenDelay, function()
+	task.spawn(RewardsData.welcomeBack)
+
+	-- abre sozinha 1x por dia (mostra o dia do login), quando os dados chegam e fora do tutorial. Quem volta joga
+	-- primeiro: só depois da primeira destruição da sessão.
+	task.spawn(function()
+		if localPlayer:GetAttribute("SessionDestroyed") ~= true then
+			localPlayer:GetAttributeChangedSignal("SessionDestroyed"):Wait()
+		end
+		task.wait(RewardsConfig.AutoOpenDelay)
 		for _ = 1, 30 do
 			if RewardsData.snapshot().Ready and type(localPlayer:GetAttribute("Settings")) == "string" then
 				break
 			end
 			task.wait(0.5)
 		end
-		local today = RewardsData.today()
-		if today == nil or type(localPlayer:GetAttribute("Settings")) ~= "string" or inTutorial() then
-			return
+		-- outra janela aberta (Menu.focus desliga este gui) ou morto: espera a vez
+		while not inTutorial() and (not gui.Enabled or localPlayer:GetAttribute("Hp") == 0) do
+			task.wait(0.5)
 		end
-		if Options.get().RewardsDay ~= today then
-			Options.set("RewardsDay", today)
+		if not inTutorial() and markSeen() then
 			window.Open()
 		end
 	end)

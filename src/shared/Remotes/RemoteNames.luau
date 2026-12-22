@@ -42,6 +42,7 @@ return table.freeze({
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
 		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
 		Retention = "Retention",
+		ClaimTornadoSkinReward = "ClaimTornadoSkinReward", -- (skin) -> (sucesso, motivo); relogio e posse no servidor
 		EquipSkin = "EquipSkin", -- (skin) -> (sucesso, motivo?): seleção cosmética; servidor confere o bundle
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),

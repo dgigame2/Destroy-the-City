@@ -4,12 +4,14 @@
 --   Feedback.play("Xp", { World = posição, Amount = 5 })    -- no mundo: treme a câmera e o número sai do lugar
 -- Todo botão do jogo ganha o feedback de "Click" sozinho (Feedback.init escuta o PlayerGui).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -128,13 +130,44 @@ local function wobble(gui: GuiObject, degrees: number, seconds: number)
 end
 
 local function shakeCamera(amount: number, seconds: number)
-	if not Options.get().Shake then
+	if not Options.get().Shake or GuiService.ReducedMotionEnabled then
 		return
 	end
 	local scale = (localPlayer:GetAttribute("Scale") :: number?) or 1
 	cameraShake = Shake.add(cameraShake, amount * scale, FeedbackConfig.MaxCameraShake * scale)
 	cameraStart = cameraShake
 	cameraSeconds = math.max(seconds, 0.05)
+end
+
+local haptics: { [string]: HapticEffect } = {}
+local lastHaptic = -math.huge
+
+-- Vibração curta (celular e controle). Aparelho sem suporte ignora.
+local function vibrate(kind: string)
+	local spec = FeedbackConfig.Haptics[kind]
+	local now = os.clock()
+	if
+		spec == nil
+		or not Options.get().Shake
+		or now - lastHaptic < spec.Gap
+		or UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	then
+		return
+	end
+	lastHaptic = now
+	local effect = haptics[kind]
+	if effect == nil then
+		effect = Instance.new("HapticEffect")
+		effect.Name = kind
+		effect.Type = Enum.HapticEffectType.Custom
+		effect:SetWaveformKeys({
+			FloatCurveKey.new(0, spec.Power, Enum.KeyInterpolationMode.Linear),
+			FloatCurveKey.new(spec.Ms, 0, Enum.KeyInterpolationMode.Linear),
+		})
+		effect.Parent = Workspace
+		haptics[kind] = effect
+	end
+	effect:Play()
 end
 
 local function format(spec: FeedbackConfig.Number, amount: number): string
@@ -196,15 +229,16 @@ local function showNumber(kind: string, spec: FeedbackConfig.Number, target: Tar
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Size = UDim2.fromOffset(220, FeedbackConfig.NumberSize)
+	local scale = spec.Scale or 1 -- XP: maior e com contorno preto grosso
+	label.Size = UDim2.fromOffset(220 * scale, FeedbackConfig.NumberSize * scale)
 	label.Position = UDim2.fromOffset(point.X + math.random(-12, 12), point.Y)
 	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.TextScaled = true
 	label.Text = target.Text or format(spec, amount)
 	label.TextColor3 = rgb(spec.Color)
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Style.TextStroke
+	stroke.Thickness = spec.Outline or 2
+	stroke.Color = if spec.Outline then Color3.new(0, 0, 0) else Style.TextStroke
 	stroke.Parent = label
 	label.Parent = numberGui
 	merged[key] = { Label = label, Amount = amount, At = now }
@@ -240,6 +274,7 @@ function Feedback.play(kind: string, target: Target): Sound?
 		lastOverClick = os.clock()
 	end
 	local sound = playSound(kind, spec.Sound, target.Pitch or 1, target.Volume or 1)
+	vibrate(kind)
 	if spec.Shake.Camera then
 		shakeCamera(spec.Shake.Camera * (target.Strength or 1), spec.Shake.Seconds)
 	end
@@ -295,6 +330,13 @@ function Feedback.init()
 	Motion.onPanel = function(kind: string)
 		Feedback.play(kind, { NoNumber = true })
 	end
+	local function bought(who: unknown, _id: number, purchased: boolean)
+		if purchased and (who == localPlayer or who == localPlayer.UserId) then
+			Feedback.play("Purchase", { NoNumber = true })
+		end
+	end
+	MarketplaceService.PromptProductPurchaseFinished:Connect(bought)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(bought)
 	for _, item in playerGui:GetDescendants() do
 		hookButton(item)
 	end

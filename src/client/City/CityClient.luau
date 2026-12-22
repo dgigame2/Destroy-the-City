@@ -14,6 +14,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FarmSpot = require(Shared.Logic.FarmSpot)
+local Tornado = require(Shared.Logic.Tornado)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local SpatialGrid = require(Shared.Logic.SpatialGrid)
 local CityState = require(Shared.Logic.CityState)
 local CityGen = require(Shared.Logic.CityGen)
 local Protocol = require(Shared.Logic.Protocol)
@@ -22,11 +26,11 @@ local StreetMesh = require(Shared.Logic.StreetMesh)
 local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
-local TutorialConfig = require(Shared.Config.TutorialConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
 local CityConfig = require(Shared.Config.CityConfig)
 local QualityConfig = require(Shared.Config.QualityConfig)
 local FacadeConfig = require(Shared.Config.FacadeConfig)
+local SlimTowerConfig = require(Shared.Config.SlimTowerConfig)
 local FacadeLayout = require(Shared.Logic.FacadeLayout)
 local ModelCatalog = require(Shared.Config.ModelCatalog)
 local Templates = require(Shared.Buildings.Templates)
@@ -49,6 +53,7 @@ local L = MatchConfig.HpLevels
 local state: CityState.State? = nil
 local placements: { any } = {}
 local infos: { MatchCity.Info } = {}
+local tutorialGrid: SpatialGrid.Grid? = nil
 local cityMap: CityWorld.MapInfo? = nil -- guardado no build() para remontar o que regenera
 local cityLayout: any = nil -- grade da cidade (ruas/calçadas) para as pessoas andarem
 local lastSeq = -1
@@ -56,6 +61,7 @@ local ready = false
 local pending: { Protocol.Delta } = {}
 local resyncing = false
 local buildingsFolder: Folder? = nil
+local targetGroup: Model? = nil -- construções com brilho agora (filho de buildingsFolder)
 local destroyedListeners: { (number, Vector3) -> () } = {}
 local damagedListeners: { (number, MatchCity.Info, number, number) -> () } = {}
 
@@ -91,33 +97,141 @@ function CityClient.site(id: number): (Vector3?, number, number, number)
 	return Vector3.new((b[1] + b[3]) / 2, placement.Y, (b[2] + b[4]) / 2), info.Height, b[3] - b[1], b[4] - b[2]
 end
 
--- Construção de pé mais perto de (x, z) que dá XP e que um tornado deste nível já fere (guia da 1ª destruição).
+local function breakable(id: number, level: number, form: number): boolean
+	return FarmSpot.breakable(
+		MatchConfig.Resistance,
+		TutorialConfig.Spawn,
+		infos[id],
+		placements[id].Template,
+		level,
+		form
+	)
+end
+
+-- Construções que se quebram até o fim do tutorial.
+local function earlyGrid(): SpatialGrid.Grid
+	local grid = tutorialGrid
+	if grid then
+		return grid
+	end
+	grid = SpatialGrid.new(MatchConfig.GridCell)
+	local maxLevel = TutorialConfig.RevealLevel
+	local maxForm = Tornado.form(TornadoConfig :: Tornado.Config, maxLevel)
+	for id, info in infos do
+		if breakable(id, maxLevel, maxForm) then
+			local b = info.Box
+			SpatialGrid.insert(grid, id, b[1], b[2], b[3], b[4])
+		end
+	end
+	tutorialGrid = grid
+	return grid
+end
+
+-- Same eligibility as the world cues; use nearby spatial buckets instead of scanning the entire city.
 function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): Vector3?
 	local s = state
 	if not ready or s == nil then
 		return nil
 	end
+	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
 	if preferStarter and level == 1 then
 		local id = localPlayer:GetAttribute("StarterTargetId")
 		if typeof(id) == "number" then
-			local p = placements[id]
-			if p and not s.Dead[id] and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2 then
+			local p, info = placements[id], infos[id]
+			if
+				p
+				and info
+				and not s.Dead[id]
+				and breakable(id, level, form)
+				and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2
+			then
 				return Vector3.new(p.X, p.Y, p.Z)
 			end
 		end
 	end
-	local best: Vector3? = nil
-	local bestDistance = math.huge
-	for id, placement in placements do
-		local info = infos[id]
-		if info.Xp > 0 and info.MinLevel <= level and not s.Dead[id] then
-			local d = (placement.X - x) ^ 2 + (placement.Z - z) ^ 2
-			if d < bestDistance then
-				best, bestDistance = Vector3.new(placement.X, placement.Y, placement.Z), d
+	local cue = TutorialConfig.TargetCue
+	for _, radius in { cue.GuideRadius, cue.FarRadius } do
+		for _, id in SpatialGrid.queryCircle(earlyGrid(), x, z, radius) do
+			if not s.Dead[id] and breakable(id, level, form) then
+				local p = placements[id]
+				return Vector3.new(p.X, p.Y, p.Z)
 			end
 		end
 	end
-	return best
+	return nil
+end
+
+-- Junta num Model só todas as construções vivas e montadas que o nível já quebra (um Highlight nele acende todas).
+-- grid = onde procurar (nil = as do tutorial); radius negativo devolve todas ao lugar. Devolve também quantas são.
+function CityClient.groupTargets(
+	grid: SpatialGrid.Grid?,
+	x: number,
+	z: number,
+	radius: number,
+	level: number
+): (Model?, number)
+	local s, folder = state, buildingsFolder
+	if not ready or s == nil or folder == nil then
+		return nil, 0
+	end
+	local group = targetGroup
+	if group == nil then
+		local made = Instance.new("Model")
+		made.Name = "Targets"
+		made.Parent = folder
+		group, targetGroup = made, made
+	end
+	assert(group, "Targets")
+	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
+	local wanted: { [Instance]: boolean } = {}
+	local count = 0
+	for _, id in SpatialGrid.queryCircle(grid or earlyGrid(), x, z, radius) do
+		if not s.Dead[id] and breakable(id, level, form) then
+			local model = LodManager.model(id)
+			if model and model.Parent then
+				wanted[model] = true
+				count += 1
+			end
+		end
+	end
+	for _, model in group:GetChildren() do
+		if not wanted[model] then
+			model.Parent = folder
+		end
+	end
+	for model in wanted do
+		if model.Parent ~= group then
+			model.Parent = group
+		end
+	end
+	return group, count
+end
+
+export type Farm = { Region: string, Position: Vector3, Grid: SpatialGrid.Grid }
+
+-- Local recomendado para o nível (Logic/FarmSpot, a mesma conta do nascimento no servidor). regionAt = RegionClient.at.
+-- Varre a cidade: chamar só quando o nível mudar.
+function CityClient.farm(level: number, regionAt: (number, number) -> string?): Farm?
+	local region, target, ids = FarmSpot.recommend(
+		MatchConfig.Resistance,
+		TutorialConfig.Spawn,
+		TutorialConfig.Farm,
+		infos,
+		placements,
+		regionAt,
+		level,
+		Tornado.form(TornadoConfig :: Tornado.Config, level)
+	)
+	if region == nil or target == nil then
+		return nil
+	end
+	local grid = SpatialGrid.new(MatchConfig.GridCell)
+	for _, id in ids do
+		local b = infos[id].Box
+		SpatialGrid.insert(grid, id, b[1], b[2], b[3], b[4])
+	end
+	local p = placements[target]
+	return { Region = region, Position = Vector3.new(p.X, p.Y, p.Z), Grid = grid }
 end
 
 function CityClient.buildings(): Folder?
@@ -125,8 +239,9 @@ function CityClient.buildings(): Folder?
 end
 
 -- Caixa de longe (LOD Far): o footprint e a altura da construção, na cor de parede da paleta (o modelo
--- nem está montado). Props baixos (bancos, postes, placas) não ganham caixa: de longe só somem.
+-- nem está montado). Props baixos, de rua, de lazer e veículos não ganham caixa: de longe só somem.
 local IMPOSTOR_MIN_HEIGHT = 4
+local NO_IMPOSTOR = { Street = true, Vehicle = true, Leisure = true }
 
 -- Fachada de longe: cada textura é desenhada à parte (13 mil custavam ~15% de FPS no Galaxy A06 simulado).
 -- Em todo tier só ficam montados os lados virados para a câmera (os de trás nem apareceriam: sem mudança visual).
@@ -279,7 +394,7 @@ local function hasWall(name: string): boolean
 end
 
 local function impostor(info: MatchCity.Info, placement: any): BasePart?
-	if info.Height < IMPOSTOR_MIN_HEIGHT or cityMap == nil then
+	if info.Height < IMPOSTOR_MIN_HEIGHT or NO_IMPOSTOR[info.Category] or cityMap == nil then
 		return nil
 	end
 	local groundY = placement.Y
@@ -307,7 +422,9 @@ local function impostor(info: MatchCity.Info, placement: any): BasePart?
 		t.StudsPerTileV = tile
 		t.Parent = box
 	end
-	local facade = FacadeConfig[placement.Template]
+	-- torre fina não tem atlas próprio: usa o do modelo base
+	local slim = SlimTowerConfig.Variants[placement.Template]
+	local facade = FacadeConfig[if slim then slim.Base else placement.Template]
 	if facade then
 		-- fachada desenhada do próprio modelo (atlas: 4 lados + teto girado). A caixa some e só a textura
 		-- aparece: fora do recorte do prédio é transparente. A parede vem branca e é tingida com a cor dela.
@@ -431,6 +548,9 @@ local function destroyBuilding(id: number, animate: boolean, cause: { Owner: num
 		-- longe e desmontada: só marca como caída (sem destroço longe)
 		LodManager.markDead(id, nil, nil, true)
 	else
+		if targetGroup and model.Parent == targetGroup then
+			model.Parent = buildingsFolder -- o desabamento não brilha
+		end
 		WreckPresenter.destroy(
 			id,
 			model,
@@ -578,6 +698,7 @@ local function build()
 	CityWorld.markYards(placements)
 	CityWorld.detailedYards = QualityTier.current().Name ~= "Low"
 	infos = MatchCity.infos(placements, Templates :: any, ModelCatalog :: any, MatchConfig)
+	tutorialGrid = nil
 	state = CityState.new(infos)
 
 	local folder = Instance.new("Folder")

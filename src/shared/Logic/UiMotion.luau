@@ -36,4 +36,33 @@ function UiMotion.delay(index: number, count: number, step: number, limit: numbe
 	return (index - 1) * math.min(step, limit / math.max(count - 1, 1))
 end
 
+-- Página (de 0) que a rolagem parada deve alinhar. at = posição em páginas. Só a que mais aparece, e só se faltar no
+-- máximo near; longe disso devolve nil (fica onde o jogador parou).
+function UiMotion.page(at: number, count: number, near: number): number?
+	local goal = math.round(at)
+	if math.abs(at - goal) > near then
+		return nil
+	end
+	return math.clamp(goal, 0, math.max(count - 1, 0))
+end
+
+-- Largura do preenchimento de uma barra em cápsula: 0 some; pouco progresso já desenha a cápsula inteira (w = h).
+function UiMotion.fill(fraction: number, w: number, h: number): number
+	if fraction ~= fraction or fraction <= 0 then
+		return 0
+	end
+	return math.max(math.min(fraction, 1) * w, h)
+end
+
+-- Desenho do botão de compra: idle > prompt (janela do Roblox aberta) > paid (pago, falta o servidor entregar) > idle.
+-- Eventos: "prompt", "cancel", "paid", "confirm" (posse publicada pelo servidor) e "expire" (sem resposta).
+function UiMotion.purchase(state: string, event: string): string
+	if event == "confirm" or event == "expire" then
+		return "idle"
+	elseif state == "paid" or (state == "prompt" and event == "paid") then
+		return "paid"
+	end
+	return if event == "prompt" then "prompt" else "idle" -- "paid" depois da entrega chega atrasado: nada a esperar
+end
+
 return UiMotion

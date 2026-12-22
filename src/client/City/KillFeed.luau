@@ -12,6 +12,7 @@ local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Remotes = require(Shared.Remotes)
 
+local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 local Style = require(script.Parent.Parent.Ui.Style)
 
 local look = UiConfig.KillFeed
@@ -113,6 +114,7 @@ function KillFeed.init()
 		if stroke then
 			stroke.Thickness = 1.5
 		end
+		OfferFx.enter(line)
 		table.insert(lines, line)
 		if #lines > look.Max then
 			table.remove(lines, 1):Destroy()
@@ -138,6 +140,7 @@ function KillFeed.init()
 				line:Destroy()
 			end)
 			fade:Play()
+			OfferFx.exit(line, function() end)
 		end)
 	end)
 	place()

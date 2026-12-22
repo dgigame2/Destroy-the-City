@@ -5,7 +5,7 @@
       <string name="Name">DE_City_Tree</string>
       <OptionalCoordinateFrame name="WorldPivotData">
         <CFrame>
-          <X>0.0000000</X>
+          <X>69.0000000</X>
           <Y>0.0000000</Y>
           <Z>0.0000000</Z>
           <R00>1.0000000</R00>

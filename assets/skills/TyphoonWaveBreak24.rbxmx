@@ -1,0 +1,1079 @@
+<roblox version="4">
+  <Item class="Model">
+    <Properties>
+      <string name="Name">TyphoonWaveBreak24</string>
+      <OptionalCoordinateFrame name="WorldPivotData">
+        <CFrame>
+          <X>0.00000000</X>
+          <Y>0.00000000</Y>
+          <Z>0.00000000</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CFrame>
+      </OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B01</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.05024400</X>
+          <Y>5.88511200</Y>
+          <Z>20.69798000</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.05024400</X>
+          <Y>5.88511200</Y>
+          <Z>20.69798000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512200</X>
+          <Y>2.94255600</Y>
+          <Z>-2.85101000</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://127227010553628</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B02</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.15459300</X>
+          <Y>7.68267000</Y>
+          <Z>20.57530300</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.15459300</X>
+          <Y>7.68267000</Y>
+          <Z>20.57530300</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512250</X>
+          <Y>3.84133500</Y>
+          <Z>-2.93555450</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://85737381787346</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B03</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.25894100</X>
+          <Y>10.25901000</Y>
+          <Z>20.38126500</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.25894100</X>
+          <Y>10.25901000</Y>
+          <Z>20.38126500</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512250</X>
+          <Y>5.12950500</Y>
+          <Z>-3.04291650</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://126936565304855</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B04</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.36328800</X>
+          <Y>12.34725300</Y>
+          <Z>20.24555500</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.36328800</X>
+          <Y>12.34725300</Y>
+          <Z>20.24555500</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512200</X>
+          <Y>6.17362650</Y>
+          <Z>-3.11425450</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://75410316966606</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B05</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.51398500</X>
+          <Y>13.36681700</Y>
+          <Z>20.25557000</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.51398500</X>
+          <Y>13.36681700</Y>
+          <Z>20.25557000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.04829750</X>
+          <Y>6.68340850</Y>
+          <Z>-3.09398900</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://81164409999423</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B06</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.70260500</X>
+          <Y>13.82717200</Y>
+          <Z>21.36546500</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.70260500</X>
+          <Y>13.82717200</Y>
+          <Z>21.36546500</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.09043250</X>
+          <Y>6.91358600</Y>
+          <Z>-2.47900150</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://123989303194259</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B07</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>20.89122400</X>
+          <Y>14.01149100</Y>
+          <Z>22.70754000</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>20.89122400</X>
+          <Y>14.01149100</Y>
+          <Z>22.70754000</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.13256800</X>
+          <Y>7.00574550</Y>
+          <Z>-1.70018400</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://140084020787411</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B08</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.07984300</X>
+          <Y>14.16625200</Y>
+          <Z>23.69287700</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.07984300</X>
+          <Y>14.16625200</Y>
+          <Z>23.69287700</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.17470450</X>
+          <Y>7.08312600</Y>
+          <Z>-1.06841750</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://71519697710281</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B09</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.26846300</X>
+          <Y>14.20203900</Y>
+          <Z>24.45222900</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.26846300</X>
+          <Y>14.20203900</Y>
+          <Z>24.45222900</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21683950</X>
+          <Y>7.10101950</Y>
+          <Z>-0.53957450</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://106384989450538</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B10</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.37702400</X>
+          <Y>14.11369700</Y>
+          <Z>25.09023700</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.37702400</X>
+          <Y>14.11369700</Y>
+          <Z>25.09023700</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21894700</X>
+          <Y>7.05684850</Y>
+          <Z>-0.08212850</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://88833293059026</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B11</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.48137200</X>
+          <Y>13.88962900</Y>
+          <Z>25.56397100</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.48137200</X>
+          <Y>13.88962900</Y>
+          <Z>25.56397100</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21894700</X>
+          <Y>6.94481450</Y>
+          <Z>0.29531350</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://85431858231651</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B12</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.58572000</X>
+          <Y>13.51976100</Y>
+          <Z>26.11086800</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.58572000</X>
+          <Y>13.51976100</Y>
+          <Z>26.11086800</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21894700</X>
+          <Y>6.75988050</Y>
+          <Z>0.71508200</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://136940766442298</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B13</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.69006800</X>
+          <Y>12.98953800</Y>
+          <Z>26.78296900</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.69006800</X>
+          <Y>12.98953800</Y>
+          <Z>26.78296900</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21894700</X>
+          <Y>6.49476900</Y>
+          <Z>1.20344350</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://107381466792427</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B14</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.79441600</X>
+          <Y>12.39748700</Y>
+          <Z>27.77303500</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.79441600</X>
+          <Y>12.39748700</Y>
+          <Z>27.77303500</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21894700</X>
+          <Y>6.19874350</Y>
+          <Z>1.87541550</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://114745481931803</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B15</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.88752700</X>
+          <Y>11.62626300</Y>
+          <Z>28.82065200</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.88752700</X>
+          <Y>11.62626300</Y>
+          <Z>28.82065200</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.21332950</X>
+          <Y>5.81313150</Y>
+          <Z>2.58098600</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://120759632599585</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B16</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.93569500</X>
+          <Y>10.69312800</Y>
+          <Z>29.77934900</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.93569500</X>
+          <Y>10.69312800</Y>
+          <Z>29.77934900</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.18523850</X>
+          <Y>5.34656400</Y>
+          <Z>3.15464850</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://135694361549231</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B17</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>21.98386100</X>
+          <Y>9.69260700</Y>
+          <Z>30.71016200</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>21.98386100</X>
+          <Y>9.69260700</Y>
+          <Z>30.71016200</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.15714750</X>
+          <Y>4.84630350</Y>
+          <Z>3.52210500</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://81801045554409</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B18</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.03202700</X>
+          <Y>8.74967900</Y>
+          <Z>31.72634100</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.03202700</X>
+          <Y>8.74967900</Y>
+          <Z>31.72634100</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.12905750</X>
+          <Y>4.37483950</Y>
+          <Z>3.90398950</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://103818085155623</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B19</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.08019500</X>
+          <Y>7.28012500</Y>
+          <Z>32.78268200</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.08019500</X>
+          <Y>7.28012500</Y>
+          <Z>32.78268200</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.10096650</X>
+          <Y>3.64006250</Y>
+          <Z>4.28060300</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://99152465458344</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B20</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.12836100</X>
+          <Y>5.46474700</Y>
+          <Z>33.72404300</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.12836100</X>
+          <Y>5.46474700</Y>
+          <Z>33.72404300</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.07287650</X>
+          <Y>2.73237350</Y>
+          <Z>4.56847050</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://103457402260985</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B21</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.17652800</X>
+          <Y>4.17573900</Y>
+          <Z>34.54674100</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.17652800</X>
+          <Y>4.17573900</Y>
+          <Z>34.54674100</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.04478600</X>
+          <Y>2.08786950</Y>
+          <Z>4.73464650</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://80973907190051</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B22</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.24155000</X>
+          <Y>3.06531600</Y>
+          <Z>35.27832700</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.24155000</X>
+          <Y>3.06531600</Y>
+          <Z>35.27832700</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512200</X>
+          <Y>1.53265800</Y>
+          <Z>4.83578950</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://127171331192667</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B23</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.34589700</X>
+          <Y>1.81020100</Y>
+          <Z>36.00151500</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.34589700</X>
+          <Y>1.81020100</Y>
+          <Z>36.00151500</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512250</X>
+          <Y>0.90510050</Y>
+          <Z>4.96192150</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://89294070329129</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+    <Item class="MeshPart">
+      <Properties>
+        <string name="Name">Wave24_B24</string>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="Massless">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="size">
+          <X>22.45024500</X>
+          <Y>1.23702100</Y>
+          <Z>36.43065600</Z>
+        </Vector3>
+        <Vector3 name="MeshSize">
+          <X>22.45024500</X>
+          <Y>1.23702100</Y>
+          <Z>36.43065600</Z>
+        </Vector3>
+        <CoordinateFrame name="CFrame">
+          <X>0.02512250</X>
+          <Y>0.61851050</Y>
+          <Z>5.01532800</Z>
+          <R00>1</R00>
+          <R01>0</R01>
+          <R02>0</R02>
+          <R10>0</R10>
+          <R11>1</R11>
+          <R12>0</R12>
+          <R20>0</R20>
+          <R21>0</R21>
+          <R22>1</R22>
+        </CoordinateFrame>
+        <Content name="MeshContent">
+          <uri>rbxassetid://90414753534891</uri>
+        </Content>
+        <Content name="TextureContent">
+          <uri>rbxassetid://135793176914265</uri>
+        </Content>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

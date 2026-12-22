@@ -5,9 +5,9 @@
       <string name="Name">DE_City_WideBush</string>
       <OptionalCoordinateFrame name="WorldPivotData">
         <CFrame>
-          <X>0.0000000</X>
+          <X>23.0000000</X>
           <Y>0.0000000</Y>
-          <Z>0.0000000</Z>
+          <Z>-24.0000000</Z>
           <R00>1.0000000</R00>
           <R01>0.0000000</R01>
           <R02>0.0000000</R02>

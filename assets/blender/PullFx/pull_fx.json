@@ -1,0 +1,903 @@
+{
+ "leia": "Fonte unica: pull_core.py. Tempos em segundos desde soltar (toque/soltar) ou desde apertar (carga). R = raio do tornado (Tornado.radius), T = Forms.Height, alcance = Pvp (1.5R+6)*lerp(1,1.5,carga).",
+ "curvas": "Listas [tempo, valor] com smoothstep entre vizinhos; fora das pontas segura o valor.",
+ "eixos": "Blender: +X frente, +Z cima, angulo anti-horario visto de cima. Roblox: aim = CFrame com RightVector = direcao do ataque e UpVector = Y; mesma mao, entao CFrame.Angles(0, theta, 0) com theta positivo = sentido do tornado (SpinDir -1 no plano X/Z).",
+ "pose": [
+  "Peca = MeshPart ancorado, CanCollide/CanQuery/CanTouch/CastShadow false, pool por malha.",
+  "S = Vector3(sx, sz, sy) (escalas da pose na ordem do Roblox); Size = robloxSize * S (por eixo).",
+  "CFrame = CFrame.new(pe do funil) * aim * CFrame.new(pivoX, pivoAltura, 0) * CFrame.Angles(0, theta, 0) * CFrame.Angles(0, 0, rad(tilt)) * CFrame.new(robloxCenter * S)",
+  "Transparency = 1 - alpha"
+ ],
+ "succao": [
+  "Tudo gira no eixo do tornado. e = clamp((t - delay)/(0.2 - delay), 0, 1)^power",
+  "r = lerp(r0*k, r1, e), k = 1 no toque e lerp(0.8, 1, carga) ao soltar; theta = rad(ang + extra*e) + ln(r0*k/r)/pitch[malha]",
+  "pivo = eixo, altura lerp(h0, h1, e)*T*R; escala (r, r, r*fat)*R em (x, y, z do Blender); alpha = curva suction.alpha em t - delay*(1-e)",
+  "ang 0 = direcao do ataque, positivo = esquerda. O alcance do golpe nao muda; so o desenho fica perto do funil"
+ ],
+ "carga": [
+  "anel: pivo no eixo, altura h*R, escala r*R*tighten(t), theta = rad(phase) + giro*speed; giro += spin(t)*dt (integrar, nunca giro = spin*t)",
+  "flash(t): cor da peca vai para branco (x0.6) e brilho x(1+0.35*flash). As curvas param em 1.15 s: depois disso o laco e estavel e o flash nao repete",
+  "threads: x = t/loop + i/count; p = frac(x); s = lerp(from,to,p^1.4)*R; alpha = curva * sin(pi*p); theta = rad(i*360/count + floor(x)*47) + ln(from*R/s)/pitch",
+  "carga menor que o tempo do servidor: usar Pvp.pullCharge so para soltar; as curvas usam o tempo segurando"
+ ],
+ "soltar": [
+  "quantidade de fitas = round(lerp(5, 8, carga)) na ordem da lista; ReleaseSpiral = round(lerp(1, 3, carga)); o raio inicial e a onda interpolam com a carga",
+  "ReleaseSpiral: e = (t/0.2)^1.4; s = lerp(r,e)*R; escala (s, s, tall*R); altura lerp(h,e)*R; theta = rad(phase + spin*e); alpha x min(carga*1.5, 1)"
+ ],
+ "ondaDeChoque": [
+  "comeca em t = 0.2 exato. Para cada onda com carga >= minCharge: b = (t - 0.2 - delay) * seconds/(seconds - delay); some quando b >= seconds",
+  "r, push, band = lerp(tap, charged, carga); k = min(1, 0.98*alcance/((r+push)*R)); g = scale(b)",
+  "pivo = (push*k*R*g a frente, altura h*T*R); escala (r*k*R*g, r*k*R*g, band*k*R*band(b)); tilt levanta a frente",
+  "fios (ShockWave_Threads): mesmo pivo e tilt, giro extra rad(threadSpin)*b/seconds, escala horizontal x threadLead(b)"
+ ],
+ "material": {
+  "fitas e fios": "SurfaceAppearance com ColorMap = WindRibbon_Color.png (RGBA) e AlphaMode Transparency, emissivo se disponivel; reserva: Neon #DFF7FF sem textura (a malha ja e afilada). Escolher no Studio na fase 2.",
+  "ShockWave": "igual, com ShockWave_Color.png (a transparencia das bordas vem da textura; malha ja tem os dois lados); reserva: Neon #8CDCFF com Transparency minima 0.6"
+ },
+ "qualidade": {
+  "alta": {
+   "tap": 7,
+   "aneis": 4,
+   "threads": 4,
+   "soltar": "8 + 3"
+  },
+  "baixa": {
+   "tap": 4,
+   "aneis": 3,
+   "threads": 2,
+   "soltar": "5 + 1"
+  },
+  "nota": "cortar do fim da lista; a primeira onda de choque aparece sempre; na baixa cortar a segunda onda"
+ },
+ "pecas": {
+  "WindRibbon_Short": {
+   "tris": 88,
+   "size": [
+    0.9615,
+    0.4909,
+    0.0812
+   ],
+   "center": [
+    0.5193,
+    0.2454,
+    0.0
+   ],
+   "robloxSize": [
+    0.9615,
+    0.0812,
+    0.4909
+   ],
+   "robloxCenter": [
+    0.5193,
+    0.0,
+    -0.2454
+   ]
+  },
+  "WindRibbon_Long": {
+   "tris": 136,
+   "size": [
+    1.3027,
+    0.6053,
+    0.1113
+   ],
+   "center": [
+    0.3487,
+    0.3026,
+    0.0
+   ],
+   "robloxSize": [
+    1.3027,
+    0.1113,
+    0.6053
+   ],
+   "robloxCenter": [
+    0.3487,
+    0.0,
+    -0.3026
+   ]
+  },
+  "ChargeSpiral": {
+   "tris": 160,
+   "size": [
+    1.7038,
+    1.3362,
+    0.16
+   ],
+   "center": [
+    0.1481,
+    0.1949,
+    0.08
+   ],
+   "robloxSize": [
+    1.7038,
+    0.16,
+    1.3362
+   ],
+   "robloxCenter": [
+    0.1481,
+    0.08,
+    -0.1949
+   ]
+  },
+  "ReleaseSpiral": {
+   "tris": 184,
+   "size": [
+    1.8699,
+    1.74,
+    1.0
+   ],
+   "center": [
+    0.065,
+    0.0773,
+    0.5
+   ],
+   "robloxSize": [
+    1.8699,
+    1.0,
+    1.74
+   ],
+   "robloxCenter": [
+    0.065,
+    0.5,
+    -0.0773
+   ]
+  },
+  "ShockWave": {
+   "tris": 248,
+   "size": [
+    2.0,
+    2.0,
+    0.42
+   ],
+   "center": [
+    0.0,
+    0.0168,
+    0.0
+   ],
+   "robloxSize": [
+    2.0,
+    0.42,
+    2.0
+   ],
+   "robloxCenter": [
+    0.0,
+    0.0,
+    -0.0168
+   ]
+  },
+  "ShockWave_Threads": {
+   "tris": 256,
+   "size": [
+    1.8448,
+    2.009,
+    0.3624
+   ],
+   "center": [
+    0.1084,
+    0.0295,
+    0.0188
+   ],
+   "robloxSize": [
+    1.8448,
+    0.3624,
+    2.009
+   ],
+   "robloxCenter": [
+    0.1084,
+    0.0188,
+    -0.0295
+   ]
+  }
+ },
+ "numeros": {
+  "pullSeconds": 0.2,
+  "tapSeconds": 0.15,
+  "maxHold": 1.0,
+  "holdReach": 1.5,
+  "reach": 1.5,
+  "reachExtra": 6.0,
+  "colors": {
+   "wind": [
+    223,
+    247,
+    255
+   ],
+   "burst": [
+    140,
+    220,
+    255
+   ],
+   "peak": [
+    255,
+    255,
+    255
+   ]
+  },
+  "pitch": {
+   "WindRibbon_Short": 0.55,
+   "WindRibbon_Long": 0.38
+  },
+  "suction": {
+   "power": 1.9,
+   "alpha": [
+    [
+     0,
+     0
+    ],
+    [
+     0.02,
+     0.8
+    ],
+    [
+     0.06,
+     1
+    ],
+    [
+     0.17,
+     1
+    ],
+    [
+     0.2,
+     0.7
+    ],
+    [
+     0.225,
+     0
+    ]
+   ]
+  },
+  "tap": {
+   "fat": 1.1,
+   "ribbons": [
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": -50,
+     "r0": 1.4,
+     "r1": 0.62,
+     "h0": 0.5,
+     "h1": 0.6,
+     "tilt": 8,
+     "extra": 20,
+     "delay": 0.0
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": 40,
+     "r0": 1.3,
+     "r1": 0.5,
+     "h0": 0.36,
+     "h1": 0.48,
+     "tilt": -6,
+     "extra": 30,
+     "delay": 0.0
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": 165,
+     "r0": 1.12,
+     "r1": 0.58,
+     "h0": 0.62,
+     "h1": 0.68,
+     "tilt": 9,
+     "extra": 10,
+     "delay": 0.008
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": 95,
+     "r0": 1.15,
+     "r1": 0.42,
+     "h0": 0.24,
+     "h1": 0.38,
+     "tilt": 5,
+     "extra": 30,
+     "delay": 0.012
+    },
+    {
+     "mesh": "WindRibbon_Short",
+     "ang": 5,
+     "r0": 1.5,
+     "r1": 0.66,
+     "h0": 0.7,
+     "h1": 0.72,
+     "tilt": 10,
+     "extra": 0,
+     "delay": 0.005
+    },
+    {
+     "mesh": "WindRibbon_Short",
+     "ang": -100,
+     "r0": 1.12,
+     "r1": 0.46,
+     "h0": 0.34,
+     "h1": 0.5,
+     "tilt": -5,
+     "extra": 20,
+     "delay": 0.016
+    },
+    {
+     "mesh": "WindRibbon_Short",
+     "ang": -30,
+     "r0": 1.45,
+     "r1": 0.5,
+     "h0": 0.32,
+     "h1": 0.44,
+     "tilt": 4,
+     "extra": 0,
+     "delay": 0.016
+    }
+   ],
+   "minRibbons": 4
+  },
+  "charge": {
+   "rings": [
+    {
+     "r": 0.8,
+     "h": 0.32,
+     "tilt": 6,
+     "phase": 0,
+     "speed": 1.0
+    },
+    {
+     "r": 0.98,
+     "h": 0.68,
+     "tilt": -7,
+     "phase": 130,
+     "speed": 0.85
+    },
+    {
+     "r": 0.88,
+     "h": 0.5,
+     "tilt": 8,
+     "phase": 250,
+     "speed": 1.15
+    },
+    {
+     "r": 1.06,
+     "h": 0.88,
+     "tilt": 6,
+     "phase": 60,
+     "speed": 0.95
+    }
+   ],
+   "minRings": 3,
+   "spin": [
+    [
+     0,
+     3
+    ],
+    [
+     0.3,
+     4
+    ],
+    [
+     0.6,
+     8
+    ],
+    [
+     0.85,
+     13
+    ],
+    [
+     1.0,
+     15
+    ],
+    [
+     1.15,
+     11
+    ]
+   ],
+   "tighten": [
+    [
+     0.15,
+     1.12
+    ],
+    [
+     0.3,
+     1.12
+    ],
+    [
+     0.6,
+     1.2
+    ],
+    [
+     0.85,
+     0.95
+    ],
+    [
+     0.97,
+     0.88
+    ],
+    [
+     1.02,
+     1.08
+    ],
+    [
+     1.15,
+     0.95
+    ]
+   ],
+   "alpha": [
+    [
+     0.1,
+     0
+    ],
+    [
+     0.15,
+     0.06
+    ],
+    [
+     0.3,
+     0.38
+    ],
+    [
+     0.6,
+     0.62
+    ],
+    [
+     0.85,
+     0.9
+    ],
+    [
+     1.0,
+     1
+    ],
+    [
+     1.15,
+     0.85
+    ]
+   ],
+   "flash": [
+    [
+     0.93,
+     0
+    ],
+    [
+     1.0,
+     1
+    ],
+    [
+     1.12,
+     0
+    ]
+   ],
+   "threads": {
+    "mesh": "WindRibbon_Short",
+    "count": 4,
+    "minCount": 2,
+    "loop": 0.36,
+    "from": 1.4,
+    "to": 0.45,
+    "h": 0.42,
+    "tilt": 8,
+    "alpha": [
+     [
+      0.58,
+      0
+     ],
+     [
+      0.72,
+      0.8
+     ],
+     [
+      1.0,
+      1
+     ],
+     [
+      1.15,
+      0.75
+     ]
+    ]
+   },
+   "releaseFade": 0.06
+  },
+  "release": {
+   "fat": 0.95,
+   "ribbons": [
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": -55,
+     "r0": 1.85,
+     "r1": 0.62,
+     "h0": 0.3,
+     "h1": 0.62,
+     "tilt": 7,
+     "extra": 60,
+     "delay": 0.0
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": 35,
+     "r0": 1.75,
+     "r1": 0.66,
+     "h0": 0.42,
+     "h1": 0.76,
+     "tilt": -5,
+     "extra": 70,
+     "delay": 0.0
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": 130,
+     "r0": 1.45,
+     "r1": 0.55,
+     "h0": 0.24,
+     "h1": 0.52,
+     "tilt": 6,
+     "extra": 60,
+     "delay": 0.0
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": -140,
+     "r0": 1.4,
+     "r1": 0.7,
+     "h0": 0.52,
+     "h1": 0.84,
+     "tilt": 8,
+     "extra": 50,
+     "delay": 0.01
+    },
+    {
+     "mesh": "WindRibbon_Long",
+     "ang": -10,
+     "r0": 1.85,
+     "r1": 0.52,
+     "h0": 0.2,
+     "h1": 0.44,
+     "tilt": 0,
+     "extra": 50,
+     "delay": 0.01
+    },
+    {
+     "mesh": "WindRibbon_Short",
+     "ang": 55,
+     "r0": 1.8,
+     "r1": 0.68,
+     "h0": 0.6,
+     "h1": 0.8,
+     "tilt": 8,
+     "extra": 40,
+     "delay": 0.005
+    },
+    {
+     "mesh": "WindRibbon_Short",
+     "ang": -40,
+     "r0": 1.9,
+     "r1": 0.72,
+     "h0": 0.66,
+     "h1": 0.86,
+     "tilt": 9,
+     "extra": 40,
+     "delay": 0.015
+    },
+    {
+     "mesh": "WindRibbon_Short",
+     "ang": 180,
+     "r0": 1.35,
+     "r1": 0.48,
+     "h0": 0.34,
+     "h1": 0.56,
+     "tilt": -5,
+     "extra": 40,
+     "delay": 0.015
+    }
+   ],
+   "minRibbons": 5,
+   "spirals": {
+    "phases": [
+     -70,
+     50,
+     170
+    ],
+    "minCount": 1,
+    "spin": 200,
+    "r": [
+     1.2,
+     0.72
+    ],
+    "h": [
+     0.22,
+     0.42
+    ],
+    "tall": 0.95,
+    "alpha": [
+     [
+      0.02,
+      0
+     ],
+     [
+      0.08,
+      0.8
+     ],
+     [
+      0.17,
+      0.95
+     ],
+     [
+      0.2,
+      0.6
+     ],
+     [
+      0.225,
+      0
+     ]
+    ]
+   }
+  },
+  "shock": {
+   "waves": [
+    {
+     "tap": {
+      "r": 1.22,
+      "push": 0.26,
+      "band": 1.0
+     },
+     "charged": {
+      "r": 1.8,
+      "push": 0.4,
+      "band": 1.35
+     },
+     "h": 0.52,
+     "tilt": 9,
+     "delay": 0.0,
+     "minCharge": 0
+    },
+    {
+     "tap": {
+      "r": 0.9,
+      "push": 0.18,
+      "band": 0.7
+     },
+     "charged": {
+      "r": 1.4,
+      "push": 0.3,
+      "band": 1.0
+     },
+     "h": 0.74,
+     "tilt": 14,
+     "delay": 0.04,
+     "minCharge": 0.5
+    }
+   ],
+   "seconds": 0.24,
+   "scale": [
+    [
+     0,
+     0.36
+    ],
+    [
+     0.04,
+     0.68
+    ],
+    [
+     0.08,
+     0.88
+    ],
+    [
+     0.16,
+     0.97
+    ],
+    [
+     0.24,
+     1
+    ]
+   ],
+   "band": [
+    [
+     0,
+     0.5
+    ],
+    [
+     0.04,
+     1
+    ],
+    [
+     0.08,
+     1.15
+    ],
+    [
+     0.16,
+     0.8
+    ],
+    [
+     0.24,
+     0.35
+    ]
+   ],
+   "alpha": [
+    [
+     0,
+     0.85
+    ],
+    [
+     0.04,
+     0.95
+    ],
+    [
+     0.08,
+     1
+    ],
+    [
+     0.16,
+     0.45
+    ],
+    [
+     0.24,
+     0
+    ]
+   ],
+   "threadLead": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.08,
+     1.03
+    ],
+    [
+     0.24,
+     0.9
+    ]
+   ],
+   "threadSpin": 70,
+   "flash": [
+    [
+     0,
+     0.7
+    ],
+    [
+     0.06,
+     0.35
+    ],
+    [
+     0.12,
+     0
+    ]
+   ]
+  }
+ },
+ "conferencia": [
+  {
+   "form": "Breeze",
+   "level": 1,
+   "radius": 6.0,
+   "lowestStuds": 1.28,
+   "tapFar": 8.8,
+   "tapReach": 15.0,
+   "releaseFar": 13.1,
+   "releaseReach": 22.5
+  },
+  {
+   "form": "Dust Devil",
+   "level": 4,
+   "radius": 8.0,
+   "lowestStuds": 1.82,
+   "tapFar": 11.8,
+   "tapReach": 18.0,
+   "releaseFar": 17.6,
+   "releaseReach": 27.1
+  },
+  {
+   "form": "Tornado",
+   "level": 8,
+   "radius": 11.8,
+   "lowestStuds": 2.8,
+   "tapFar": 17.4,
+   "tapReach": 23.8,
+   "releaseFar": 25.9,
+   "releaseReach": 35.6
+  },
+  {
+   "form": "Supertornado",
+   "level": 12,
+   "radius": 17.5,
+   "lowestStuds": 3.96,
+   "tapFar": 25.7,
+   "tapReach": 32.2,
+   "releaseFar": 38.2,
+   "releaseReach": 48.3
+  },
+  {
+   "form": "Hurricane",
+   "level": 15,
+   "radius": 23.4,
+   "lowestStuds": 5.12,
+   "tapFar": 34.4,
+   "tapReach": 41.1,
+   "releaseFar": 51.1,
+   "releaseReach": 61.6
+  },
+  {
+   "form": "Typhoon",
+   "level": 16,
+   "radius": 25.8,
+   "lowestStuds": 6.09,
+   "tapFar": 37.9,
+   "tapReach": 44.6,
+   "releaseFar": 56.4,
+   "releaseReach": 67.0
+  },
+  {
+   "form": "Firenado",
+   "level": 17,
+   "radius": 28.4,
+   "lowestStuds": 6.71,
+   "tapFar": 41.8,
+   "tapReach": 48.6,
+   "releaseFar": 62.1,
+   "releaseReach": 72.9
+  },
+  {
+   "form": "Void Storm",
+   "level": 18,
+   "radius": 31.3,
+   "lowestStuds": 7.39,
+   "tapFar": 46.1,
+   "tapReach": 52.9,
+   "releaseFar": 68.4,
+   "releaseReach": 79.4
+  },
+  {
+   "form": "Ash Twister",
+   "level": 19,
+   "radius": 34.5,
+   "lowestStuds": 8.14,
+   "tapFar": 50.8,
+   "tapReach": 57.7,
+   "releaseFar": 75.4,
+   "releaseReach": 86.6
+  },
+  {
+   "form": "Maelstrom",
+   "level": 20,
+   "radius": 38.0,
+   "lowestStuds": 8.97,
+   "tapFar": 56.0,
+   "tapReach": 63.0,
+   "releaseFar": 83.1,
+   "releaseReach": 94.5
+  },
+  {
+   "form": "Reefbreaker",
+   "level": 21,
+   "radius": 41.9,
+   "lowestStuds": 9.89,
+   "tapFar": 61.7,
+   "tapReach": 68.8,
+   "releaseFar": 91.6,
+   "releaseReach": 103.2
+  },
+  {
+   "form": "Twin Vortex",
+   "level": 22,
+   "radius": 46.1,
+   "lowestStuds": 10.9,
+   "tapFar": 68.0,
+   "tapReach": 75.2,
+   "releaseFar": 100.9,
+   "releaseReach": 112.8
+  },
+  {
+   "form": "Obsidian Fang",
+   "level": 23,
+   "radius": 50.8,
+   "lowestStuds": 12.01,
+   "tapFar": 74.9,
+   "tapReach": 82.2,
+   "releaseFar": 111.2,
+   "releaseReach": 123.4
+  },
+  {
+   "form": "Magma Titan",
+   "level": 24,
+   "radius": 56.0,
+   "lowestStuds": 13.24,
+   "tapFar": 82.5,
+   "tapReach": 90.0,
+   "releaseFar": 122.6,
+   "releaseReach": 135.0
+  }
+ ]
+}

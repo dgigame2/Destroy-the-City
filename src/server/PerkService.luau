@@ -31,6 +31,7 @@ local LOAD_TRIES = 6 -- ao entrar: UserOwnsGamePassAsync falha de vez em quando;
 local passes: { [Player]: { [string]: boolean } } = {}
 local buckets: { [Player]: RateLimit.Bucket } = {}
 local skinBuckets: { [Player]: RateLimit.Bucket } = {}
+local rewardBuckets: { [Player]: RateLimit.Bucket } = {}
 
 local function refresh(player: Player)
 	local entry = PlayerData.get(player)
@@ -56,7 +57,13 @@ local function refresh(player: Player)
 	local equipped = entry.Perks.EquippedSkin
 	player:SetAttribute(
 		TornadoSkinConfig.Attribute,
-		if TornadoSkins.canEquip(TornadoSkinConfig, MonetizationConfig.Bundles, effective.Bundles, equipped)
+		if TornadoSkins.canEquip(
+				TornadoSkinConfig,
+				MonetizationConfig.Bundles,
+				effective.Bundles,
+				equipped,
+				effective.FreeSkins
+			)
 			then equipped
 			else TornadoSkinConfig.Default
 	)
@@ -76,7 +83,15 @@ function PerkService.equipTornadoSkin(player: Player, requested: unknown): (bool
 		return false, "profile_unavailable"
 	end
 	local effective = PlayerData.effectivePerks(player) or entry.Perks
-	if not TornadoSkins.canEquip(TornadoSkinConfig, MonetizationConfig.Bundles, effective.Bundles, requested) then
+	if
+		not TornadoSkins.canEquip(
+			TornadoSkinConfig,
+			MonetizationConfig.Bundles,
+			effective.Bundles,
+			requested,
+			effective.FreeSkins
+		)
+	then
 		return false, "not_owned"
 	end
 	entry.Perks.EquippedSkin = if requested == TornadoSkinConfig.Default then nil else requested
@@ -185,9 +200,23 @@ local function onSettings(player: Player, value: unknown)
 	end
 end
 
+local function onClaimFreeSkin(player: Player, requested: unknown): (boolean, string)
+	local now = os.clock()
+	local bucket = rewardBuckets[player] or RateLimit.new(1, 3, now)
+	rewardBuckets[player] = bucket
+	if not RateLimit.take(bucket, now) then
+		return false, "rate_limited"
+	end
+	if requested ~= "Paintball" then
+		return false, "invalid_skin"
+	end
+	return PlayerData.claimFreeSkin(player, requested)
+end
+
 function PerkService.start()
 	Remotes.event(Remotes.Names.Events.SaveSettings).OnServerEvent:Connect(onSettings)
 	Remotes.func(Remotes.Names.Functions.EquipSkin).OnServerInvoke = onEquipTornadoSkin
+	Remotes.func(Remotes.Names.Functions.ClaimTornadoSkinReward).OnServerInvoke = onClaimFreeSkin
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if not purchased then
 			return
@@ -206,6 +235,7 @@ function PerkService.start()
 		passes[player] = nil
 		buckets[player] = nil
 		skinBuckets[player] = nil
+		rewardBuckets[player] = nil
 	end)
 	task.spawn(function()
 		-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)

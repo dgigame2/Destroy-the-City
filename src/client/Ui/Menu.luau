@@ -10,11 +10,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Motion = require(script.Parent.Motion)
+local ShopFx = require(script.Parent.ShopFx)
 local Style = require(script.Parent.Style)
+local WindowFx = require(script.Parent.WindowFx)
 local Options = require(script.Parent.Parent.Options)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
+local UiPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.UiPalette)
+local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
 
 local Menu = {}
+local defaultText = Color3.fromHex(UiPalette.Text)
 
 Menu.TabStep = 60 -- passo vertical das abas (botão de 52 + 8 de vão)
 
@@ -127,7 +132,7 @@ function Menu.label(
 	label.Position = UDim2.fromOffset(x, y)
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.Size = UDim2.fromOffset(0, textSize)
-	label.TextColor3 = color or Color3.new(1, 1, 1)
+	label.TextColor3 = color or defaultText
 	label.ZIndex = 3
 	local stroke = label:FindFirstChildOfClass("UIStroke")
 	if stroke then
@@ -146,8 +151,8 @@ function Menu.fitText(label: TextLabel, width: number)
 	end
 	label.AutomaticSize = Enum.AutomaticSize.None
 	label.Size = UDim2.fromOffset(width - UiConfig.LabelInset * 2, label.TextSize + UiConfig.LabelInset)
-	label.TextScaled = true
 	label.TextWrapped = false
+	label.TextScaled = true -- por último: TextWrapped = false desliga a escala no Roblox
 end
 
 function Menu.paragraph(parent: Instance, x: number, y: number, w: number, h: number, text: string, size: number)
@@ -176,6 +181,7 @@ function Menu.icon(parent: Instance, id: string, x: number, y: number, size: num
 end
 
 -- Botão pintado; cresce no mouse e encolhe no clique. Conteúdo vai dentro com as medidas do próprio botão.
+-- faced: a pintura vai num Frame "Face" (ponha o conteúdo nele); só ele se mexe e a área de toque fica parada.
 function Menu.button(
 	parent: Instance,
 	theme: string,
@@ -184,7 +190,8 @@ function Menu.button(
 	w: number,
 	h: number,
 	radius: number?,
-	onClick: (() -> ())?
+	onClick: (() -> ())?,
+	faced: boolean?
 ): TextButton
 	local button = Instance.new("TextButton")
 	button.Text = ""
@@ -194,8 +201,18 @@ function Menu.button(
 	button.Position = UDim2.fromOffset(x + w / 2, y + h / 2)
 	button.Size = UDim2.fromOffset(w, h)
 	button.ZIndex = 2
-	paint(button, theme, radius or 12, false)
-	Motion.button(button)
+	local front: Frame? = nil
+	if faced then
+		local made = Menu.frame(button, 0, 0, 0, 0)
+		made.Name = "Face"
+		made.AnchorPoint = Vector2.new(0.5, 0.5)
+		made.Position = UDim2.fromScale(0.5, 0.5)
+		made.Size = UDim2.fromScale(1, 1)
+		front = made
+	end
+	paint(front or button, theme, radius or 12, false)
+	Motion.button(button, front)
+	ShopFx.button(button)
 	if onClick then
 		button.Activated:Connect(onClick)
 	end
@@ -205,9 +222,19 @@ end
 
 function Menu.clear(pane: ScrollingFrame)
 	for _, child in pane:GetChildren() do
-		child:Destroy()
+		if not child:IsA("UIScale") then -- escala do painel (ShopFx) fica
+			child:Destroy()
+		end
 	end
 end
+
+-- Fundo de cada janela (Config/WindowPalette); sem entrada = cinza neutro da SHOP.
+local WINDOW_TONES: { [string]: string } = {
+	INDEX = "windowIndex",
+	SETTINGS = "windowSettings",
+	REWARDS = "windowRewards",
+	["FREE REWARDS"] = "windowRewards",
+}
 
 export type Tab = { Name: string, Icon: string, Height: number }
 
@@ -223,8 +250,12 @@ function Menu.window(
 	shared: boolean?
 ): Window
 	local accent = theme or "orange"
-	local grey = accent == "graphite" -- janela cinza: fundo, abas inativas e barra sem azul
-	local body = if grey then "slate" else "navy"
+	local grey = accent == "graphite" -- barra de rolagem sem azul
+	local shop = accent == "shopHeader"
+	local tone = WINDOW_TONES[title]
+	local body = tone or "shopShell"
+	local inactive = if tone then tone .. "Tile" else "shopPanel"
+	local active = if shop then "shopHeader" else accent
 	-- fundo é um botão: o clique na janela não vaza para o jogo (não solta rajada)
 	local root = Instance.new("TextButton")
 	root.Name = title
@@ -236,15 +267,30 @@ function Menu.window(
 	root.Size = UDim2.fromOffset(w, h)
 	root.Visible = false
 	root.Parent = screen()
-	local panel = Motion.panel(root)
+	local look, attach = nil :: any, nil :: any
+	if shop then
+		look, attach = ShopFx.stage()
+	else
+		look, attach = WindowFx.stage()
+	end
+	local panel = Motion.panel(root, look)
+	local headerFrame: Frame, headerIcon: ImageLabel
 
 	local back = Menu.block(root, body, 14, 14, w - 28, h - 28, 26, true)
 	back.ZIndex = 1
 	back.Size = UDim2.new(1, -28, 1, -28) -- acompanha a altura quando a janela encurta em tela baixa
-	local header = Menu.block(root, accent, 32, 30, w - 126, 56, 16, true)
-	header.Size = UDim2.new(1, -126, 0, 56)
-	Menu.icon(header, icon, 36, Menu.mid(56), 54)
-	Menu.label(header, 76, Menu.mid(56), title, 28, "l")
+	if shop then -- vitrine: moldura rente e uma linha só no topo (título, abas e X); a altura fica para a oferta
+		back.Position = UDim2.fromOffset(0, 0)
+		back.Size = UDim2.fromScale(1, 1)
+		local header = Menu.block(root, accent, 16, 14, 100, 50, 13, true)
+		headerFrame, headerIcon = header, Menu.icon(header, icon, 23, Menu.mid(50), 32)
+		Menu.label(header, 40, Menu.mid(50), title, 14, "l", Color3.fromHex(UiPalette.Text))
+	else
+		local header = Menu.block(root, accent, 32, 30, w - 126, 56, 16, true)
+		header.Size = UDim2.new(1, -126, 0, 56)
+		headerFrame, headerIcon = header, Menu.icon(header, icon, 36, Menu.mid(56), 54)
+		Menu.label(header, 76, Menu.mid(56), title, 28, "l", Color3.fromHex(UiPalette.Text))
+	end
 
 	local panes: { ScrollingFrame } = {}
 	local buttons: { TextButton } = {}
@@ -257,7 +303,7 @@ function Menu.window(
 		end
 		marked = index
 		for i, button in buttons do
-			Menu.repaint(button, if i == index then accent else body, 13)
+			Menu.repaint(button, if i == index then active else inactive, 13)
 		end
 	end
 	local function choose(index: number)
@@ -271,6 +317,9 @@ function Menu.window(
 		for i, pane in panes do
 			pane.Visible = i == index
 		end
+		if root.Visible then
+			task.defer(WindowFx.enter, root)
+		end
 	end
 	window.Mark = mark
 	window.SelectTab = choose
@@ -282,7 +331,7 @@ function Menu.window(
 		end
 	end
 	for i, tab in tabs do
-		local button = Menu.button(root, body, 32, 100 + (i - 1) * Menu.TabStep, 140, 52, 13, function()
+		local button = Menu.button(root, inactive, 32, 100 + (i - 1) * Menu.TabStep, 140, 52, 13, function()
 			choose(i)
 		end)
 		local flat = tab.Icon == "" -- sem arte: só o nome
@@ -309,7 +358,9 @@ function Menu.window(
 		pane.CanvasSize = UDim2.fromOffset(0, tab.Height)
 		pane.ScrollingDirection = Enum.ScrollingDirection.Y
 		pane.ScrollBarThickness = 8
-		pane.ScrollBarImageColor3 = if grey then Color3.fromRGB(190, 195, 208) else Color3.fromRGB(143, 196, 255)
+		pane.ScrollBarImageColor3 = Color3.fromHex(
+			if shop then ShopPalette.Action elseif grey then UiPalette.NeutralScrollbar else UiPalette.Action
+		)
 		pane.ZIndex = 2
 		pane.Parent = root
 		table.insert(panes, pane)
@@ -319,6 +370,7 @@ function Menu.window(
 	-- Tela estreita (celular): sem a coluna de 184 px as abas viram uma faixa no topo, o desenho perde 152 px de
 	-- largura (o painel mantém a largura) e a escala sobe. Escolhe o layout que dá a maior escala.
 	local STRIP = 60
+	local SHOP_SCALE_CAP = 1.8
 	local close: TextButton? = nil
 	local compactNow = false
 	local function layout(compact: boolean)
@@ -339,7 +391,7 @@ function Menu.window(
 				art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
 				art.Caption.Position = UDim2.fromOffset(tabW / 2, if art.Icon then 41 else 26)
 				art.Caption.TextXAlignment = Enum.TextXAlignment.Center
-				Menu.fitText(art.Caption, tabW - 6)
+				Menu.fitText(art.Caption, tabW + 4) -- fitText tira 12: sobram 4 px de cada lado
 			else
 				button.Visible = tabsVisible
 				button.Position = UDim2.fromOffset(32 + 70, 100 + (i - 1) * Menu.TabStep + 26)
@@ -358,6 +410,30 @@ function Menu.window(
 			pane.Size = UDim2.new(0, w - 208, 1, -(124 + strip))
 		end
 	end
+	local function layoutShop()
+		local x = 122 -- 14 de folga em cima e 16 nos lados: a moldura ocupa 7
+		for i, button in buttons do
+			local tabW = if #tabs[i].Name > 8 then 100 else 85 -- FOREVER XP precisa de mais largura
+			button.Size = UDim2.fromOffset(tabW, 50)
+			button.Position = UDim2.fromOffset(x + tabW / 2, 14 + 25)
+			x += tabW + 6
+			local art = tabArt[i]
+			if art.Icon then
+				art.Icon.Position = UDim2.fromOffset(tabW / 2, 18)
+				art.Icon.Size = UDim2.fromOffset(22, 22)
+			end
+			art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Caption.Position = UDim2.fromOffset(tabW / 2, 36)
+			art.Caption.TextXAlignment = Enum.TextXAlignment.Center
+			Menu.fitText(art.Caption, tabW + 4)
+			art.Caption.Size = UDim2.fromOffset(tabW - 8, 17)
+		end
+		panes[1].Position = UDim2.fromOffset(14, 68)
+		panes[1].Size = UDim2.fromOffset(w - 32, h - 79)
+	end
+	if shop then
+		layoutShop()
+	end
 	local function minHeightOf(compact: boolean): number
 		if #tabs <= 1 then
 			return h -- painel único tem desenho fixo (REWARDS, STARTER): só a escala muda, nunca a altura
@@ -372,6 +448,10 @@ function Menu.window(
 	local function fit()
 		local area = screen().AbsoluteSize
 		local ui = 0.8 + 0.4 * Options.get().UiSize / 100
+		if shop then -- desenho fixo: usa a tela toda no celular; no PC para em SHOP_SCALE_CAP
+			panel.Fit(math.max(math.min((area.X - 12) / w, (area.Y - 4) / h, SHOP_SCALE_CAP * ui), 0.3))
+			return
+		end
 		local k = math.min(1, 0.97 * ui)
 		-- a janela ocupa quase toda a largura; em tela baixa o desenho encurta (o painel rola) em vez de encolher tudo
 		local function plan(compact: boolean): (number, number, number)
@@ -413,10 +493,29 @@ function Menu.window(
 	end
 	window.Close = panel.Hide
 	window.IsOpen = panel.IsOpen
-	local closeButton = Menu.button(root, "red", w - 84, 30, 52, 56, 14, window.Close)
+	local closeButton = if shop
+		then Menu.button(root, "red", w - 60, 14, 44, 50, 12, window.Close)
+		else Menu.button(root, "red", w - 84, 30, 52, 56, 14, window.Close)
 	closeButton.Name = "Close"
-	Motion.accent(Menu.label(closeButton, 26, Menu.mid(56), "X", 25))
+	Motion.accent(
+		if shop
+			then Menu.label(closeButton, 22, Menu.mid(50), "X", 20)
+			else Menu.label(closeButton, 26, Menu.mid(56), "X", 25)
+	)
 	close = closeButton
+	local parts = {
+		Root = root,
+		Header = headerFrame,
+		Icon = headerIcon,
+		Tabs = buttons,
+		Close = closeButton,
+		Pane = panes[1],
+	}
+	if shop then
+		attach(parts)
+	else
+		attach(parts, 14)
+	end
 	fit() -- com o X criado: posição certa nos dois layouts
 	Menu.exclusive(root)
 	return window

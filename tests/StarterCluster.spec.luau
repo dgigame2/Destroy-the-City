@@ -153,6 +153,30 @@ return function(t)
 		t.truthy(eligible[best.target] and not safe(best.x, best.z) and ground(best.x, best.z))
 		t.equal(#query(best.x, best.z, cfg.Clear, 1), 0)
 	end)
+	t.test("Garden Village: 3 pontos de nascimento por região, em chão livre e fora da SAFE ZONE", function()
+		local Regions = require("../src/shared/Logic/Regions")
+		local def = require("../src/shared/Config/RegionConfig").Maps.GardenVillage
+		local plan = CityPlans.GardenVillage
+		local w, d, sx, sz = plan.Width, plan.Depth, layout.Size[1], layout.Size[2]
+		local set = Regions.compile(def.Default.Id, def.Regions, w, d, sx, sz)
+		local function check(region)
+			if region.Id == "Plaza" then
+				t.equal(region.Spawns, nil)
+				return
+			end
+			t.equal(#region.Spawns, 3)
+			for _, spot in region.Spawns do
+				local x, z = Regions.toStuds(spot, w, d, sx, sz)
+				t.equal(Regions.find(set, x, z), region.Id)
+				t.truthy(ground(x, z) ~= nil and not safe(x, z))
+				t.equal(#query(x, z, cfg.Clear, 1), 0)
+			end
+		end
+		check(def.Default)
+		for _, region in def.Regions do
+			check(region)
+		end
+	end)
 	t.test("starter cluster: ignores dead targets, respects safe ground, fallback when empty", function()
 		local cfg2 = { Clear = 1, Gap = 1, FallbackAnchors = 8, ClusterRadius = 14, RouteStep = 1, Structures = {} }
 		local boxes = { { Box = { -1, -1, 1, 1 }, Class = 1 }, { Box = { 7, -1, 9, 1 }, Class = 1 } }

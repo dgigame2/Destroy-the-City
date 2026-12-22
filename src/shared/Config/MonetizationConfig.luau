@@ -22,7 +22,7 @@ export type Bundle = {
 	PassLaunchEnabled: boolean?, -- habilitar só após validar API, ID e canal da oferta
 	Perks: { Perk },
 }
--- Theme = cor do cartão na loja; Short = resumo no cartão quando Text é longo (Text completo abre em DETAILS).
+-- Theme = cor do cartão na loja; Short = resumo no cartão quando Text é longo (Text completo abre no botao "i").
 export type Pass = {
 	Key: string,
 	PassId: number,
@@ -66,8 +66,9 @@ local icons = {
 	Gift1 = "rbxassetid://90951425806836",
 	Gift2 = "rbxassetid://127384680214204",
 	Gift3 = "rbxassetid://123644876544071",
-	-- 20/12: Gift4/5/6/8 (artes com Scrap) saíram: esses presentes não dão mais Scrap; o cartão usa o ícone do prêmio
-	-- (buff de XP ou caixa, RewardsData.GiftIcon). Antigos: 80530706836873, 108446296259992, 106250508237632, 96722974798598.
+	Gift5 = "rbxassetid://108446296259992", -- 21/12: voltou, este presente dá Scrap de novo
+	-- 20/12: Gift4/6/8 (artes com Scrap) saíram: esses presentes não dão Scrap; o cartão usa o ícone do prêmio
+	-- (buff de XP ou caixa, RewardsData.GiftIcon). Antigos: 80530706836873, 106250508237632, 96722974798598.
 	Gift7 = "rbxassetid://131697666766841",
 	ScrapSmall = "rbxassetid://80162327673981",
 	ScrapBig = "rbxassetid://134264592322823",
@@ -150,7 +151,7 @@ local passes: { Pass } = {
 		Name = "2x SCRAP",
 		Icon = icons.Scrap,
 		Text = "Double Scrap from buildings",
-		Theme = "orange",
+		Theme = "offerOrange",
 	},
 	{
 		Key = "DoubleGears",
@@ -159,7 +160,7 @@ local passes: { Pass } = {
 		Name = "2x GEARS",
 		Icon = icons.Gear,
 		Text = "Double Gears from rebirths and drops",
-		Theme = "slate",
+		Theme = "offerSteel",
 	},
 	{
 		Key = "LuckyDrops",
@@ -167,8 +168,8 @@ local passes: { Pass } = {
 		Price = "299",
 		Name = "LUCKY DROPS",
 		Icon = icons.LuckyDrops,
-		Text = "+50% object drop chance",
-		Theme = "green",
+		Text = "2x Object Drop Chance",
+		Theme = "offerMagenta",
 	},
 	{
 		Key = "QuickSkill",
@@ -176,8 +177,8 @@ local passes: { Pass } = {
 		Price = "349",
 		Name = "QUICK SKILL",
 		Icon = icons.QuickSkill,
-		Text = "25% shorter skill cooldown",
-		Theme = "red",
+		Text = "50% Shorter Skill Cooldown",
+		Theme = "offerViolet",
 	},
 	{
 		Key = "TurboWind",
@@ -185,8 +186,8 @@ local passes: { Pass } = {
 		Price = "199",
 		Name = "TURBO WIND",
 		Icon = icons.TurboWind,
-		Text = "+15% move speed",
-		Theme = "cyan",
+		Text = "2x Move Speed",
+		Theme = "offerCyan",
 	},
 	{
 		Key = "VIP",
@@ -196,7 +197,7 @@ local passes: { Pass } = {
 		Icon = icons.Crown,
 		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x daily Scrap, +50% buff time",
 		Short = "Gold tag, +10% XP and more perks",
-		Theme = "purple",
+		Theme = "offerGold",
 	},
 }
 
@@ -335,9 +336,9 @@ return table.freeze({
 	-- compra que não tem o que entregar e sem Robux conhecido (teste) paga isto em Scrap; compra real: ScrapPerRobux
 	FallbackScrap = 10000,
 	-- Slots de objeto NÃO são mais game pass (AllSlots saiu em 10/12): vendidos pelo ProductConfig (WindSlot, WindSlotPack)
-	LuckyDrops = 1.5,
-	QuickSkill = 0.75,
-	TurboWind = 0.15,
+	LuckyDrops = 2,
+	QuickSkill = 0.5,
+	TurboWind = 1,
 	VipXp = 0.1,
 	-- VIP ampliado (11/12). Logic/Perks transforma em atributos do jogador (PerkOrbReach, PerkBuffTime, PerkGoals,
 	-- PerkLogin); quem aplica lê o atributo (OrbService, RetentionService, WindService.claimLogin).

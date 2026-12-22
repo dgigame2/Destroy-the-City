@@ -1,6 +1,8 @@
 -- Orbs de vento: pegar, sumir de longe, nascer no anel, XP e sequência do som.
 local Orbs = require("../src/shared/Logic/Orbs")
 local OrbConfig = require("../src/shared/Config/OrbConfig")
+local OrbMotionConfig = require("../src/shared/Config/OrbMotionConfig")
+local fs = require("@lune/fs")
 local TornadoConfig = require("../src/shared/Config/TornadoConfig")
 
 return function(t)
@@ -179,18 +181,24 @@ return function(t)
 		t.equal(f.Count, 1)
 	end)
 
-	t.test("buff: mesmo tipo vale o mais forte e o tempo soma até o teto", function()
+	t.test("buff: o mais forte corre primeiro, o mais fraco espera; mesma força soma até o teto", function()
 		local b = {}
 		Orbs.addBuff(b, "Xp", 1.5, 30, 100, 90)
 		t.equal(Orbs.buffMult(b, "Xp", 110), 1.5)
-		local n = Orbs.addBuff(b, "Xp", 2, 15, 110, 90) -- resta 20 + 15
+		local n = Orbs.addBuff(b, "Xp", 2, 15, 110, 90) -- restam 20 de 1.5x: esperam, não viram 2x
 		t.equal(n.Mult, 2)
-		t.equal(n.Until, 145)
-		local m = Orbs.addBuff(b, "Xp", 1.5, 30, 110, 90) -- mais fraco: mantém 2x
+		t.equal(n.Until, 125)
+		local m = Orbs.addBuff(b, "Xp", 1.5, 30, 110, 90) -- mais fraco: não rebaixa nem estica o 2x
 		t.equal(m.Mult, 2)
-		t.equal(Orbs.addBuff(b, "Xp", 2, 60, 110, 90).Until, 200)
+		t.equal(m.Until, 125)
+		t.equal(Orbs.buffMult(b, "Xp", 124), 2)
+		t.equal(Orbs.buffMult(b, "Xp", 126), 1.5)
+		t.equal(Orbs.currentBuff(b, "Xp", 126).Until, 175) -- 20 + 30 depois do 2x
+		t.equal(Orbs.buffMult(b, "Xp", 175), 1)
+		t.equal(Orbs.addBuff(b, "Xp", 2, 60, 110, 90).Until, 185) -- 15 + 60
+		t.equal(Orbs.addBuff(b, "Xp", 2, 60, 110, 90).Until, 200) -- teto 90 s a partir de agora
 		Orbs.addBuff(b, "Build", 2, 600, 0, 1800)
-		t.equal(Orbs.addBuff(b, "Build", 2, 15, 0, 90).Until, 600) -- teto menor não encurta -- teto 90 s a partir de agora
+		t.equal(Orbs.addBuff(b, "Build", 2, 15, 0, 90).Until, 600) -- teto menor não encurta
 	end)
 
 	t.test("buff: acabou volta a 1x e começa de novo sem herdar a força", function()
@@ -236,6 +244,33 @@ return function(t)
 		t.truthy(B.StormTries >= OrbConfig.Tries)
 	end)
 
+	t.test("orb paga: 3x XP por 60 s, fora do sorteio das outras, com produto que dá o próprio buff", function()
+		local B = OrbConfig.Buff
+		local paid = OrbConfig.Tiers[B.PaidTier]
+		t.truthy(paid.Paid and paid.Kind == "Xp" and paid.Mult == 3 and paid.Seconds == 60)
+		t.equal(paid.Weight, 0)
+		t.falsy(table.find(B.BuffTiers :: any, B.PaidTier))
+		-- sem amostra (grupo já usado): só nasce com produto
+		t.falsy(Orbs.freeSample({ Paid = true }, "Paid"))
+		t.falsy(Orbs.canSpawnBuff({ Paid = true }, "Paid", 0))
+		t.truthy(Orbs.canSpawnBuff({ Paid = true }, "Paid", 123))
+		local found = false
+		for _, p in require("../src/shared/Config/ProductConfig") do
+			if p.Key == paid.Name then
+				found = p.Grant.Kind == "OrbBuff" and p.Grant.Id == paid.Name
+			end
+		end
+		t.truthy(found)
+		-- duas compras seguidas não perdem tempo; o 2x que já corria espera a vez
+		local buffs = {}
+		Orbs.addBuff(buffs, "Xp", 2, 30, 0, B.MaxSeconds)
+		Orbs.addBuff(buffs, "Xp", 3, 60, 0, B.RewardMaxSeconds)
+		local b = Orbs.addBuff(buffs, "Xp", 3, 60, 0, B.RewardMaxSeconds)
+		t.equal(b.Mult, 3)
+		t.equal(b.Until, 120)
+		t.equal(Orbs.buffMult(buffs, "Xp", 121), 2)
+	end)
+
 	t.test("config: tipos de buff e Storm Orb coerentes", function()
 		local B = OrbConfig.Buff
 		t.equal(#B.BuffTiers, #B.BuffWeights)
@@ -249,5 +284,28 @@ return function(t)
 		t.truthy(storm.Storm)
 		t.equal(storm.Mult, 2)
 		t.equal(storm.Seconds, 60)
+	end)
+
+	t.test("visual: cor diz o efeito e toda orb tem modelo com as mesmas peças do OrbMotionConfig", function()
+		for _, tier in OrbConfig.Tiers do
+			local r, g, b = tier.Color[1], tier.Color[2], tier.Color[3]
+			if tier.Kind == "Build" then
+				t.truthy(r > g and r > b)
+			elseif not tier.Storm then
+				t.truthy(g > r and g > b)
+			end
+			local motion = OrbMotionConfig[tier.Name]
+			local xml = fs.readFile(`assets/skills/Orb_{tier.Name}.rbxmx`)
+			local _, count = xml:gsub('class="MeshPart"', "")
+			t.equal(count, #motion.Pieces)
+			local glass = false
+			for _, piece in motion.Pieces do
+				t.truthy(xml:find(`<string name="Name">{piece.Name}</string>`, 1, true))
+				if piece.Name == "GlassShell" then
+					glass = piece.Face == true and piece.Size[1] == motion.Diameter
+				end
+			end
+			t.truthy(glass)
+		end
 	end)
 end

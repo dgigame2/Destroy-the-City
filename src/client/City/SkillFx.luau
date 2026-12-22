@@ -80,9 +80,11 @@ type Running = {
 
 local running: { Running } = {}
 local lastY: { [number]: number } = {} -- altura do chão de cada jogador (para a explosão)
+local tidalAim: { [number]: Vector3 } = {}
 local acceptedEnd: { [number]: { [number]: number } } = {}
 local function boundedEnd(def: any): boolean
-	return def.Fx == "InfernoMini"
+	return def.Fx == "TidalWave"
+		or def.Fx == "InfernoMini"
 		or def.Fx == "ReefCoral"
 		or def.Fx == "MagmaCracks"
 		or def.Look == "Crosswind"
@@ -325,7 +327,14 @@ local function step()
 		local duration = Skills.duration(r.Def)
 		if t >= duration then
 			for _, z in r.Zones do
-				destroyZone(z)
+				if z.Wave then
+					local finish =
+						Skills.zones(Skills.drawn(r.Def), duration, r.OX, r.OZ, r.OX, r.OZ, r.DX, r.DZ, r.Radius)[1]
+					local at = Vector3.new(finish.X, r.OY - TornadoConfig.RootToGround, finish.Z)
+					TidalWaveFx.finish(z.Wave, at, r.DX, r.DZ, finish.R, duration)
+				else
+					destroyZone(z)
+				end
 			end
 			local entry = r.HoleEntry
 			if entry then
@@ -560,6 +569,9 @@ local function onStart(
 		ends[index] = os.clock() + Skills.duration(def) + 2
 		acceptedEnd[userId] = ends
 	end
+	if def.Fx == "TidalWave" then
+		tidalAim[userId] = Vector3.new(dx, 0, dz)
+	end
 	if nearCamera(Vector3.new(ox, oy, oz)) then
 		Feedback.play("SkillCast", { NoNumber = true })
 	end
@@ -672,6 +684,21 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 	end
 	SkillLooks.Scale = formScale(userId)
 	local at = Vector3.new(x, ground, z)
+	if def and def.Fx == "TidalWave" then
+		if nearCamera(at) then
+			local camera = workspace.CurrentCamera
+			local distance = if camera then (camera.CFrame.Position - at).Magnitude else 160
+			local weight = math.clamp(1 - distance / 160, 0, 1)
+			Feedback.play("SkillBurst", {
+				NoNumber = true,
+				Pitch = 1 / strength ^ 0.3,
+				Strength = if GuiService.ReducedMotionEnabled then 0 else 3 * weight,
+			})
+		end
+		TidalWaveFx.splash(container(), at, radius, tidalAim[userId])
+		tidalAim[userId] = nil
+		return
+	end
 	if nearCamera(at) then
 		Feedback.play("SkillBurst", { NoNumber = true, Pitch = 1 / strength ^ 0.3 })
 	end
@@ -707,6 +734,7 @@ function SkillFx.init()
 	RunService.RenderStepped:Connect(step)
 	Players.PlayerRemoving:Connect(function(player)
 		lastY[player.UserId] = nil
+		tidalAim[player.UserId] = nil
 		acceptedEnd[player.UserId] = nil
 		magmaYaw[player.UserId] = nil
 	end)

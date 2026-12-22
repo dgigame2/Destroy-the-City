@@ -2,8 +2,10 @@
 -- Tutorial do core loop (DESTROY -> FILL -> EVOLVE com FOCO -> KEEP DESTROYING -> PULL -> SKILL -> em paz) e dica de
 -- "parado". Só desenha: o servidor decide XP e nível e grava a flag (atributo "TutorialDone", só sobe, no RevealLevel).
 -- Passos e contas em Logic/Tutorial; textos e números em TutorialConfig; FOCO em TutorialFocus.
--- No tutorial as UIs avançadas (OBJECTS, SHOP, INDEX, SETTINGS, SKIP...) somem e voltam uma a uma no RevealLevel.
--- Micro tutorial de orb (1 por tipo), REBIRTH! com foco e apresentações curtas depois dos rebirths (TutorialConfig.Intros).
+-- No tutorial as outras UIs (menu, FREE SKIN, REWARDS, HP, SKIP...; lista em TutorialConfig.Reveal) somem e voltam uma a uma no RevealLevel.
+-- No tutorial brilham TODAS as construções que o nível atual já quebra (seta na mais perto). Depois do BASICS
+-- COMPLETE! só o local recomendado para o nível brilha, com setas até lá (CityClient.farm); somem ao chegar.
+-- Micro tutorial de orb (1 por tipo, com o efeito real) e REBIRTH com foco. WindClient cuida do pós-rebirth.
 -- Atributo LOCAL "TutorialActive" no LocalPlayer (não replica): outras UIs (ex.: REWARDS) não abrem enquanto true.
 
 local GuiService = game:GetService("GuiService")
@@ -17,19 +19,22 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CityGen = require(Shared.Logic.CityGen)
 local Tutorial = require(Shared.Logic.Tutorial)
+local UiLayout = require(Shared.Logic.UiLayout)
 local Tornado = require(Shared.Logic.Tornado)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
-local WindConfig = require(Shared.Config.WindConfig)
-local HttpService = game:GetService("HttpService")
 local Options = require(script.Parent.Parent.Options)
-local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local CityClient = require(script.Parent.CityClient)
+local QualityTier = require(script.Parent.QualityTier)
+local RegionClient = require(script.Parent.RegionClient)
+local StormGuide = require(script.Parent.StormGuide)
 local OrbClient = require(script.Parent.OrbClient)
 local TutorialFocus = require(script.Parent.TutorialFocus)
+local TutorialLocalization = require(script.Parent.TutorialLocalization)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 
 local TutorialClient = {}
 
@@ -111,6 +116,16 @@ local function menuOpen(playerGui: Instance): boolean
 	return false
 end
 
+local function controlText(key: string, keyText: string, touchText: string, fallback: string): string
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Touch then
+		return touchText
+	elseif preferred == Enum.PreferredInput.KeyboardAndMouse then
+		return TutorialLocalization.keyboard(key, keyText, Options.keyText("Rebirth"))
+	end
+	return fallback
+end
+
 local function run(player: Player, playerGui: Instance)
 	-- espera o save carregar (o servidor publica TornadoLevel e TutorialDone juntos; 5 s de folga para o 2º chegar)
 	while player:GetAttribute("TornadoLevel") == nil do
@@ -129,35 +144,17 @@ local function run(player: Player, playerGui: Instance)
 	local doneFlag = player:GetAttribute("TutorialDone") :: boolean?
 	local done = Tutorial.doneAtLoad(doneFlag, level0, rebirths0, C.RevealLevel)
 
+	local revealed = done -- todas as UIs de C.Reveal já voltaram (as últimas entram depois do fim do tutorial)
+
 	local evolved, evolvedAt = false, 0
 	local revealAt: number? = nil -- chegou ao RevealLevel nesta sessão: as UIs voltam a partir daí
-	local lastRebirth = rebirths0
-	local intros: { { Index: number, Left: number } } = {}
-	local windBlob: string? = nil
-	local windOwned: any = nil
-	local function upgradeReady(rebirths: number): boolean
-		local raw = player:GetAttribute("Wind")
-		local blob = if type(raw) == "string" then raw else nil
-		if blob ~= windBlob then
-			windBlob, windOwned = blob, nil
-			if blob then
-				local ok, data = pcall(HttpService.JSONDecode, HttpService, blob)
-				if ok and type(data) == "table" then
-					windOwned = data.Owned
-				end
-			end
-		end
-		return Tutorial.gearUpgradeReady(
-			WindConfig :: any,
-			rebirths,
-			(player:GetAttribute("Gears") :: number?) or 0,
-			windOwned
-		)
-	end
+	local completeLeft = 0
+	local note, noteLeft = "", 0 -- aviso curto no próprio banner (toast por cima dele encostava em tela baixa)
 	local rebirthReadyLeft: number? = nil
 	local pullLeft = C.SkillHintSeconds
 	local skillLeft = C.SkillHintSeconds
 	local nextGoalLeft = C.MilestoneHintSeconds
+	local newsLeft = C.RebirthNewsDelay + C.MilestoneHintSeconds
 	local still = 0
 	local hinting = false
 	local lastLevel, lastXp = level0, xp0
@@ -190,6 +187,8 @@ local function run(player: Player, playerGui: Instance)
 	bannerStroke.Thickness = 3
 	bannerStroke.Parent = bannerText
 	local shownText = ""
+	local leaving: Tween? = nil
+	OfferFx.shine(banner, UDim.new(0.5, 0)).ZIndex = 0
 
 	local function topY(): number
 		local hud = playerGui:FindFirstChild("TornadoHud")
@@ -207,15 +206,43 @@ local function run(player: Player, playerGui: Instance)
 		return bottom - bannerGui.AbsolutePosition.Y + C.Banner.Gap
 	end
 
+	-- botões do HUD que o banner não pode cobrir (C.Banner.Avoid), em px da bannerGui
+	local function hudBoxes(): { UiLayout.Rect }
+		local boxes = {}
+		local origin = bannerGui.AbsolutePosition
+		for _, item in C.Banner.Avoid do
+			local hud = playerGui:FindFirstChild(item.Gui)
+			local box = hud and hud:FindFirstChild(item.Child, true)
+			if box and box:IsA("GuiObject") and box.Visible and (hud :: ScreenGui).Enabled then
+				local p, s = box.AbsolutePosition - origin, box.AbsoluteSize
+				table.insert(boxes, UiLayout.rect(p.X, p.Y, s.X, s.Y))
+			end
+		end
+		return boxes
+	end
+
 	local function showBanner(text: string)
 		if text == "" then
-			banner.Visible = false
-			shownText = ""
+			if shownText ~= "" then
+				shownText = ""
+				leaving = OfferFx.exit(banner, function()
+					banner.Visible = false
+				end)
+			end
 			return
+		end
+		if leaving then
+			leaving:Cancel()
+			leaving = nil
+			pop.Scale = 1
 		end
 		local b = C.Banner
 		local view = bannerGui.AbsoluteSize
-		local cx, y, k = Tutorial.place(view.X, view.Y, topY(), b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad)
+		local top = topY()
+		local cx, y, k = Tutorial.place(view.X, view.Y, top, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, hudBoxes())
+		if cx == nil then -- sem vão entre os botões: menor tamanho, só longe do analógico
+			cx, y, k = Tutorial.place(view.X, view.Y, top, b.W, b.H, b.MinScale, b.MinScale, b.Gap, b.Pad)
+		end
 		if cx == nil then
 			banner.Visible = false -- tela pequena demais: melhor sem banner que em cima do analógico
 			return
@@ -227,10 +254,7 @@ local function run(player: Player, playerGui: Instance)
 		if text ~= shownText then
 			shownText = text
 			bannerText.Text = text
-			pop.Scale = if GuiService.ReducedMotionEnabled then 1 else 0.9
-			if not GuiService.ReducedMotionEnabled then
-				TweenService:Create(pop, TweenInfo.new(b.Fade), { Scale = 1 }):Play()
-			end
+			OfferFx.enter(banner, 1, 0.75)
 		end
 	end
 
@@ -274,7 +298,7 @@ local function run(player: Player, playerGui: Instance)
 		end
 	end
 
-	-- ===== dica: seta no mundo + disco (construção) ou contorno (orb) + seta presa na borda da tela
+	-- ===== dica: seta no mundo + contorno (orb) + seta presa na borda da tela
 	local m = C.Marker
 	local folder = Instance.new("Folder")
 	folder.Name = "TutorialMarker"
@@ -288,12 +312,6 @@ local function run(player: Player, playerGui: Instance)
 	board.Size = UDim2.fromOffset(m.ArrowSize, m.ArrowSize)
 	board.Parent = anchor
 	SvgIcons.arrow(board, label("\u{25BC}"), 180)
-	local disc = Instance.new("Part")
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Anchored, disc.CanCollide, disc.CanQuery, disc.CanTouch, disc.CastShadow = true, false, false, false, false
-	disc.Material = Enum.Material.Neon
-	disc.Color = MARK
-	disc.Size = Vector3.new(0.3, m.Disc, m.Disc)
 	local outline = Instance.new("Highlight")
 	outline.FillColor = MARK
 	outline.OutlineColor = MARK
@@ -310,30 +328,27 @@ local function run(player: Player, playerGui: Instance)
 	SvgIcons.arrow(edge, label("\u{25B2}"), 0)
 
 	local target: Vector3? = nil
-	local targetKind: "orb" | "building" | "none" = "none"
+	local targetKind: "orb" | "building" | "farm" | "none" = "none"
 	local nextSearch = 0
 
 	local function clearHint()
 		hinting = false
 		target = nil
 		folder.Parent = nil
-		disc.Parent = nil
 		outline.Parent = nil
 		edge.Visible = false
 	end
 
-	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (disco no chão); nil = some
-	local function pointAt(kind: "orb" | "building" | "none", pos: Vector3?, core: BasePart?)
+	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (marcada à parte); nil = some
+	local function pointAt(kind: "orb" | "building" | "farm" | "none", pos: Vector3?, core: BasePart?)
 		targetKind = if pos then kind else "none"
 		target = pos
 		if kind == "orb" and core then
 			outline.Adornee = core
 			outline.Parent = folder
-			disc.Parent = nil
-		elseif kind == "building" and pos then
-			disc.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-			disc.Parent = folder
+		else
 			outline.Parent = nil
+			outline.Adornee = nil
 		end
 		folder.Parent = if target then Workspace else nil
 	end
@@ -342,26 +357,100 @@ local function run(player: Player, playerGui: Instance)
 		return p and math.sqrt((p.X - x) ^ 2 + (p.Z - z) ^ 2)
 	end
 
-	local hintOrbBuff = false
+	-- a 1ª orb de buff e a 1ª Storm da sessão são amostra grátis; depois pegar não dá o buff, então a dica não promete mais
+	local sampled = { Buff = false, Storm = false }
+	local function sampleGroup(tier: OrbConfig.Tier): "Buff" | "Storm"
+		return if tier.Storm then "Storm" else "Buff"
+	end
+	local function useful(t: number): boolean
+		local tier = OrbConfig.Tiers[t]
+		return tier.Kind == nil or (not tier.Paid and not sampled[sampleGroup(tier)])
+	end
+	local function orbText(t: number): string
+		local level = progress()
+		return Tutorial.orbText(
+			OrbConfig.Tiers[t],
+			Tornado.xpToNext(cfg, level),
+			(player:GetAttribute("PerkBuffTime") :: number?) or 1
+		)
+	end
+
+	local hintOrbTier = 1
 	local function search(x: number, z: number, level: number)
-		local orbPos, orbCore, tier = OrbClient.nearest(x, z)
-		local orbDef = tier and OrbConfig.Tiers[tier]
-		hintOrbBuff = orbDef ~= nil and orbDef.Kind ~= nil
+		local orbPos, orbCore, tier = OrbClient.nearest(x, z, useful)
+		hintOrbTier = tier or hintOrbTier
 		local bPos = CityClient.nearestTarget(x, z, level)
 		local kind = Tutorial.hintKind(dist2d(orbPos, x, z), dist2d(bPos, x, z), C.OrbPreferRatio)
 		pointAt(kind, if kind == "orb" then orbPos elseif kind == "building" then bPos else nil, orbCore)
 	end
 
 	-- micro tutorial de orb (1 vez por tipo nesta sessão): seta na orb até pegar, sumir ou acabar o tempo
-	local orbSeen: { [string]: boolean } = {}
-	local orbTip: { Core: BasePart, Pos: Vector3, Kind: string, Left: number }? = nil
+	local orbSeen: { [number]: boolean } = {}
+	local orbTold: { [number]: boolean } = {} -- tipos cujo efeito já apareceu ao pegar
+	local orbTip: { Core: BasePart, Tier: number, Left: number }? = nil
 	local nextOrbLook = 0
-	local guiding = false -- seta em cima da 1ª construção (passo "destroy")
+	local nextTargetLook = 0
+	local hasNearbyTargets = false
+	local glow = Instance.new("Highlight")
+	glow.Name = "TutorialDestructible"
+	glow.Enabled = false
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.FillColor = MARK
+	glow.OutlineColor = MARK
+	glow.OutlineTransparency = C.TargetCue.OutlineAlpha
+	glow.Parent = Workspace
+	-- depois do tutorial: local recomendado para o nível (refeito quando o nível muda)
+	local farm: CityClient.Farm? = nil
+	local farmLevel = 0
+	local shownFarm: CityClient.Farm? = nil -- para onde a seta aponta agora
+	-- brilho em todas as construções que o nível quebra: no tutorial, a cidade toda; depois, só o local recomendado
+	local function targets(x: number, z: number, level: number, enabled: boolean)
+		local cue = C.TargetCue
+		local grid = if done and farm then farm.Grid else nil
+		local radius = if not enabled
+			then -1
+			elseif QualityTier.current().Name == "Low" then cue.LowRadius
+			else cue.Radius
+		local group, count = CityClient.groupTargets(grid, x, z, radius, level)
+		hasNearbyTargets = count > 0
+		glow.Adornee = group
+		glow.FillTransparency = if done then cue.FarmFillAlpha else cue.FillAlpha
+		glow.Enabled = count > 0
+	end
+	local guiding = false -- seta em cima da construção mais perto que este nível já quebra (Tutorial.guides)
 	local focus = TutorialFocus.new(playerGui)
 
 	local lastPos: Vector3? = nil
 	local accum, sampleAccum = 0, 0
 	local stage: Tutorial.Stage = "off"
+
+	player:GetAttributeChangedSignal("TutorialFirstDestroy"):Connect(function()
+		if not done and player:GetAttribute("TutorialFirstDestroy") == true then
+			note, noteLeft = C.Text.Destroyed, C.NoteSeconds
+		end
+	end)
+
+	-- A despawn is not a pickup: only orbs the server confirmed as collected reach this listener.
+	OrbClient.onCollected(function(core, t)
+		local works = useful(t)
+		local tier = OrbConfig.Tiers[t]
+		if tier.Kind and not tier.Paid then
+			sampled[sampleGroup(tier)] = true
+		end
+		if done then
+			return
+		end
+		orbSeen[t] = true
+		if works and not orbTold[t] then
+			orbTold[t] = true
+			note, noteLeft = orbText(t), C.NoteSeconds
+		end
+		local tip = orbTip
+		if tip and (tip.Core == core or not useful(tip.Tier)) then
+			orbTip = nil
+			clearHint()
+		end
+	end)
 
 	RunService.RenderStepped:Connect(function(dt)
 		accum += dt
@@ -369,13 +458,13 @@ local function run(player: Player, playerGui: Instance)
 		-- desenho todo frame: seta subindo/descendo e seta de borda
 		if target then
 			local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed) * m.Bob
-			local h = if targetKind == "orb" then m.Height * 0.4 else m.Height
+			local h = if targetKind == "orb" then m.OrbHeight else m.BuildingHeight
 			anchor.CFrame = CFrame.new((target :: Vector3) + Vector3.new(0, h + bob, 0))
 			local camera = Workspace.CurrentCamera
 			if camera then
 				local p, onScreen = camera:WorldToViewportPoint((target :: Vector3) + Vector3.new(0, h, 0))
 				local view = camera.ViewportSize
-				if onScreen then
+				if onScreen or targetKind == "farm" then -- farm: fora da tela quem guia são as setas no chão (o HUD já voltou)
 					edge.Visible = false
 				else
 					local sx, sy = p.X, p.Y
@@ -404,9 +493,8 @@ local function run(player: Player, playerGui: Instance)
 		end
 		if level ~= lastLevel or xp > lastXp then
 			still = 0
-			if orbTip == nil then
+			if hinting and orbTip == nil then
 				clearHint()
-				guiding = false
 			end
 		end
 		lastLevel, lastXp = level, xp
@@ -419,18 +507,19 @@ local function run(player: Player, playerGui: Instance)
 		local inSafe = root ~= nil
 			and layout ~= nil
 			and CityGen.inSafeZone(layout.SafeZone, root.Position.X, root.Position.Z)
-		-- rebirth agora: entra na fila a apresentação de cada sistema que ele abriu (uma por vez)
-		if rebirths > lastRebirth then
-			for _, i in Tutorial.intros(C.Intros, lastRebirth, rebirths) do
-				table.insert(intros, { Index = i, Left = C.IntroSeconds })
-			end
-		end
-		lastRebirth = rebirths
 		-- 1º rebirth disponível: REBIRTH! com foco no botão (o mesmo botão do EVOLVE)
 		if rebirths == 0 and Tornado.canRebirth(cfg, level, xp, rebirths) then
 			rebirthReadyLeft = rebirthReadyLeft or C.RebirthHintSeconds
 		else
 			rebirthReadyLeft = nil
+		end
+		if t >= nextTargetLook then
+			nextTargetLook = t + C.TargetCue.Every
+			local pos = root and root.Position or Vector3.zero
+			if done and playing and farmLevel ~= level and RegionClient.at(0, 0) then
+				farm, farmLevel = CityClient.farm(level, RegionClient.at), level
+			end
+			targets(pos.X, pos.Z, level, playing and not busy and (not done or farm ~= nil))
 		end
 		local canEvolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		stage = Tutorial.stage({
@@ -445,20 +534,24 @@ local function run(player: Player, playerGui: Instance)
 
 		-- UIs avançadas voltam ao chegar no RevealLevel (uma a uma, depois do resumo), sem roubar controle.
 		local revealing = false
-		if not done then
+		if not revealed then
 			local since = if revealAt then t - revealAt - C.RecapSeconds else -1
 			local open = {}
 			for _, key in Tutorial.unlocked(C.Reveal, since) do
 				open[key] = true
 			end
 			for _, item in C.Reveal do
-				setShown(playerGui, item, open[item.Key] == true)
+				-- janela aberta: o Menu.focus desligou o HUD; a peça volta quando ela fechar
+				if not (open[item.Key] and busy) then
+					setShown(playerGui, item, open[item.Key] == true)
+				end
 			end
-			local last = C.Reveal[#C.Reveal]
-			revealing = since >= 0 and since <= last.At + 1.5
-			if since > last.At + 1.5 then
+			revealing = since >= 0 and since <= C.RevealDone
+			if not done and since > C.RevealDone then
 				done = true
+				completeLeft = C.CompleteSeconds
 			end
+			revealed = done and not busy and since > C.Reveal[#C.Reveal].At
 		end
 
 		local active = not done
@@ -472,61 +565,24 @@ local function run(player: Player, playerGui: Instance)
 		local skillEligible = active and player:GetAttribute("TutorialSkillContact") == true and not skillUsed
 		local useSkill = early and skillEligible and skillLeft > 0
 		local usePull = early and not useSkill and level >= C.PullLevel and not pullUsed and pullLeft > 0
-		local nextForm = cfg.Forms[Tornado.form(cfg, level) + 1]
 		local nextGoal = done
 			and evolved
 			and (not skillEligible or skillLeft <= 0)
 			and nextGoalLeft > 0
-			and nextForm ~= nil
 			and rebirths == 0
-		-- So a acao do sistema conclui a respectiva dica; menus alheios apenas a pausam.
-		local openedObjects = player:GetAttribute("TutorialObjectsOpened") == true
-		local openedQuests = player:GetAttribute("TutorialQuestsOpened") == true
-		local upgradedGears = player:GetAttribute("TutorialGearsUpgraded") == true
-		for i = #intros, 1, -1 do
-			local entry = intros[i]
-			local key = C.Intros[entry.Index].Key
-			if Tutorial.introDone(key, openedObjects, openedQuests, upgradedGears) or entry.Left <= 0 then
-				table.remove(intros, i)
-			end
-		end
-		local intro, introItem, introTarget = nil, nil, nil
+		-- última forma antes do 1º rebirth: conta o que ele dá, antes de a barra encher
+		local cap = Tornado.maxLevel(cfg, rebirths)
+		local rebirthNews = done
+			and rebirths == 0
+			and newsLeft > 0
+			and Tornado.form(cfg, level) == Tornado.form(cfg, cap)
 		local rebirthHint = (rebirthReadyLeft or 0) > 0
-		for _, entry in intros do
-			local item = C.Intros[entry.Index]
-			if item.Key == "Gears" and not upgradeReady(rebirths) then
-				continue
-			end
-			local host = playerGui:FindFirstChild(item.Gui)
-			local targetGui = host and host:FindFirstChild(item.Child, true)
-			local panelGui = if item.Key == "Quests" and host then host:FindFirstChild("Panel") else nil
-			if
-				host
-				and host:IsA("ScreenGui")
-				and host.Enabled
-				and targetGui
-				and targetGui:IsA("GuiObject")
-				and targetGui.Visible
-				and (item.Key ~= "Quests" or (panelGui and panelGui:IsA("GuiObject") and panelGui.Visible))
-			then
-				intro, introItem, introTarget = entry, item, targetGui
-				break
-			end
-		end
-		local coaching = usePull or useSkill or nextGoal or intro ~= nil or rebirthHint
+		local coaching = usePull or useSkill or nextGoal or rebirthHint
 
 		-- micro tutorial de orb: orb perto, tipo ainda não ensinado, primeiros níveis
 		if orbTip then
 			local tip = orbTip
 			if not OrbClient.alive(tip.Core) then
-				local reach = Tornado.radius(cfg, level) + C.OrbTip.Reach
-				if root and (dist2d(tip.Pos, root.Position.X, root.Position.Z) or math.huge) <= reach then
-					InterfaceController.toast(
-						if tip.Kind == "buff" then C.Text.BuffBonus else C.Text.OrbBonus,
-						GOLD,
-						true
-					)
-				end
 				orbTip = nil
 			else
 				tip.Left -= step
@@ -537,27 +593,28 @@ local function run(player: Player, playerGui: Instance)
 			if orbTip == nil then
 				clearHint()
 			end
-		elseif root and playing and not busy and not coaching and t >= nextOrbLook then
+		elseif root and playing and not done and not busy and not inSafe and not coaching and t >= nextOrbLook then
 			nextOrbLook = t + m.Search
 			local x, z = root.Position.X, root.Position.Z
-			local pos, core, tier = OrbClient.nearest(x, z)
-			local def = tier and OrbConfig.Tiers[tier]
-			local kind = if def and def.Kind then "buff" else "xp"
+			local function find(buff: boolean): (Vector3?, BasePart?, number?)
+				return OrbClient.nearest(x, z, function(index)
+					return not orbSeen[index] and useful(index) and (OrbConfig.Tiers[index].Kind ~= nil) == buff
+				end)
+			end
+			-- buff é raro: ganha da orb de XP quando está perto
+			local pos, core, tier = find(true)
+			if not pos or (dist2d(pos, x, z) or math.huge) > C.OrbTip.Radius then
+				pos, core, tier = find(false)
+			end
 			if
 				pos
 				and core
-				and Tutorial.orbTip(
-					level,
-					C.OrbTip.MaxLevel,
-					dist2d(pos, x, z),
-					C.OrbTip.Radius,
-					orbSeen[kind] == true,
-					stage
-				)
+				and tier
+				and Tutorial.orbTip(level, C.OrbTip.MaxLevel, dist2d(pos, x, z), C.OrbTip.Radius, false, stage)
 			then
-				orbSeen[kind] = true
+				orbSeen[tier] = true
 				clearHint()
-				orbTip = { Core = core, Pos = pos, Kind = kind, Left = C.OrbTip.Seconds }
+				orbTip = { Core = core, Tier = tier, Left = C.OrbTip.Seconds }
 				hinting = true
 				guiding = false
 				pointAt("orb", pos, core)
@@ -580,6 +637,10 @@ local function run(player: Player, playerGui: Instance)
 		-- parado? (amostra a cada Marker.Search segundos)
 		sampleAccum += step
 		if hinting and orbTip == nil and (not playing or busy or inSafe or coaching or revealing) then
+			clearHint()
+		end
+		if guiding and (not playing or busy) then
+			guiding = false
 			clearHint()
 		end
 		if root and sampleAccum >= m.Search then
@@ -608,13 +669,23 @@ local function run(player: Player, playerGui: Instance)
 			then
 				clearHint()
 			end
-			-- 1ª construção: seta grande em cima dela também (além das setas no chão do FirstGuide)
-			if stage == "destroy" and orbTip == nil and not inSafe and playing and not busy then
+			-- seta grande em cima da construção (na 1ª, além das setas no chão do FirstGuide). A dica de parado tem a dela.
+			if
+				playing
+				and not busy
+				and not revealing
+				and not hinting
+				and orbTip == nil
+				and rebirths == 0
+				and Tutorial.guides(stage, level, C.HintMaxLevel)
+			then
 				guiding = true
-				pointAt("building", CityClient.nearestTarget(pos.X, pos.Z, level, true), nil)
+				pointAt("building", CityClient.nearestTarget(pos.X, pos.Z, level, stage == "destroy"), nil)
 			elseif guiding then
 				guiding = false
-				clearHint()
+				if not hinting then
+					clearHint()
+				end
 			end
 			if hinting and orbTip == nil and t >= nextSearch then
 				nextSearch = t + m.Search
@@ -622,14 +693,45 @@ local function run(player: Player, playerGui: Instance)
 			end
 		end
 
+		-- seta até o local recomendado: a de menor prioridade; some ao entrar na região
+		local here = RegionClient.current()
+		local wantedFarm = if done
+				and playing
+				and not busy
+				and not hinting
+				and not guiding
+				and orbTip == nil
+				and not StormGuide.busy()
+				and farm
+				and not (here and here.Id == farm.Region)
+			then farm
+			else nil
+		if wantedFarm ~= shownFarm then
+			shownFarm = wantedFarm
+			if wantedFarm then
+				pointAt("farm", wantedFarm.Position)
+			elseif targetKind == "farm" then
+				pointAt("none", nil)
+			end
+			StormGuide.farm(if wantedFarm then wantedFarm.Position else nil)
+		end
+
 		-- banner: um objetivo por vez; pedido de clique no HUD = FOCO (seta + texto no próprio foco)
 		local text = ""
 		local focusKey: string? = nil
 		local focusTarget: Instance? = nil
+		noteLeft = math.max(0, noteLeft - step)
 		if playing and not busy then
-			if stage == "evolve" then
-				text = C.Text.Evolve
+			if completeLeft > 0 then
+				completeLeft = math.max(0, completeLeft - step)
+				text = C.Text.CoreComplete
+			elseif stage == "evolve" then
+				text = controlText("tutorial_controls_evolve", C.Text.Evolve, C.Text.EvolveTouch, C.Text.EvolveOther)
 				focusKey, focusTarget = "evolve" .. level, evolveButton
+			elseif noteLeft > 0 then
+				text = note
+			elseif inSafe and guiding and target then
+				text = C.Text.Leave
 			elseif stage == "recap" then
 				text = C.Text.Recap
 			elseif useSkill then
@@ -637,7 +739,8 @@ local function run(player: Player, playerGui: Instance)
 				local preferred = UserInputService.PreferredInput
 				text = if preferred == Enum.PreferredInput.Touch
 					then C.Text.SkillTouch
-					elseif preferred == Enum.PreferredInput.KeyboardAndMouse then string.format(
+					elseif preferred == Enum.PreferredInput.KeyboardAndMouse then TutorialLocalization.keyboard(
+						"tutorial_controls_skill",
 						C.Text.SkillKey,
 						Options.keyText("Skill")
 					)
@@ -645,23 +748,27 @@ local function run(player: Player, playerGui: Instance)
 				local pvp = playerGui:FindFirstChild("PvpHud")
 				focusKey, focusTarget = "skill", pvp and pvp:FindFirstChild("SpecialButton", true)
 			elseif stage == "destroy" then
-				text = if inSafe then C.Text.Leave else C.Text.Destroy
+				local preferred = UserInputService.PreferredInput
+				if not hasNearbyTargets and target == nil then
+					text = C.Text.FindBuilding
+				elseif preferred == Enum.PreferredInput.Touch then
+					text = C.Text.DestroyTouch
+				elseif preferred == Enum.PreferredInput.KeyboardAndMouse then
+					text = C.Text.DestroyKeys
+				else
+					text = C.Text.Destroy
+				end
 			elseif orbTip then
-				text = if orbTip.Kind == "buff" then C.Text.GrabBuffOrb else C.Text.GrabOrb
+				text = orbText(orbTip.Tier)
 			elseif hinting and targetKind == "orb" then
-				text = if hintOrbBuff then C.Text.GrabBuffOrb else C.Text.HintOrb
+				text = orbText(hintOrbTier)
 			elseif hinting and targetKind == "building" then
 				text = C.Text.HintBuilding
 			elseif rebirthHint then
 				rebirthReadyLeft = math.max(0, (rebirthReadyLeft or 0) - step)
-				text = C.Text.Rebirth
+				text =
+					controlText("tutorial_controls_rebirth", C.Text.Rebirth, C.Text.RebirthTouch, C.Text.RebirthOther)
 				focusKey, focusTarget = "rebirth", evolveButton
-			elseif intro and introItem then
-				if introItem.Key == "Objects" then
-					intro.Left -= step -- mantém a apresentação antiga curta; metas reais não se completam por tempo
-				end
-				text = introItem.Text
-				focusKey, focusTarget = "intro" .. introItem.Key, introTarget
 			elseif stage == "fill" then
 				text = C.Text.Fill
 			elseif usePull then
@@ -669,13 +776,21 @@ local function run(player: Player, playerGui: Instance)
 				local pvp = playerGui:FindFirstChild("PvpHud")
 				local burst = pvp and pvp:FindFirstChild("BurstButton", true)
 				-- celular: botão PULL com foco; PC: clicar em qualquer lugar (não há botão)
-				text = if burst then C.Text.PullTouch else C.Text.Pull
-				if burst then
+				text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+					then C.Text.PullTouch
+					else C.Text.Pull
+				if burst and UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 					focusKey, focusTarget = "pull", burst
 				end
-			elseif nextGoal and nextForm then
+			elseif nextGoal then
 				nextGoalLeft = math.max(0, nextGoalLeft - step)
-				text = "LEVEL " .. tostring(nextForm.From) .. " UNLOCKS " .. string.upper(nextForm.Name) .. "!"
+				text = string.format(C.Text.RebirthGoal, cap)
+			elseif rebirthNews then
+				newsLeft = math.max(0, newsLeft - step)
+				local prize = cfg.Forms[Tornado.form(cfg, cap) + 1]
+				if prize and newsLeft <= C.MilestoneHintSeconds then
+					text = string.format(C.Text.RebirthNews, cap, string.upper(prize.Name))
+				end
 			end
 		end
 		local focused = focus(focusKey, if focusTarget and focusTarget:IsA("GuiObject") then focusTarget else nil, text)
@@ -688,6 +803,7 @@ end
 
 function TutorialClient.init()
 	local player = Players.LocalPlayer
+	TutorialLocalization.init(player)
 	task.spawn(run, player, player:WaitForChild("PlayerGui"))
 end
 
