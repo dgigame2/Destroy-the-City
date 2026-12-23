@@ -1,7 +1,8 @@
 --!strict
 -- Banner de região: ao cruzar o limite (RegionClient.onRegionChanged) mostra o nome grande e "LV 9+ · texto"
 -- embaixo do EVOLVE, por UiConfig.RegionBanner.Hold segundos. Entrada: desce e aparece, nome com overshoot, linha
--- de baixo logo depois. Saída: sobe e some rápido. Região nova no meio reinicia. No tutorial fica embaixo do objetivo.
+-- de baixo logo depois. Saída: sobe e some rápido. Região nova no meio reinicia. No tutorial fica embaixo do objetivo
+-- e só aparece depois da 1ª destruição (não disputa com a 1ª instrução).
 -- Só texto com contorno sobre uma faixa escura que some nas pontas (não tapa o jogo nem recebe clique).
 
 local GuiService = game:GetService("GuiService")
@@ -137,7 +138,7 @@ function RegionBanner.init()
 		local quadIn = Enum.EasingDirection.In
 		local quad = Enum.EasingStyle.Quad
 		local y = root.Position.Y.Offset
-		local out = tween(root, look.Out, quad, quadIn, 0, { Position = UDim2.new(0.5, 0, 0, y - look.Drop) })
+		tween(root, look.Out, quad, quadIn, 0, { Position = UDim2.new(0.5, 0, 0, y - look.Drop) })
 		tween(band, look.Out, quad, quadIn, 0, { BackgroundTransparency = 1 })
 		for _, label in { name, info } do
 			tween(label, look.Out, quad, quadIn, 0, { TextTransparency = 1 })
@@ -146,8 +147,8 @@ function RegionBanner.init()
 				tween(stroke, look.Out, quad, quadIn, 0, { Transparency = 1 })
 			end
 		end
-		out.Completed:Connect(function(state)
-			if id == serial and state == Enum.PlaybackState.Completed then
+		task.delay(look.Out, function()
+			if id == serial then
 				root.Visible = false
 			end
 		end)
@@ -193,11 +194,24 @@ function RegionBanner.init()
 		task.delay(look.In + look.Stagger + look.Hold, hide, mine)
 	end
 
-	RegionClient.onRegionChanged(show)
-	local now = RegionClient.current()
-	if now then
-		show(now)
+	local held = false -- região escondida pela 1ª instrução: aparece depois do aviso da 1ª destruição
+	local function offer(region: any)
+		held = localPlayer:GetAttribute("TutorialDone") == false
+			and localPlayer:GetAttribute("TutorialFirstDestroy") ~= true
+		if region and not held then
+			show(region)
+		end
 	end
+	localPlayer:GetAttributeChangedSignal("TutorialFirstDestroy"):Connect(function()
+		if held and localPlayer:GetAttribute("TutorialFirstDestroy") == true then
+			held = false
+			task.delay(TutorialConfig.NoteSeconds, function()
+				offer(RegionClient.current())
+			end)
+		end
+	end)
+	RegionClient.onRegionChanged(offer)
+	offer(RegionClient.current())
 end
 
 return RegionBanner

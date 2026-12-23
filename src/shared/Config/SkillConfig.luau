@@ -36,7 +36,6 @@ return table.freeze({
 		-- hitbox cobrindo o desenho todo (16/12): o feixe sai até ~4,7 raios à frente do ponto da zona e é largo;
 		-- centro adiantado de From a To raios e raio 1,15 (antes 0,9 no ponto, sem alcançar a ponta do desenho)
 		Hit = table.freeze({ From = 0.3, To = 4.0, Size = 1.15 }),
-		NoEndFx = true, -- sem explosão/som/tremida no fim (Carlos 16/12): a rajada só some
 		CityRate = 4.2,
 		Pull = -40,
 	}),

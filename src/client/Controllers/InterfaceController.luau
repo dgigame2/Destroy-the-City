@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local OfferFxConfig = require(Shared.Config.OfferFxConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Place = require(Shared.Place)
 local Remotes = require(Shared.Remotes)
@@ -21,6 +22,7 @@ local Style = require(script.Parent.Parent.Ui.Style)
 local Options = require(script.Parent.Parent.Options)
 local Feedback = require(script.Parent.Parent.Feedback)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 
 local localPlayer = Players.LocalPlayer
 
@@ -28,7 +30,6 @@ local InterfaceController = {}
 
 local refs: Screens.Refs
 local currentScale = 1
-local toastToken, comboToken, popupToken = 0, 0, 0
 local toastHome = UDim2.fromScale(0.5, UiConfig.Toast.CenterY)
 local toastTweens: { Tween } = {}
 local toastText, toastGlyph, toastSuffix = "", "", false
@@ -135,7 +136,7 @@ local function configureToastArt(ready: boolean)
 end
 
 -- silent = aviso que não é recusa (ex.: dica do guia): não toca o som de "negado". No tutorial nenhum aviso aparece.
-function InterfaceController.toast(
+local function renderToast(
 	text: string,
 	color: Color3?,
 	silent: boolean?,
@@ -149,8 +150,6 @@ function InterfaceController.toast(
 	if not silent and color == nil then
 		Feedback.play("Denied", { NoNumber = true })
 	end
-	toastToken += 1
-	local token = toastToken
 	for _, tween in toastTweens do
 		tween:Cancel()
 	end
@@ -193,28 +192,42 @@ function InterfaceController.toast(
 	end
 	-- dica do guia (silent) é frase: fica o tempo de ler
 	local hold = if silent then math.max(look.Hold, #text * look.ReadPerChar) else look.Hold
-	task.delay(hold, function()
-		if token ~= toastToken then
-			return
+	task.wait(hold)
+	local info = TweenInfo.new(look.Exit, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	play(label, info, {
+		TextTransparency = 1,
+		Position = if reduced then toastHome else toastHome - UDim2.fromOffset(0, look.Lift * currentScale),
+	})
+	play(refs.ToastIcon, info, { ImageTransparency = 1 })
+	if scale and not reduced then
+		play(scale, info, { Scale = currentScale * 0.7 })
+	end
+	if outline then
+		play(outline, info, { Transparency = 1 })
+	end
+	task.wait(look.Exit)
+end
+
+function InterfaceController.toast(
+	text: string,
+	color: Color3?,
+	silent: boolean?,
+	icon: string?,
+	glyph: string?,
+	suffix: boolean?
+)
+	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
+		return
+	end
+	NoticeQueue.push(function()
+		renderToast(text, color, silent, icon, glyph, suffix)
+	end, function()
+		refs.Toast.Visible = false
+		for _, tween in toastTweens do
+			tween:Cancel()
 		end
-		local info = TweenInfo.new(look.Exit, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		local fade = play(label, info, {
-			TextTransparency = 1,
-			Position = if reduced then toastHome else toastHome - UDim2.fromOffset(0, look.Lift * currentScale),
-		})
-		play(refs.ToastIcon, info, { ImageTransparency = 1 })
-		if scale and not reduced then
-			play(scale, info, { Scale = currentScale * 0.7 })
-		end
-		if outline then
-			play(outline, info, { Transparency = 1 })
-		end
-		fade.Completed:Once(function(state)
-			if token == toastToken and state == Enum.PlaybackState.Completed then
-				label.Visible = false
-			end
-		end)
-	end)
+		table.clear(toastTweens)
+	end, "toast:" .. text)
 end
 
 local leaving: { [GuiObject]: Tween? } = {}
@@ -230,54 +243,58 @@ local function showNotice(target: GuiObject)
 	OfferFx.enter(target, currentScale)
 end
 
-local function hideNotice(target: GuiObject, done: (() -> ())?)
-	leaving[target] = OfferFx.exit(target, function()
-		target.Visible = false
-		setScale(target, currentScale)
-		if done then
-			done()
-		end
-	end, currentScale)
+local function hideNotice(target: GuiObject)
+	-- A limpeza acontece no próprio job, não num callback que pode atrasar e esconder a próxima mensagem.
+	leaving[target] = OfferFx.exit(target, function() end, currentScale)
+end
+
+-- Final também usa prazo fixo, mesmo que o tween seja cancelado ao esconder a janela.
+local function finishNotice(target: GuiObject)
+	target.Visible = false
+	local old = leaving[target]
+	if old then
+		old:Cancel()
+		leaving[target] = nil
+	end
+	setScale(target, currentScale)
 end
 
 -- Cartão de prêmio (compras).
 function InterfaceController.popup(text: string, icon: string)
-	popupToken += 1
-	local token = popupToken
-	refs.PopupText.Text = text
-	refs.PopupIcon.Text = icon
-	local key = if icon == "\u{1F988}"
-		then "Shark"
-		elseif icon == "\u{1F42E}" then "Cow"
-		elseif icon == "\u{2605}" then "StarFull"
-		else "Reward"
-	refs.PopupImage.Image = SvgIcons.id(key)
-	showNotice(refs.Popup)
-	OfferFx.burst(refs.Popup, UDim2.new(0, 66, 0.5, 0))
-	-- só o cartão + som e balanço leve (sem brilho no personagem nem número extra: poluía a tela)
-	Feedback.play("Reward", { Gui = refs.Popup, Text = "+1 " .. icon })
-	task.delay(2.6, function()
-		if popupToken == token then
-			hideNotice(refs.Popup)
-		end
+	NoticeQueue.push(function()
+		refs.PopupText.Text = text
+		refs.PopupIcon.Text = icon
+		local key = if icon == "\u{1F988}"
+			then "Shark"
+			elseif icon == "\u{1F42E}" then "Cow"
+			elseif icon == "\u{2605}" then "StarFull"
+			else "Reward"
+		refs.PopupImage.Image = SvgIcons.id(key)
+		showNotice(refs.Popup)
+		OfferFx.burst(refs.Popup, UDim2.new(0, 66, 0.5, 0))
+		Feedback.play("Reward", { Gui = refs.Popup, NoNumber = true })
+		task.wait(2.6)
+		hideNotice(refs.Popup)
+		task.wait(OfferFxConfig.Exit)
+	end, function()
+		finishNotice(refs.Popup)
 	end)
 end
 
 -- Aviso grande no lugar do combo.
 function InterfaceController.bigCombo(text: string, color: Color3?)
-	comboToken += 1
-	local token = comboToken
-	refs.Combo.Text = text
-	refs.Combo.TextColor3 = color or Style.Colors.Combo
-	refs.Combo.Rotation = math.random(-6, 6)
-	showNotice(refs.Combo)
-	task.delay(1.8, function()
-		if comboToken == token then
-			hideNotice(refs.Combo, function()
-				refs.Combo.TextColor3 = Color3.new(1, 1, 1)
-			end)
-		end
-	end)
+	NoticeQueue.push(function()
+		refs.Combo.Text = text
+		refs.Combo.TextColor3 = color or Style.Colors.Combo
+		refs.Combo.Rotation = math.random(-6, 6)
+		showNotice(refs.Combo)
+		task.wait(1.8)
+		hideNotice(refs.Combo)
+		task.wait(OfferFxConfig.Exit)
+	end, function()
+		finishNotice(refs.Combo)
+		refs.Combo.TextColor3 = Color3.new(1, 1, 1)
+	end, "combo:" .. text)
 end
 
 local function onStateChanged()

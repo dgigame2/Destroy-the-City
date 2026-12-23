@@ -53,6 +53,19 @@ return function(t)
 		end)
 	end
 
+	t.test("destruição (Smash e Crash) tem variações com volume e corte válidos", function()
+		for _, name in { "Smash", "Crash" } do
+			local kind = FeedbackConfig.Kinds[name]
+			local variants = kind.Variants :: { FeedbackConfig.Sound }
+			t.truthy(#variants >= 3)
+			for _, variant in variants do
+				t.truthy(variant.Volume > 0 and variant.Volume <= 1)
+				t.truthy((variant.Length :: number) > 0.2)
+				t.truthy(variant.MinGap == kind.Sound.MinGap)
+			end
+		end
+	end)
+
 	t.test("todo tipo do FeedbackConfig está na lista de ações testadas", function()
 		local listed = {}
 		for _, name in ACTIONS do

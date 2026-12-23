@@ -47,6 +47,7 @@ ScreenGuis e camadas (DisplayOrder):
 | Menus (SHOP, INDEX, SETTINGS) | 20 (já definido no código) | `ScreenInsets` ainda por conferir |
 | DeathScreen | 40 | CoreUISafeInsets |
 | FeedbackNumbers | 50 | IgnoreGuiInset |
+| LoadingScreen (`src/first`, some ao entrar) | 1000 | None (tela inteira) |
 
 Regra: HUD < menus < telas de morte/recompensa < números de feedback. Gui nova entra numa dessas faixas.
 

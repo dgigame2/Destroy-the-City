@@ -128,13 +128,13 @@ return table.freeze({
 		Asset = "rbxassetid://9114012583", -- Crowd Panic 2 (Pro Sound Effects, licenciado pelo Roblox)
 		NearDist = 20, -- até aqui: volume máximo
 		FarDist = 180, -- daqui pra frente: silêncio
-		MinVolume = 0.2, -- volume na beira de FarDist
-		MaxVolume = 0.9,
-		PerExtra = 0.08, -- cada pessoa a mais gritando perto soma isso (limitado a MaxVolume)
+		MinVolume = 0.1, -- volume na beira de FarDist
+		MaxVolume = 0.4,
+		PerExtra = 0.04, -- cada pessoa a mais gritando perto soma isso (limitado a MaxVolume)
 		ExtraCap = 4,
 		-- fundo de multidão: câmera longe (níveis altos) não deixa mais o grito sumir. Além de FarDist o volume
 		-- desce de MinVolume até Floor em FloorDist e fica em Floor (fixo) enquanto alguém corre gritando.
-		Floor = 0.12,
+		Floor = 0.06,
 		FloorDist = 380,
 		-- tom do loop varia devagar (nada de agudo repetitivo): PlaybackSpeed = Base + Wobble * seno
 		Pitch = table.freeze({ Base = 0.95, Wobble = 0.07, Rate = 0.35 }),

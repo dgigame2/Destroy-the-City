@@ -6,7 +6,6 @@
 
 local UiLayout = require("./UiLayout")
 local Wind = require("./Wind")
-local Orbs = require("./Orbs")
 
 local Tutorial = {}
 
@@ -21,11 +20,6 @@ export type State = {
 	Level: number,
 	Xp: number,
 }
-
--- XP do próprio jogador também é suficiente para sair da seta inicial (inclusive uma orb em um rejoin).
-function Tutorial.firstGuide(done: boolean, destroyed: boolean, level: number, xp: number): boolean
-	return not done and not destroyed and level <= 1 and xp <= 0
-end
 
 -- Não manda abrir uma caixa paga se ela estiver indisponível ou se faltar Scrap.
 function Tutorial.objectTip(
@@ -121,11 +115,15 @@ function Tutorial.stage(s: State, recapSeconds: number): Stage
 	return "destroy"
 end
 
--- UIs liberadas t segundos depois do fim do resumo (schedule em ordem de At). Lista de chaves.
-function Tutorial.unlocked(schedule: { { Key: string, At: number } }, t: number): { string }
+-- UIs liberadas no nível `level`, t segundos depois do fim do resumo. Lista de chaves, na ordem do Config.
+function Tutorial.unlocked(
+	schedule: { { Key: string, Level: number, At: number } },
+	t: number,
+	level: number
+): { string }
 	local out = {}
 	for _, item in schedule do
-		if t >= item.At then
+		if t >= item.At and level >= item.Level then
 			table.insert(out, item.Key)
 		end
 	end
@@ -133,7 +131,7 @@ function Tutorial.unlocked(schedule: { { Key: string, At: number } }, t: number)
 end
 
 -- Dica de parado: ainda parado há `still` s, nos primeiros níveis, sem menu aberto. No tutorial só no "fill"/"play"
--- (no "destroy" as setas do FirstGuide já guiam; no "evolve"/"recap" o objetivo é o botão).
+-- (no "destroy" as setas no chão já guiam; no "evolve"/"recap" o objetivo é o botão).
 function Tutorial.shouldHint(
 	still: number,
 	stillSeconds: number,
@@ -280,25 +278,21 @@ end
 
 export type OrbInfo = {
 	Name: string,
-	Share: number,
-	MinXp: number,
 	Kind: string?,
 	Seconds: number?,
 	Label: string?,
 	Storm: boolean?,
 }
 
--- O que a orb faz, com os números reais (OrbConfig). `bar` = XP da barra do nível atual; `buffTime` = multiplicador de
--- duração dos buffs do jogador (VIP).
-function Tutorial.orbText(orb: OrbInfo, bar: number, buffTime: number): string
+-- O que a orb faz. A de XP não diz número (o ganho já flutua na tela, com os bônus); a de buff usa os do OrbConfig.
+-- `buffTime` = multiplicador de duração dos buffs do jogador (VIP).
+function Tutorial.orbText(orb: OrbInfo, buffTime: number): string
 	if orb.Kind then
 		local name = if orb.Storm then "STORM ORB" else "BOOST ORB"
 		return `{name}: {orb.Label or orb.Name} FOR {math.floor((orb.Seconds or 0) * buffTime + 0.5)}s`
 	end
-	local raw = Orbs.xp(bar, orb.Share, orb.MinXp)
-	local xp = if raw < 10 then string.format("%.2g", raw) else tostring(math.floor(raw + 0.5)) -- a menor orb dá 0.5
 	local rarity = if orb.Name == "Common" then "" else string.upper(orb.Name) .. " "
-	return `{rarity}XP ORB: +{xp} XP FOR YOUR BAR`
+	return `{rarity}XP ORB: FILLS YOUR BAR`
 end
 
 -- Apresentações que um rebirth abre: as de `Rebirth` em (before, after]. Só na passagem (quem entra já com o rebirth
@@ -381,6 +375,43 @@ function Tutorial.focusArrow(
 		then math.max(ax - size / 2 + capW / 2, hole.X + hole.W + gap + capW / 2)
 		else math.min(ax + size / 2 - capW / 2, hole.X - gap - capW / 2)
 	return ax, ay, rot, clampX(cx, capW / 2), cy
+end
+
+-- O ponto (cx, cz) deixa o jogador (px, pz) mais perto do destino (gx, gz), sem desviar mais que ~60 graus?
+function Tutorial.forward(px: number, pz: number, cx: number, cz: number, gx: number, gz: number): boolean
+	local function far(ax: number, az: number, bx: number, bz: number): number
+		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
+	end
+	return far(px, pz, gx, gz) - far(cx, cz, gx, gz) >= 0.5 * far(px, pz, cx, cz)
+end
+
+export type Dash = { X: number, Z: number, Length: number, AlongX: boolean }
+
+-- Traços em volta do retângulo {minX, minZ, maxX, maxZ}: cada lado começa e termina com um traço (os cantos fecham).
+-- Área grande: traços e vãos crescem para nunca passar de ~max.
+function Tutorial.dashes(rect: { number }, dash: number, space: number, max: number): { Dash }
+	local w, d = rect[3] - rect[1], rect[4] - rect[2]
+	local k = math.max(1, 2 * (w + d) / ((dash + space) * max))
+	local out: { Dash } = {}
+	local function side(length: number, alongX: boolean, x0: number, z0: number)
+		local size = math.min(dash * k, length / 2)
+		local count = math.max(2, math.floor((length + space * k) / ((dash + space) * k)))
+		local pitch = (length - size) / (count - 1)
+		for i = 0, count - 1 do
+			local at = size / 2 + i * pitch
+			table.insert(out, {
+				X = if alongX then x0 + at else x0,
+				Z = if alongX then z0 else z0 + at,
+				Length = size,
+				AlongX = alongX,
+			})
+		end
+	end
+	side(w, true, rect[1], rect[2])
+	side(w, true, rect[1], rect[4])
+	side(d, false, rect[1], rect[2])
+	side(d, false, rect[3], rect[2])
+	return out
 end
 
 -- Nascimento no tutorial: pontos em volta da caixa {minX, minZ, maxX, maxZ} (4 lados e 4 cantos), afastados `dist`

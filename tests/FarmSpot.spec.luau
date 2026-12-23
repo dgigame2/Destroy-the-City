@@ -20,6 +20,20 @@ local function recommend(groups, level, form)
 end
 
 return function(t)
+	t.test("goal: nunca aponta construção caída; todas no chão = nil", function()
+		local cell = TutorialConfig.Farm.Cell
+		local places = { { X = 1, Z = 1 }, { X = 2, Z = 1 }, { X = cell * 5 + 1, Z = 1 } }
+		local ids = { 1, 2, 3 }
+		local dead = {}
+		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), 1)
+		dead[1] = true
+		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), 2)
+		dead[2] = true
+		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), 3)
+		dead[3] = true
+		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), nil)
+	end)
+
 	t.test(
 		"quebrável: construção com XP e dano cheio; planta, veículo, forte demais e nível baixo não",
 		function()
@@ -36,6 +50,7 @@ return function(t)
 			t.truthy(FarmSpot.breakable(R, S, prop, "Doghouse", 1, 1))
 			prop.Category = "Vehicle"
 			t.falsy(FarmSpot.breakable(R, S, prop, "Car", 9, 3))
+			t.truthy(FarmSpot.breaks(R, prop, 1, 1)) -- cerca, placa...: brilha, mas não vira alvo da seta
 			prop.Category = "Stall"
 			t.truthy(FarmSpot.breakable(R, S, prop, "FoodCart", 1, 1))
 		end

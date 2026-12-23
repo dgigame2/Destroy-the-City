@@ -14,7 +14,6 @@ local QualityTier = require(script.Parent.QualityTier)
 local SkillRangeOutline = require(script.Parent.SkillRangeOutline)
 
 local AshfallFx = {}
-local TAU = 2 * math.pi
 
 local function gustPart(parent: Instance, i: number): Part
 	local p = Instance.new("Part")

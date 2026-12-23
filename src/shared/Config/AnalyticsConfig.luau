@@ -24,8 +24,26 @@ return table.freeze({
 				"Rebirth10",
 			}),
 		}),
+		-- Só quem nunca jogou (veterano não conta): onde o novato para nos primeiros minutos. Cada passo sai também como
+		-- evento TutorialStep, com os segundos desde a entrada, o aparelho e TutorialConfig.Version.
+		table.freeze({
+			Name = "Newcomer",
+			Newcomer = true,
+			Steps = table.freeze({
+				"SaveLoaded",
+				"Spawned",
+				"GameplayReady",
+				"FirstMove",
+				"FirstDamage",
+				"FirstDestroy",
+				"BarFull",
+				"Level2",
+				"Level4",
+			}),
+		}),
 		table.freeze({ Name = "FirstCrate", Steps = table.freeze({ "Rebirth1", "FirstCrate" }) }),
 	}),
+	MoveStuds = 4, -- andar isto desde que ganhou o controle = FirstMove
 	FunnelSession = "first", -- id fixo: o funil conta só a 1ª vez de cada jogador
 	-- Passos que vêm de um atributo do jogador: { atributo, valor mínimo, passo }
 	Levels = table.freeze({

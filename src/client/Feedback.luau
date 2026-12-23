@@ -12,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local ContentProvider = game:GetService("ContentProvider")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -42,6 +43,7 @@ export type Target = {
 }
 
 local lastSound: { [string]: number } = {}
+local lastVariant: { [string]: number } = {}
 local lastOverClick = 0
 local cameraShake = 0
 local cameraStart = 0
@@ -88,16 +90,29 @@ local function playSound(kind: string, spec: FeedbackConfig.Sound, pitch: number
 	local sound = Instance.new("Sound")
 	sound.SoundId = spec.Id
 	-- som repetitivo (Jitter > 0) também varia um pouco de volume; som "símbolo" (Jitter 0) não
+	-- fwjelaa-ignore: paid-random-no-policy (sorteio só de volume/variação de som, nada é vendido por sorte)
 	local variation = if spec.Jitter > 0 then 1 + (math.random() * 2 - 1) * SfxConfig.VolumeJitter else 1
 	sound.Volume = spec.Volume * volume * variation * master
 	sound.PlaybackSpeed = spec.Pitch * pitch + (math.random() * 2 - 1) * spec.Jitter
+	local eq = spec.Eq
+	if eq then
+		local effect = Instance.new("EqualizerSoundEffect")
+		effect.LowGain, effect.MidGain, effect.HighGain = eq[1], eq[2], eq[3]
+		effect.Parent = sound
+	end
 	sound:SetAttribute("Priority", priority)
 	sound.Parent = soundFolder
 	sound:Play()
+	sound.TimePosition = spec.Start or 0 -- depois do Play, senão ele volta ao zero
 	sound.Ended:Once(function()
 		sound:Destroy()
 	end)
-	task.delay(4, function()
+	local length = spec.Length
+	if length then
+		local fade = TweenInfo.new(0.2, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, length - 0.2)
+		TweenService:Create(sound, fade, { Volume = 0 }):Play()
+	end
+	task.delay(length or 4, function()
 		if sound.Parent then
 			sound:Destroy()
 		end
@@ -273,7 +288,17 @@ function Feedback.play(kind: string, target: Target): Sound?
 	if (SfxConfig.OverClick :: { [string]: boolean })[kind] then
 		lastOverClick = os.clock()
 	end
-	local sound = playSound(kind, spec.Sound, target.Pitch or 1, target.Volume or 1)
+	local chosen = spec.Sound
+	local variants = spec.Variants
+	local index = 1
+	if variants then
+		index = SfxMix.variant(#variants + 1, lastVariant[kind], math.random())
+		chosen = if index == 1 then spec.Sound else variants[index - 1]
+	end
+	local sound = playSound(kind, chosen, target.Pitch or 1, target.Volume or 1)
+	if sound then
+		lastVariant[kind] = index
+	end
 	vibrate(kind)
 	if spec.Shake.Camera then
 		shakeCamera(spec.Shake.Camera * (target.Strength or 1), spec.Shake.Seconds)
@@ -327,6 +352,20 @@ end
 function Feedback.init()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	numberGui.Parent = playerGui
+	-- baixa antes as variações de destruição: sem isso a primeira de cada uma sai atrasada
+	task.spawn(function()
+		local ids = {}
+		for _, spec in FeedbackConfig.Kinds do
+			local variants = spec.Variants
+			if variants then
+				table.insert(ids, spec.Sound.Id)
+				for _, variant in variants do
+					table.insert(ids, variant.Id)
+				end
+			end
+		end
+		ContentProvider:PreloadAsync(ids)
+	end)
 	Motion.onPanel = function(kind: string)
 		Feedback.play(kind, { NoNumber = true })
 	end

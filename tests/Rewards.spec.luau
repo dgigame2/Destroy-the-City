@@ -139,12 +139,44 @@ return function(t)
 		t.equal(Settings.sanitize({ RewardsDay = 0 / 0 }).RewardsDay, 0)
 	end)
 
+	t.test("DAILY automático só abre em reentrada, carregado, sem tutorial e com prêmio pendente", function()
+		local valid = {
+			Returning = true,
+			Loaded = true,
+			LoadingGone = true,
+			Tutorial = false,
+			Claimable = true,
+			WindowAllowed = true,
+			AlreadyOpened = false,
+		}
+		t.truthy(Rewards.dailyAutoOpen(valid))
+		for _, key in { "Returning", "Loaded", "LoadingGone", "Claimable", "WindowAllowed" } do
+			local blocked = table.clone(valid)
+			blocked[key] = false
+			t.falsy(Rewards.dailyAutoOpen(blocked))
+		end
+		for _, key in { "Tutorial", "AlreadyOpened" } do
+			local blocked = table.clone(valid)
+			blocked[key] = true
+			t.falsy(Rewards.dailyAutoOpen(blocked))
+		end
+		-- Desconectou com o prêmio pendente: outra reentrada ainda pode mostrar, sem grant.
+		t.truthy(Rewards.dailyAutoOpen(valid))
+	end)
+
+	t.test("DAILY de Scrap/caixa aceita lobby; buff temporário espera partida viva sem consumir dia", function()
+		t.truthy(Rewards.dailyCanClaim(false, false, false))
+		t.falsy(Rewards.dailyCanClaim(false, true, false))
+		t.truthy(Rewards.dailyCanClaim(false, true, true))
+		t.falsy(Rewards.dailyCanClaim(true, false, true))
+	end)
+
 	t.test("CLAIM do DAILY: botão só vale com Claimed=false; o clique paga 1x e depois a UI vira TOMORROW", function()
 		local data = Wind.new(WindConfig :: any)
 		local before = Retention.loginView(data.Streak, data.LoginDay, 500, 7)
 		t.equal(before.Claimed, false) -- jogador novo: botão CLAIM
 		t.equal(Wind.login(data, 500, 7), 1) -- o clique paga
-		t.equal(Wind.login(data, 500, 7), nil) -- segundo clique (ou o pagamento da entrada): servidor recusa
+		t.equal(Wind.login(data, 500, 7), nil) -- segundo clique: servidor recusa
 		local after = Retention.loginView(data.Streak, data.LoginDay, 500, 7)
 		t.equal(after.Claimed, true) -- estado publicado depois do clique: botão vira TOMORROW
 		t.equal(after.Day, 1)

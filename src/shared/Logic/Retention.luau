@@ -383,8 +383,8 @@ function Retention.loginView(
 	local day
 	if claimed then
 		day = math.max(streak, 1)
-	elseif loginDay == today - 1 then
-		day = math.min(streak + 1, maxStreak)
+	elseif loginDay == today - 1 and streak >= 1 then
+		day = streak % maxStreak + 1 -- mesmo ciclo do Wind.login (dia 7 volta ao 1)
 	else
 		day = 1
 	end
@@ -392,7 +392,7 @@ function Retention.loginView(
 		Day = day,
 		Max = maxStreak,
 		Claimed = claimed,
-		TomorrowDay = math.min(day + 1, maxStreak),
+		TomorrowDay = day % maxStreak + 1,
 		Mult = if type(mult) == "number" and mult > 0 then mult else 1,
 	}
 end

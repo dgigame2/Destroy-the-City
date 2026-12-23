@@ -11,13 +11,16 @@ local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceCo
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FarmSpot = require(Shared.Logic.FarmSpot)
 local Tornado = require(Shared.Logic.Tornado)
+local Tutorial = require(Shared.Logic.Tutorial)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local SpatialGrid = require(Shared.Logic.SpatialGrid)
+local StarterCluster = require(Shared.Logic.StarterCluster)
 local CityState = require(Shared.Logic.CityState)
 local CityGen = require(Shared.Logic.CityGen)
 local Protocol = require(Shared.Logic.Protocol)
@@ -26,7 +29,6 @@ local StreetMesh = require(Shared.Logic.StreetMesh)
 local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
-local WreckConfig = require(Shared.Config.WreckConfig)
 local CityConfig = require(Shared.Config.CityConfig)
 local QualityConfig = require(Shared.Config.QualityConfig)
 local FacadeConfig = require(Shared.Config.FacadeConfig)
@@ -57,7 +59,8 @@ local tutorialGrid: SpatialGrid.Grid? = nil
 local cityMap: CityWorld.MapInfo? = nil -- guardado no build() para remontar o que regenera
 local cityLayout: any = nil -- grade da cidade (ruas/calçadas) para as pessoas andarem
 local lastSeq = -1
-local ready = false
+local ready = false -- já dá para andar: chão, vizinhança do jogador e estado do servidor prontos
+local entered = false -- a tela de carregamento saiu: personagem solto, escudo e tutorial começam
 local pending: { Protocol.Delta } = {}
 local resyncing = false
 local buildingsFolder: Folder? = nil
@@ -85,6 +88,26 @@ end
 
 function CityClient.isReady(): boolean
 	return ready
+end
+
+function CityClient.hasEntered(): boolean
+	return entered
+end
+
+-- Conversa com a tela de carregamento (src/first) por atributos do jogador, só neste cliente:
+-- LoadProgress 0..1 e CanSkip saem daqui; SkipLoading vem de lá; Entered = saia da frente.
+local function progress(value: number)
+	localPlayer:SetAttribute("LoadProgress", value)
+end
+
+local function enter()
+	if entered then
+		return
+	end
+	entered = true
+	CityWorld.pauseBudget = QualityConfig.BuildBudget
+	localPlayer:SetAttribute("Entered", true)
+	Remotes.event(Remotes.Names.Events.Loaded):FireServer(UserInputService.PreferredInput.Name) -- aparelho: só métrica
 end
 
 -- Onde fica a construção (para efeitos): centro no chão, altura e footprint (studs). nil = id inválido.
@@ -127,12 +150,22 @@ local function earlyGrid(): SpatialGrid.Grid
 	return grid
 end
 
+local function side(id: number): number
+	local b = infos[id].Box
+	return math.max(b[3] - b[1], b[4] - b[2])
+end
+
 -- Same eligibility as the world cues; use nearby spatial buckets instead of scanning the entire city.
--- Devolve a base da construção e a altura dela (studs; a seta do tutorial fica em cima do telhado).
-function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): (Vector3?, number?)
+-- Devolve a base da construção, a altura (a seta do tutorial fica em cima do telhado) e o maior lado dela (studs).
+function CityClient.nearestTarget(
+	x: number,
+	z: number,
+	level: number,
+	preferStarter: boolean?
+): (Vector3?, number?, number?)
 	local s = state
 	if not ready or s == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
 	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
 	if preferStarter and level == 1 then
@@ -146,7 +179,7 @@ function CityClient.nearestTarget(x: number, z: number, level: number, preferSta
 				and breakable(id, level, form)
 				and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2
 			then
-				return Vector3.new(p.X, p.Y, p.Z), info.Height
+				return Vector3.new(p.X, p.Y, p.Z), info.Height, side(id)
 			end
 		end
 	end
@@ -155,25 +188,143 @@ function CityClient.nearestTarget(x: number, z: number, level: number, preferSta
 		for _, id in SpatialGrid.queryCircle(earlyGrid(), x, z, radius) do
 			if not s.Dead[id] and breakable(id, level, form) then
 				local p = placements[id]
-				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height
+				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height, side(id)
 			end
 		end
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
--- Junta num Model só todas as construções vivas e montadas que o nível já quebra (um Highlight nele acende todas).
--- grid = onde procurar (nil = as do tutorial); radius negativo devolve todas ao lugar. Devolve também quantas são.
+-- Tudo que o nível quebra na cidade (refeito só quando o nível muda).
+local gridLevel = 0
+local gridNow: SpatialGrid.Grid? = nil
+function CityClient.levelGrid(level: number): SpatialGrid.Grid
+	local grid = gridNow
+	if grid and gridLevel == level then
+		return grid
+	end
+	grid = SpatialGrid.new(MatchConfig.GridCell)
+	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
+	for id, info in infos do
+		if breakable(id, level, form) then
+			local b = info.Box
+			SpatialGrid.insert(grid :: SpatialGrid.Grid, id, b[1], b[2], b[3], b[4])
+		end
+	end
+	if ready then -- cidade ainda carregando: grade vazia, refaz depois
+		gridNow, gridLevel = grid, level
+	end
+	return grid :: SpatialGrid.Grid
+end
+
+-- Próxima parada até um destino longe: a construção viva mais perto, a até `reach` studs, que fica no caminho.
+function CityClient.step(
+	x: number,
+	z: number,
+	goal: Vector3,
+	level: number,
+	reach: number
+): (Vector3?, number?, number?)
+	local s = state
+	if not ready or s == nil then
+		return nil, nil, nil
+	end
+	for _, id in SpatialGrid.queryCircle(CityClient.levelGrid(level), x, z, reach) do
+		local p = placements[id]
+		if not s.Dead[id] and Tutorial.forward(x, z, p.X, p.Z, goal.X, goal.Z) then
+			return Vector3.new(p.X, p.Y, p.Z), infos[id].Height, side(id)
+		end
+	end
+	return nil, nil, nil
+end
+
+-- Alvo da seta de quem está parado: a construção viva mais perto que o nível quebra, primeiro as que aparecem na tela
+-- (`seen`) e, entre elas, as que ficam no caminho de `goal`.
+function CityClient.idleTarget(
+	x: number,
+	z: number,
+	level: number,
+	reach: number,
+	goal: Vector3?,
+	seen: (Vector3) -> boolean
+): (Vector3?, number?)
+	local s = state
+	if not ready or s == nil then
+		return nil, nil
+	end
+	local best: number?, bestRank = nil, math.huge
+	for _, id in SpatialGrid.queryCircle(CityClient.levelGrid(level), x, z, reach) do
+		if not s.Dead[id] then
+			local p, height = placements[id], infos[id].Height
+			local rank = if seen(Vector3.new(p.X, p.Y + height, p.Z)) then 0 else 2
+			if goal and not Tutorial.forward(x, z, p.X, p.Z, goal.X, goal.Z) then
+				rank += 1
+			end
+			if rank < bestRank then
+				best, bestRank = id, rank
+			end
+		end
+	end
+	if best == nil then
+		return nil, nil
+	end
+	local p = placements[best]
+	return Vector3.new(p.X, p.Y, p.Z), infos[best].Height
+end
+
+-- Retângulo {minX, minZ, maxX, maxZ} em volta das construções vivas que o nível quebra perto do ponto; nil = nenhuma.
+function CityClient.area(x: number, z: number, level: number, radius: number): { number }?
+	local s = state
+	if not ready or s == nil then
+		return nil
+	end
+	local rect: { number }? = nil
+	for _, id in SpatialGrid.queryCircle(CityClient.levelGrid(level), x, z, radius) do
+		if not s.Dead[id] then
+			local b = infos[id].Box
+			local r = rect or { b[1], b[2], b[3], b[4] }
+			rect = {
+				math.min(r[1], b[1]),
+				math.min(r[2], b[2]),
+				math.max(r[3], b[3]),
+				math.max(r[4], b[4]),
+			}
+		end
+	end
+	return rect
+end
+
+-- Cercas, placas, plantas, veículos...: tudo que dá XP e não é construção. O nível é conferido na hora de acender.
+local propGrid: SpatialGrid.Grid? = nil
+local function props(): SpatialGrid.Grid
+	local grid = propGrid
+	if grid then
+		return grid
+	end
+	grid = SpatialGrid.new(MatchConfig.GridCell)
+	for id, info in infos do
+		if info.Xp > 0 and not StarterCluster.structure(info, placements[id].Template, TutorialConfig.Spawn) then
+			local b = info.Box
+			SpatialGrid.insert(grid :: SpatialGrid.Grid, id, b[1], b[2], b[3], b[4])
+		end
+	end
+	propGrid = grid
+	return grid :: SpatialGrid.Grid
+end
+
+-- Junta num Model só tudo que está vivo, montado e o nível já quebra (um Highlight nele acende todos).
+-- grid = onde procurar construções (nil = as do tutorial); radius negativo devolve tudo ao lugar.
+-- Devolve também quantas construções e quantos objetos pequenos são.
 function CityClient.groupTargets(
 	grid: SpatialGrid.Grid?,
 	x: number,
 	z: number,
 	radius: number,
 	level: number
-): (Model?, number)
+): (Model?, number, number)
 	local s, folder = state, buildingsFolder
 	if not ready or s == nil or folder == nil then
-		return nil, 0
+		return nil, 0, 0
 	end
 	local group = targetGroup
 	if group == nil then
@@ -195,6 +346,16 @@ function CityClient.groupTargets(
 			end
 		end
 	end
+	local small = 0
+	for _, id in SpatialGrid.queryCircle(props(), x, z, math.min(radius, TutorialConfig.TargetCue.PropRadius)) do
+		if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) then
+			local model = LodManager.model(id)
+			if model and model.Parent then
+				wanted[model] = true
+				small += 1
+			end
+		end
+	end
 	for _, model in group:GetChildren() do
 		if not wanted[model] then
 			model.Parent = folder
@@ -205,10 +366,10 @@ function CityClient.groupTargets(
 			model.Parent = group
 		end
 	end
-	return group, count
+	return group, count, small
 end
 
-export type Farm = { Region: string, Position: Vector3, Grid: SpatialGrid.Grid }
+export type Farm = { Region: string, Ids: { number }, Goal: number }
 
 -- Local recomendado para o nível (Logic/FarmSpot, a mesma conta do nascimento no servidor). regionAt = RegionClient.at.
 -- Varre a cidade: chamar só quando o nível mudar.
@@ -226,13 +387,24 @@ function CityClient.farm(level: number, regionAt: (number, number) -> string?): 
 	if region == nil or target == nil then
 		return nil
 	end
-	local grid = SpatialGrid.new(MatchConfig.GridCell)
-	for _, id in ids do
-		local b = infos[id].Box
-		SpatialGrid.insert(grid, id, b[1], b[2], b[3], b[4])
+	return { Region = region, Ids = ids, Goal = target }
+end
+
+-- Construção de pé do local recomendado (caiu: escolhe outra na hora); nil = caíram todas.
+function CityClient.farmGoal(farm: Farm): (Vector3?, number?, number?)
+	local s = state
+	if s == nil then
+		return nil, nil, nil
 	end
-	local p = placements[target]
-	return { Region = region, Position = Vector3.new(p.X, p.Y, p.Z), Grid = grid }
+	if s.Dead[farm.Goal] then
+		local id = FarmSpot.goal(TutorialConfig.Farm, farm.Ids, placements, s.Dead)
+		if id == nil then
+			return nil, nil, nil
+		end
+		farm.Goal = id
+	end
+	local p = placements[farm.Goal]
+	return Vector3.new(p.X, p.Y, p.Z), infos[farm.Goal].Height, side(farm.Goal)
 end
 
 function CityClient.buildings(): Folder?
@@ -670,11 +842,14 @@ end
 local HOLD_SECONDS = 60 -- cidade que não fica pronta nisso (montagem travada) solta o personagem do mesmo jeito
 local function holdCharacter(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
-	if root and not ready then
+	if root and not entered then
 		root.Anchored = true
 		local giveUp = os.clock() + HOLD_SECONDS
-		while not ready and character.Parent and os.clock() < giveUp do
+		while not entered and character.Parent and os.clock() < giveUp do
 			task.wait(0.1)
+		end
+		if character.Parent then
+			enter() -- desistiu de esperar: tira a tela da frente também
 		end
 		root.Anchored = false
 	end
@@ -693,7 +868,9 @@ local function build()
 	cityMap = map
 	MergedModels.init(map.Palette)
 	local scale = (ReplicatedStorage:GetAttribute("MatchScale") :: number?) or 1
+	progress(0.05)
 	local layout = CityWorld.layout(map, scale, true) -- cede frames: a geração travava ~13 s no Studio
+	progress(0.4)
 	cityLayout = layout
 	placements = layout.Placements
 	CityWorld.markYards(placements)
@@ -817,23 +994,57 @@ local function build()
 	wrecks.Name = "Wrecks"
 	wrecks.Parent = folder
 	LodManager.init(buildings, wrecks, folder)
-	-- cada construção entra já na faixa de LOD do chunk dela (as de longe nem entram no render)
-	for id in placements do
-		lodAdd(id, false)
-		if id % WreckConfig.BuildPerFrame == 0 then
-			task.wait()
+	progress(0.6)
+	-- cada construção entra já na faixa de LOD do chunk dela (as de longe nem entram no render), as mais perto do
+	-- jogador primeiro. Sem personagem ainda: ordem da lista e só libera no fim.
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local order: { number } = {}
+	local distance: { number } = {}
+	for id, p in placements do
+		order[id] = id
+		distance[id] = if root then math.max(math.abs(p.X - root.Position.X), math.abs(p.Z - root.Position.Z)) else 0
+	end
+	table.sort(order, function(a, b)
+		return if distance[a] == distance[b] then a < b else distance[a] < distance[b]
+	end)
+	local s = state :: CityState.State
+	local function canWalk()
+		resync()
+		ready = true
+		-- lotes que chegaram depois do snapshot e antes de "ready"
+		if #pending > 0 then
+			task.spawn(resync)
 		end
+		localPlayer:SetAttribute("CanSkip", true)
 	end
-	resync()
-	ready = true
+	for i, id in order do
+		if not ready and root and distance[id] > QualityConfig.LoadRadius then
+			canWalk()
+		end
+		lodAdd(id, false)
+		if s.Dead[id] then
+			destroyBuilding(id, false) -- caiu antes de ser montada
+		end
+		if i % 20 == 0 then
+			progress(0.6 + 0.4 * i / #order)
+		end
+		CityWorld.pause()
+	end
+	if not ready then
+		canWalk()
+	end
+	progress(1)
 	task.spawn(QualityTier.measure) -- FPS do Auto: só com a cidade montada
-	-- lotes que chegaram depois do snapshot e antes de "ready"
-	if #pending > 0 then
-		task.spawn(resync)
-	end
 end
 
 function CityClient.init()
+	CityWorld.pauseBudget = QualityConfig.LoadBudget
+	localPlayer:GetAttributeChangedSignal("SkipLoading"):Connect(function()
+		if ready then
+			enter()
+		end
+	end)
 	QualityTier.init()
 	WreckPresenter.init()
 	task.spawn(function()
@@ -861,6 +1072,8 @@ function CityClient.init()
 			warn("[CityClient] falha ao montar a cidade:", err)
 			ready = true
 		end
+		task.wait(0.5) -- a barra chega visivelmente a 100%
+		enter()
 	end)
 end
 

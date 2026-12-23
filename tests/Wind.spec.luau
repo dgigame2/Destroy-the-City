@@ -167,6 +167,23 @@ return function(t)
 		t.equal(data.Owned.Plane.Pieces, 1)
 	end)
 
+	t.test("AUTO OPEN: abre com Scrap, espera sem Scrap, para com tudo no máximo ou caixa fechada", function()
+		local data = Wind.new(cfg)
+		local crate = cfg.Crates[1]
+		data.Scrap = crate.Price - 1
+		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "wait")
+		data.Scrap = crate.Price
+		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "open")
+		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 0), "stop")
+		t.equal(Wind.autoCrateState(cfg, data, "Nada", 10), "stop")
+		for i, item in crate.Items do
+			data.Owned[item.Id] = { Stars = if i == 1 then cfg.MaxStars - 1 else cfg.MaxStars, Pieces = 0 }
+		end
+		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "open") -- falta um
+		data.Owned[crate.Items[1].Id].Stars = cfg.MaxStars
+		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "done")
+	end)
+
 	t.test("slots: 1 grátis; equipar de novo tira", function()
 		local data = Wind.new(cfg)
 		Wind.addCopy(cfg, data, "Car")

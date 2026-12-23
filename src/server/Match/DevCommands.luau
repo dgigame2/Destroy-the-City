@@ -1,13 +1,14 @@
 --!strict
--- Comandos de chat para TESTE. Só funcionam no Studio ou para o dono do jogo (game.CreatorId).
+-- Comandos de chat para TESTE. Só funcionam no Studio ou para os donos do jogo (usuário, ou rank 254+ no grupo).
 -- Digite /help no chat para ver a lista. A resposta aparece como aviso na tela (remote Notice).
---   /lvl N        nível N (barra zerada)          /max       nível máximo dos rebirths, barra cheia
+--   /lvl N        nível N (barra zerada)          /max       TUDO no máximo (igual /all)
 --   /xp N         ganha N de XP (com o bônus dos rebirths)
 --   /rebirths N   quantidade de rebirths          /heal      vida cheia
 --   /kill         morre (testa a morte)           /shield N  escudo por N segundos (padrão 5)
 --   /cd           zera as recargas (rajada e Q)   /spawn     volta ao ponto de nascimento
 --   /regen        a cidade inteira volta agora
---   /all          libera tudo: objetos 5★, 3 slots, Scrap, Gears, compras do Shop e rebirth 2
+--   /max /all     tudo: rebirth e nível máximos, objetos 5★, 3 slots, Scrap, Gears, skins e compras do Shop
+--   /resetdata    zera o SEU save (vale ao sair e entrar de novo)
 --   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
 --   /spd N        velocidade do tornado x N (1 = normal, vale até sair)
 
@@ -23,6 +24,7 @@ local Perks = require(Shared.Logic.Perks)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local FreeReward = require(Shared.Config.FreeSkinRewardConfig).Paintball
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -41,13 +43,23 @@ local DevCommands = {}
 
 local cfg = TornadoConfig :: Tornado.Config
 
--- Playtesters liberados (UserId): jvfontana
-local TESTERS: { [number]: boolean } = { [509787337] = true }
+-- Liberados sempre (UserId): jvfontana (playtester), dgigame (dono)
+local TESTERS: { [number]: boolean } = { [509787337] = true, [468632439] = true }
+
+-- Jogo de grupo: os DOIS donos = cargo de rank 254 ou mais (255 é o Owner do Roblox; 254 é o cargo do sócio).
+local OWNER_RANK = 254
 
 local function allowed(player: Player): boolean
-	return RunService:IsStudio()
-		or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
-		or TESTERS[player.UserId] == true
+	if RunService:IsStudio() or TESTERS[player.UserId] == true then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User then
+		return player.UserId == game.CreatorId
+	end
+	local ok, rank = pcall(function()
+		return player:GetRankInGroupAsync(game.CreatorId)
+	end)
+	return ok and rank >= OWNER_RANK
 end
 
 local function say(player: Player, text: string)
@@ -96,12 +108,6 @@ add("lvl", function(player, arg)
 		return "Use: /lvl 8"
 	end
 	return setProgress(player, level, 0, nil)
-end)
-
-add("max", function(player)
-	local entry = PlayerData.get(player)
-	local level = Tornado.maxLevel(cfg, if entry then entry.Rebirths else 0)
-	return setProgress(player, level, Tornado.xpToNext(cfg, level), nil)
 end)
 
 add("xp", function(player, arg)
@@ -200,14 +206,13 @@ add("give", function(player, arg)
 	return if WindService.give(player, arg) then `+1 {arg}` else "Unknown object"
 end)
 
--- dispara um evento ADMIN sem Robux: /event AdminParty (AdminCow, AdminShark, AdminMeteor, AdminXp, AdminScrap)
-add("event", function(player, arg)
-	if arg == nil then
-		return "Use: /event AdminParty (AdminCow, AdminShark, AdminMeteor, AdminXp, AdminScrap)"
-	end
-	local name = AdminEvents.start(player, arg)
-	return if name ~= "" then `Event: {name}` else "Unknown event"
-end)
+-- dispara um evento ADMIN sem Robux: /eventcow, /eventshark, /eventparty, /eventmeteor, /eventxp, /eventscrap
+for _, def in MonetizationConfig.Admin do
+	add("event" .. string.lower((string.gsub(def.Key, "^Admin", ""))), function(player)
+		local name = AdminEvents.start(player, def.Key)
+		return if name ~= "" then `Event: {name}` else "Unknown event"
+	end)
+end
 
 add("objmax", function(player, arg)
 	if arg == nil then
@@ -252,7 +257,7 @@ add("slots", function(player, arg)
 	return `Slots {w.Slots}`
 end)
 
-add("all", function(player)
+local function everything(player: Player): string
 	local entry = PlayerData.get(player)
 	local w = PlayerData.wind(player)
 	if entry == nil or w == nil then
@@ -262,11 +267,14 @@ add("all", function(player)
 		w.Owned[object.Id] = { Stars = WindConfig.MaxStars, Pieces = 0 }
 	end
 	w.Slots = WindConfig.MaxSlots
-	w.Scrap = math.max(w.Scrap, 999999)
-	w.Gears = math.max(w.Gears, 9999)
-	-- Objetos e Gears só abrem depois destes rebirths
-	setProgress(player, nil, nil, math.max(entry.Rebirths, WindConfig.GearsUnlock))
-	PlayerData.publishWind(player)
+	w.Scrap = math.max(w.Scrap, 999999999)
+	w.Gears = math.max(w.Gears, 999999999)
+	local rebirths = Tornado.maxRebirths(cfg)
+	local level = Tornado.maxLevel(cfg, rebirths)
+	setProgress(player, level, Tornado.xpToNext(cfg, level), rebirths)
+	entry.Perks.FreeSkins.Paintball = true
+	entry.Perks.FreeSkinSeconds = FreeReward.Seconds
+	player:SetAttribute(FreeReward.OwnedAttribute, true)
 	for _, bundle in MonetizationConfig.Bundles do
 		entry.Perks.Bundles[bundle.Key] = true
 	end
@@ -277,7 +285,9 @@ add("all", function(player)
 	end
 	PlayerData.publish(player)
 	return "Everything unlocked"
-end)
+end
+add("max", everything)
+add("all", everything)
 
 -- Compras do Shop sem Robux: /perk BundleDragon, /perk Starter, /perk Forever5, /perk VIP (pass liga/desliga)
 add("perk", function(player, arg)
@@ -324,20 +334,18 @@ add("daily", function(player, arg)
 	return `Daily reset: claimed day {WindService.claimLogin(player) or "?"}`
 end)
 
-if RunService:IsStudio() then
-	add("resetdata", function(player, arg)
-		if arg ~= nil then
-			return "Use: /resetdata (your Studio save only)"
-		end
-		local status = PlayerData.queueStudioReset(player)
-		if status == "queued" then
-			return "Studio reset queued. Stop and press Play again to start the tutorial."
-		elseif status == "temporary" then
-			return "This Play has no save. Stop and press Play again to start fresh."
-		end
-		return "Profile not loaded. Try again in a moment."
-	end)
-end
+add("resetdata", function(player, arg)
+	if arg ~= nil then
+		return "Use: /resetdata (your own save only)"
+	end
+	local status = PlayerData.queueReset(player)
+	if status == "queued" then
+		return "Reset queued. Leave and join again to start the tutorial."
+	elseif status == "temporary" then
+		return "This session has no save. Rejoin and try again."
+	end
+	return "Profile not loaded. Try again in a moment."
+end)
 
 add("help", function()
 	return table.concat(order, "  ")

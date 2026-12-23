@@ -21,7 +21,6 @@ require(script.City.TornadoClient).init() -- o jogador é o tornado (visual, col
 require(script.City.PvpClient).init() -- PULL (clique), Q, vida e escudo (o servidor decide)
 require(script.City.PullFx).init() -- animação do PULL: sucção em espiral + onda de choque
 require(script.City.TargetBars).init() -- barra de vida do que está apanhando perto de você
-require(script.City.FirstGuide).init() -- caminho até o primeiro alvo elegível, até ganhar XP ou evoluir
 require(script.City.TutorialClient).init() -- tutorial (destroy, fill, EVOLVE), esconde UIs avançadas e dica quando parado
 require(script.City.AdminFxClient).init() -- shows dos eventos ADMIN (vaca, tubarão, meteoro)
 require(script.City.SkillFx).init() -- efeitos das skills (Q) de todos
@@ -42,7 +41,10 @@ require(script.City.RegionClient).init() -- detecta troca de região do mapa (s�
 require(script.City.RegionBanner).init() -- banner animado com o nome da região
 require(script.City.KillFeed).init() -- "FULANO destroyed CICLANO" no topo centro
 require(script.City.QuestHud).init() -- painel QUESTS (canto de cima à direita)
+require(script.City.RebirthGuide).init() -- depois do 1º rebirth: OBJECTS, caixa, EQUIP e quests com seta
 require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
 require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
+require(script.City.CrateStrip).init() -- faixa dos últimos objetos ganhos (caixas), acima do SPRINT
+require(script.City.SprintButton).init() -- botão SPRINT (liga/desliga ou compra) acima de PULL/SKILL
 require(script.City.MachineFx).init() -- Máquina Climática da praça: funil, partículas, core e anéis dos canhões
 require(script.City.PowerTags).init() -- PODER (espada + dano/s) em cima de cada tornado

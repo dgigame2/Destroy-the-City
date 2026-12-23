@@ -41,6 +41,7 @@ type State = {
 	NextNotice: number,
 	ChargeAt: number?, -- hora do servidor em que a carga começou (nil = não está segurando)
 	PullImmuneUntil: number, -- não pode ser puxado de novo até esta hora
+	Loaded: boolean, -- false = ainda carregando a cidade (parado): protegido, e o escudo de Spawn não começou
 }
 
 local states: { [Player]: State } = {}
@@ -87,12 +88,28 @@ local defeats: { [number]: number } = {} -- derrotas por UserId (id único de ca
 local ledger = PvpReward.newLedger() -- só deste servidor: trocar de servidor zera o intervalo da dupla
 
 local function shielded(player: Player): boolean
+	local state = states[player]
+	if state and not state.Loaded then
+		return true
+	end
 	return ((player:GetAttribute("ShieldUntil") :: number?) or 0) > now()
 end
 
 local function shield(player: Player, seconds: number)
 	local current = (player:GetAttribute("ShieldUntil") :: number?) or 0
 	player:SetAttribute("ShieldUntil", math.max(current, now() + seconds))
+end
+
+-- Cliente terminou de carregar (uma vez por entrada; repetir o remote não renova o escudo).
+local function onLoaded(player: Player)
+	local state = states[player]
+	if state == nil or state.Loaded then
+		return
+	end
+	state.Loaded = true
+	if player.Character then -- sem personagem ainda: o onCharacter dá o escudo
+		shield(player, pcfg.Shield.Spawn)
+	end
 end
 
 -- Na animação do EVOLVE: protegido, mas sem atacar jogadores.
@@ -417,13 +434,18 @@ local function onPlayer(player: Player)
 		NextNotice = 0,
 		ChargeAt = nil,
 		PullImmuneUntil = 0,
+		Loaded = false,
 	}
 	local lastLevel = levelOf(player)
 	local function onCharacter(character: Model)
 		local maxHp = maxHpOf(player, levelOf(player))
 		player:SetAttribute("MaxHp", maxHp)
 		player:SetAttribute("Hp", maxHp)
-		player:SetAttribute("ShieldUntil", now() + pcfg.Shield.Spawn)
+		if states[player].Loaded then
+			player:SetAttribute("ShieldUntil", now() + pcfg.Shield.Spawn)
+		else
+			task.delay(pcfg.Shield.LoadMax, onLoaded, player)
+		end
 		states[player].LastHit = -math.huge
 		states[player].ChargeAt = nil -- renasceu: solta a carga (e a lentidão)
 		setCharging(player, false)
@@ -483,6 +505,7 @@ function PvpService.start()
 	end)
 	Remotes.event(Remotes.Names.Events.Burst).OnServerEvent:Connect(onBurst)
 	Remotes.event(Remotes.Names.Events.PullCharge).OnServerEvent:Connect(onPullCharge)
+	Remotes.event(Remotes.Names.Events.Loaded).OnServerEvent:Connect(onLoaded)
 	task.spawn(function()
 		while true do
 			step(task.wait(TornadoConfig.Tick))

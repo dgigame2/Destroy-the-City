@@ -17,4 +17,16 @@ function SfxMix.slot(playing: { number }, priority: number, max: number): number
 	return if playing[lowest] < priority then lowest else nil
 end
 
+-- Qual variação tocar: 1..count, nunca a mesma da vez anterior (last). roll = número em [0, 1).
+function SfxMix.variant(count: number, last: number?, roll: number): number
+	if count <= 1 then
+		return 1
+	end
+	if last == nil then
+		return math.floor(roll * count) + 1
+	end
+	local index = math.floor(roll * (count - 1)) + 1
+	return if index >= last then index + 1 else index
+end
+
 return SfxMix

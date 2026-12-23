@@ -46,6 +46,28 @@ return table.freeze({
 	}),
 	ClustersPerTick = 3, -- no máximo tantos grupinhos novos por checagem (a cada Tick)
 	Tick = 0.2, -- segundos entre as checagens do servidor
+	-- avisos grandes ao pegar (client/City/BigNotice): Y = fração da altura da tela; px de design (x altura / 720)
+	Notice = table.freeze({
+		XpY = 0.45,
+		XpW = 460,
+		XpH = 92,
+		XpSeconds = 0.8, -- XP que chega nesse tempo soma no mesmo número
+		XpMax = 2.5, -- segundos somando sem parar; depois voa para a barra e começa outro
+		XpTop = { 255, 244, 110 }, -- "+N XP": degradê amarelo com contorno preto
+		XpBottom = { 255, 176, 0 },
+		XpOutline = 7,
+		XpPunch = 1.16, -- cresce até isto a cada ganho
+		XpColor = { 120, 255, 130 }, -- título do cartão do buff de XP
+		NewsY = 0.31, -- cartão grande: buff, Gears, caixa nova
+		NewsW = 520,
+		NewsH = 112,
+		NewsSeconds = 2.6,
+		BuildColor = { 255, 120, 90 },
+		BarY = 0.08, -- voa para a barra de XP
+		Fly = 0.35,
+		MinScale = 0.55,
+		MaxScale = 1.4,
+	}),
 	Tries = 6, -- tentativas de achar um lugar livre (chão do mapa, fora da SAFE ZONE e de construção) por orb
 
 	-- Tipos. O XP é fração da barra do nível atual (vale igual no nível 1 e depois do rebirth) com um mínimo:
@@ -277,10 +299,10 @@ return table.freeze({
 	-- som da coleta: sopro curto + estalo agudo; o tom sobe em sequência (até StreakCap) e varia um pouco
 	Sound = table.freeze({
 		Pop = "rbxassetid://137273815815490", -- bolha estourando (o mesmo do prêmio, Creator Store)
-		PopVolume = 0.45,
+		PopVolume = 0.49,
 		PopPitch = 1.5,
 		Whoosh = "rbxasset://sounds/swoosh.wav", -- vem no cliente do Roblox
-		WhooshVolume = 0.18,
+		WhooshVolume = 0.24,
 		WhooshPitch = 1.6,
 		Jitter = 0.05,
 		StreakWindow = 1.2, -- segundos entre coletas para a sequência continuar

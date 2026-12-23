@@ -598,6 +598,9 @@ end
 local PASS_W, PASS_H = 196, 120
 local function passes(pane: Instance, scroll: ScrollingFrame, owned: any)
 	for k, pass in MonetizationConfig.Passes do
+		if pass.ShopHidden then
+			continue -- fica no fim da lista: não abre buraco na grade
+		end
 		local card = Menu.block(
 			pane,
 			pass.Theme,
@@ -705,7 +708,7 @@ function ShopMenu.offers(): number
 		n += 1
 	end
 	for _, pass in MonetizationConfig.Passes do
-		if owned[pass.Key] ~= true then
+		if owned[pass.Key] ~= true and not pass.ShopHidden then
 			n += 1
 		end
 	end
@@ -791,6 +794,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			table.insert(owner, tab)
 			return Menu.frame(scroll, 0, index * PAGE_H, PW + 12, PAGE_H)
 		end
+		window.ShowTab(1, perks.Starter ~= true)
 		if perks.Starter ~= true then
 			starter(page(1, "Starter"), scroll, perks)
 		end

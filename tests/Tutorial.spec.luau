@@ -142,9 +142,9 @@ return function(t)
 
 	t.test("orbText: cada tipo de orb diz o efeito com os números do Config", function()
 		local want = {
-			Common = "XP ORB: +0.5 XP FOR YOUR BAR",
-			Rare = "RARE XP ORB: +1.5 XP FOR YOUR BAR",
-			Epic = "EPIC XP ORB: +4 XP FOR YOUR BAR",
+			Common = "XP ORB: FILLS YOUR BAR",
+			Rare = "RARE XP ORB: FILLS YOUR BAR",
+			Epic = "EPIC XP ORB: FILLS YOUR BAR",
 			BuffXp15 = "BOOST ORB: 2x XP FOR 15s",
 			BuffXp30x15 = "BOOST ORB: 1.5x XP FOR 30s",
 			BuffXp30 = "BOOST ORB: 2x XP FOR 30s",
@@ -153,17 +153,19 @@ return function(t)
 			BuffXp3x60 = "BOOST ORB: 3x XP FOR 60s",
 		}
 		for _, tier in OrbConfig.Tiers do
-			t.equal(Tutorial.orbText(tier, 40, 1), want[tier.Name])
+			t.equal(Tutorial.orbText(tier, 1), want[tier.Name])
 		end
-		t.equal(Tutorial.orbText(OrbConfig.Tiers[4], 40, 2), "BOOST ORB: 2x XP FOR 30s") -- VIP: buff dura mais
-		t.equal(Tutorial.orbText(OrbConfig.Tiers[1], 2100, 1), "XP ORB: +4.2 XP FOR YOUR BAR") -- fração da barra
+		t.equal(Tutorial.orbText(OrbConfig.Tiers[4], 2), "BOOST ORB: 2x XP FOR 30s") -- VIP: buff dura mais
 	end)
 
-	t.test("textos do banner cabem em celular: no máximo 42 letras", function()
-		for _, text in TutorialConfig.Text do
-			t.truthy(#text <= 42)
+	t.test(
+		"textos do banner: até 32 letras (1 linha no celular); só os de REBIRTH, pós-tutorial, passam disso",
+		function()
+			for key, text in TutorialConfig.Text do
+				t.truthy(#text <= (if key == "RebirthGoal" or key == "RebirthNews" then 42 else 32))
+			end
 		end
-	end)
+	)
 
 	t.test("intros: só as do rebirth que acabou de acontecer, na ordem", function()
 		local list = { { Rebirth = 1 }, { Rebirth = 1 }, { Rebirth = 2 } }
@@ -236,6 +238,16 @@ return function(t)
 		end
 	end)
 
+	t.test("dica da skill: 2 linhas com o botão inteiro, dentro de 667x375, e acaba antes do foco expirar", function()
+		local f = TutorialConfig.Focus
+		local k = f.MinScale
+		local w, h = f.CaptionW * k, f.CaptionH * k * (1 + f.CaptionLine)
+		local hole = Tutorial.focusRects(667, 375, 560, 290, 80, 70, f.Pad)
+		local _, _, _, cx, cy = Tutorial.focusArrow(667, 375, hole, f.Arrow * k, w, h, f.Gap)
+		t.truthy(cx - w / 2 >= 0 and cx + w / 2 <= 667 and cy - h / 2 >= 0 and cy + h / 2 <= hole.Y)
+		t.truthy(TutorialConfig.SkillHintSeconds < f.Timeout)
+	end)
+
 	t.test("spawnSpots: 8 pontos fora da caixa, o mais perto da praça primeiro", function()
 		local spots = Tutorial.spawnSpots({ 100, 100, 120, 140 }, 18, 0, 0)
 		t.equal(#spots, 8)
@@ -244,14 +256,6 @@ return function(t)
 		end
 		t.equal(spots[1][1], 82)
 		t.equal(spots[1][2], 82)
-	end)
-
-	t.test("firstGuide: other players cannot dismiss it; own XP, credit, or evolution can", function()
-		t.truthy(Tutorial.firstGuide(false, false, 1, 0))
-		t.falsy(Tutorial.firstGuide(false, true, 1, 0))
-		t.falsy(Tutorial.firstGuide(false, false, 1, 1))
-		t.falsy(Tutorial.firstGuide(false, false, 2, 0))
-		t.falsy(Tutorial.firstGuide(true, false, 1, 0))
 	end)
 
 	t.test("objectTip: real R1 only; no crate hint before affordability or when restricted", function()
@@ -263,20 +267,37 @@ return function(t)
 		t.equal(Tutorial.objectTip(true, false, false, false, true), "crate")
 	end)
 
-	t.test("unlocked: libera uma a uma, na ordem do Config", function()
+	t.test("unlocked: nada antes do resumo; Dust Devil só o menu; o resto no 1º rebirth", function()
 		local sch = TutorialConfig.Reveal
-		t.equal(#Tutorial.unlocked(sch, -1), 0)
-		t.equal(#Tutorial.unlocked(sch, 0), 1)
-		t.equal(Tutorial.unlocked(sch, sch[2].At)[2], sch[2].Key)
-		-- as ofertas entram depois do fim do tutorial, já jogando
-		for _, item in sch do
-			if item.Key == "Shop" or item.Key == "Skip" or item.Key == "Starter" then
-				t.truthy(item.At > TutorialConfig.RevealDone)
-			end
+		local r = TutorialConfig.RevealLevel
+		t.equal(#Tutorial.unlocked(sch, -1, 99), 0)
+		t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
+		for _, level in { r, r + 1, 99 } do
+			local open = Tutorial.unlocked(sch, 99, level)
+			t.equal(#open, 1)
+			t.equal(open[1], "Menu")
 		end
-		t.equal(#Tutorial.unlocked(sch, 99), #sch)
-		for i = 2, #sch do
-			t.truthy(sch[i].At > sch[i - 1].At)
+		t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
+	end)
+
+	t.test("forward: só o que aproxima do destino conta como caminho", function()
+		t.truthy(Tutorial.forward(0, 0, 50, 0, 500, 0))
+		t.falsy(Tutorial.forward(0, 0, -50, 0, 500, 0)) -- para trás
+		t.falsy(Tutorial.forward(0, 0, 0, 50, 500, 0)) -- de lado
+	end)
+
+	t.test("dashes: dentro do retângulo, cantos fechados e sem passar do teto", function()
+		local a = TutorialConfig.Area
+		for _, rect in { { 0, 0, 20, 30 }, { -900, -800, 900, 800 } } do
+			local out = Tutorial.dashes(rect, a.Dash, a.Space, a.Max)
+			t.truthy(#out >= 8 and #out <= a.Max + 8)
+			for _, d in out do
+				local hx = if d.AlongX then d.Length / 2 else 0
+				local hz = if d.AlongX then 0 else d.Length / 2
+				t.truthy(d.X - hx >= rect[1] - 1e-6 and d.X + hx <= rect[3] + 1e-6)
+				t.truthy(d.Z - hz >= rect[2] - 1e-6 and d.Z + hz <= rect[4] + 1e-6)
+			end
+			t.near(out[1].X - out[1].Length / 2, rect[1])
 		end
 	end)
 

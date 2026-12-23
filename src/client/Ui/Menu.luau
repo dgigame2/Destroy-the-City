@@ -33,6 +33,7 @@ export type Window = {
 	OnTab: ((number) -> ())?, -- janela "shared": as abas só rolam o painel único até a seção
 	SelectTab: (number) -> (),
 	SetTabsVisible: (boolean) -> (),
+	ShowTab: (number, boolean) -> (), -- só no SHOP: some com uma aba e as outras ocupam o espaço
 	Mark: (number) -> (), -- só pinta a aba ativa (sem trocar de painel)
 }
 
@@ -412,8 +413,22 @@ function Menu.window(
 	end
 	local function layoutShop()
 		local x = 122 -- 14 de folga em cima e 16 nos lados: a moldura ocupa 7
+		local function baseWidth(i: number): number
+			return if #tabs[i].Name > 8 then 100 else 85 -- FOREVER XP precisa de mais largura
+		end
+		local free, shown = 0, 0
 		for i, button in buttons do
-			local tabW = if #tabs[i].Name > 8 then 100 else 85 -- FOREVER XP precisa de mais largura
+			if button.Visible then
+				shown += 1
+			else
+				free += baseWidth(i) + 6
+			end
+		end
+		for i, button in buttons do
+			if not button.Visible then
+				continue
+			end
+			local tabW = baseWidth(i) + free / shown
 			button.Size = UDim2.fromOffset(tabW, 50)
 			button.Position = UDim2.fromOffset(x + tabW / 2, 14 + 25)
 			x += tabW + 6
@@ -428,11 +443,19 @@ function Menu.window(
 			Menu.fitText(art.Caption, tabW + 4)
 			art.Caption.Size = UDim2.fromOffset(tabW - 8, 17)
 		end
-		panes[1].Position = UDim2.fromOffset(14, 68)
-		panes[1].Size = UDim2.fromOffset(w - 32, h - 79)
 	end
 	if shop then
 		layoutShop()
+		-- só aqui: depois o ShopFx centraliza o painel, e repor a posição (ex.: ao sumir uma aba) o jogaria para fora
+		panes[1].Position = UDim2.fromOffset(14, 68)
+		panes[1].Size = UDim2.fromOffset(w - 32, h - 79)
+	end
+	window.ShowTab = function(index: number, visible: boolean)
+		local button = buttons[index]
+		if shop and button and button.Visible ~= visible then
+			button.Visible = visible
+			layoutShop()
+		end
 	end
 	local function minHeightOf(compact: boolean): number
 		if #tabs <= 1 then

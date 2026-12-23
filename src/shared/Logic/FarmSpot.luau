@@ -11,9 +11,14 @@ local FarmSpot = {}
 
 export type Config = { Cell: number, Exclude: { [string]: boolean } }
 type Placement = { Template: string, X: number, Z: number, Removed: boolean? }
-type Region = { Ids: { number }, Cells: { [string]: number } }
+type Region = { Ids: { number } }
 
--- É construção (não poste, planta ou veículo), dá XP e o nível já quebra com dano cheio?
+-- Dá XP e o nível já quebra com dano cheio? Vale para tudo: cerca, placa, carro, construção.
+function FarmSpot.breaks(rcfg: Resistance.Config, info: any, level: number, form: number): boolean
+	return info.Xp > 0 and Resistance.factor(rcfg, info.Class, form, level, info.MinLevel) == 1
+end
+
+-- O mesmo, só para construção (não poste, planta ou veículo): alvo de seta, região e nascimento.
 function FarmSpot.breakable(
 	rcfg: Resistance.Config,
 	spawnCfg: any, -- TutorialConfig.Spawn (Structures)
@@ -22,9 +27,30 @@ function FarmSpot.breakable(
 	level: number,
 	form: number
 ): boolean
-	return info.Xp > 0
-		and StarterCluster.structure(info, template, spawnCfg)
-		and Resistance.factor(rcfg, info.Class, form, level, info.MinLevel) == 1
+	return StarterCluster.structure(info, template, spawnCfg) and FarmSpot.breaks(rcfg, info, level, form)
+end
+
+-- Construção para onde a seta aponta: a 1ª viva do quadrado com mais construções vivas; nil = caíram todas.
+function FarmSpot.goal(cfg: Config, ids: { number }, placements: { Placement }, dead: { [number]: any }): number?
+	local cells: { [string]: number } = {}
+	local function cellOf(id: number): string
+		local p = placements[id]
+		return `{p.X // cfg.Cell}:{p.Z // cfg.Cell}`
+	end
+	for _, id in ids do
+		if not dead[id] then
+			local cell = cellOf(id)
+			cells[cell] = (cells[cell] or 0) + 1
+		end
+	end
+	local target, most = nil, 0
+	for _, id in ids do
+		local count = if dead[id] then 0 else cells[cellOf(id)]
+		if count > most then
+			target, most = id, count
+		end
+	end
+	return target
 end
 
 -- Devolve (região, construção para onde a seta aponta, todas as construções recomendadas nela); nil = nada para quebrar.
@@ -42,9 +68,6 @@ function FarmSpot.recommend(
 	local best: Region? = nil
 	local bestName: string? = nil
 	local order: { string } = {}
-	local function cellOf(p: Placement): string
-		return `{p.X // cfg.Cell}:{p.Z // cfg.Cell}`
-	end
 	for id, info in infos do
 		local p = placements[id]
 		if
@@ -60,13 +83,11 @@ function FarmSpot.recommend(
 		end
 		local region = regions[name]
 		if region == nil then
-			region = { Ids = {}, Cells = {} }
+			region = { Ids = {} }
 			regions[name] = region
 			table.insert(order, name)
 		end
 		table.insert(region.Ids, id)
-		local cell = cellOf(p)
-		region.Cells[cell] = (region.Cells[cell] or 0) + 1
 	end
 	for _, name in order do
 		if best == nil or #regions[name].Ids > #best.Ids then
@@ -76,15 +97,7 @@ function FarmSpot.recommend(
 	if best == nil then
 		return nil, nil, {}
 	end
-	-- a seta vai para a 1ª construção do quadrado mais cheio da região
-	local target, most = nil, 0
-	for _, id in best.Ids do
-		local count = best.Cells[cellOf(placements[id])]
-		if count > most then
-			target, most = id, count
-		end
-	end
-	return bestName, target, best.Ids
+	return bestName, FarmSpot.goal(cfg, best.Ids, placements, {}), best.Ids
 end
 
 return FarmSpot

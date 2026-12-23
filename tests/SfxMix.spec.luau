@@ -13,4 +13,12 @@ return function(t)
 		t.equal(SfxMix.slot({ 1, 1 }, 1, 2), nil)
 		t.equal(SfxMix.slot({ 2, 2 }, 0, 2), nil)
 	end)
+
+	t.test("variação: cobre todas e nunca repete a anterior", function()
+		t.equal(SfxMix.variant(1, 1, 0.9), 1)
+		t.equal(SfxMix.variant(3, nil, 0.99), 3)
+		t.equal(SfxMix.variant(3, 1, 0), 2)
+		t.equal(SfxMix.variant(3, 2, 0), 1)
+		t.equal(SfxMix.variant(3, 3, 0.99), 2)
+	end)
 end

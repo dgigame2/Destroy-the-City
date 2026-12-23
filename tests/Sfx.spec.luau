@@ -24,7 +24,7 @@ return function(t)
 
 	t.test("sons que tocam muito ficam baixos; os do jogador dominam a UI", function()
 		t.truthy(SfxConfig.Kinds.CrateTick.Sound.Volume <= 0.3)
-		t.truthy(SfxConfig.Kinds.Denied.Sound.Volume <= 0.3)
+		t.truthy(SfxConfig.Kinds.Denied.Sound.Volume <= 1) -- arquivo baixo na origem (docs/audio-audit)
 		t.truthy(SfxConfig.Kinds.Death.Sound.Volume > SfxConfig.Kinds.Denied.Sound.Volume)
 	end)
 

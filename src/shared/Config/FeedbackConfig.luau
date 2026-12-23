@@ -8,7 +8,17 @@
 -- Number: Color, Format ("+%d", "-%d", texto fixo...), Merge = segundos em que números seguidos se somam.
 -- Sons "rbxasset://sounds/..." vêm junto com o Roblox (não precisam de upload).
 
-export type Sound = { Id: string, Volume: number, Pitch: number, Jitter: number, MinGap: number }
+-- Eq = ganhos em dB { grave < 400 Hz, médio, agudo > 4 kHz } (EqualizerSoundEffect). Números: docs/audio-audit.
+export type Sound = {
+	Id: string,
+	Volume: number,
+	Pitch: number,
+	Jitter: number,
+	MinGap: number,
+	Eq: { number }?,
+	Start: number?, -- segundo onde o arquivo começa a tocar (pula o silêncio)
+	Length: number?, -- corta (com fade) depois de tantos segundos
+}
 export type Shake = { Camera: number?, Ui: number?, Seconds: number }
 -- Hidden = true: esse tipo NÃO mostra número (decisão do usuário, 16/11/2026: "+1" a cada clique e no prêmio
 -- poluía a tela). O som e o balanço continuam.
@@ -21,7 +31,7 @@ export type Number = {
 	Scale: number?,
 }
 export type Haptic = { Power: number, Ms: number, Gap: number }
-export type Kind = { Sound: Sound, Shake: Shake, Number: Number }
+export type Kind = { Sound: Sound, Variants: { Sound }?, Shake: Shake, Number: Number }
 
 local POP = "rbxassetid://109359226723492"
 local COIN = "rbxassetid://135483737426662"
@@ -32,14 +42,45 @@ local BUBBLE = "rbxassetid://137273815815490"
 local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
 local OUCH = "rbxasset://sounds/impact_water.mp3"
 
-local function sound(id: string, volume: number, pitch: number, jitter: number, minGap: number): Sound
-	return { Id = id, Volume = volume, Pitch = pitch, Jitter = jitter, MinGap = minGap }
+local function sound(
+	id: string,
+	volume: number,
+	pitch: number,
+	jitter: number,
+	minGap: number,
+	eq: { number }?,
+	start: number?,
+	length: number?
+): Sound
+	return {
+		Id = id,
+		Volume = volume,
+		Pitch = pitch,
+		Jitter = jitter,
+		MinGap = minGap,
+		Eq = eq,
+		Start = start,
+		Length = length,
+	}
+end
+
+-- pedaço de destruição pequena: jitter e intervalo iguais para todas as variações
+local function debris(
+	id: number,
+	volume: number,
+	pitch: number,
+	minGap: number,
+	start: number,
+	length: number,
+	eq: { number }?
+): Sound
+	return sound(`rbxassetid://{id}`, volume, pitch, 0.08, minGap, eq, start, length)
 end
 
 local kinds: { [string]: Kind } = {
 	-- qualquer botão (número = "+1" pequeno no botão: confirma o toque)
 	Click = {
-		Sound = sound("rbxasset://sounds/switch.wav", 0.25, 1.1, 0.08, 0.05),
+		Sound = sound("rbxasset://sounds/switch.wav", 0.41, 1.1, 0.08, 0.05, { 0, 0, -6 }),
 		-- sem tremida no clique (pedido do usuário 01/12): girava a janela inteira e girado não é recortado
 		Shake = { Seconds = 0.15 },
 		Number = { Color = { 255, 255, 255 }, Format = "+%d", Merge = 0.3, Hidden = true },
@@ -47,28 +88,28 @@ local kinds: { [string]: Kind } = {
 	-- Paleta da UI ("de olhos fechados"): só som, sem tremida nem número. Tocados por client/Feedback.luau:
 	-- Hover (mouse em cima de botão), Open/Close (janelas, Ui/Motion) e Equip (servidor confirmou; desequipar = grave)
 	Hover = {
-		Sound = sound("rbxasset://sounds/switch.wav", 0.07, 1.9, 0.03, 0.08),
+		Sound = sound("rbxasset://sounds/switch.wav", 0.13, 1.4, 0.03, 0.08, { 0, 0, -8 }),
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
 	Open = {
-		Sound = sound("rbxasset://sounds/swoosh.wav", 0.3, 1.6, 0, 0.15),
+		Sound = sound("rbxasset://sounds/swoosh.wav", 0.34, 1.6, 0, 0.15),
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
 	Close = {
-		Sound = sound("rbxasset://sounds/swoosh.wav", 0.22, 1, 0, 0.15),
+		Sound = sound("rbxasset://sounds/swoosh.wav", 0.31, 1, 0, 0.15),
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
 	-- compra com Robux confirmada pelo Roblox (client/Feedback.luau)
 	Purchase = {
-		Sound = sound(TIER_UP, 0.6, 1.15, 0, 0.5),
+		Sound = sound(TIER_UP, 0.46, 1.15, 0, 0.5),
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
 	Equip = {
-		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.35, 1.3, 0, 0.1),
+		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.24, 1.3, 0, 0.1),
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
@@ -81,92 +122,111 @@ local kinds: { [string]: Kind } = {
 	},
 	-- tela NEW LEVEL: cada linha (DAMAGE, HP) estoura ao aparecer
 	LevelUpRow = {
-		Sound = sound(POP, 0.4, 1.15, 0.05, 0.05),
+		Sound = sound(POP, 0.47, 1.15, 0.05, 0.05),
 		Shake = { Ui = 3, Seconds = 0.18 },
 		Number = { Color = { 150, 255, 120 }, Format = "%d", Merge = 0 },
 	},
 	Reward = {
 		-- bolha estourando, um pouco mais grave e variando a cada resgate (parecido, não igual)
-		Sound = sound(BUBBLE, 0.5, 0.9, 0.06, 0.2),
+		Sound = sound(BUBBLE, 0.57, 0.9, 0.06, 0.2),
 		Shake = { Ui = 4, Seconds = 0.25 }, -- o cartão do prêmio é grande: balanço leve (antes 12 "tremia a tela")
 		Number = { Color = { 255, 227, 107 }, Format = "+%d", Merge = 0, Hidden = true }, -- o cartão já mostra o prêmio
 	},
 	-- ===== tornado (client/City/TornadoJuice) =====
 	-- o tornado quebrou algo pequeno perto de você (tom sobe na sequência: Pitch vem do TornadoJuice)
+	-- Variants: um som diferente a cada quebra, sem repetir o anterior (Pro Sound Effects, licenciados pelo Roblox)
 	Smash = {
-		Sound = sound(POP, 0.3, 0.9, 0.08, 0.05),
+		Sound = debris(9118691819, 0.2, 1, 0.35, 0, 0.7), -- pedras soltas
+		Variants = {
+			debris(9114199750, 0.16, 1, 0.35, 0, 0.7), -- reboco
+			debris(9113481220, 0.67, 1, 0.35, 0.28, 0.7), -- madeira
+			debris(9117859890, 0.2, 0.9, 0.35, 0.28, 0.7, { 0, 0, -10 }), -- cerâmica
+			debris(9114591515, 0.11, 0.9, 0.35, 1.08, 0.7, { 0, -3, -10 }), -- vidro
+			debris(9120801590, 0.08, 0.95, 0.35, 0, 0.7, { 0, 0, -8 }), -- madeira estalando
+			debris(9116537007, 0.1, 0.9, 0.35, 0, 0.7), -- lata grande
+			debris(9120256999, 0.13, 0.85, 0.35, 0.05, 0.7, { 0, 0, -6 }), -- lixeira
+			debris(9114686041, 0.24, 1, 0.35, 0.45, 0.7), -- madeira se desfazendo
+		},
 		Shake = { Camera = 0.08, Seconds = 0.12 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
-	-- construção grande desabou perto de você: estrondo grave
+	-- construção grande desabou perto de você: estrondo (também varia)
 	Crash = {
-		Sound = sound(BOOM, 0.55, 0.7, 0.08, 0.15),
+		Sound = sound("rbxassetid://9126240449", 0.41, 0.9, 0.08, 0.9, nil, 0.34, 1.6), -- madeira rachando
+		Variants = {
+			sound("rbxassetid://9120957493", 0.2, 0.85, 0.08, 0.9, { 0, 0, -6 }, 0.07, 1.6), -- telhado
+			sound(BOOM, 0.37, 0.7, 0.08, 0.9, { -4, 4, 0 }, 0, 1.6), -- explosão antiga
+			sound("rbxassetid://9119042093", 0.65, 1, 0.08, 0.9, { -4, 6, 0 }, 0.12, 1.6), -- rocha
+			sound("rbxassetid://9120957469", 0.12, 0.9, 0.08, 0.9, { 0, 0, -10 }, 0.85, 1.6), -- telhado 2
+			sound("rbxassetid://9120957463", 0.08, 0.85, 0.08, 0.9, { 0, 0, -6 }, 0.28, 1.6), -- telhado 3
+			sound("rbxassetid://9120963881", 0.38, 0.9, 0.08, 0.9, nil, 0.5, 1.6), -- tábuas rachando
+		},
 		Shake = { Camera = 0.45, Seconds = 0.35 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
 	-- XP ganho (somado em sequência, sai do tornado)
 	Xp = {
-		Sound = sound(COIN, 0.08, 1.2, 0.08, 0.3),
+		Sound = sound(COIN, 0.11, 1.2, 0.08, 0.3),
 		Shake = { Camera = 0.02, Seconds = 0.1 },
 		Number = { Color = { 255, 216, 0 }, Format = "+%d XP", Merge = 0.6, Outline = 3.5, Scale = 1.25 },
 	},
 	-- EVOLVE: subiu de nível (número = nível novo)
 	Evolve = {
-		Sound = sound(TIER_UP, 0.6, 1, 0, 0.2),
+		Sound = sound(TIER_UP, 0.46, 1, 0, 0.2),
 		Shake = { Camera = 0.7, Seconds = 0.4 },
 		Number = { Color = { 125, 255, 138 }, Format = "LV %d!", Merge = 0 },
 	},
 	-- REBIRTH feito (número = total de rebirths)
 	Rebirth = {
-		Sound = sound(TIER_UP, 0.8, 0.75, 0, 1),
+		Sound = sound(TIER_UP, 0.59, 0.75, 0, 1),
 		Shake = { Camera = 1.2, Seconds = 0.7 },
 		Number = { Color = { 255, 214, 70 }, Format = "REBIRTH %d!", Merge = 0 },
 	},
 	-- você destruiu outro tornado (número = XP ganho)
 	Kill = {
-		Sound = sound(BOOM, 0.8, 1.1, 0.03, 0.2),
+		Sound = sound(BOOM, 0.84, 1.1, 0.03, 0.2),
 		Shake = { Camera = 1, Seconds = 0.45 },
 		Number = { Color = { 255, 216, 0 }, Format = "+%d XP", Merge = 0, Outline = 3.5, Scale = 1.25 },
 	},
 	-- skill (Q) lançada: whoosh grave, tremida mínima (o burst final é que treme)
 	SkillCast = {
-		Sound = sound("rbxasset://sounds/swoosh.wav", 0.5, 0.65, 0.08, 0.2),
+		Sound = sound("rbxasset://sounds/swoosh.wav", 1, 0.65, 0.08, 0.2),
 		Shake = { Camera = 0.04, Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
 	-- skill terminou em burst: estrondo (Strength = força do burst; a tremida vem do SkillLooks)
 	SkillBurst = {
-		Sound = sound(BOOM, 0.7, 0.8, 0.06, 0.25),
+		Sound = sound(BOOM, 0.46, 0.8, 0.06, 0.25, { -4, 4, 0 }),
 		Shake = { Camera = 0.1, Seconds = 0.2 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
 	-- explosão do fim do Black Hole (Strength = 0..1 pela distância da câmera): tremida breve
 	BlackHoleBlast = {
-		Sound = sound(BOOM, 0.8, 0.5, 0.05, 0.3),
+		Sound = sound(BOOM, 0.48, 0.65, 0.05, 0.3, { -4, 6, 0 }),
 		Shake = { Camera = 0.9, Seconds = 0.3 },
 		Number = { Color = { 220, 190, 255 }, Format = "%d", Merge = 0 },
 	},
 	-- erupção do Volcanic Cataclysm (rachaduras de lava; Strength = 0..1 pela distância da câmera; no lugar do SkillBurst)
 	MagmaErupt = {
-		Sound = sound(BOOM, 0.75, 0.6, 0.05, 0.3),
+		Sound = sound(BOOM, 0.58, 0.7, 0.05, 0.3, { -4, 4, 0 }),
 		Shake = { Camera = 1.2, Seconds = 0.7 },
 		Number = { Color = { 255, 140, 40 }, Format = "%d", Merge = 0 },
 	},
 	-- raio do Supertornado caiu (Strength = 0..1 pela distância da câmera)
 	Thunder = {
-		Sound = sound(BOOM, 0.8, 1.35, 0.06, 0.2),
+		Sound = sound(BOOM, 0.63, 1.35, 0.06, 0.2),
 		Shake = { Camera = 0.9, Seconds = 0.35 },
 		Number = { Color = { 170, 215, 255 }, Format = "%d", Merge = 0 },
 	},
 	-- objeto do Vento disparou um buff (só o seu): estalo curto
 	WindFx = {
-		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.25, 0.7, 0.08, 0.35),
+		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.22, 0.7, 0.08, 0.35),
 		Shake = { Camera = 0.03, Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
 	-- levou dano de outro tornado (número = vida perdida)
 	Hurt = {
-		Sound = sound(OUCH, 0.35, 0.8, 0.08, 0.15),
+		Sound = sound(OUCH, 0.3, 0.8, 0.08, 0.15, { 0, 0, -8 }),
 		Shake = { Camera = 0.3, Seconds = 0.2 },
 		Number = { Color = { 255, 110, 110 }, Format = "-%d", Merge = 0.5 },
 	},
@@ -192,8 +252,8 @@ return table.freeze({
 		BigHeight = 24, -- construção com essa altura (studs) ou mais = estrondo (Crash) em vez de pop
 		FirstStrength = 1.6, -- primeira destruição da sessão: estrondo (Crash) com a tremida x isto
 		StreakWindow = 0.8, -- segundos entre quebras para a sequência continuar
-		StreakStep = 0.04, -- o tom sobe 4% por quebra seguida...
-		StreakCap = 12, -- ...até 12 quebras (+48%)
+		StreakStep = 0.015, -- o tom sobe 1,5% por quebra seguida (mais que isso fica estridente)...
+		StreakCap = 12, -- ...até 12 quebras (+18%)
 		WindId = "rbxasset://sounds/action_falling.ogg", -- vento em loop (vem no cliente do Roblox)
 		WindVolume = { Base = 0.12, Step = 0.012, Max = 0.45 }, -- cresce com o nível
 		WindPitch = { Base = 1.15, Step = -0.015, Min = 0.7 }, -- fica mais grave com o nível

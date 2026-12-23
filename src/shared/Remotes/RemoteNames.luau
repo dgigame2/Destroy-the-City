@@ -8,6 +8,8 @@ return table.freeze({
 		-- servidor -> todos: ({ Seq, Groups = { { Owner, Start, Ids } } }) quem derrubou as construções do lote Seq quando foi um
 		-- Black Hole (dono + hora de início do Q). Um por lote, sai ANTES do CityDelta do mesmo Seq; nada por fragmento.
 		CityCause = "CityCause",
+		Loaded = "Loaded", -- cliente -> servidor: (aparelho) cidade montada, controle liberado: começa o escudo da 1ª entrada
+		TutorialHint = "TutorialHint", -- cliente -> servidor: () a dica de "parado" apareceu (só métrica, 1 vez)
 		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon)
 		Notice = "Notice", -- servidor -> cliente: (texto) aviso na tela
 		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) solta o PULL (clique); recarga, carga e alvo no servidor
@@ -16,7 +18,10 @@ return table.freeze({
 		Killed = "Killed", -- servidor -> quem matou: (nome da vítima, segundos do bônus de XP de destruição; 0 = sem recompensa)
 		KillFeed = "KillFeed", -- servidor -> todos: (nome de quem matou, nome da vítima) aviso no topo (City/KillFeed)
 		SaveSettings = "SaveSettings", -- cliente -> servidor: (tabela) opções do menu Settings (Logic/Settings limpa)
-		AdminFx = "AdminFx", -- servidor -> todos: (tipo "Cow"/"Shark"/"Meteor", x, z, x2, z2, segundos) show de evento ADMIN
+		Sprint = "Sprint", -- cliente -> servidor: (ligado) liga/desliga o SPRINT; só vale para quem tem o passe
+		AutoCrateOpened = "AutoCrateOpened", -- servidor -> cliente: (caixa, { {Id, Result, Scrap} }) o AUTO OPEN abriu uma caixa
+		AdminFx = "AdminFx", -- servidor -> todos: (tipo "Cow"/"Meteor"/"SharkJump", x, z, y, s que a vaca fica, segundos) show de evento ADMIN
+		AdminReward = "AdminReward", -- servidor -> cliente: (texto) prêmio da vaca/tubarão flutuando na tela
 		-- cliente -> servidor: () pronto para desenhar; servidor -> cliente: (novas {id,x,y,z,...}, pegas {id}, sumidas {id})
 		Orbs = "Orbs",
 		OrbAlert = "OrbAlert", -- servidor -> cliente: (x, z) Storm Orb nasceu (aviso + setas); () sem posição = acabou
@@ -39,6 +44,7 @@ return table.freeze({
 		Evolve = "Evolve", -- () -> sucesso (sobe todos os níveis pagos; o servidor confere)
 		Special = "Special", -- (dirX, dirZ, pontoX?, pontoZ?) -> nome da skill ou nil (Q; o servidor confere vida, forma, recarga e alcance)
 		WindCrate = "WindCrate", -- (caixa, 1 ou 3) -> (sucesso, { {Id, Result} } ou motivo) comprar caixa de Objetos com Scrap
+		AutoCrate = "AutoCrate", -- (caixa, ou false = desligar) -> (sucesso, motivo) AUTO OPEN; só com o passe. Estado no atributo AutoCrate
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
 		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
 		Retention = "Retention",

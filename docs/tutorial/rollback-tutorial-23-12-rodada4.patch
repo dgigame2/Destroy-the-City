@@ -1,0 +1,119 @@
+--- a/src/client/City/CityClient.luau
++++ b/src/client/City/CityClient.luau
+@@ -22,0 +23 @@
++local StarterCluster = require(Shared.Logic.StarterCluster)
+@@ -296,2 +297,21 @@
+--- Junta num Model só todas as construções vivas e montadas que o nível já quebra (um Highlight nele acende todas).
+--- grid = onde procurar (nil = as do tutorial); radius negativo devolve todas ao lugar. Devolve também quantas são.
++-- Cercas, placas, plantas, veículos...: tudo que dá XP e não é construção. O nível é conferido na hora de acender.
++local propGrid: SpatialGrid.Grid? = nil
++local function props(): SpatialGrid.Grid
++	local grid = propGrid
++	if grid then
++		return grid
++	end
++	grid = SpatialGrid.new(MatchConfig.GridCell)
++	for id, info in infos do
++		if info.Xp > 0 and not StarterCluster.structure(info, placements[id].Template, TutorialConfig.Spawn) then
++			local b = info.Box
++			SpatialGrid.insert(grid :: SpatialGrid.Grid, id, b[1], b[2], b[3], b[4])
++		end
++	end
++	propGrid = grid
++	return grid :: SpatialGrid.Grid
++end
++
++-- Junta num Model só tudo que está vivo, montado e o nível já quebra (um Highlight nele acende todos).
++-- grid = onde procurar construções (nil = as do tutorial); radius negativo devolve tudo ao lugar.
++-- Devolve também quantas construções e quantos objetos pequenos são.
+@@ -304 +324 @@
+-): (Model?, number)
++): (Model?, number, number)
+@@ -307 +327 @@
+-		return nil, 0
++		return nil, 0, 0
+@@ -328,0 +349,10 @@
++	local small = 0
++	for _, id in SpatialGrid.queryCircle(props(), x, z, math.min(radius, TutorialConfig.TargetCue.PropRadius)) do
++		if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) then
++			local model = LodManager.model(id)
++			if model and model.Parent then
++				wanted[model] = true
++				small += 1
++			end
++		end
++	end
+@@ -339 +369 @@
+-	return group, count
++	return group, count, small
+--- a/src/client/City/TutorialClient.luau
++++ b/src/client/City/TutorialClient.luau
+@@ -530 +530 @@
+-	-- brilho em todas as construções que o nível quebra, o jogo todo: no tutorial até longe; depois, as de perto
++	-- brilho em tudo que o nível quebra (até cerca e placa), o jogo todo: no tutorial até longe; depois, as de perto
+@@ -538 +538 @@
+-		local group, count = CityClient.groupTargets(CityClient.levelGrid(level), x, z, radius, level)
++		local group, count, small = CityClient.groupTargets(CityClient.levelGrid(level), x, z, radius, level)
+@@ -541 +541 @@
+-		glow.Enabled = count > 0
++		glow.Enabled = count + small > 0
+@@ -916,10 +916 @@
+-				local preferred = UserInputService.PreferredInput
+-				if not hasNearbyTargets and target == nil then
+-					text = C.Text.FindBuilding
+-				elseif preferred == Enum.PreferredInput.Touch then
+-					text = C.Text.DestroyTouch
+-				elseif preferred == Enum.PreferredInput.KeyboardAndMouse then
+-					text = C.Text.DestroyKeys
+-				else
+-					text = C.Text.Destroy
+-				end
++				text = if not hasNearbyTargets and target == nil then C.Text.FindBuilding else C.Text.Destroy
+--- a/src/shared/Config/TutorialConfig.luau
++++ b/src/shared/Config/TutorialConfig.luau
+@@ -15,3 +15 @@
+-		Destroy = "MOVE INTO THE GLOWING HOUSE",
+-		DestroyKeys = "WASD: HIT THE GLOWING HOUSE",
+-		DestroyTouch = "DRAG TO THE GLOWING HOUSE",
++		Destroy = "HIT THE GLOWING HOUSE", -- sem ensinar a andar (WASD): pedido do usuário
+@@ -108,0 +107 @@
++		PropRadius = 130, -- cerca, placa, arbusto, carro...: são muitos, só os de perto brilham
+--- a/src/shared/Logic/FarmSpot.luau
++++ b/src/shared/Logic/FarmSpot.luau
+@@ -16 +16,6 @@
+--- É construção (não poste, planta ou veículo), dá XP e o nível já quebra com dano cheio?
++-- Dá XP e o nível já quebra com dano cheio? Vale para tudo: cerca, placa, carro, construção.
++function FarmSpot.breaks(rcfg: Resistance.Config, info: any, level: number, form: number): boolean
++	return info.Xp > 0 and Resistance.factor(rcfg, info.Class, form, level, info.MinLevel) == 1
++end
++
++-- O mesmo, só para construção (não poste, planta ou veículo): alvo de seta, região e nascimento.
+@@ -25,3 +30 @@
+-	return info.Xp > 0
+-		and StarterCluster.structure(info, template, spawnCfg)
+-		and Resistance.factor(rcfg, info.Class, form, level, info.MinLevel) == 1
++	return StarterCluster.structure(info, template, spawnCfg) and FarmSpot.breaks(rcfg, info, level, form)
+--- a/tests/FarmSpot.spec.luau
++++ b/tests/FarmSpot.spec.luau
+@@ -52,0 +53 @@
++			t.truthy(FarmSpot.breaks(R, prop, 1, 1)) -- cerca, placa...: brilha, mas não vira alvo da seta
+--- a/src/client/City/TornadoClient.luau
++++ b/src/client/City/TornadoClient.luau
+@@ -904,0 +905 @@
++	local actionIcon: ImageLabel? = nil -- setas de rebirth: só no REBIRTH, nunca no EVOLVE
+@@ -906,0 +908 @@
++		actionIcon = icon
+@@ -959,2 +961 @@
+-			-- fwjelaa-ignore: findfirstchild-chain (resultado testado com `if icon`)
+-			local icon = actionHit:FindFirstChild("ActionIcon") :: ImageLabel?
++			local icon = actionIcon
+@@ -968,0 +970,4 @@
++			if icon and not icon.Visible then -- EVOLVE: só o nome, no meio
++				actionText.AnchorPoint = Vector2.new(0.5, 0.5)
++				actionText.Position = UDim2.fromScale(0.5, 0.5)
++			end
+@@ -1530,0 +1536,4 @@
++			if actionIcon and actionIcon.Visible == evolve then
++				actionIcon.Visible = not evolve
++				fitAction()
++			end

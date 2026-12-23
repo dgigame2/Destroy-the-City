@@ -37,6 +37,12 @@ function RegionClient.at(x: number, z: number): string?
 	return if set then Regions.find(set, x, z) else nil
 end
 
+-- Retângulo (studs) da região do mapa em volta do ponto; nil no Default (é o resto da cidade, sem borda própria).
+function RegionClient.rect(x: number, z: number): { number }?
+	local set = regionSet
+	return if set then Regions.rect(set, x, z) else nil
+end
+
 local function setup(): (Regions.Set?, number?)
 	local mapId = ReplicatedStorage:GetAttribute("MatchMap")
 	local def = if type(mapId) == "string" then RegionConfig.Maps[mapId] else nil
@@ -60,7 +66,7 @@ function RegionClient.init()
 		local set, margin
 		while set == nil do
 			task.wait(0.5)
-			if CityClient.isReady() then
+			if CityClient.hasEntered() then
 				set, margin = setup()
 			end
 		end

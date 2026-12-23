@@ -1,6 +1,6 @@
 --!strict
 -- Barra de vida em cima do que está apanhando perto do seu tornado (a vida vem do CityClient; aqui só desenha).
--- Objeto que cai no primeiro golpe não mostra barra. Construção acima da sua forma fica laranja e diz o nível dela.
+-- Objeto que cai no primeiro golpe não mostra barra. Construção acima da sua forma fica laranja e diz TOO STRONG e o nível dela.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -103,7 +103,7 @@ local function onDamaged(id: number, info: MatchCity.Info, groundY: number, hp: 
 	local text = `{short(hp)}/{short(info.MaxHp)}`
 	if strong then
 		local need = if classStrong then tcfg.Forms[info.Class].From else 0
-		text ..= `  LVL {math.max(need, info.MinLevel)}`
+		text = `TOO STRONG: LVL {math.max(need, info.MinLevel)}`
 	end
 	bar.Label.Text = text
 	bar.Gui.Enabled = true

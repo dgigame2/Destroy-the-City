@@ -24,6 +24,7 @@ local Remotes = require(Shared.Remotes)
 local Feedback = require(script.Parent.Parent.Feedback)
 local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
+local NoticeQueue = require(script.Parent.NoticeQueue)
 
 local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
@@ -43,6 +44,7 @@ export type Snapshot = {
 		Day: number,
 		Days: number,
 		Claimable: boolean,
+		CanClaim: boolean,
 		Cards: { { Icon: string, Short: string } },
 		TodayText: string,
 		TomorrowText: string,
@@ -123,7 +125,15 @@ function RewardsData.snapshot(): Snapshot
 	local perks = decode("Perks")
 	local snapshot: Snapshot = {
 		Ready = s ~= nil,
-		Login = { Day = 1, Days = 7, Claimable = false, Cards = {}, TodayText = "", TomorrowText = "" },
+		Login = {
+			Day = 1,
+			Days = 7,
+			Claimable = false,
+			CanClaim = false,
+			Cards = {},
+			TodayText = "",
+			TomorrowText = "",
+		},
 		Gifts = {},
 		GiftPrize = {},
 		GiftIcon = {},
@@ -176,7 +186,7 @@ function RewardsData.snapshot(): Snapshot
 			Prize = Rewards.prizeText(s.Bonus.XpBar, s.Bonus.Scrap),
 		}
 	end
-	-- o login é pago sozinho ao entrar (servidor); aqui só mostra o dia e o bônus
+	-- O dia permanece resgatável até o CLAIM manual confirmado pelo servidor.
 	local login = s.Login
 	if login then
 		local mult = login.Mult or 1
@@ -187,17 +197,21 @@ function RewardsData.snapshot(): Snapshot
 		end
 		local _, _, todayText = loginDay(login.Day, mult)
 		local _, _, tomorrowText = loginDay(login.TomorrowDay, mult)
+		local hp = localPlayer:GetAttribute("Hp")
+		local alive = localPlayer:GetAttribute("InMatch") == true and type(hp) == "number" and hp > 0
+		local hasBuff = Wind.loginPrize(WindConfig :: any, login.Day, mult).Buff ~= nil
 		snapshot.Login = {
 			Day = login.Day,
 			Days = login.Max,
 			Claimable = login.Claimed ~= true,
+			CanClaim = Rewards.dailyCanClaim(login.Claimed == true, hasBuff, alive),
 			Cards = cards,
 			TodayText = todayText,
 			TomorrowText = tomorrowText,
 		}
 	end
 	snapshot.PrizeCount = Rewards.prizeCount({
-		LoginClaimable = false, -- não há botão de pegar login: não acende a bolinha
+		LoginClaimable = snapshot.Login.Claimable,
 		Gifts = snapshot.Gifts,
 		Goals = {}, -- quest pronta se pega no painel QUESTS, não na REWARDS
 		BonusReady = snapshot.Bonus ~= nil and snapshot.Bonus.Ready,
@@ -231,7 +245,6 @@ local toastBody: TextLabel? = nil
 local toastDisc: Frame? = nil
 local toastIcon: ImageLabel? = nil
 local toastFit: UIScale? = nil
-local toastToken = 0
 local currencyBurst: CanvasGroup? = nil
 local currencyBurstRotation: Tween? = nil
 local currencyBurstFade: Tween? = nil
@@ -367,7 +380,7 @@ local function toastTop(gui: ScreenGui): number
 	return top + height + UiConfig.RewardToast.Gap
 end
 
-local function showGot(info: any)
+local function renderGot(info: any)
 	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
 		return
 	end
@@ -483,7 +496,6 @@ local function showGot(info: any)
 		toastGui = gui
 		gui.Destroying:Once(function()
 			if toastGui == gui then
-				toastToken += 1
 				stopCurrencyBurst()
 				toastGui, toastBody, toastRow, toastDisc, toastIcon, toastFit, currencyBurst =
 					nil, nil, nil, nil, nil, nil, nil
@@ -491,7 +503,8 @@ local function showGot(info: any)
 		end)
 	end
 	local gui = toastGui :: ScreenGui
-	local view = Workspace.CurrentCamera.ViewportSize
+	local camera = Workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else gui.AbsoluteSize
 	if toastFit and toastBody and toastRow and toastDisc and toastIcon then
 		toastFit.Scale = math.clamp(math.min(view.X, view.Y) / look.Ref, look.MinScale, look.MaxScale)
 		toastBody.Text = table.concat(lines, "\n")
@@ -504,25 +517,36 @@ local function showGot(info: any)
 		toastIcon.Image = art or ""
 		showCurrencyBurst(toastDisc, hasScrap or hasGears, look.Seconds)
 		toastRow.Position = UDim2.new(0.5, 0, 0, toastTop(gui))
+		toastRow.Visible = true
 	end
-	toastToken += 1
-	local token = toastToken
 	gui.Enabled = true
 	if toastRow then
-		task.defer(WindowFx.burst, toastRow) -- showGot só roda com o prêmio confirmado pelo servidor
+		task.defer(WindowFx.burst, toastRow) -- prêmio confirmado pelo servidor
 	end
-	task.delay(look.Seconds, function()
-		if toastToken == token then
-			stopCurrencyBurst()
-			if gui.Parent ~= nil then
-				gui.Enabled = false
-			end
+	task.wait(look.Seconds)
+end
+
+local function showGot(info: any)
+	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
+		return
+	end
+	NoticeQueue.push(function()
+		renderGot(info)
+	end, function()
+		-- Menu.focus pode restaurar ScreenGui.Enabled; a linha expirada deve continuar invisível.
+		if toastRow then
+			toastRow.Visible = false
 		end
+		if toastGui then
+			toastGui.Enabled = false
+		end
+		stopCurrencyBurst()
 	end)
 end
 
 -- kind: "Gift" | "Goal" | "Bonus" | "Login". O servidor confere e entrega; aqui só toca o som e mostra o prêmio.
 -- onPaid (opcional): chamado só quando o servidor aceitou (antes do notify), para o efeito de recompensa de quem chamou.
+local loginBusy = false
 function RewardsData.claim(kind: string, index: number?, onPaid: ((info: any) -> ())?)
 	local action = if kind == "Gift"
 		then "gift"
@@ -530,11 +554,17 @@ function RewardsData.claim(kind: string, index: number?, onPaid: ((info: any) ->
 		elseif kind == "Bonus" then "bonus"
 		elseif kind == "Login" then "login"
 		else nil
-	if action == nil then
+	if action == nil or (action == "login" and loginBusy) then
 		return
+	end
+	if action == "login" then
+		loginBusy = true
 	end
 	task.spawn(function()
 		local ok, info = invoke(action, index)
+		if action == "login" then
+			loginBusy = false
+		end
 		if ok and type(info) == "table" then
 			Feedback.play("Reward", { NoNumber = true })
 			if onPaid then

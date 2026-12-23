@@ -32,6 +32,7 @@ export type Pass = {
 	Text: string,
 	Theme: string,
 	Short: string?,
+	ShopHidden: boolean?, -- vendido só no botão dele (fora da aba PASSES, que é uma página cheia de 6)
 }
 
 local icons = {
@@ -181,10 +182,10 @@ local passes: { Pass } = {
 		Theme = "offerViolet",
 	},
 	{
-		Key = "TurboWind",
+		Key = "TurboWind", -- o jogador vê SPRINT (liga/desliga no HUD, remote Sprint)
 		PassId = 0,
 		Price = "199",
-		Name = "TURBO WIND",
+		Name = "SPRINT",
 		Icon = icons.TurboWind,
 		Text = "2x Move Speed",
 		Theme = "offerCyan",
@@ -198,6 +199,16 @@ local passes: { Pass } = {
 		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x daily Scrap, +50% buff time",
 		Short = "Gold tag, +10% XP and more perks",
 		Theme = "offerGold",
+	},
+	{
+		Key = "AutoCrate", -- botão AUTO OPEN na janela de caixas (WindService abre no servidor)
+		PassId = 0,
+		Price = "199",
+		Name = "AUTO OPEN",
+		Icon = icons.Chest,
+		Text = "Opens crates for you while you play",
+		Theme = "offerOrange",
+		ShopHidden = true,
 	},
 }
 
@@ -237,6 +248,24 @@ return table.freeze({
 	}),
 	-- eventos para o servidor inteiro (aba ADMIN). Kind/Mult/Seconds = evento pronto (AdminEvents); sem Kind = ainda sem efeito,
 	-- e sem produto no ProductConfig o cartão fica SOON.
+	-- COW PARTY / SHARK ATTACK / METEOR STORM / PARTY: zona vermelha, um prêmio por golpe (Logic/AdminDrop)
+	EventDrop = table.freeze({
+		CowRadius = 100, -- studs: zona da vaca (o maior tornado tem raio ~56 no nível 24)
+		SharkRadius = 90, -- studs: poça do tubarão
+		Fall = 5, -- s de alerta piscando (com contagem) até a vaca bater no chão
+		MeteorRadius = 55, -- studs: zona de cada meteoro
+		MeteorFall = 5, -- s de alerta piscando (com contagem) até a explosão
+		Charge = 8, -- s de cada volta do anel (igual para todos): ao fechar, o tubarão pula
+		Jump = 1.2, -- s do pulo do tubarão
+		PoolSpeed = 10, -- studs/s: a água anda pela cidade e dá para acompanhar
+		DropChance = 0.01, -- chance por golpe de ganhar a Cow / o Shark
+		Scrap = 150, -- só depois do rebirth que abre os objetos
+		GearChance = 0.1,
+		Gears = 1,
+		XpBar = 0.05, -- sem Scrap aberto: fração da barra de XP ...
+		XpMult = 1.1, -- ... ou um buff de XP curto
+		XpSeconds = 10,
+	}),
 	Admin = table.freeze({
 		table.freeze({
 			Key = "AdminXp",
@@ -260,66 +289,54 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminCow",
-			Gives = table.freeze({ "Cow" }), -- objetos que o evento pode dar (sorteio por jogador, uma vez por evento)
-			ObjectChance = 0.25, -- chance de cada objeto de Gives, por jogador
-			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca perto de um jogador; quem está no Radius leva Scrap
 			Mult = 1,
 			Seconds = 90,
-			Every = 3,
-			Radius = 20,
-			Scrap = 250,
 			Price = "99",
 			Name = "COW PARTY",
 			Icon = icons.Cow,
-			Text = "Cows rain on the whole city. Smash them for free Scrap!",
+			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca gigante numa zona vermelha
+			Every = 3,
+			Count = 3, -- vacas por rodada, espalhadas pelo mapa
+			Text = "Giant cows fall on red zones. Stand inside for loot, with a 1% chance per hit to get the Cow.",
 		}),
 		table.freeze({
 			Key = "AdminShark",
-			Gives = table.freeze({ "Shark" }), -- objetos que o evento pode dar (sorteio por jogador, uma vez por evento)
-			ObjectChance = 0.25, -- chance de cada objeto de Gives, por jogador
-			Kind = "Shark", -- a cada Every s o tubarão cruza Length studs a Speed studs/s e derruba o que passa no Radius
 			Mult = 1,
 			Seconds = 60,
-			Every = 12,
-			Length = 120,
-			Speed = 18,
-			Radius = 22,
 			Price = "399",
 			Name = "SHARK ATTACK",
 			Icon = icons.Shark,
-			Text = "A giant shark tears through the city for everyone.",
+			Kind = "Shark", -- AdminShows: Pools poças de tubarão fixas pela cidade
+			Pools = 5,
+			Radius = 22, -- studs derrubados onde o tubarão cai
+			Text = "Sharks take over the city. Charge inside a pool for loot, with a 1% chance per jump to get the Shark.",
 		}),
 		table.freeze({
 			Key = "AdminMeteor",
-			Kind = "Meteor", -- a cada Every s cai um meteoro; no Radius derruba prédios e paga Scrap e Gears a quem está perto
+			Kind = "Meteor", -- AdminShows: a cada Every s caem Count meteoros em zonas vermelhas
 			Mult = 1,
 			Seconds = 90,
 			Every = 3,
-			Radius = 30,
-			Scrap = 150,
-			Gears = 1,
+			Count = 8, -- meteoros por rodada, espalhados pelo mapa
+			Radius = 30, -- studs derrubados na explosão
 			Price = "299",
 			Name = "METEOR STORM",
 			Icon = icons.MeteorStorm,
-			Text = "Meteors fall on the city and drop Scrap and Gears.",
+			Text = "Meteors rain on red zones. Stand inside for loot, with a 1% chance per hit to get the Meteor.",
 		}),
 		table.freeze({
 			Key = "AdminParty",
-			Gives = table.freeze({ "Shark", "Cow" }), -- objetos que o evento pode dar (sorteio por jogador, uma vez por evento)
-			ObjectChance = 0.25, -- chance de cada objeto de Gives, por jogador
-			Kind = "Party", -- AdminShows: vacas (Every/Radius/Scrap) e, a cada SharkEvery rodadas, um tubarão (Length/Speed)
 			Mult = 1,
 			Seconds = 90,
-			Every = 3,
-			SharkEvery = 4,
-			Radius = 22,
-			Scrap = 250,
-			Length = 120,
-			Speed = 18,
 			Price = "449",
 			Name = "SHARK & COW PARTY",
 			Icon = icons.SharkCowParty,
-			Text = "Cows rain Scrap while a giant shark tears through the city. Everyone joins the party!",
+			Kind = "Party", -- AdminShows: vacas (Every) e poças de tubarão (Pools)
+			Every = 3,
+			Count = 2,
+			Pools = 3,
+			Radius = 22,
+			Text = "Giant cows and sharks all over the city. 1% chance per hit to get the Cow or the Shark.",
 		}),
 	}),
 	-- OBJECT CRATE (Robux): chances mostradas na janela OBJECTS (regra do Roblox para itens sorteados)

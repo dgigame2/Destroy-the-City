@@ -2,6 +2,7 @@
 -- Onda do Tidal Surge: perfis animados de água avançam com a zona de dano, com colapso lateral e espuma de retorno.
 -- Só aparência, sem física (Anchored, sem colisão/query/toque). Chamado por SkillFx.
 
+local AssetService = game:GetService("AssetService")
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
@@ -226,6 +227,16 @@ local function enhancedFrames(): { MeshPart }?
 		preloads[key] = "pending"
 		task.spawn(function()
 			local ok, ready = pcall(function()
+				-- Malha posta por script e salva no place volta com MeshSize 0 e desenha gigante: recria antes de usar.
+				for _, frame in frames do
+					if frame.MeshSize == Vector3.zero then
+						local texture = frame.TextureID
+						frame:ApplyMesh(AssetService:CreateMeshPartAsync(Content.fromUri(frame.MeshId), {
+							CollisionFidelity = Enum.CollisionFidelity.Box,
+						}))
+						frame.TextureID = texture
+					end
+				end
 				local confirmed: { [string]: boolean } = {}
 				ContentProvider:PreloadAsync(frames, function(contentId, result)
 					if result == Enum.AssetFetchStatus.Success then

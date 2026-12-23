@@ -19,3 +19,6 @@ fwjelaa-vault-0.1.0-new/
 
 # rascunhos de trabalho (scripts e logs temporários)
 .work/
+
+# cache do Python
+__pycache__/

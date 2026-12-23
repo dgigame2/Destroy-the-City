@@ -120,6 +120,4 @@ return table.freeze({
 		Concrete = table.freeze({ 150, 150, 155 }),
 		DarkConcrete = table.freeze({ 105, 105, 112 }),
 	}),
-	-- quantas construções o cliente monta por frame (entrada sem travar o celular)
-	BuildPerFrame = 40,
 })

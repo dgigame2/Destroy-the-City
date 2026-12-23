@@ -294,34 +294,7 @@ builders.Breeze = function(parent)
 	local scale = 1 -- tamanho da forma do tornado no disparo
 	local run = 0 -- 0 parado .. 1 correndo no momento do disparo
 	local pos: { Vector3 } = {}
-	local nextDebris = 0
-	-- pedaços e poeira arrancados do chão enquanto a rajada passa: peso e impacto durante todo o movimento
-	local function kick(at: Vector3, r: number, dirv: Vector3)
-		dustPuff(parent, Vector3.new(at.X, at.Y - r * 0.5, at.Z), r * 0.9, 0.7)
-		for _ = 1, 5 do
-			local size = r * (0.12 + math.random() * 0.14)
-			local c = make(
-				parent,
-				Vector3.one * size,
-				rgb(150 + math.random(60), 140 + math.random(50), 120),
-				Enum.Material.Slate,
-				0
-			)
-			local ground = Vector3.new(at.X, at.Y - r * 0.6, at.Z)
-			c.Position = ground
-			local goal = ground
-				+ dirv * r * (1 + math.random())
-				+ Vector3.new((math.random() - 0.5) * r, r * (0.5 + math.random() * 0.7), (math.random() - 0.5) * r)
-			TweenService:Create(
-				c,
-				TweenInfo.new(0.6, Enum.EasingStyle.Quad),
-				{ Position = goal, Transparency = 1, Orientation = Vector3.new(math.random(360), math.random(360), 0) }
-			):Play()
-			task.delay(0.7, function()
-				c:Destroy()
-			end)
-		end
-	end
+	local nextShake = 0
 	return {
 		Update = function(center, zoneRadius, t, _, progress)
 			if last == nil then
@@ -382,9 +355,8 @@ builders.Breeze = function(parent)
 			if pos[1] then
 				SkillLooks.Head, SkillLooks.HeadT = pos[1], os.clock() -- o burst do fim estoura onde o feixe está
 			end
-			if p > tl and t >= nextDebris and pos[1] then
-				nextDebris = t + (if low then WindBurstLook.LowDebrisCadence else WindBurstLook.DebrisCadence)
-				kick(pos[(math.random(#ribbons))], radius, dir)
+			if p > tl and t >= nextShake and pos[1] then
+				nextShake = t + 0.1
 				shakeAt(pos[1], 0.35, 0.14) -- trepida enquanto passa
 			end
 			local n = #ribbons
@@ -433,7 +405,7 @@ builders.Dust = function(parent)
 	local last: Vector3? = nil
 	local dir = Vector3.new(1, 0, 0)
 	local scale = 1
-	local nextKick = 0
+	local nextKick = 0.3 -- sem estouro de poeira e pedra no chão logo no disparo
 	return {
 		Update = function(center, zoneRadius, t, _, progress)
 			if last == nil then
@@ -1409,75 +1381,28 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 		end
 	end
 	if look == "Breeze" then
-		radius = radius * 2.2 * SkillLooks.Scale -- impacto bem maior que a zona
+		radius = radius * SkillLooks.Scale
 		if SkillLooks.Head and os.clock() - SkillLooks.HeadT < 1 and (SkillLooks.Head - center).Magnitude < 200 then
 			center = Vector3.new(SkillLooks.Head.X, center.Y, SkillLooks.Head.Z)
 		end
-		shakeAt(center, 1.5, 0.9)
-		groundBurst(parent, center, radius, true)
-		for h = 0, 3 do -- coluna de poeira alta
-			dustPuff(parent, center + Vector3.new(0, h * radius * 0.35, 0), radius * (1.2 - h * 0.1), 1 + h * 0.15)
-		end
-		for _ = 1, 3 do -- clarão duplo + estouro de folhas
-			local f =
-				make(parent, Vector3.one * radius * 0.5, rgb(255, 255, 255), Enum.Material.Neon, 0, Enum.PartType.Ball)
-			f.Position = center + Vector3.new(0, radius * 0.4, 0)
-			fadeOut(f, seconds * (0.3 + 0.15 * _), { Size = Vector3.one * radius * (1.2 + 0.7 * _) })
-		end
-		task.delay(0.12, function() -- segundo pulso: onda no chão + pedaços
-			shockRing(parent, center, radius * 2, rgb(255, 255, 255), seconds)
-			shockRing(parent, center, radius * 2.6, rgb(255, 255, 255), seconds * 1.4)
-			chunks(parent, center, radius * 1.4, rgb(150, 140, 125), 14, radius * 1.2, seconds * 1.3)
-		end)
-		for i = 1, 8 do -- nuvens de poeira subindo do impacto
-			local a = i * math.pi / 2 + math.random() * 0.8
-			dustPuff(parent, center + Vector3.new(math.cos(a), 0.5, math.sin(a)) * radius * 0.5, radius * 1.1, 0.9)
+		shakeAt(center, 1, 0.5)
+		-- explosão pequena: poeira, um clarão e poucos destroços
+		for h = 0, 1 do
+			dustPuff(parent, center + Vector3.new(0, h * radius * 0.5, 0), radius * (1.1 - h * 0.3), 0.8)
 		end
 		local flash =
-			make(parent, Vector3.one * radius * 0.6, rgb(255, 255, 255), Enum.Material.Neon, 0.1, Enum.PartType.Ball)
+			make(parent, Vector3.one * radius * 0.5, rgb(255, 255, 255), Enum.Material.Neon, 0.2, Enum.PartType.Ball)
 		flash.Position = center + Vector3.new(0, radius * 0.4, 0)
-		fadeOut(flash, seconds * 0.5, { Size = Vector3.one * radius * 1.8 })
-		local column = make(
-			parent,
-			Vector3.new(radius * 0.4, radius * 0.5, radius * 0.5),
-			rgb(255, 255, 255),
-			Enum.Material.Neon,
-			0.3,
-			Enum.PartType.Cylinder
-		)
-		column.CFrame = CFrame.new(center + Vector3.new(0, radius * 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		fadeOut(column, seconds, {
-			Size = Vector3.new(radius * 1.6, radius * 1.2, radius * 1.2),
-			Position = center + Vector3.new(0, radius * 0.9, 0),
-		})
-		local swirl = solid(parent, "WindSwirlRing", rgb(255, 255, 255), Enum.Material.Neon, 0.3)
-		if swirl then
-			scaled(swirl, "WindSwirlRing", radius * 0.8 / SkillMeshConfig.WindSwirlRing.Size[1])
-			swirl.CFrame = CFrame.new(center + Vector3.new(0, 0.5, 0))
-			local goal = SkillMeshConfig.WindSwirlRing.Size
-			local final = Vector3.new(goal[1], goal[2], goal[3]) * radius * 2.4 / goal[1]
-			TweenService:Create(swirl, TweenInfo.new(seconds), { Size = final, Transparency = 1 }):Play()
-			task.delay(seconds, function()
-				swirl:Destroy()
-			end)
-		else
-			shockRing(parent, center, radius, rgb(255, 255, 255), seconds)
-		end
-		shockRing(parent, center, radius * 1.4, rgb(255, 255, 255), seconds * 1.3)
-		shockRing(parent, center, radius * 0.8, rgb(255, 255, 255), seconds * 0.7)
-		chunks(parent, center, radius * 1.2, rgb(255, 255, 255), 8, radius * 0.9, seconds)
-		chunks(parent, center, radius * 1.3, rgb(174, 213, 129), 16, radius * 1.1, seconds * 1.2)
-		chunks(parent, center, radius * 1.5, rgb(210, 190, 150), 12, radius * 0.5, seconds * 1.4) -- poeira do chão
-		for i = 1, 10 do -- riscos de vento saindo do impacto
-			local s = make(parent, Vector3.new(radius * 1.2, 0.25, 0.25), rgb(255, 255, 255), Enum.Material.Neon, 0.1)
-			s.CFrame = CFrame.new(center + Vector3.new(0, 1 + i * 0.15, 0)) * CFrame.Angles(0, i * math.pi / 5, 0)
-			fadeOut(s, seconds, { Size = Vector3.new(radius * 3, 0.1, 0.1) })
-		end
+		fadeOut(flash, seconds * 0.6, { Size = Vector3.one * radius * 1.6 })
+		chunks(parent, center, radius * 1.4, rgb(150, 140, 125), 6, radius, seconds * 1.3)
+		shockRing(parent, center, radius * 1.4, rgb(210, 231, 234), 0.4) -- onda de choque leve
 	elseif look == "Dust" then
 		local cfg = WindBurstLook.DustDash
 		shakeAt(center, 1, 0.32)
 		dustPuff(parent, center + Vector3.yAxis * 0.5, radius * cfg.ImpactPuff, cfg.ImpactLife)
 		DebrisFx.burst(parent, center, radius * cfg.ImpactSpread, "Dust", cfg.ImpactCount)
+		shockRing(parent, center, radius * 1.6, rgb(244, 226, 187), 0.45) -- onda de choque no chão
+		shockRing(parent, center, radius, rgb(255, 255, 255), 0.3)
 	elseif look == "Twin" or look == "Eye" or look == "Tide" or look == "Inferno" or look == "Hole" then
 		radius = radius * (if look == "Eye" then 1.2 else 1.8) * SkillLooks.Scale
 		shakeAt(center, 1.5, 0.9)

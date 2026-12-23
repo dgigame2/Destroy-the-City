@@ -162,6 +162,7 @@ return table.freeze({
 		Plate = "rbxassetid://133994633437495",
 		Key = "rbxassetid://111658632518800",
 		Heart = "rbxassetid://75364158416248",
+		Shield = "rbxassetid://102291981636103", -- assets/ui/hud/Shield.svg: troca o coração enquanto o escudo dura
 		Crosshair = "rbxassetid://138251780391330",
 		Blast = "rbxassetid://105973224297751", -- tecla turquesa do BLAST de toque (gerar.py)
 		BlastIcon = "rbxassetid://79671915985931",
@@ -292,8 +293,8 @@ return table.freeze({
 		W = 220, -- px de design (x escala)
 		Offer = 72, -- botão da oferta (texto + BUY dentro; >= 44 px na tela). Enquanto aparece, as fichas de buff somem
 		Gap = 10,
-		Icon = 44, -- buff: ícone quadrado (px de design) com o tempo embaixo, no canto de baixo à esquerda
-		Time = 16, -- texto do tempo ("0:43")
+		Icon = 58, -- buff: ícone quadrado (px de design) com o tempo embaixo, no canto de baixo à esquerda
+		Time = 22, -- texto do tempo ("0:43")
 		IconMinScale = 0.75,
 		TouchFade = 0.25, -- celular: fichas de buff 25% translúcidas (CanvasGroup)
 		-- dica ao passar o mouse na ficha (PC); {m} = multiplicador atual (ex.: 2x)
@@ -325,7 +326,9 @@ return table.freeze({
 		Name = 16,
 		Bar = 24,
 		BarText = 15,
-		Arrow = 36,
+		Arrow = 24, -- botão de recolher, dentro da faixa do título
+		ArrowPad = 9, -- distância da borda direita
+		Tab = 72, -- recolhido: aba com a seta e o ícone das quests
 		Hit = 44,
 		Ref = 0.49,
 		MinScale = 0.84,
@@ -670,6 +673,6 @@ return table.freeze({
 	}),
 	MenuFocus = table.freeze({
 		Blur = 14, -- BlurEffect.Size
-		Keep = table.freeze({ "TouchGui" }), -- ScreenGuis que nunca somem (controles do Roblox no celular)
+		Keep = table.freeze({ "RebirthGuide", "TouchGui" }), -- ScreenGuis que nunca somem: seta do guia, controles do celular
 	}),
 })

@@ -316,6 +316,13 @@ function TornadoService.hitCity(
 	return count
 end
 
+-- 1º dano da sessão (só métrica: server/Analytics).
+local function markDamage(player: Player)
+	if player:GetAttribute("SessionDamaged") ~= true then
+		player:SetAttribute("SessionDamaged", true)
+	end
+end
+
 -- Contato de todos os tornados no mesmo tick entra JUNTO (CityService.hitShared): quem encosta no mesmo objeto
 -- divide o XP, em vez de o primeiro da lista de jogadores levar tudo o que cai num golpe só.
 local skillContacts: { [Player]: { Root: BasePart, Since: { [number]: number } } } = {}
@@ -350,6 +357,7 @@ local function step()
 			parts[id] = p
 			local dealt = damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel)
 			p[player] = (p[player] or 0) + dealt
+			markDamage(player)
 			if contacts and dealt > 0 and info.Xp > 0 then
 				table.insert(contacts, id)
 			end

@@ -14,6 +14,7 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local BigNotice = require(script.Parent.BigNotice)
 local CityClient = require(script.Parent.CityClient)
 
 local TornadoJuice = {}
@@ -80,9 +81,9 @@ function TornadoJuice.init()
 		local xp = (localPlayer:GetAttribute("TornadoXp") :: number?) or 0
 		local gain = xp - lastXp
 		lastXp = xp
-		local me = root()
-		if gain > 0 and me then -- caiu = evoluiu ou morreu: sem número
-			Feedback.play("Xp", { World = above(me), Amount = gain })
+		if gain > 0 then -- caiu = evoluiu ou morreu: sem número
+			Feedback.play("Xp", { NoNumber = true })
+			BigNotice.xp(gain)
 		end
 	end)
 

@@ -11,18 +11,20 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WindConfig = require(Shared.Config.WindConfig)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
 
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local NativeText = require(script.Parent.Parent.Ui.NativeText)
-local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
+local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local RebirthGuide = require(script.Parent.RebirthGuide)
 
 local look = UiConfig.QuestHud
 local ROWS = RetentionConfig.GoalCount + RetentionConfig.ExtraGoalsMax
@@ -222,6 +224,8 @@ function QuestHud.init()
 	local rowsToShow = RetentionConfig.GoalCount
 
 	local rows: { Row } = {}
+	local collected = false -- já coletou uma quest nesta sessão: a seta não ensina mais
+	local listShown = 0 -- segundos (os.clock) em que a lista aberta foi apresentada
 	local pending: { [number]: boolean } = {} -- índice do servidor -> CLAIM enviado, esperando a resposta
 	local burst: (row: Row, full: string, currency: string) -> ()
 
@@ -329,33 +333,34 @@ function QuestHud.init()
 			row.BarText.TextColor3 = WAIT
 			local full = row.Full
 			RewardsData.claim("Goal", row.Index, function(info)
+				collected = true
 				-- moeda que o servidor pagou de fato (Gears na resposta = Gears; senão Scrap)
 				burst(row, full, if type(info) == "table" and (info.Gears or 0) > 0 then "Gears" else "Scrap")
 			end)
 		end)
 	end
 
-	-- seta: aba escura na esquerda da caixa; toque estendido (Hit) por um botão invisível maior
-	local arrow = Menu.frame(panel, look.W - look.Arrow - 4, 0, look.Arrow, look.HeaderH)
+	-- recolher: aberto = botão escuro com ">" dentro da faixa do título; recolhido = aba laranja com "<" e o ícone das
+	-- quests. Toque estendido (Hit) por um botão invisível maior
+	local arrow = Menu.frame(panel, 0, 0, look.Arrow, look.Arrow)
 	arrow.Name = "Toggle"
 	arrow.ZIndex = 7
-	local tab = Hud.block(arrow, "Tab", "orange", 0, 0, look.Arrow, look.HeaderH, 10, 1)
+	local tab = Hud.block(arrow, "Tab", "orange", 0, 0, look.Tab, look.HeaderH, 10, 1)
+	local tabIcon = Menu.icon(arrow, look.HeaderIcon, look.Tab * 0.64, look.HeaderH / 2, look.HeaderH - 5)
+	tabIcon.ZIndex = 8
+	local back = rounded(arrow, look.Arrow, look.Arrow, Color3.fromRGB(20, 22, 40), 8)
+	outline(back, Color3.new(0, 0, 0))
 	local arrowText = text(arrow, "Arrow", look.Title, WHITE)
 	arrowText.AnchorPoint = Vector2.new(0.5, 0.5)
-	arrowText.Position = UDim2.fromScale(0.5, 0.5)
-	arrowText.Size = UDim2.fromScale(1, 1)
-	arrowText.Font = Enum.Font.SourceSansBold
-	arrowText.Text = utf8.char(0x25B6)
-	local arrowVisual = SvgIcons.arrow(arrow, arrowText, 90)
-	arrowVisual.Rotation = 90
+	arrowText.Size = UDim2.fromOffset(look.Arrow, look.Arrow)
+	arrowText.ZIndex = 8
 	local hit = Instance.new("TextButton")
 	hit.Name = "Hit"
 	hit.Text = ""
 	hit.BackgroundTransparency = 1
 	hit.AnchorPoint = Vector2.new(0.5, 0.5)
 	hit.Position = UDim2.fromScale(0.5, 0.5)
-	hit.Size = UDim2.fromOffset(look.Hit, look.Hit)
-	hit.ZIndex = 8
+	hit.ZIndex = 9
 	hit.Selectable = true
 	hit.Parent = arrow
 
@@ -365,12 +370,13 @@ function QuestHud.init()
 	local badge = rounded(arrow, look.ScrapSize, look.ScrapSize, rgb(look.HeaderSeal), look.ScrapSize)
 	badge.Name = "ClaimReady"
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	badge.Position = UDim2.fromScale(0.2, 0.12)
-	badge.ZIndex = 6
+	badge.Position = UDim2.fromScale(0.96, 0.08)
+	badge.ZIndex = 9
 	outline(badge, Color3.new(0, 0, 0))
 	local alert = text(badge, "Alert", look.BarText, WHITE)
 	alert.Text = "!"
 	alert.Size = UDim2.fromScale(1, 1)
+	alert.ZIndex = 10
 	local function syncEffects()
 		local ready = false
 		for _, row in rows do
@@ -404,7 +410,17 @@ function QuestHud.init()
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(syncEffects)
 	local function applyCollapse(animate: boolean)
 		tab.Visible = collapsed
-		arrowVisual.Rotation = if collapsed then 180 else 90
+		tabIcon.Visible, back.Visible = collapsed, not collapsed
+		arrowText.Text = if collapsed then "<" else ">"
+		local w, h = if collapsed then look.Tab else look.Arrow, if collapsed then look.HeaderH else look.Arrow
+		arrow.Size = UDim2.fromOffset(w, h)
+		-- aberto: na altura do título (faixa HeaderH + 4, texto 2 px acima do meio)
+		arrow.Position = UDim2.fromOffset(
+			look.W - w - (if collapsed then 4 else look.ArrowPad),
+			if collapsed then 0 else (look.HeaderH - h) / 2 - 1 -- a faixa tem sombra embaixo
+		)
+		arrowText.Position = UDim2.fromScale(if collapsed then 0.2 else 0.5, 0.48)
+		hit.Size = UDim2.fromOffset(math.max(w, look.Hit), look.Hit)
 		local dest = UDim2.fromOffset(if collapsed then look.W + 16 else 0, 0)
 		panel.Size = if collapsed then UDim2.fromOffset(look.W, look.HeaderH) else box.Size
 		syncEffects()
@@ -657,6 +673,11 @@ function QuestHud.init()
 			local replaced = row.SourceText ~= goal.Text or row.Index ~= goal.Index or goal.Progress < row.Last
 			local gained = not replaced and row.Last >= 0 and goal.Progress > row.Last
 			local changed = replaced or row.Last ~= goal.Progress or row.Done ~= done
+			-- no 1º rebirth, até a primeira coleta, quem avisa é a seta (RebirthGuide.quests)
+			local guided = not collected and localPlayer:GetAttribute("Rebirths") == WindConfig.UnlockRebirths
+			if done and not row.Done and gained and collapsed and not guided and panel.Visible then
+				InterfaceController.toast("QUEST DONE! OPEN QUESTS TO COLLECT", nil, true)
+			end
 			row.Index = goal.Index
 			row.Done = done
 			row.Full = goal.Prize
@@ -723,6 +744,28 @@ function QuestHud.init()
 			end
 		end
 		syncEffects()
+	end
+
+	-- próximo passo das quests, para a seta do RebirthGuide: abrir, ver a lista e coletar a primeira
+	RebirthGuide.quests = function(): (string?, GuiObject?)
+		if collected or not panel.Visible or localPlayer:GetAttribute("Rebirths") ~= WindConfig.UnlockRebirths then
+			return nil, nil
+		end
+		for _, row in rows do
+			if row.Done and row.Button.Visible then
+				if collapsed then
+					return "QuestReady", hit
+				end
+				return if pending[row.Index] then nil else "Collect", row.Button
+			end
+		end
+		if collapsed then
+			return if listShown == 0 then "Quests" else nil, hit
+		end
+		if listShown == 0 then
+			listShown = os.clock()
+		end
+		return if os.clock() - listShown < TutorialConfig.After.QuestListSeconds then "QuestList" else nil, box
 	end
 
 	Style.onResize(gui, function()

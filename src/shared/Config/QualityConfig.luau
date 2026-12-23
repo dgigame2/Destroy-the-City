@@ -121,5 +121,9 @@ return table.freeze({
 	Merge = table.freeze({ MinParts = 10, Variants = 4 }),
 	-- caixa de longe: tamanho do quadriculado das janelas (laterais) e do telhado (topo), em studs
 	Impostor = table.freeze({ WindowTile = 6, RoofTile = 8, WindowDarken = 0.45 }),
+	-- Entrada no jogo: com a tela de carregamento na frente a montagem usa LoadBudget s por quadro (a tela ainda anima).
+	-- Primeiro o que está até LoadRadius studs do jogador; aí já dá para andar (CLICK TO SKIP) e o resto vem depois.
+	LoadBudget = 0.025,
+	LoadRadius = 400,
 	BuildBudget = 0.004, -- segundos por quadro montando/desmontando modelos do LOD (o resto vai para o quadro seguinte)
 })

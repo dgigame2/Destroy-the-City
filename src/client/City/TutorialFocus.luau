@@ -47,11 +47,19 @@ end
 
 -- Devolve update(key, target, text): chamar a cada passo da lógica. key nil (ou alvo nil/escondido) = sem foco.
 -- update devolve true se o foco está na tela (o TutorialClient esconde o próprio banner para não repetir o texto).
-function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -> boolean
+-- name/order/timeout: outro foco por cima das janelas (RebirthGuide); com timeout, a chave volta a valer quando o
+-- jogador passa por outro passo. text "" = só anel e seta, sem escurecer.
+function TutorialFocus.new(
+	playerGui: Instance,
+	name: string?,
+	order: number?,
+	timeout: number?,
+	lightweight: boolean?
+): (string?, GuiObject?, string) -> boolean
 	local gui = Instance.new("ScreenGui")
-	gui.Name = "TutorialFocus"
+	gui.Name = name or "TutorialFocus"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = F.DisplayOrder
+	gui.DisplayOrder = order or F.DisplayOrder
 	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.Enabled = false
 	gui.Parent = playerGui
@@ -92,7 +100,7 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 	local arrowStroke = Instance.new("UIStroke")
 	arrowStroke.Thickness = 4
 	arrowStroke.Parent = arrowGlyph
-	local arrow = SvgIcons.arrow(gui, arrowGlyph, 180)
+	local arrow = SvgIcons.arrow(gui, arrowGlyph, 180, nil, "GuideArrow")
 
 	local caption = Instance.new("TextLabel")
 	caption.Name = "Caption"
@@ -137,7 +145,12 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 	end
 
 	local function show()
+		ring.Visible = true
+		arrow.Visible = true
 		gui.Enabled = true
+		if lightweight then
+			return -- Optional crate guidance never blurs/obscures gameplay.
+		end
 		for _, f in shades do
 			f.BackgroundTransparency = 1
 			tween(f, { BackgroundTransparency = F.Dim })
@@ -157,7 +170,14 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 
 	local function hide()
 		key, target = nil, nil
+		-- A janela pode restaurar Enabled depois de o foco expirar. Nada antigo deve reaparecer.
 		gui.Enabled = false
+		ring.Visible = false
+		arrow.Visible = false
+		caption.Visible = false
+		for _, f in shades do
+			f.Visible = false
+		end
 		local b, c = blur, grade
 		blur, grade = nil, nil
 		if b then
@@ -167,6 +187,12 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 			c:Destroy()
 		end
 	end
+
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if key == nil and gui.Enabled then
+			gui.Enabled = false
+		end
+	end)
 
 	local function layout()
 		local t = target
@@ -184,7 +210,9 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 		end
 		ring.Position = UDim2.fromOffset(hole.X, hole.Y)
 		ring.Size = UDim2.fromOffset(hole.W, hole.H)
-		local size, capW, capH = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2), F.CaptionH * k
+		local _, breaks = string.gsub(caption.Text, "\n", "")
+		local size, capW = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2)
+		local capH = F.CaptionH * k * (1 + breaks * F.CaptionLine)
 		local ax, ay, rot, cx, cy = Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap)
 		arrowAt, arrowRot = Vector2.new(ax, ay), rot
 		arrow.Size = UDim2.fromOffset(size, size)
@@ -207,6 +235,9 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 	end)
 
 	return function(newKey: string?, newTarget: GuiObject?, text: string): boolean
+		if timeout and newKey and not expired[newKey] then
+			table.clear(expired)
+		end
 		if newKey == nil or newTarget == nil or expired[newKey] or not onScreen(newTarget, playerGui) then
 			if key then
 				hide()
@@ -221,13 +252,17 @@ function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -
 				show()
 			end
 		end
-		if os.clock() - since > F.Timeout then
+		if os.clock() - since > (timeout or F.Timeout) then
 			expired[newKey] = true
 			hide()
 			return false
 		end
 		target = newTarget
 		caption.Text = text
+		caption.Visible = text ~= ""
+		for _, f in shades do
+			f.Visible = not lightweight and text ~= ""
+		end
 		layout()
 		return true
 	end

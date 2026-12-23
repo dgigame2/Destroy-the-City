@@ -155,7 +155,22 @@ local function othersPool()
 	end)
 end
 
+local function startMusic()
+	local music = Instance.new("Sound")
+	music.Name = "Music"
+	music.SoundId = cfg.Music.Asset
+	music.Looped = true
+	local function refresh()
+		music.Volume = cfg.Music.Volume * Options.volume("Music")
+	end
+	Options.onChanged(refresh)
+	refresh()
+	music.Parent = SoundService
+	music:Play()
+end
+
 function AmbientClient.init()
+	startMusic()
 	makeLayer("Wind", cfg.Wind.Asset)
 	makeLayer("Roar", cfg.Roar.Asset)
 	makeLayer("Region", "")

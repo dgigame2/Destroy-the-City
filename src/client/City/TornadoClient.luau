@@ -858,6 +858,7 @@ local function buildHud()
 		ProgressBar.color("Xp"),
 		3
 	)
+	xpBar.Root.Name = "XpMeter" -- o tutorial pulsa aqui no 1º XP
 	local currentPortrait = portrait(holder, 0)
 	local nextPortrait = portrait(holder, 1)
 	local formText = Hud.caption(holder, "Form", "", 379, if THIN then 26 else 36, 370, if THIN then 40 else 44, 5)
@@ -887,8 +888,8 @@ local function buildHud()
 		show()
 	end
 
-	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado
-	local keyboard = UserInputService.KeyboardEnabled
+	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado ou controle
+	local keyboard = UserInputService.KeyboardEnabled or UserInputService.GamepadEnabled
 	local compact = UserInputService.TouchEnabled
 	-- PC: a arte do botão (hudArt.Evolve) como no commit ed0f97a; celular: pele pintada + ícone (abaixo)
 	local actionHit, actionText =
@@ -901,8 +902,10 @@ local function buildHud()
 	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
 	-- embaixo e pulso quando disponível; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
 	local actionSkin = if compact then Hud.paint(actionHit, "orange", 18, 5) else nil
+	local actionIcon: ImageLabel? = nil -- setas de rebirth: só no REBIRTH, nunca no EVOLVE
 	if compact then
 		local icon = Instance.new("ImageLabel")
+		actionIcon = icon
 		icon.Name = "ActionIcon"
 		icon.BackgroundTransparency = 1
 		icon.Image = UiConfig.Icons.RebirthArrows
@@ -955,8 +958,7 @@ local function buildHud()
 			actionHit.Position = if gui.AbsoluteSize.X < gui.AbsoluteSize.Y
 				then UDim2.fromOffset(XW - width / 2, PANEL_H + height / 2 + 35)
 				else UDim2.fromOffset(XW / 2, PANEL_H + height / 2 + 14)
-			-- fwjelaa-ignore: findfirstchild-chain (resultado testado com `if icon`)
-			local icon = actionHit:FindFirstChild("ActionIcon") :: ImageLabel?
+			local icon = actionIcon
 			if icon then
 				icon.Size = UDim2.fromOffset(height * 0.7, height * 0.7)
 				icon.Position = UDim2.fromOffset(height * 0.6, height / 2)
@@ -965,6 +967,10 @@ local function buildHud()
 			actionText.Position = UDim2.new(1, -height * 0.12, 0.5, 0)
 			actionText.Size = UDim2.fromOffset(width - height * 1.2, height * 0.5)
 			actionText.TextScaled = true
+			if icon and not icon.Visible then -- EVOLVE: só o nome, no meio
+				actionText.AnchorPoint = Vector2.new(0.5, 0.5)
+				actionText.Position = UDim2.fromScale(0.5, 0.5)
+			end
 			return
 		end
 		-- botão nunca menor que 44 px de altura desenhada (cresce para baixo, o topo fica colado no painel)
@@ -1116,8 +1122,8 @@ local function buildHud()
 			skipBox:SetAttribute("StarterReferenceScale", reference)
 		end
 		local k = math.max(0.1, math.min(baseWant * desktopGrow, room))
-		local function center(lo: number, hi: number, scale: number): number
-			local half = box * scale / 2
+		local function center(lo: number, hi: number, factor: number): number
+			local half = box * factor / 2
 			return math.clamp(lo + (hi - lo) * 0.7, lo + half, math.max(hi - half, lo + half))
 		end
 		local x = center(left, right, k)
@@ -1295,12 +1301,12 @@ local function buildHud()
 	titleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	titleIcon.Position = UDim2.new(0, 36, 0.5, -3)
 	titleIcon.Parent = titleArt
-	local title = Style.heavy("Title", "REBIRTH", 30)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Position = UDim2.fromOffset(78, 0)
-	title.Size = UDim2.new(1, -78, 1, -6)
-	title.ZIndex = 22
-	title.Parent = titleArt
+	local rebirthTitle = Style.heavy("Title", "REBIRTH", 30)
+	rebirthTitle.TextXAlignment = Enum.TextXAlignment.Left
+	rebirthTitle.Position = UDim2.fromOffset(78, 0)
+	rebirthTitle.Size = UDim2.new(1, -78, 1, -6)
+	rebirthTitle.ZIndex = 22
+	rebirthTitle.Parent = titleArt
 	local closeHit, closeText = Style.artButton("Close", hudArt.WindowClose, "X", UDim2.fromOffset(52, 52), 30)
 	closeHit.Position = UDim2.fromOffset(W - 70, 17)
 	closeHit.ZIndex = 22
@@ -1390,6 +1396,7 @@ local function buildHud()
 		local opensObjects = r + 1 == WindConfig.UnlockRebirths
 		rows[6].Text.Text = if opensObjects
 			then `NEW: OBJECTS! +{OnboardingConfig.FirstRebirthScrap} SCRAP`
+			elseif r + 1 == WindConfig.GearsUnlock then `NEW: GEARS! +{gain} FREE`
 			else `GEARS +{gain}`
 		rows[6].Icon.Image = if opensObjects then WindConfig.Art.Chest else WindConfig.Art.GearIcon
 		rows[5].Frame.Visible = unlocked ~= nil
@@ -1526,6 +1533,10 @@ local function buildHud()
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		if compact then
 			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"
+			if actionIcon and actionIcon.Visible == evolve then
+				actionIcon.Visible = not evolve
+				fitAction()
+			end
 			if actionSkin then
 				actionSkin.Color = Hud.colors(if evolve then "orange" else "purple")
 			end

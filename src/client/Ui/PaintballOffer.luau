@@ -2,6 +2,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RewardConfig = require(Shared.Config.FreeSkinRewardConfig).Paintball
 local Forms = require(Shared.Config.TornadoConfig).Forms
@@ -22,7 +23,6 @@ local player = Players.LocalPlayer
 local secondsAttribute = RewardConfig.SecondsAttribute
 local ownedAttribute = RewardConfig.OwnedAttribute
 local Gold = Color3.fromHex(UiPalette.Progress)
-local Mint = Color3.fromHex(UiPalette.Success)
 local Text = Color3.fromHex(UiPalette.Text)
 local Ink = Color3.fromRGB(7, 26, 18)
 local Width = 536
@@ -276,22 +276,57 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 	Motion.button(button, modelHost)
 	local preview = Preview.new(modelHost, 4, 4, 132, 132, true)
 	preview.Root.BackgroundTransparency = 1
-	local headline = Hud.block(button, "OfferHeadline", "navy", 7, 0, 126, 34, 12, 9)
-	local header = label(headline, 63, 15, "FREE SKIN", 24, 117, Mint)
-	header.Size = UDim2.fromOffset(117, 27)
-	header.TextScaled = true
-	header.ZIndex = 10
-	local timePill = Hud.block(button, "RewardTimer", "navy", 16, 104, 108, 32, 9, 9)
-	local state = label(timePill, 54, 15, "", 20, 100, Text)
-	state.Size = UDim2.fromOffset(100, 24)
-	state.TextScaled = true
-	state.ZIndex = 10
+	-- textos brancos direto sobre a medalha: título em cima, tempo embaixo
+	local function caption(name: string, y: number, h: number, w: number, text: string): (Frame, TextLabel, UIScale)
+		local holder = Menu.frame(button, (Diameter - w) / 2, y, w, h)
+		holder.Name = name
+		holder.ZIndex = 10
+		local value = Menu.label(holder, w / 2, h / 2, text, 34, nil, Text)
+		value.AutomaticSize = Enum.AutomaticSize.None
+		value.Size = UDim2.fromOffset(w, h)
+		value.TextScaled = true
+		value.ZIndex = 11
+		local outline = value:FindFirstChildOfClass("UIStroke")
+		if outline then
+			outline.Thickness = 4
+		end
+		local beat = Instance.new("UIScale")
+		beat.Parent = value
+		return holder, value, beat
+	end
+	local headline, header, headBeat = caption("OfferHeadline", -10, 42, 160, "FREE SKIN")
+	local timePill, state, timeBeat = caption("RewardTimer", 98, 46, 132, "")
+	OfferFx.twinkle(button, { Vector2.new(0.06, 0.24), Vector2.new(0.95, 0.3), Vector2.new(0.9, 0.72) }, 12)
+	local gleam = Motion.gleam(header)
+	local beatInfo = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local beats = {
+		TweenService:Create(headBeat, beatInfo, { Scale = 1.1 }),
+		TweenService:Create(timeBeat, beatInfo, { Scale = 1.1 }),
+	}
+	local alive = 0
 
 	OfferFx.live(button, function()
 		OfferFx.enter(modelHost)
 		OfferFx.enter(headline)
 		OfferFx.enter(timePill)
-	end, function() end)
+		for _, beat in beats do
+			beat:Play()
+		end
+		alive += 1
+		local mine = alive
+		task.spawn(function()
+			while mine == alive and button.Parent do
+				gleam()
+				task.wait(2.4)
+			end
+		end)
+	end, function()
+		alive += 1
+		for _, beat in beats do
+			beat:Cancel()
+		end
+		headBeat.Scale, timeBeat.Scale = 1, 1
+	end)
 
 	local hasRoom = false
 	local loaded = false
@@ -302,13 +337,12 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 	end
 	local function refresh()
 		local owned, seconds = Offer.state()
-		button.Visible = hasRoom and (owned or seconds ~= nil) and not GuiService.MenuIsOpen
+		button.Visible = hasRoom and not owned and seconds ~= nil and not GuiService.MenuIsOpen -- já pegou: o botão some (a skin fica no INDEX)
 		state.Text = if owned
-			then "OWNED"
+			then ""
 			elseif seconds == 0 then "CLAIM NOW"
 			elseif seconds then Offer.timer(seconds)
 			else ""
-		state.TextColor3 = if owned then Text else Mint
 		loadModel()
 	end
 	player:GetAttributeChangedSignal(secondsAttribute):Connect(refresh)

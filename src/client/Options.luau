@@ -6,6 +6,7 @@ local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Settings = require(Shared.Logic.Settings)
@@ -92,7 +93,9 @@ function Options.matches(action: string, input: InputObject): boolean
 		return false
 	end
 	local key = data.Keys[action]
-	return input.KeyCode.Name == key or input.UserInputType.Name == key
+	return input.KeyCode.Name == key
+		or input.UserInputType.Name == key
+		or input.KeyCode.Name == (Settings.GamepadKeys :: any)[action]
 end
 
 local SHORT = {
@@ -115,11 +118,18 @@ local SHORT = {
 	Seven = "7",
 	Eight = "8",
 	Nine = "9",
+	ButtonX = "X",
+	ButtonY = "Y",
+	ButtonR2 = "RT",
 }
 
--- Nome curto para as teclinhas do HUD.
+function Options.gamepad(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
+-- Nome curto para as teclinhas do HUD: a tecla do aparelho em uso agora.
 function Options.keyText(action: string): string
-	local key = data.Keys[action]
+	local key = (if Options.gamepad() then (Settings.GamepadKeys :: any)[action] else nil) or data.Keys[action]
 	return (SHORT :: any)[key] or string.upper(string.sub(key, 1, 5))
 end
 
@@ -139,7 +149,7 @@ function Options.trails(): boolean
 end
 
 -- Multiplicador de volume (1 = o padrão do jogo).
-function Options.volume(kind: "Sfx" | "Wind"): number
+function Options.volume(kind: "Sfx" | "Wind" | "Music"): number
 	if data.Muted then
 		return 0
 	end
@@ -170,6 +180,11 @@ function Options.init()
 	QualityTier.onChanged(function()
 		applyShadows()
 		for _, callback in listeners do
+			task.spawn(callback)
+		end
+	end)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		for _, callback in listeners do -- trocou de teclado para controle: as teclinhas do HUD mudam
 			task.spawn(callback)
 		end
 	end)

@@ -197,10 +197,10 @@ return function(t)
 			query = function(x, z, r, n)
 				return Spatial.queryCircle(g, x, z, r, n)
 			end,
-			ground = function(x, z)
+			ground = function(_x, z)
 				return if z < 0 then nil else 0
 			end,
-			safe = function(x, z)
+			safe = function(x)
 				return x < 0
 			end,
 		}

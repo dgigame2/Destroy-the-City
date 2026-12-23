@@ -1,0 +1,1701 @@
+diff --git a/src/client/City/AreaBorder.luau b/src/client/City/AreaBorder.luau
+new file mode 100644
+--- /dev/null
++++ b/src/client/City/AreaBorder.luau
+@@ -0,0 +1,51 @@
++--!strict
++-- Tracejado no chão em volta da área que o jogador consegue destruir (TutorialConfig.Area; contas em Logic/Tutorial.dashes).
++-- new(cor) devolve show(rect, y): rect {minX, minZ, maxX, maxZ} em studs, nil esconde. Peças reaproveitadas.
++
++local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local Workspace = game:GetService("Workspace")
++
++local Shared = ReplicatedStorage:WaitForChild("Shared")
++local Tutorial = require(Shared.Logic.Tutorial)
++local A = require(Shared.Config.TutorialConfig).Area
++
++local AreaBorder = {}
++
++function AreaBorder.new(color: Color3): ({ number }?, number?) -> ()
++	local folder = Instance.new("Folder")
++	folder.Name = "TutorialArea"
++	local parts: { Part } = {}
++	local shown: { number }? = nil
++	return function(rect: { number }?, y: number?)
++		if rect == shown then
++			return
++		end
++		shown = rect
++		folder.Parent = if rect then Workspace else nil
++		if rect == nil then
++			return
++		end
++		local g = A.Gap
++		local dashes = Tutorial.dashes({ rect[1] - g, rect[2] - g, rect[3] + g, rect[4] + g }, A.Dash, A.Space, A.Max)
++		for i, d in dashes do
++			local part = parts[i]
++			if part == nil then
++				part = Instance.new("Part")
++				part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
++				part.CastShadow = false
++				part.Material = Enum.Material.Neon
++				part.Color = color
++				part.Parent = folder
++				parts[i] = part
++			end
++			part.Transparency = 0
++			part.Size = Vector3.new(if d.AlongX then d.Length else A.Width, 0.5, if d.AlongX then A.Width else d.Length)
++			part.Position = Vector3.new(d.X, (y or 0) + 0.3, d.Z)
++		end
++		for i = #dashes + 1, #parts do
++			parts[i].Transparency = 1
++		end
++	end
++end
++
++return AreaBorder
+diff --git a/src/client/City/BigNotice.luau b/src/client/City/BigNotice.luau
+new file mode 100644
+--- /dev/null
++++ b/src/client/City/BigNotice.luau
+@@ -0,0 +1,220 @@
++--!strict
++-- Avisos grandes no meio da tela, um cartão por vez (fila): buff que entrou, Gears liberadas, caixa que já dá para
++-- comprar (BigNotice.show). Abaixo dele, o "+N XP" das orbs (soma as pegas em sequência e voa para a barra de XP).
++-- O valor do XP vem do servidor (OrbService); o buff, dos atributos Buff<Tipo>(Until). Medidas em OrbConfig.Notice.
++
++local GuiService = game:GetService("GuiService")
++local Players = game:GetService("Players")
++local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local TweenService = game:GetService("TweenService")
++local Workspace = game:GetService("Workspace")
++
++local Shared = ReplicatedStorage:WaitForChild("Shared")
++local C = require(Shared.Config.OrbConfig).Notice
++local Icons = require(Shared.Config.UiConfig).BuffHud.Icons
++
++local Options = require(script.Parent.Parent.Options)
++local Motion = require(script.Parent.Parent.Ui.Motion)
++local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
++
++local BigNotice = {}
++
++local localPlayer = Players.LocalPlayer
++local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
++
++type Card = { Root: CanvasGroup, Icon: ImageLabel, Title: TextLabel, Sub: TextLabel?, Scale: UIScale, Serial: number }
++
++local newsCard: Card? = nil
++
++local function rgb(c: { number }): Color3
++	return Color3.fromRGB(c[1], c[2], c[3])
++end
++
++local function text(parent: Instance, size: UDim2, position: UDim2, color: Color3): TextLabel
++	local label = Instance.new("TextLabel")
++	label.BackgroundTransparency = 1
++	label.Size, label.Position = size, position
++	label.FontFace = FONT
++	label.TextScaled = true
++	label.TextColor3 = color
++	label.TextXAlignment = Enum.TextXAlignment.Left
++	local stroke = Instance.new("UIStroke")
++	stroke.Thickness = 4
++	stroke.Parent = label
++	label.Parent = parent
++	return label
++end
++
++-- ícone à esquerda e texto à direita; `sub` = segunda linha
++local function card(parent: Instance, y: number, w: number, h: number, color: Color3, sub: boolean): Card
++	local root = Instance.new("CanvasGroup")
++	root.AnchorPoint = Vector2.new(0.5, 0.5)
++	root.Position = UDim2.fromScale(0.5, y)
++	root.Size = UDim2.fromOffset(w, h)
++	root.BackgroundTransparency = 1
++	root.Visible = false
++	root.Interactable = false
++	local holder = Instance.new("Frame") -- o UIScale de entrada fica no filho; o do cartão é o da tela
++	holder.AnchorPoint = Vector2.new(0.5, 0.5)
++	holder.Position, holder.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.86)
++	holder.BackgroundTransparency = 1
++	holder.Name = "Holder"
++	holder.Parent = root
++	local icon = Instance.new("ImageLabel")
++	icon.BackgroundTransparency = 1
++	icon.Size = UDim2.fromScale(1, 1)
++	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
++	icon.Parent = holder
++	local left = h * 0.86 + 8
++	local title = text(
++		holder,
++		UDim2.new(1, -left, if sub then 0.54 else 0.9, 0),
++		UDim2.new(0, left, if sub then 0 else 0.05, 0),
++		color
++	)
++	local second = if sub
++		then text(holder, UDim2.new(1, -left, 0.44, 0), UDim2.new(0, left, 0.56, 0), Color3.new(1, 1, 1))
++		else nil
++	local scale = Instance.new("UIScale")
++	scale.Parent = root
++	root.Parent = parent
++	return { Root = root, Icon = icon, Title = title, Sub = second, Scale = scale, Serial = 0 }
++end
++
++local function scaleNow(): number
++	return math.clamp(Workspace.CurrentCamera.ViewportSize.Y / 720, C.MinScale, C.MaxScale)
++end
++
++-- Altura do cartão grande: C.NewsY, ou logo abaixo do FREE SKIN quando ele está no caminho (celular).
++local function newsY(): number
++	local menu = localPlayer.PlayerGui:FindFirstChild("MenuButtons")
++	local badge = menu and menu:FindFirstChild("FreeSkin", true)
++	local origin = newsCard and newsCard.Root.Parent
++	if badge and badge:IsA("GuiObject") and badge.Visible and origin and origin:IsA("ScreenGui") then
++		local view, k = origin.AbsoluteSize, scaleNow()
++		local at = badge.AbsolutePosition - origin.AbsolutePosition
++		local half = C.NewsW * k / 2
++		if at.X < view.X / 2 + half and at.X + badge.AbsoluteSize.X > view.X / 2 - half then
++			return math.max(C.NewsY, (at.Y + badge.AbsoluteSize.Y * 1.12 + C.NewsH * k / 2) / view.Y)
++		end
++	end
++	return C.NewsY
++end
++
++-- Mostra o cartão por `seconds`; no fim ele sobe para `goal` (Y na tela) encolhendo e some.
++local function present(c: Card, y: number, seconds: number, goal: number, done: (() -> ())?)
++	c.Serial += 1
++	local mine = c.Serial
++	c.Scale.Scale = scaleNow()
++	c.Root.Position = UDim2.fromScale(0.5, y)
++	c.Root.GroupTransparency = 0
++	c.Root.Visible = true
++	OfferFx.enter(c.Root:FindFirstChild("Holder") :: GuiObject)
++	task.delay(seconds, function()
++		if mine ~= c.Serial then
++			return -- chegou outra orb: o cartão continua
++		end
++		if not GuiService.ReducedMotionEnabled then
++			local info = TweenInfo.new(C.Fly, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
++			TweenService:Create(c.Scale, info, { Scale = c.Scale.Scale * 0.45 }):Play()
++			TweenService:Create(c.Root, info, { Position = UDim2.fromScale(0.5, goal), GroupTransparency = 0.6 }):Play()
++			task.wait(C.Fly)
++			if mine ~= c.Serial then
++				return
++			end
++		end
++		c.Root.Visible = false
++		if done then
++			done()
++		end
++	end)
++end
++
++local xpCard: Card? = nil
++local total = 0
++local fresh = 0 -- XP de orb mostrado aqui e ainda não descontado do número pequeno (TornadoJuice)
++
++-- XP já mostrado no aviso grande desde a última chamada: o "+N XP" do tornado não repete.
++function BigNotice.takeShown(): number
++	local shown = fresh
++	fresh = 0
++	return shown
++end
++
++local queue: { { Icon: string, Title: string, Sub: string, Color: Color3 } } = {}
++local running = false
++
++-- Cartão grande (ícone, título colorido, linha branca). Vários de uma vez: um depois do outro.
++function BigNotice.show(icon: string, title: string, sub: string, color: { number })
++	table.insert(queue, { Icon = icon, Title = title, Sub = sub, Color = rgb(color) })
++	local c = newsCard
++	if running or c == nil then
++		return
++	end
++	running = true
++	task.spawn(function()
++		while queue[1] do
++			local item = table.remove(queue, 1) :: any
++			c.Icon.Image, c.Title.Text, c.Title.TextColor3 = item.Icon, item.Title, item.Color
++			if c.Sub then
++				c.Sub.Text = item.Sub
++			end
++			present(c, newsY(), C.NewsSeconds, C.BarY)
++			task.wait(C.NewsSeconds + C.Fly + 0.1)
++		end
++		running = false
++	end)
++end
++
++-- XP que o servidor pagou pelas orbs que acabaram de ser pegas.
++function BigNotice.xp(amount: number)
++	local c = xpCard
++	if c == nil or amount <= 0 or not Options.get().Numbers then
++		return
++	end
++	total = if c.Root.Visible then total + amount else amount
++	fresh += amount
++	c.Title.Text = `+{math.max(1, math.floor(total + 0.5))} XP`
++	present(c, newsY() + C.XpY - C.NewsY, C.XpSeconds, C.BarY, function()
++		local hud = localPlayer.PlayerGui:FindFirstChild("TornadoHud")
++		local meter = hud and hud:FindFirstChild("XpMeter", true)
++		if meter and meter:IsA("GuiObject") then
++			Motion.pop(meter)
++		end
++	end)
++end
++
++function BigNotice.init()
++	local screen = Instance.new("ScreenGui")
++	screen.Name = "BigNotice"
++	screen.ResetOnSpawn = false
++	screen.DisplayOrder = 26 -- acima do escurecimento da seta (RebirthGuide 25); com janela aberta a tela toda some
++	screen.ScreenInsets = Enum.ScreenInsets.None
++	screen.Parent = localPlayer:WaitForChild("PlayerGui")
++	local xp = card(screen, C.XpY, C.XpW, C.XpH, rgb(C.XpColor), false)
++	xp.Icon.Image = Icons.Xp
++	xpCard = xp
++	newsCard = card(screen, C.NewsY, C.NewsW, C.NewsH, Color3.new(1, 1, 1), true)
++	for _, kind in { "Xp", "Build" } do
++		local before = (localPlayer:GetAttribute(`Buff{kind}Until`) :: number?) or 0
++		localPlayer:GetAttributeChangedSignal(`Buff{kind}Until`):Connect(function()
++			local untilAt = (localPlayer:GetAttribute(`Buff{kind}Until`) :: number?) or 0
++			local mult = (localPlayer:GetAttribute(`Buff{kind}`) :: number?) or 1
++			local left = untilAt - Workspace:GetServerTimeNow()
++			-- quem acabou de nascer pela 1ª vez já entra com o buff do dia: não cobre a 1ª instrução do tutorial
++			local ready = localPlayer:GetAttribute("TutorialDone") == true
++				or localPlayer:GetAttribute("TutorialFirstDestroy") == true
++			if ready and untilAt > before and mult > 1 and left > 0 then
++				BigNotice.show(
++					if kind == "Build" then Icons.Build elseif mult < 2 then Icons.XpLow else Icons.Xp,
++					`{string.format("%g", mult)}x {if kind == "Xp" then "XP" else "DAMAGE"}!`,
++					if left < 120 then `FOR {math.ceil(left)} SECONDS` else `FOR {math.floor(left / 60 + 0.5)} MINUTES`,
++					if kind == "Xp" then C.XpColor else C.BuildColor
++				)
++			end
++			before = untilAt
++		end)
++	end
++end
++
++return BigNotice
+diff --git a/src/client/City/CityClient.luau b/src/client/City/CityClient.luau
+--- a/src/client/City/CityClient.luau
++++ b/src/client/City/CityClient.luau
+@@ -19,2 +19,3 @@
+ local Tornado = require(Shared.Logic.Tornado)
++local Tutorial = require(Shared.Logic.Tutorial)
+ local TornadoConfig = require(Shared.Config.TornadoConfig)
+@@ -195,2 +196,67 @@
+ 
++-- Tudo que o nível quebra na cidade (refeito só quando o nível muda).
++local gridLevel = 0
++local gridNow: SpatialGrid.Grid? = nil
++function CityClient.levelGrid(level: number): SpatialGrid.Grid
++	local grid = gridNow
++	if grid and gridLevel == level then
++		return grid
++	end
++	grid = SpatialGrid.new(MatchConfig.GridCell)
++	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
++	for id, info in infos do
++		if breakable(id, level, form) then
++			local b = info.Box
++			SpatialGrid.insert(grid :: SpatialGrid.Grid, id, b[1], b[2], b[3], b[4])
++		end
++	end
++	if ready then -- cidade ainda carregando: grade vazia, refaz depois
++		gridNow, gridLevel = grid, level
++	end
++	return grid :: SpatialGrid.Grid
++end
++
++-- Próxima parada até um destino longe: a construção viva mais perto, a até `reach` studs, que fica no caminho.
++function CityClient.step(
++	x: number,
++	z: number,
++	goal: Vector3,
++	level: number,
++	reach: number
++): (Vector3?, number?, number?)
++	local s = state
++	if not ready or s == nil then
++		return nil, nil, nil
++	end
++	for _, id in SpatialGrid.queryCircle(CityClient.levelGrid(level), x, z, reach) do
++		local p = placements[id]
++		if not s.Dead[id] and Tutorial.forward(x, z, p.X, p.Z, goal.X, goal.Z) then
++			return Vector3.new(p.X, p.Y, p.Z), infos[id].Height, side(id)
++		end
++	end
++	return nil, nil, nil
++end
++
++-- Retângulo {minX, minZ, maxX, maxZ} em volta das construções vivas que o nível quebra perto do ponto; nil = nenhuma.
++function CityClient.area(x: number, z: number, level: number, radius: number): { number }?
++	local s = state
++	if not ready or s == nil then
++		return nil
++	end
++	local rect: { number }? = nil
++	for _, id in SpatialGrid.queryCircle(CityClient.levelGrid(level), x, z, radius) do
++		if not s.Dead[id] then
++			local b = infos[id].Box
++			local r = rect or { b[1], b[2], b[3], b[4] }
++			rect = {
++				math.min(r[1], b[1]),
++				math.min(r[2], b[2]),
++				math.max(r[3], b[3]),
++				math.max(r[4], b[4]),
++			}
++		end
++	end
++	return rect
++end
++
+ -- Junta num Model só todas as construções vivas e montadas que o nível já quebra (um Highlight nele acende todas).
+@@ -241,3 +307,3 @@
+ 
+-export type Farm = { Region: string, Position: Vector3, Grid: SpatialGrid.Grid }
++export type Farm = { Region: string, Ids: { number }, Goal: number }
+ 
+@@ -259,9 +325,20 @@
+ 	end
+-	local grid = SpatialGrid.new(MatchConfig.GridCell)
+-	for _, id in ids do
+-		local b = infos[id].Box
+-		SpatialGrid.insert(grid, id, b[1], b[2], b[3], b[4])
+-	end
+-	local p = placements[target]
+-	return { Region = region, Position = Vector3.new(p.X, p.Y, p.Z), Grid = grid }
++	return { Region = region, Ids = ids, Goal = target }
++end
++
++-- Construção de pé do local recomendado (caiu: escolhe outra na hora); nil = caíram todas.
++function CityClient.farmGoal(farm: Farm): (Vector3?, number?, number?)
++	local s = state
++	if s == nil then
++		return nil, nil, nil
++	end
++	if s.Dead[farm.Goal] then
++		local id = FarmSpot.goal(TutorialConfig.Farm, farm.Ids, placements, s.Dead)
++		if id == nil then
++			return nil, nil, nil
++		end
++		farm.Goal = id
++	end
++	local p = placements[farm.Goal]
++	return Vector3.new(p.X, p.Y, p.Z), infos[farm.Goal].Height, side(farm.Goal)
+ end
+diff --git a/src/client/City/ObjectCoach.luau b/src/client/City/ObjectCoach.luau
+--- a/src/client/City/ObjectCoach.luau
++++ b/src/client/City/ObjectCoach.luau
+@@ -51,3 +51,3 @@
+ 			nil,
+-			"You have the Scrap for your first crate! Tap OBJECTS."
++			nil -- com a janela fechada quem chama é a seta do RebirthGuide
+ 	elseif step == "scrap" then
+@@ -71,13 +71,6 @@
+ 			firstId,
+-			"Tap OBJECTS and equip your object to get its bonus."
++			nil
+ 	elseif step == "gear" then
+ 		local object = Wind.find(cfg, upgradeId :: string) :: any
+-		return step,
+-			ObjectDisplay.gearText(object, owned[upgradeId].Stars, cost :: number, level),
+-			upgradeId,
+-			TutorialLocalization.format(
+-				"tutorial_objects_use_gears",
+-				{ amount = cost or 0 },
+-				`Gears make objects stronger! Tap OBJECTS: {cost} Gears = +1 star.`
+-			)
++		return step, ObjectDisplay.gearText(object, owned[upgradeId].Stars, cost :: number, level), upgradeId, nil -- idem: aviso GEARS UNLOCKED! + seta do RebirthGuide
+ 	elseif step == "moreGears" then
+diff --git a/src/client/City/OrbClient.luau b/src/client/City/OrbClient.luau
+--- a/src/client/City/OrbClient.luau
++++ b/src/client/City/OrbClient.luau
+@@ -29,2 +29,4 @@
+ local VisualModels = require(script.Parent.VisualModels)
++
++local BigNotice = require(script.Parent.BigNotice)
+ 
+@@ -535,4 +537,6 @@
+ 	makeSounds()
++	BigNotice.init()
+ 	local event = Remotes.event(Remotes.Names.Events.Orbs)
+-	event.OnClientEvent:Connect(function(added: { number }, taken: { number }, dropped: { number })
++	event.OnClientEvent:Connect(function(added: { number }, taken: { number }, dropped: { number }, given: number?)
++		BigNotice.xp(given or 0)
+ 		for i = 1, #added - 4, 5 do
+diff --git a/src/client/City/QuestHud.luau b/src/client/City/QuestHud.luau
+--- a/src/client/City/QuestHud.luau
++++ b/src/client/City/QuestHud.luau
+@@ -13,2 +13,3 @@
+ local RewardsConfig = require(Shared.Config.RewardsConfig)
++local TutorialConfig = require(Shared.Config.TutorialConfig)
+ local UiConfig = require(Shared.Config.UiConfig)
+@@ -19,3 +20,2 @@
+ local NativeText = require(script.Parent.Parent.Ui.NativeText)
+-local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+ local Style = require(script.Parent.Parent.Ui.Style)
+@@ -25,2 +25,4 @@
+ local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
++local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
++local RebirthGuide = require(script.Parent.RebirthGuide)
+ 
+@@ -224,2 +226,4 @@
+ 	local rows: { Row } = {}
++	local collected = false -- já coletou uma quest nesta sessão: a seta não ensina mais
++	local listShown = 0 -- segundos (os.clock) em que a lista aberta foi apresentada
+ 	local pending: { [number]: boolean } = {} -- índice do servidor -> CLAIM enviado, esperando a resposta
+@@ -331,2 +335,3 @@
+ 			RewardsData.claim("Goal", row.Index, function(info)
++				collected = true
+ 				-- moeda que o servidor pagou de fato (Gears na resposta = Gears; senão Scrap)
+@@ -337,15 +342,16 @@
+ 
+-	-- seta: aba escura na esquerda da caixa; toque estendido (Hit) por um botão invisível maior
+-	local arrow = Menu.frame(panel, look.W - look.Arrow - 4, 0, look.Arrow, look.HeaderH)
++	-- recolher: aberto = botão escuro com ">" dentro da faixa do título; recolhido = aba laranja com "<" e o ícone das
++	-- quests. Toque estendido (Hit) por um botão invisível maior
++	local arrow = Menu.frame(panel, 0, 0, look.Arrow, look.Arrow)
+ 	arrow.Name = "Toggle"
+ 	arrow.ZIndex = 7
+-	local tab = Hud.block(arrow, "Tab", "orange", 0, 0, look.Arrow, look.HeaderH, 10, 1)
++	local tab = Hud.block(arrow, "Tab", "orange", 0, 0, look.Tab, look.HeaderH, 10, 1)
++	local tabIcon = Menu.icon(arrow, look.HeaderIcon, look.Tab * 0.64, look.HeaderH / 2, look.HeaderH - 5)
++	tabIcon.ZIndex = 8
++	local back = rounded(arrow, look.Arrow, look.Arrow, Color3.fromRGB(20, 22, 40), 8)
++	outline(back, Color3.new(0, 0, 0))
+ 	local arrowText = text(arrow, "Arrow", look.Title, WHITE)
+ 	arrowText.AnchorPoint = Vector2.new(0.5, 0.5)
+-	arrowText.Position = UDim2.fromScale(0.5, 0.5)
+-	arrowText.Size = UDim2.fromScale(1, 1)
+-	arrowText.Font = Enum.Font.SourceSansBold
+-	arrowText.Text = utf8.char(0x25B6)
+-	local arrowVisual = SvgIcons.arrow(arrow, arrowText, 90)
+-	arrowVisual.Rotation = 90
++	arrowText.Size = UDim2.fromOffset(look.Arrow, look.Arrow)
++	arrowText.ZIndex = 8
+ 	local hit = Instance.new("TextButton")
+@@ -356,4 +362,3 @@
+ 	hit.Position = UDim2.fromScale(0.5, 0.5)
+-	hit.Size = UDim2.fromOffset(look.Hit, look.Hit)
+-	hit.ZIndex = 8
++	hit.ZIndex = 9
+ 	hit.Selectable = true
+@@ -367,4 +372,4 @@
+ 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+-	badge.Position = UDim2.fromScale(0.2, 0.12)
+-	badge.ZIndex = 6
++	badge.Position = UDim2.fromScale(0.96, 0.08)
++	badge.ZIndex = 9
+ 	outline(badge, Color3.new(0, 0, 0))
+@@ -373,2 +378,3 @@
+ 	alert.Size = UDim2.fromScale(1, 1)
++	alert.ZIndex = 10
+ 	local function syncEffects()
+@@ -406,3 +412,13 @@
+ 		tab.Visible = collapsed
+-		arrowVisual.Rotation = if collapsed then 180 else 90
++		tabIcon.Visible, back.Visible = collapsed, not collapsed
++		arrowText.Text = if collapsed then "<" else ">"
++		local w, h = if collapsed then look.Tab else look.Arrow, if collapsed then look.HeaderH else look.Arrow
++		arrow.Size = UDim2.fromOffset(w, h)
++		-- aberto: na altura do título (faixa HeaderH + 4, texto 2 px acima do meio)
++		arrow.Position = UDim2.fromOffset(
++			look.W - w - (if collapsed then 4 else look.ArrowPad),
++			if collapsed then 0 else (look.HeaderH - h) / 2 - 1 -- a faixa tem sombra embaixo
++		)
++		arrowText.Position = UDim2.fromScale(if collapsed then 0.2 else 0.5, 0.48)
++		hit.Size = UDim2.fromOffset(math.max(w, look.Hit), look.Hit)
+ 		local dest = UDim2.fromOffset(if collapsed then look.W + 16 else 0, 0)
+@@ -659,2 +675,7 @@
+ 			local changed = replaced or row.Last ~= goal.Progress or row.Done ~= done
++			-- no 1º rebirth, até a primeira coleta, quem avisa é a seta (RebirthGuide.quests)
++			local guided = not collected and localPlayer:GetAttribute("Rebirths") == WindConfig.UnlockRebirths
++			if done and not row.Done and gained and collapsed and not guided and panel.Visible then
++				InterfaceController.toast("QUEST DONE! OPEN QUESTS TO COLLECT", nil, true)
++			end
+ 			row.Index = goal.Index
+@@ -725,2 +746,24 @@
+ 		syncEffects()
++	end
++
++	-- próximo passo das quests, para a seta do RebirthGuide: abrir, ver a lista e coletar a primeira
++	RebirthGuide.quests = function(): (string?, GuiObject?)
++		if collected or not panel.Visible or localPlayer:GetAttribute("Rebirths") ~= WindConfig.UnlockRebirths then
++			return nil, nil
++		end
++		for _, row in rows do
++			if row.Done and row.Button.Visible then
++				if collapsed then
++					return "QuestReady", hit
++				end
++				return if pending[row.Index] then nil else "Collect", row.Button
++			end
++		end
++		if collapsed then
++			return if listShown == 0 then "Quests" else nil, hit
++		end
++		if listShown == 0 then
++			listShown = os.clock()
++		end
++		return if os.clock() - listShown < TutorialConfig.After.QuestListSeconds then "QuestList" else nil, box
+ 	end
+diff --git a/src/client/City/RebirthGuide.luau b/src/client/City/RebirthGuide.luau
+new file mode 100644
+--- /dev/null
++++ b/src/client/City/RebirthGuide.luau
+@@ -0,0 +1,48 @@
++--!strict
++-- Passo a passo depois do 1º rebirth, um botão por vez com FOCO (TutorialFocus): OBJECTS -> CRATES -> comprar ->
++-- ver o objeto -> EQUIP -> fechar -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` e
++-- QuestHud preenche `quests`; aqui só se decide qual vem antes e com que verbo (clique, toque ou controle).
++
++local Players = game:GetService("Players")
++local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local UserInputService = game:GetService("UserInputService")
++
++local TutorialConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.TutorialConfig)
++local TutorialFocus = require(script.Parent.TutorialFocus)
++
++-- (nome do texto em TutorialConfig.After, botão); nil = nada a ensinar agora
++type Step = () -> (string?, GuiObject?)
++
++local RebirthGuide = {
++	objects = nil :: Step?,
++	quests = nil :: Step?,
++	active = false, -- a seta está na tela: o tutorial do mundo espera
++}
++
++function RebirthGuide.init()
++	local player = Players.LocalPlayer
++	local focus = TutorialFocus.new(player:WaitForChild("PlayerGui"), "RebirthGuide", 25, TutorialConfig.After.Timeout)
++	task.spawn(function()
++		while true do
++			task.wait(0.1)
++			local key: string?, target: GuiObject? = nil, nil
++			if player:GetAttribute("InMatch") == true and player:GetAttribute("Hp") ~= 0 then
++				if RebirthGuide.objects then
++					key, target = RebirthGuide.objects()
++				end
++				if key == nil and RebirthGuide.quests then
++					key, target = RebirthGuide.quests()
++				end
++			end
++			local input = UserInputService.PreferredInput
++			local verb = if input == Enum.PreferredInput.Touch
++				then "TAP"
++				elseif input == Enum.PreferredInput.KeyboardAndMouse then "CLICK"
++				else "PRESS"
++			local text = if key then string.gsub((TutorialConfig.After :: any)[key], "%%s", verb) else ""
++			RebirthGuide.active = focus(key, target, text)
++		end
++	end)
++end
++
++return RebirthGuide
+diff --git a/src/client/City/RegionClient.luau b/src/client/City/RegionClient.luau
+--- a/src/client/City/RegionClient.luau
++++ b/src/client/City/RegionClient.luau
+@@ -37,2 +37,8 @@
+ 	return if set then Regions.find(set, x, z) else nil
++end
++
++-- Retângulo (studs) da região do mapa em volta do ponto; nil no Default (é o resto da cidade, sem borda própria).
++function RegionClient.rect(x: number, z: number): { number }?
++	local set = regionSet
++	return if set then Regions.rect(set, x, z) else nil
+ end
+diff --git a/src/client/City/TornadoClient.luau b/src/client/City/TornadoClient.luau
+--- a/src/client/City/TornadoClient.luau
++++ b/src/client/City/TornadoClient.luau
+@@ -1393,2 +1393,3 @@
+ 			then `NEW: OBJECTS! +{OnboardingConfig.FirstRebirthScrap} SCRAP`
++			elseif r + 1 == WindConfig.GearsUnlock then `NEW: GEARS! +{gain} FREE`
+ 			else `GEARS +{gain}`
+diff --git a/src/client/City/TornadoJuice.luau b/src/client/City/TornadoJuice.luau
+--- a/src/client/City/TornadoJuice.luau
++++ b/src/client/City/TornadoJuice.luau
+@@ -16,2 +16,3 @@
+ local Feedback = require(script.Parent.Parent.Feedback)
++local BigNotice = require(script.Parent.BigNotice)
+ local CityClient = require(script.Parent.CityClient)
+@@ -82,4 +83,6 @@
+ 		lastXp = xp
++		task.wait(0.1) -- o aviso da orb (evento) chega logo depois do atributo
++		gain -= BigNotice.takeShown()
+ 		local me = root()
+-		if gain > 0 and me then -- caiu = evoluiu ou morreu: sem número
++		if gain > 0.01 and me then -- caiu = evoluiu ou morreu: sem número
+ 			Feedback.play("Xp", { World = above(me), Amount = gain })
+diff --git a/src/client/City/TutorialClient.luau b/src/client/City/TutorialClient.luau
+--- a/src/client/City/TutorialClient.luau
++++ b/src/client/City/TutorialClient.luau
+@@ -4,6 +4,6 @@
+ -- Passos e contas em Logic/Tutorial; textos e números em TutorialConfig; FOCO em TutorialFocus.
+--- No tutorial as outras UIs (menu, FREE SKIN, SHOP, SKIP...; lista em TutorialConfig.Reveal) somem e voltam uma por
+--- evolução a partir do RevealLevel.
+--- No tutorial brilham TODAS as construções que o nível atual já quebra (seta na mais perto). Depois do BASICS
+--- COMPLETE! só o local recomendado para o nível brilha, com setas até lá (CityClient.farm); somem ao chegar.
++-- No tutorial as outras UIs (TutorialConfig.Reveal) somem: SETTINGS, REWARDS, SHOP e FREE SKIN voltam no RevealLevel; o
++-- resto, no 1º rebirth.
++-- As construções que o nível atual quebra brilham o jogo todo (depois do tutorial, as de perto). Seta na mais perto; depois
++-- do BASICS COMPLETE!, até o local recomendado para o nível (CityClient.farm), em etapas curtas (`leg`).
+ -- Micro tutorial de orb (1 por tipo, com o efeito real) e REBIRTH com foco. WindClient cuida do pós-rebirth.
+@@ -33,3 +33,5 @@
+ local RegionClient = require(script.Parent.RegionClient)
++local AreaBorder = require(script.Parent.AreaBorder)
+ local ArrowTrail = require(script.Parent.ArrowTrail)
++local RebirthGuide = require(script.Parent.RebirthGuide)
+ local StormGuide = require(script.Parent.StormGuide)
+@@ -95,3 +97,5 @@
+ 		end
+-		piece[property] = true
++		if not item.Own then -- Own: quem decide quando mostrar é o dono
++			piece[property] = true
++		end
+ 	elseif locks[piece] == nil then
+@@ -180,3 +184,3 @@
+ 
+-	local revealed = done -- todas as UIs de C.Reveal já voltaram (as últimas entram depois do fim do tutorial)
++	local revealed = rebirths0 > 0 -- todas as UIs de C.Reveal à vista (as últimas entram no 1º rebirth)
+ 	local opened: { [string]: boolean } = {} -- as que já voltaram
+@@ -184,3 +188,5 @@
+ 	local evolved, evolvedAt = false, 0
+-	local revealAt: number? = nil -- chegou ao RevealLevel nesta sessão: as UIs voltam a partir daí
++	-- quando chegou ao RevealLevel (as UIs voltam a partir daí); já entrou com o tutorial feito = desde sempre
++	local revealAt: number? = if done then -math.huge else nil
++	local evolveTold: { number } = {} -- níveis em que já mandou clicar no EVOLVE
+ 	local completeLeft = 0
+@@ -281,3 +287,13 @@
+ 		local top = topY()
+-		local cx, y, k = Tutorial.place(view.X, view.Y, top, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, hudBoxes())
++		local boxes = hudBoxes()
++		local cx, y, k = Tutorial.place(view.X, view.Y, top, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, boxes)
++		if cx == nil then -- celular: sem vão na linha do FREE SKIN, desce para baixo do botão mais alto
++			for _, box in boxes do
++				if cx == nil and box.Y1 > top and box.Y1 < view.Y / 2 then
++					local below = box.Y1 + b.Gap
++					cx, y, k =
++						Tutorial.place(view.X, view.Y, below, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, boxes)
++				end
++			end
++		end
+ 		if cx == nil then -- sem vão entre os botões: menor tamanho, só longe do analógico
+@@ -359,17 +375,5 @@
+ 	guideArrow(board, label("\u{25BC}"), 180)
+-	-- cantos no chão em volta do alvo
+-	local corners = Instance.new("Part")
+-	corners.Name = "Corners"
+-	corners.Anchored, corners.CanCollide, corners.CanQuery, corners.CanTouch = true, false, false, false
+-	corners.CastShadow = false
+-	corners.Transparency = 1
+-	local cornersGui = Instance.new("SurfaceGui")
+-	cornersGui.Face = Enum.NormalId.Top
+-	cornersGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+-	cornersGui.CanvasSize = Vector2.new(256, 256)
+-	cornersGui.LightInfluence = 0
+-	cornersGui.Parent = corners
+-	local cornersArt = SvgIcons.image(cornersGui, "Art", UDim2.fromScale(1, 1), 1)
+-	cornersArt.Image = SvgIcons.id("GuideCorners")
+-	cornersArt.ImageColor3 = ARROW
++	local border = AreaBorder.new(ARROW)
++	local area: { number }? = nil -- área cercada pelo tracejado; vale até o alvo sair dela ou o nível mudar
++	local areaLevel = 0
+ 	local trail = ArrowTrail.new("TutorialTrail", ARROW)
+@@ -392,3 +396,3 @@
+ 	local targetTop = 0 -- altura da construção alvo (studs)
+-	local targetSide = 0 -- lado do quadrado marcado no chão (0 = sem cantos: orb)
++	local targetSide = 0 -- maior lado da construção alvo (0 = orb ou ponto no chão): a fila de setas para antes dela
+ 	local targetKind: "orb" | "building" | "farm" | "none" = "none"
+@@ -399,2 +403,4 @@
+ 		target = nil
++		area = nil
++		border(nil)
+ 		folder.Parent = nil
+@@ -415,4 +421,14 @@
+ 		targetTop = height or 0
+-		targetSide = if side then side + m.CornerGap * 2 else 0
+-		corners.Parent = if side then folder else nil
++		targetSide = side or 0
++		if pos and side then
++			local level = progress()
++			local a = area
++			if a == nil or level ~= areaLevel or pos.X < a[1] or pos.X > a[3] or pos.Z < a[2] or pos.Z > a[4] then
++				area = RegionClient.rect(pos.X, pos.Z) or CityClient.area(pos.X, pos.Z, level, C.Area.Radius)
++				areaLevel = level
++			end
++		else
++			area = nil
++		end
++		border(area, if pos then pos.Y else 0)
+ 		if kind == "orb" and core then
+@@ -445,2 +461,35 @@
+ 	local hintOrbTier = 1
++	local nextLeg = 0
++	local legPoint: Vector3? = nil -- trecho sem nada para quebrar: ponto no chão até o jogador chegar nele
++	-- Destino longe nunca ganha seta direta: aponta a próxima construção quebrável no caminho, uma por vez.
++	local function leg(
++		pos: Vector3,
++		level: number,
++		goal: Vector3?,
++		height: number?,
++		side: number?
++	): (Vector3?, number?, number?)
++		local reach = math.max(C.Farm.Step, Tornado.radius(cfg, level) * C.Farm.StepRadii)
++		local far = dist2d(goal, pos.X, pos.Z)
++		if goal == nil or far == nil or far <= reach then
++			legPoint = nil
++			return goal, height, side
++		end
++		local at, h, s = CityClient.step(pos.X, pos.Z, goal, level, reach)
++		if at then
++			legPoint = nil
++			return at, h, s
++		end
++		local held = legPoint
++		if
++			held == nil
++			or (dist2d(held, pos.X, pos.Z) or 0) < C.Farm.Arrive
++			or not Tutorial.forward(pos.X, pos.Z, held.X, held.Z, goal.X, goal.Z)
++		then
++			local k = reach / far
++			held = Vector3.new(pos.X + (goal.X - pos.X) * k, goal.Y, pos.Z + (goal.Z - pos.Z) * k)
++			legPoint = held
++		end
++		return held, nil, nil
++	end
+ 	local function search(x: number, z: number, level: number)
+@@ -451,3 +500,4 @@
+ 		if kind == "building" then
+-			pointAt(kind, bPos, nil, bHeight, bSide)
++			local to, h, s = leg(Vector3.new(x, 0, z), level, bPos, bHeight, bSide)
++			pointAt(kind, to, nil, h, s)
+ 		else
+@@ -472,3 +522,3 @@
+ 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+-	glow.FillColor = MARK
++	glow.FillColor = ARROW
+ 	glow.OutlineColor = MARK
+@@ -479,15 +529,13 @@
+ 	local farmLevel = 0
+-	local shownFarm: CityClient.Farm? = nil -- para onde a seta aponta agora
+-	-- brilho em todas as construções que o nível quebra: no tutorial, a cidade toda; depois, só o local recomendado
++	-- brilho em todas as construções que o nível quebra, o jogo todo: no tutorial até longe; depois, as de perto
+ 	local function targets(x: number, z: number, level: number, enabled: boolean)
+ 		local cue = C.TargetCue
+-		local grid = if done and farm then farm.Grid else nil
+ 		local radius = if not enabled
+ 			then -1
++			elseif done then cue.DoneRadius
+ 			elseif QualityTier.current().Name == "Low" then cue.LowRadius
+ 			else cue.Radius
+-		local group, count = CityClient.groupTargets(grid, x, z, radius, level)
++		local group, count = CityClient.groupTargets(CityClient.levelGrid(level), x, z, radius, level)
+ 		hasNearbyTargets = count > 0
+ 		glow.Adornee = group
+-		glow.FillTransparency = if done then cue.FarmFillAlpha else cue.FillAlpha
+ 		glow.Enabled = count > 0
+@@ -519,3 +567,3 @@
+ 		orbSeen[lesson(t)] = true
+-		if works and not orbTold[lesson(t)] then
++		if works and not tier.Kind and not orbTold[lesson(t)] then -- o buff tem aviso próprio (BigNotice)
+ 			orbTold[lesson(t)] = true
+@@ -533,8 +581,10 @@
+ 		local t = os.clock()
+-		-- desenho todo frame: fila de setas no chão, cantos, seta subindo/descendo e seta de borda
++		-- desenho todo frame: fila de setas no chão, brilho, seta subindo/descendo e seta de borda
+ 		trail(if focusing then nil else target, targetSide / 2)
++		if glow.Enabled then
++			local cue = C.TargetCue
++			local breath = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed / 2) * cue.FillPulse
++			glow.FillTransparency = (if done then cue.DoneFillAlpha else cue.FillAlpha) + breath
++		end
+ 		if target then
+-			local breathe = if GuiService.ReducedMotionEnabled then 1 else 1 + 0.04 * math.sin(t * m.BobSpeed)
+-			corners.Size = Vector3.new(targetSide * breathe, 0.2, targetSide * breathe)
+-			corners.CFrame = CFrame.new((target :: Vector3) + Vector3.new(0, 0.3, 0))
+ 			local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed) * m.Bob
+@@ -584,3 +634,3 @@
+ 		local playing = root ~= nil and player:GetAttribute("InMatch") == true and CityClient.hasEntered()
+-		local busy = menuOpen(playerGui)
++		local busy = RebirthGuide.active or menuOpen(playerGui)
+ 		local layout = CityClient.layout()
+@@ -601,3 +651,3 @@
+ 			end
+-			targets(pos.X, pos.Z, level, playing and not busy and (not done or farm ~= nil))
++			targets(pos.X, pos.Z, level, playing and not busy)
+ 			if not done and not skillShown then
+@@ -787,3 +837,4 @@
+ 				local at, height, side = CityClient.nearestTarget(pos.X, pos.Z, level, stage == "destroy")
+-				pointAt("building", at, nil, height, side)
++				local to, h, s = leg(pos, level, at, height, side)
++				pointAt("building", to, nil, h, s)
+ 			elseif guiding then
+@@ -813,9 +864,11 @@
+ 			else nil
+-		if wantedFarm ~= shownFarm then
+-			shownFarm = wantedFarm
+-			if wantedFarm then
+-				pointAt("farm", wantedFarm.Position, nil, nil, m.FarmSide)
+-			elseif targetKind == "farm" then
+-				pointAt("none", nil)
+-			end
++		if root and wantedFarm then
++			if t >= nextLeg then
++				nextLeg = t + m.Search
++				local pos = (root :: BasePart).Position
++				local to, h, s = leg(pos, level, CityClient.farmGoal(wantedFarm))
++				pointAt("farm", to, nil, h, s)
++			end
++		elseif targetKind == "farm" then
++			pointAt("none", nil)
+ 		end
+@@ -843,3 +896,6 @@
+ 				focusKey, focusTarget = "skill", if plate and plate:IsA("GuiObject") then plate else key
+-			elseif stage == "evolve" then
++			elseif stage == "evolve" and (table.find(evolveTold, level) or #evolveTold < C.EvolveHints) then
++				if not table.find(evolveTold, level) then
++					table.insert(evolveTold, level)
++				end
+ 				local T = C.Text
+diff --git a/src/client/City/TutorialFocus.luau b/src/client/City/TutorialFocus.luau
+--- a/src/client/City/TutorialFocus.luau
++++ b/src/client/City/TutorialFocus.luau
+@@ -49,7 +49,14 @@
+ -- update devolve true se o foco está na tela (o TutorialClient esconde o próprio banner para não repetir o texto).
+-function TutorialFocus.new(playerGui: Instance): (string?, GuiObject?, string) -> boolean
++-- name/order/timeout: outro foco por cima das janelas (RebirthGuide); com timeout, a chave volta a valer quando o
++-- jogador passa por outro passo. text "" = só anel e seta, sem escurecer.
++function TutorialFocus.new(
++	playerGui: Instance,
++	name: string?,
++	order: number?,
++	timeout: number?
++): (string?, GuiObject?, string) -> boolean
+ 	local gui = Instance.new("ScreenGui")
+-	gui.Name = "TutorialFocus"
++	gui.Name = name or "TutorialFocus"
+ 	gui.ResetOnSpawn = false
+-	gui.DisplayOrder = F.DisplayOrder
++	gui.DisplayOrder = order or F.DisplayOrder
+ 	gui.ScreenInsets = Enum.ScreenInsets.None
+@@ -211,2 +218,5 @@
+ 	return function(newKey: string?, newTarget: GuiObject?, text: string): boolean
++		if timeout and newKey and not expired[newKey] then
++			table.clear(expired)
++		end
+ 		if newKey == nil or newTarget == nil or expired[newKey] or not onScreen(newTarget, playerGui) then
+@@ -225,3 +235,3 @@
+ 		end
+-		if os.clock() - since > F.Timeout then
++		if os.clock() - since > (timeout or F.Timeout) then
+ 			expired[newKey] = true
+@@ -232,2 +242,6 @@
+ 		caption.Text = text
++		caption.Visible = text ~= ""
++		for _, f in shades do
++			f.Visible = text ~= ""
++		end
+ 		layout()
+diff --git a/src/client/City/WindClient.luau b/src/client/City/WindClient.luau
+--- a/src/client/City/WindClient.luau
++++ b/src/client/City/WindClient.luau
+@@ -24,2 +24,4 @@
+ local ObjectCoach = require(script.Parent.ObjectCoach)
++local BigNotice = require(script.Parent.BigNotice)
++local RebirthGuide = require(script.Parent.RebirthGuide)
+ local Wind = require(Shared.Logic.Wind)
+@@ -30,2 +32,5 @@
+ local WindConfig = require(Shared.Config.WindConfig)
++local OnboardingConfig = require(Shared.Config.OnboardingConfig)
++local OrbConfig = require(Shared.Config.OrbConfig)
++local TutorialConfig = require(Shared.Config.TutorialConfig)
+ local Remotes = require(Shared.Remotes)
+@@ -58,3 +63,4 @@
+ local CrateStripConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.CrateStripConfig)
+-local MonetizationConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MonetizationConfig)
++local MonetizationConfig =
++	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MonetizationConfig)
+ 
+@@ -701,3 +707,5 @@
+ 	local selectObject: (string) -> () = function() end
++	local picked: string? = nil -- objeto que o jogador tocou na grade (a seta das Gears espera por isso)
+ 	local grid = ObjectGrid.build(tiles, look.Tiles, false, function(id)
++		picked = id
+ 		selectObject(id)
+@@ -886,9 +894,3 @@
+ 	local hideBox = CrateStripConfig.Hide
+-	local hideButton, hideText = Style.artButton(
+-		"Hide",
+-		art.Other,
+-		"HIDE",
+-		UDim2.fromOffset(hideBox.W, hideBox.H),
+-		22
+-	)
++	local hideButton, hideText = Style.artButton("Hide", art.Other, "HIDE", UDim2.fromOffset(hideBox.W, hideBox.H), 22)
+ 	hideButton.AnchorPoint = Vector2.new(1, 0)
+@@ -1171,2 +1173,6 @@
+ 		Tip = nil :: string?, -- objeto da dica já mostrado
++		Close = nil :: string?, -- acabou de equipar o 1º objeto ou de usar Gears: falta fechar (texto do RebirthGuide)
++		GearsAt = nil :: number?, -- quando a seta das Gears pode começar (depois do aviso GEARS UNLOCKED!)
++		Offered = 0, -- preço da melhor caixa já avisada que o Scrap ainda paga
++		OfferUntil = 0, -- a seta para a 1ª caixa nova da sessão dura até aqui
+ 	}
+@@ -1321,5 +1327,9 @@
+ 				if (localPlayer:GetAttribute("Rebirths") or 0) == cfg.UnlockRebirths then "SEE MY OBJECT" else "OK",
+-				UDim2.fromOffset(220, if compact then WindConfig.Compact.BuyH else 66),
++				UDim2.fromOffset(330, if compact then WindConfig.Compact.BuyH else 66),
+ 				34
+ 			)
++			okText.TextScaled = true -- "SEE MY OBJECT" cabe dentro do botão
++			okText.AnchorPoint = Vector2.new(0.5, 0.5)
++			okText.Position = UDim2.fromScale(0.5, 0.47)
++			okText.Size = UDim2.fromScale(0.86, 0.56)
+ 			okHit.AnchorPoint = Vector2.new(0.5, 1)
+@@ -1952,3 +1968,3 @@
+ 		local starHit, starTop =
+-			Style.artButton("Star", art.Buy, "", UDim2.new(look.StarW, -look.Pad, 0, look.ButtonH), 21)
++			Style.artButton("Star", art.Buy, "", UDim2.new(look.StarW, -look.Pad, 0, look.ButtonH), 19)
+ 		starHit.AnchorPoint = Vector2.new(0, 1)
+@@ -1956,35 +1972,39 @@
+ 		starHit.ZIndex = 25
+-		starTop.RichText = true
+-		starTop.Text = "+1     "
+-		local starIcon = image("StarIcon", UiConfig.Icons.Star, UDim2.fromOffset(23, 23), 27)
+-		starIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+-		starIcon.Position = UDim2.new(0.5, 16, 0.31, 0)
+-		starIcon.Parent = starHit
+-		starTop.Size = UDim2.fromScale(1, 0.55)
+-		starTop.Position = UDim2.fromScale(0, 0.04)
+-		starTop.ZIndex = 26
+ 		starHit.Parent = row
+-		local price = Instance.new("Frame")
+-		price.Name = "Price"
+-		price.BackgroundTransparency = 1
+-		price.Position = UDim2.fromScale(0, 0.56)
+-		price.Size = UDim2.fromScale(1, 0.38)
+-		price.ZIndex = 26
+-		price.Parent = starHit
+-		local priceList = Instance.new("UIListLayout")
+-		priceList.FillDirection = Enum.FillDirection.Horizontal
+-		priceList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+-		priceList.VerticalAlignment = Enum.VerticalAlignment.Center
+-		priceList.Padding = UDim.new(0, 4)
+-		priceList.SortOrder = Enum.SortOrder.LayoutOrder
+-		priceList.Parent = price
+-		local priceIcon = image("Gear", art.GearIcon, UDim2.fromOffset(18, 18), 26)
+-		priceIcon.ScaleType = Enum.ScaleType.Fit
+-		priceIcon.Parent = price
+-		local starText = Style.heavy("Cost", "", 17)
+-		starText.AutomaticSize = Enum.AutomaticSize.X
+-		starText.Size = UDim2.fromOffset(0, 21)
+-		starText.LayoutOrder = 1
+-		starText.ZIndex = 26
+-		starText.Parent = price
++		-- duas linhas centradas na face do botão (a arte tem moldura em cima e sombra embaixo)
++		local face = Instance.new("Frame")
++		face.Name = "Face"
++		face.BackgroundTransparency = 1
++		face.Position = UDim2.fromScale(0.08, 0.09)
++		face.Size = UDim2.fromScale(0.84, 0.74)
++		face.ZIndex = 26
++		face.Parent = starHit
++		local function line(name: string, y: number, words: TextLabel, picture: ImageLabel, iconFirst: boolean)
++			local holder = Instance.new("Frame")
++			holder.Name = name
++			holder.BackgroundTransparency = 1
++			holder.Position = UDim2.fromScale(0, y)
++			holder.Size = UDim2.fromScale(1, 0.5)
++			holder.ZIndex = 26
++			holder.Parent = face
++			local flow = Instance.new("UIListLayout")
++			flow.FillDirection = Enum.FillDirection.Horizontal
++			flow.HorizontalAlignment = Enum.HorizontalAlignment.Center
++			flow.VerticalAlignment = Enum.VerticalAlignment.Center
++			flow.Padding = UDim.new(0, 5)
++			flow.SortOrder = Enum.SortOrder.LayoutOrder
++			flow.Parent = holder
++			picture.ScaleType = Enum.ScaleType.Fit
++			picture.LayoutOrder = if iconFirst then 0 else 2
++			picture.Parent = holder
++			words.AutomaticSize = Enum.AutomaticSize.X
++			words.Size = UDim2.fromScale(0, 1)
++			words.LayoutOrder = 1
++			words.ZIndex = 26
++			words.Parent = holder
++		end
++		starTop.Text = "+1"
++		line("Gain", 0, starTop, image("StarIcon", UiConfig.Icons.Star, UDim2.fromOffset(20, 20), 27), false)
++		local starText = Style.heavy("Cost", "", 18)
++		line("Price", 0.5, starText, image("Gear", art.GearIcon, UDim2.fromOffset(17, 17), 26), true)
+ 		starHit.Activated:Connect(function()
+@@ -2089,2 +2109,17 @@
+ 		MenuFx.badge(openHit, "dot", if window.Visible then 0 else count)
++		-- caixa melhor que o Scrap passou a pagar: aviso grande (gastou e juntou de novo = avisa de novo)
++		if localPlayer:GetAttribute("InMatch") ~= true or localPlayer:GetAttribute("PaidRandomRestricted") ~= false then
++			return
++		end
++		local best = Wind.crateSpotlight(cfg, { Legacy = data.Legacy == true, Scrap = scrap } :: any, rebirths)
++		local price = if best and scrap >= best.Price then best.Price else 0
++		local quiet = window.Visible or coach.Step == "buy" or localPlayer:GetAttribute("AutoCrate") ~= nil
++		if best and price > coach.Offered and not quiet then
++			BigNotice.show(best.Icon, "YOU CAN NOW BUY", best.Name, best.Color)
++			Feedback.play("Reward", { NoNumber = true })
++			if coach.OfferUntil == 0 then
++				coach.OfferUntil = os.clock() + TutorialConfig.After.NewCrateSeconds
++			end
++		end
++		coach.Offered = if window.Visible then math.min(coach.Offered, price) else price -- janela aberta: avisa ao fechar
+ 	end
+@@ -2175,4 +2210,18 @@
+ 		-- o aviso sai do passo (saldo real), nunca só do rebirth: não manda comprar sem Scrap/Gears
+-		if previousStep == "equip" and step == nil and panel.IsOpen() then
+-			InterfaceController.toast("Object equipped!", nil, true)
++		if previousStep == "equip" and step ~= "equip" and #equipped > 0 and panel.IsOpen() then
++			coach.Close = "Close" -- a seta manda fechar (RebirthGuide)
++		elseif previousStep == "gear" and step == "complete" and panel.IsOpen() then
++			coach.Close = "CloseGears"
++		elseif step == "gear" and coach.GearsAt == nil and localPlayer:GetAttribute("InMatch") == true then
++			local delay = TutorialConfig.After.GearsDelay
++			coach.GearsAt = os.clock() + delay + OrbConfig.Notice.NewsSeconds
++			task.delay(delay, function()
++				BigNotice.show(
++					art.GearIcon,
++					"GEARS UNLOCKED!",
++					`+{OnboardingConfig.SecondRebirthGears} FREE GEARS`,
++					UiConfig.Toast.Color :: any
++				)
++				Feedback.play("Reward", { NoNumber = true })
++			end)
+ 		elseif localPlayer:GetAttribute("InMatch") == true and step ~= coach.Announced then
+@@ -2339,2 +2388,41 @@
+ 	end
++	-- próximo botão do 1º objeto, para a seta do RebirthGuide
++	RebirthGuide.objects = function(): (string?, GuiObject?)
++		if not panel.IsOpen() then
++			coach.Close, picked = nil, nil
++			local key = if coach.Step == "buy"
++				then "Objects"
++				elseif coach.Step == "equip" then "Equip"
++				elseif coach.Step == "gear" and os.clock() >= (coach.GearsAt or math.huge) then "Gears"
++				elseif os.clock() < coach.OfferUntil then "NewCrate"
++				else nil
++			return key, openHit
++		end
++		if opening then
++			local ok = overlay.Visible and overlay:FindFirstChild("Ok")
++			return if ok then "See" else nil, ok :: GuiObject?
++		elseif coach.Close then
++			return coach.Close, closeHit
++		elseif coach.Step == "buy" then
++			if not cratesPane.Visible then
++				return "Crates", tabButtons.crates.Button
++			end
++			return "Buy", crateViews[1].Buys[1]
++		elseif coach.Step == "equip" and coach.Tip then
++			if cratesPane.Visible then
++				return "Inventory", tabButtons.inventory.Button
++			end
++			return "EquipNow", rows[coach.Tip].Button
++		elseif coach.Step == "gear" and coach.Tip then
++			if cratesPane.Visible then
++				return "Inventory", tabButtons.inventory.Button
++			elseif picked ~= coach.Tip then
++				return "PickObject", tiles:FindFirstChild(coach.Tip, true) :: GuiObject?
++			end
++			return "Upgrade", rows[coach.Tip].Star
++		elseif os.clock() < coach.OfferUntil and not cratesPane.Visible then
++			return "Crates", tabButtons.crates.Button
++		end
++		return nil, nil
++	end
+ 	CrateStrip.open = function()
+@@ -2354,2 +2442,7 @@
+ 	closeHit.Activated:Connect(hideObjects)
++	window:GetPropertyChangedSignal("Visible"):Connect(function()
++		if not window.Visible then
++			attention() -- bolinha do botão e aviso de caixa nova que ficou calado com a janela aberta
++		end
++	end)
+ 	localPlayer:GetAttributeChangedSignal("Wind"):Connect(refresh)
+diff --git a/src/client/Controllers/MenuController.luau b/src/client/Controllers/MenuController.luau
+--- a/src/client/Controllers/MenuController.luau
++++ b/src/client/Controllers/MenuController.luau
+@@ -5,3 +5,2 @@
+ local GuiService = game:GetService("GuiService")
+-local HttpService = game:GetService("HttpService")
+ local Players = game:GetService("Players")
+@@ -158,56 +157,2 @@
+ 	index = button("purple", icons.Index, "INDEX", windows.Index, 2)
+-	-- Usa a célula que o tutorial esconde; não acrescenta outro espaço no dock.
+-	local early: TextButton
+-	early = button("purple", icons.Skin, "SKINS", windows.Index, 2, function()
+-		if early.Visible and gui.Enabled and not GuiService.MenuIsOpen then
+-			manageSkin(nil, true)
+-		end
+-	end)
+-	local function updateEarly()
+-		local focus = playerGui:FindFirstChild("TutorialFocus")
+-		local focused = focus ~= nil and focus:IsA("ScreenGui") and focus.Enabled
+-		local candidate = not index.Visible
+-			and gui.Enabled
+-			and not focused
+-			and not GuiService.MenuIsOpen
+-			and localPlayer:GetAttribute("InMatch") == true
+-			and localPlayer:GetAttribute("TornadoLevel") ~= nil
+-		local raw = if candidate then localPlayer:GetAttribute("Perks") else nil
+-		local owned = false
+-		if type(raw) == "string" then
+-			local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+-			if ok and type(data) == "table" then
+-				owned = type(data.FreeSkins) == "table" and data.FreeSkins.Paintball == true
+-				if type(data.Bundles) == "table" then
+-					for _, bundle in MonetizationConfig.Bundles do
+-						owned = owned or data.Bundles[bundle.Key] == true
+-					end
+-				end
+-			end
+-		end
+-		early.Visible = candidate and (owned or localPlayer:GetAttribute(PaintballOffer.OwnedAttribute) == true)
+-	end
+-	local function watchFocus(child: Instance)
+-		if child:IsA("ScreenGui") and child.Name == "TutorialFocus" then
+-			child:GetPropertyChangedSignal("Enabled"):Connect(updateEarly)
+-			updateEarly()
+-		end
+-	end
+-	playerGui.ChildAdded:Connect(watchFocus)
+-	playerGui.ChildRemoved:Connect(function(child)
+-		if child.Name == "TutorialFocus" then
+-			updateEarly()
+-		end
+-	end)
+-	local currentFocus = playerGui:FindFirstChild("TutorialFocus")
+-	if currentFocus then
+-		watchFocus(currentFocus)
+-	end
+-	index:GetPropertyChangedSignal("Visible"):Connect(updateEarly)
+-	gui:GetPropertyChangedSignal("Enabled"):Connect(updateEarly)
+-	GuiService:GetPropertyChangedSignal("MenuIsOpen"):Connect(updateEarly)
+-	for _, attribute in { "TornadoLevel", "InMatch", "Perks", PaintballOffer.OwnedAttribute } do
+-		localPlayer:GetAttributeChangedSignal(attribute):Connect(updateEarly)
+-	end
+-	updateEarly()
+ 	local settings = button("gray", icons.Gear, "SETTINGS", windows.Settings, 3)
+@@ -254,7 +199,10 @@
+ 		local m = UiLayout.leftMenu(d.Horizontal, lp, touch, d.Compact)
+-		for target, r in { [shop] = m.Shop, [index] = m.Index, [settings] = m.Settings } :: { [GuiObject]: any } do
++		-- antes do 1º rebirth não há OBJECTS nem INDEX: SETTINGS e REWARDS sobem para o lugar deles
++		local home = if index.Visible
++			then { Settings = m.Settings, Rewards = m.Rewards }
++			else { Settings = m.Objects, Rewards = m.Index }
++		for target, r in { [shop] = m.Shop, [index] = m.Index, [settings] = home.Settings } :: { [GuiObject]: any } do
+ 			target.Position = UDim2.fromOffset(r.X + r.W / 2, r.Y + r.H / 2) -- botões com âncora no centro
+ 		end
+-		early.Position = index.Position
+-		slot.Position = UDim2.fromOffset(m.Rewards.X, m.Rewards.Y)
++		slot.Position = UDim2.fromOffset(home.Rewards.X, home.Rewards.Y)
+ 		shop.Size = UDim2.fromOffset(m.Shop.W, m.Shop.H)
+@@ -336,2 +284,3 @@
+ 	Style.onResize(gui, fit)
++	index:GetPropertyChangedSignal("Visible"):Connect(fit)
+ 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(fit)
+@@ -351,4 +300,2 @@
+ 				windows.Index.Open()
+-			elseif early.Visible and gui.Enabled and not GuiService.MenuIsOpen then
+-				manageSkin(nil, true)
+ 			end
+diff --git a/src/client/Ui/PaintballOffer.luau b/src/client/Ui/PaintballOffer.luau
+--- a/src/client/Ui/PaintballOffer.luau
++++ b/src/client/Ui/PaintballOffer.luau
+@@ -4,2 +4,3 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local TweenService = game:GetService("TweenService")
+ local Shared = ReplicatedStorage:WaitForChild("Shared")
+@@ -24,3 +25,2 @@
+ local Gold = Color3.fromHex(UiPalette.Progress)
+-local Mint = Color3.fromHex(UiPalette.Success)
+ local Text = Color3.fromHex(UiPalette.Text)
+@@ -278,12 +278,30 @@
+ 	preview.Root.BackgroundTransparency = 1
+-	local headline = Hud.block(button, "OfferHeadline", "navy", 7, 0, 126, 34, 12, 9)
+-	local header = label(headline, 63, 15, "FREE SKIN", 24, 117, Mint)
+-	header.Size = UDim2.fromOffset(117, 27)
+-	header.TextScaled = true
+-	header.ZIndex = 10
+-	local timePill = Hud.block(button, "RewardTimer", "navy", 16, 104, 108, 32, 9, 9)
+-	local state = label(timePill, 54, 15, "", 20, 100, Text)
+-	state.Size = UDim2.fromOffset(100, 24)
+-	state.TextScaled = true
+-	state.ZIndex = 10
++	-- textos brancos direto sobre a medalha: título em cima, tempo embaixo
++	local function caption(name: string, y: number, h: number, w: number, text: string): (Frame, TextLabel, UIScale)
++		local holder = Menu.frame(button, (Diameter - w) / 2, y, w, h)
++		holder.Name = name
++		holder.ZIndex = 10
++		local value = Menu.label(holder, w / 2, h / 2, text, 34, nil, Text)
++		value.AutomaticSize = Enum.AutomaticSize.None
++		value.Size = UDim2.fromOffset(w, h)
++		value.TextScaled = true
++		value.ZIndex = 11
++		local outline = value:FindFirstChildOfClass("UIStroke")
++		if outline then
++			outline.Thickness = 4
++		end
++		local beat = Instance.new("UIScale")
++		beat.Parent = value
++		return holder, value, beat
++	end
++	local headline, header, headBeat = caption("OfferHeadline", -10, 42, 160, "FREE SKIN")
++	local timePill, state, timeBeat = caption("RewardTimer", 98, 46, 132, "")
++	OfferFx.twinkle(button, { Vector2.new(0.06, 0.24), Vector2.new(0.95, 0.3), Vector2.new(0.9, 0.72) }, 12)
++	local gleam = Motion.gleam(header)
++	local beatInfo = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
++	local beats = {
++		TweenService:Create(headBeat, beatInfo, { Scale = 1.1 }),
++		TweenService:Create(timeBeat, beatInfo, { Scale = 1.1 }),
++	}
++	local alive = 0
+ 
+@@ -293,3 +311,20 @@
+ 		OfferFx.enter(timePill)
+-	end, function() end)
++		for _, beat in beats do
++			beat:Play()
++		end
++		alive += 1
++		local mine = alive
++		task.spawn(function()
++			while mine == alive and button.Parent do
++				gleam()
++				task.wait(2.4)
++			end
++		end)
++	end, function()
++		alive += 1
++		for _, beat in beats do
++			beat:Cancel()
++		end
++		headBeat.Scale, timeBeat.Scale = 1, 1
++	end)
+ 
+@@ -310,3 +345,2 @@
+ 			else ""
+-		state.TextColor3 = if owned then Text else Mint
+ 		loadModel()
+diff --git a/src/client/init.client.luau b/src/client/init.client.luau
+--- a/src/client/init.client.luau
++++ b/src/client/init.client.luau
+@@ -43,2 +43,3 @@
+ require(script.City.QuestHud).init() -- painel QUESTS (canto de cima à direita)
++require(script.City.RebirthGuide).init() -- depois do 1º rebirth: OBJECTS, caixa, EQUIP e quests com seta
+ require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
+diff --git a/src/server/Match/OrbService.luau b/src/server/Match/OrbService.luau
+--- a/src/server/Match/OrbService.luau
++++ b/src/server/Match/OrbService.luau
+@@ -324,6 +324,6 @@
+ 
+--- XP (e buff/oferta) das orbs que acabaram de ser pegas: o mesmo para o tornado e para as skills.
+-local function reward(player: Player, st: BuffState, level: number, taken: { number }, tiers: { number })
++-- XP (e buff/oferta) das orbs que acabaram de ser pegas: o mesmo para o tornado e para as skills. Devolve o XP pago.
++local function reward(player: Player, st: BuffState, level: number, taken: { number }, tiers: { number }): number
+ 	if #taken == 0 then
+-		return
++		return 0
+ 	end
+@@ -336,3 +336,4 @@
+ 	-- o buff de XP vale também para o XP das orbs (o de agora, antes de somar o buff que acabou de pegar)
+-	TornadoService.give(player, gain * Orbs.buffMult(st.Buffs, "Xp", now()))
++	gain *= Orbs.buffMult(st.Buffs, "Xp", now())
++	TornadoService.give(player, gain)
+ 	for _, t in tiers do
+@@ -345,2 +346,3 @@
+ 	end
++	return gain
+ end
+@@ -358,4 +360,4 @@
+ 	end
+-	reward(player, stateOf(player), (player:GetAttribute("TornadoLevel") :: number?) or 1, taken, tiers)
+-	remote():FireClient(player, {}, taken, {})
++	local given = reward(player, stateOf(player), (player:GetAttribute("TornadoLevel") :: number?) or 1, taken, tiers)
++	remote():FireClient(player, {}, taken, {}, given)
+ 	return #taken
+@@ -384,2 +386,3 @@
+ 		local taken: { number } = {}
++		local given = 0
+ 		if player:GetAttribute("Hp") ~= 0 then -- morto (PvP) não pega nada até renascer
+@@ -388,3 +391,3 @@
+ 			taken, tiers = Orbs.take(field, pos.X, pos.Z, radius + OrbConfig.Reach + magnet, extra)
+-			reward(player, st, level, taken, tiers)
++			given = reward(player, st, level, taken, tiers)
+ 		end
+@@ -400,3 +403,3 @@
+ 		if #added > 0 or #taken > 0 or #dropped > 0 then
+-			remote():FireClient(player, added, taken, dropped)
++			remote():FireClient(player, added, taken, dropped, given)
+ 		end
+diff --git a/src/shared/Config/EmojiArtConfig.luau b/src/shared/Config/EmojiArtConfig.luau
+--- a/src/shared/Config/EmojiArtConfig.luau
++++ b/src/shared/Config/EmojiArtConfig.luau
+@@ -15,3 +15,2 @@
+ 	GuideArrow = "rbxassetid://139050721187809", -- SetaAlvo.png
+-	GuideCorners = "rbxassetid://72292084678749", -- CantosAlvo.png
+ 	StarFull = "rbxassetid://119694264329903", -- EstrelaCheia.png
+diff --git a/src/shared/Config/OrbConfig.luau b/src/shared/Config/OrbConfig.luau
+--- a/src/shared/Config/OrbConfig.luau
++++ b/src/shared/Config/OrbConfig.luau
+@@ -48,2 +48,19 @@
+ 	Tick = 0.2, -- segundos entre as checagens do servidor
++	-- avisos grandes ao pegar (client/City/BigNotice): Y = fração da altura da tela; px de design (x altura / 720)
++	Notice = table.freeze({
++		XpY = 0.45,
++		XpW = 300,
++		XpH = 78,
++		XpSeconds = 1.1, -- outra orb nesse tempo soma no mesmo número
++		XpColor = { 120, 255, 130 },
++		NewsY = 0.31, -- cartão grande: buff, Gears, caixa nova
++		NewsW = 520,
++		NewsH = 112,
++		NewsSeconds = 2.6,
++		BuildColor = { 255, 120, 90 },
++		BarY = 0.08, -- voa para a barra de XP
++		Fly = 0.35,
++		MinScale = 0.55,
++		MaxScale = 1.4,
++	}),
+ 	Tries = 6, -- tentativas de achar um lugar livre (chão do mapa, fora da SAFE ZONE e de construção) por orb
+diff --git a/src/shared/Config/TutorialConfig.luau b/src/shared/Config/TutorialConfig.luau
+--- a/src/shared/Config/TutorialConfig.luau
++++ b/src/shared/Config/TutorialConfig.luau
+@@ -4,5 +4,7 @@
+ 
++local REBIRTH = math.huge -- "nível" das telas que só voltam depois do 1º rebirth
++
+ return table.freeze({
+ 	-- vai junto das métricas (server/Analytics): suba ao mudar passos ou textos, para comparar as versões
+-	Version = 2,
++	Version = 3,
+ 	-- o tutorial (sem UIs avançadas) vai até este nível; aí as UIs voltam uma a uma e o save marca "feito"
+@@ -38,2 +40,27 @@
+ 	}),
++	-- depois do 1º rebirth (client/City/RebirthGuide): %s = CLICK, TAP ou PRESS
++	After = table.freeze({
++		Objects = "%s OBJECTS",
++		Equip = "%s OBJECTS TO EQUIP",
++		Crates = "%s CRATES",
++		Buy = "%s HERE: YOUR FIRST CRATE",
++		See = "", -- só a seta: o botão já diz o que faz e o prêmio fica à vista
++		Inventory = "%s INVENTORY",
++		EquipNow = "%s EQUIP TO GET THE BONUS",
++		Close = "EQUIPPED! NOW %s X TO CLOSE",
++		-- 2º rebirth: GEARS UNLOCKED! (cartão), depois a seta até usar as primeiras
++		GearsDelay = 2, -- segundos depois do rebirth
++		Gears = "GEARS UNLOCKED! %s OBJECTS",
++		PickObject = "%s YOUR OBJECT",
++		Upgrade = "%s TO UPGRADE!\nGEARS MAKE OBJECTS STRONGER",
++		CloseGears = "YOUR OBJECT IS STRONGER!\n%s X TO CLOSE",
++		NewCrate = "NEW CRATE! %s OBJECTS",
++		NewCrateSeconds = 8,
++		Quests = "%s TO SEE YOUR QUESTS",
++		QuestList = "DO THESE TO EARN PRIZES",
++		QuestListSeconds = 5,
++		QuestReady = "QUEST DONE! %s QUESTS",
++		Collect = "%s TO COLLECT",
++		Timeout = 20, -- segundos em cada passo antes de sair da frente
++	}),
+ 	-- aviso curto no banner (1ª destruição, efeito da orb que acabou de pegar), em segundos
+@@ -47,2 +74,3 @@
+ 	SkillMaxLevel = 4,
++	EvolveHints = 2, -- quantas vezes o tutorial manda clicar no EVOLVE; depois só o botão pulsa
+ 	SkillHintSeconds = 9, -- menor que Focus.Timeout: a dica termina no foco, sem virar um segundo aviso
+@@ -74,4 +102,6 @@
+ 		OutlineAlpha = 0,
+-		FillAlpha = 0.65,
+-		FarmFillAlpha = 0.88, -- depois do tutorial, só no local recomendado: brilho mais leve
++		FillAlpha = 0.3,
++		FillPulse = 0.18, -- o preenchimento respira este tanto para mais e para menos
++		DoneRadius = 150, -- depois do tutorial: só as que estão perto
++		DoneFillAlpha = 0.5,
+ 	}),
+@@ -81,2 +111,16 @@
+ 		Exclude = table.freeze({ Plaza = true }), -- em volta da SAFE ZONE
++		-- destino longe: a seta nunca aponta para lá direto; vai de construção em construção, no máximo a tantos studs
++		Step = 90,
++		StepRadii = 4, -- tornado grande: ou tantos raios dele
++		Arrive = 15, -- trecho vazio: ponto no chão que troca quando o jogador chega a tantos studs
++	}),
++	-- tracejado no chão em volta da área que o nível quebra: a região do mapa ou, em SUBURBS (a cidade quase toda), o
++	-- quarteirão com as construções até Radius studs do alvo
++	Area = table.freeze({
++		Radius = 90,
++		Gap = 6, -- studs entre as construções e a linha
++		Dash = 9,
++		Space = 7,
++		Width = 1.8,
++		Max = 120, -- área grande: traços maiores, nunca mais que isto
+ 	}),
+@@ -87,13 +131,14 @@
+ 	-- o que some no tutorial e volta nesta ordem: Gui = ScreenGui na PlayerGui; Child = só aquele filho (achado por nome).
+-	-- Level = nível em que volta (uma novidade por evolução, ofertas por último); At = segundos depois do resumo do
+-	-- RevealLevel. Rebirth ou save que já terminou o tutorial: tudo à vista.
++	-- Level = nível em que volta: no RevealLevel (Dust Devil) só o menu curto; o resto espera o 1º rebirth, também para
++	-- quem sai e volta. At = segundos depois do resumo do RevealLevel.
+ 	Reveal = table.freeze({
+-		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- a tela toda (inclui a FREE SKIN)
+-		table.freeze({ Key = "Settings", Level = 4, At = 0, Gui = "MenuButtons", Child = "SETTINGS" }),
+-		table.freeze({ Key = "Index", Level = 5, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
+-		table.freeze({ Key = "Objects", Level = 6, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
+-		table.freeze({ Key = "Shop", Level = 7, At = 0, Gui = "MenuButtons", Child = "SHOP" }),
+-		table.freeze({ Key = "Quests", Level = 8, At = 0, Gui = "QuestHud" }), -- no rebirth 0 o painel fica vazio
+-		table.freeze({ Key = "Skip", Level = 9, At = 0, Gui = "TornadoHud", Child = "SkipEvolveBox" }),
+-		table.freeze({ Key = "Starter", Level = 10, At = 0, Gui = "StarterHud" }),
++		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- SETTINGS, REWARDS, SHOP e FREE SKIN
++		table.freeze({ Key = "Index", Level = REBIRTH, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
++		table.freeze({ Key = "Objects", Level = REBIRTH, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
++		table.freeze({ Key = "Quests", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
++		table.freeze({ Key = "Skip", Level = REBIRTH, At = 0, Gui = "TornadoHud", Child = "SkipEvolveBox" }),
++		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
++		table.freeze({ Key = "Sprint", Level = REBIRTH, At = 0, Gui = "SprintHud" }),
++		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
++		table.freeze({ Key = "OrbOffer", Level = REBIRTH, At = 0, Gui = "BuffHud", Child = "Offer", Own = true }),
+ 	}),
+@@ -138,2 +183,3 @@
+ 			table.freeze({ Gui = "BuffHud", Child = "Offer" }),
++			table.freeze({ Gui = "QuestHud", Child = "Box" }),
+ 			table.freeze({ Gui = "WindObjects", Child = "Region" }),
+@@ -146,6 +192,4 @@
+ 		Color = { 255, 226, 90 }, -- RGB; o cliente converte (Config roda no Lune, sem Color3)
+-		ArrowColor = { 255, 205, 40 }, -- setas (chão, alvo, borda) e cantos do alvo
++		ArrowColor = { 255, 205, 40 }, -- setas (chão, alvo, borda) e tracejado da área
+ 		ArrowSize = 108, -- px (BillboardGui, tamanho fixo na tela; a arte tem brilho em volta)
+-		CornerGap = 3, -- studs entre a construção e os cantos no chão
+-		FarmSide = 24, -- studs do quadrado do local recomendado para farmar
+ 		RoofGap = 1.5, -- studs da ponta da seta acima do topo real da construção (altura do modelo)
+diff --git a/src/shared/Config/UiConfig.luau b/src/shared/Config/UiConfig.luau
+--- a/src/shared/Config/UiConfig.luau
++++ b/src/shared/Config/UiConfig.luau
+@@ -295,4 +295,4 @@
+ 		Gap = 10,
+-		Icon = 44, -- buff: ícone quadrado (px de design) com o tempo embaixo, no canto de baixo à esquerda
+-		Time = 16, -- texto do tempo ("0:43")
++		Icon = 58, -- buff: ícone quadrado (px de design) com o tempo embaixo, no canto de baixo à esquerda
++		Time = 22, -- texto do tempo ("0:43")
+ 		IconMinScale = 0.75,
+@@ -328,3 +328,5 @@
+ 		BarText = 15,
+-		Arrow = 36,
++		Arrow = 24, -- botão de recolher, dentro da faixa do título
++		ArrowPad = 9, -- distância da borda direita
++		Tab = 72, -- recolhido: aba com a seta e o ícone das quests
+ 		Hit = 44,
+@@ -673,3 +675,3 @@
+ 		Blur = 14, -- BlurEffect.Size
+-		Keep = table.freeze({ "TouchGui" }), -- ScreenGuis que nunca somem (controles do Roblox no celular)
++		Keep = table.freeze({ "RebirthGuide", "TouchGui" }), -- ScreenGuis que nunca somem: seta do guia, controles do celular
+ 	}),
+diff --git a/src/shared/Logic/FarmSpot.luau b/src/shared/Logic/FarmSpot.luau
+--- a/src/shared/Logic/FarmSpot.luau
++++ b/src/shared/Logic/FarmSpot.luau
+@@ -13,3 +13,3 @@
+ type Placement = { Template: string, X: number, Z: number, Removed: boolean? }
+-type Region = { Ids: { number }, Cells: { [string]: number } }
++type Region = { Ids: { number } }
+ 
+@@ -27,2 +27,25 @@
+ 		and Resistance.factor(rcfg, info.Class, form, level, info.MinLevel) == 1
++end
++
++-- Construção para onde a seta aponta: a 1ª viva do quadrado com mais construções vivas; nil = caíram todas.
++function FarmSpot.goal(cfg: Config, ids: { number }, placements: { Placement }, dead: { [number]: any }): number?
++	local cells: { [string]: number } = {}
++	local function cellOf(id: number): string
++		local p = placements[id]
++		return `{p.X // cfg.Cell}:{p.Z // cfg.Cell}`
++	end
++	for _, id in ids do
++		if not dead[id] then
++			local cell = cellOf(id)
++			cells[cell] = (cells[cell] or 0) + 1
++		end
++	end
++	local target, most = nil, 0
++	for _, id in ids do
++		local count = if dead[id] then 0 else cells[cellOf(id)]
++		if count > most then
++			target, most = id, count
++		end
++	end
++	return target
+ end
+@@ -44,5 +67,2 @@
+ 	local order: { string } = {}
+-	local function cellOf(p: Placement): string
+-		return `{p.X // cfg.Cell}:{p.Z // cfg.Cell}`
+-	end
+ 	for id, info in infos do
+@@ -62,3 +82,3 @@
+ 		if region == nil then
+-			region = { Ids = {}, Cells = {} }
++			region = { Ids = {} }
+ 			regions[name] = region
+@@ -67,4 +87,2 @@
+ 		table.insert(region.Ids, id)
+-		local cell = cellOf(p)
+-		region.Cells[cell] = (region.Cells[cell] or 0) + 1
+ 	end
+@@ -78,11 +96,3 @@
+ 	end
+-	-- a seta vai para a 1ª construção do quadrado mais cheio da região
+-	local target, most = nil, 0
+-	for _, id in best.Ids do
+-		local count = best.Cells[cellOf(placements[id])]
+-		if count > most then
+-			target, most = id, count
+-		end
+-	end
+-	return bestName, target, best.Ids
++	return bestName, FarmSpot.goal(cfg, best.Ids, placements, {}), best.Ids
+ end
+diff --git a/src/shared/Logic/Regions.luau b/src/shared/Logic/Regions.luau
+--- a/src/shared/Logic/Regions.luau
++++ b/src/shared/Logic/Regions.luau
+@@ -68,2 +68,14 @@
+ 
++-- Retângulo da região que contém o ponto; nil = Default.
++function Regions.rect(set: Set, x: number, z: number): Rect?
++	for _, region in set.Regions do
++		for _, r in region.Rects do
++			if inside({ r }, x, z, 0) then
++				return r
++			end
++		end
++	end
++	return nil
++end
++
+ -- Próxima região do jogador: `current` vale enquanto ele não passar da borda dela por `margin` studs.
+diff --git a/src/shared/Logic/Tutorial.luau b/src/shared/Logic/Tutorial.luau
+--- a/src/shared/Logic/Tutorial.luau
++++ b/src/shared/Logic/Tutorial.luau
+@@ -379,2 +379,39 @@
+ 
++-- O ponto (cx, cz) deixa o jogador (px, pz) mais perto do destino (gx, gz), sem desviar mais que ~60 graus?
++function Tutorial.forward(px: number, pz: number, cx: number, cz: number, gx: number, gz: number): boolean
++	local function far(ax: number, az: number, bx: number, bz: number): number
++		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
++	end
++	return far(px, pz, gx, gz) - far(cx, cz, gx, gz) >= 0.5 * far(px, pz, cx, cz)
++end
++
++export type Dash = { X: number, Z: number, Length: number, AlongX: boolean }
++
++-- Traços em volta do retângulo {minX, minZ, maxX, maxZ}: cada lado começa e termina com um traço (os cantos fecham).
++-- Área grande: traços e vãos crescem para nunca passar de ~max.
++function Tutorial.dashes(rect: { number }, dash: number, space: number, max: number): { Dash }
++	local w, d = rect[3] - rect[1], rect[4] - rect[2]
++	local k = math.max(1, 2 * (w + d) / ((dash + space) * max))
++	local out: { Dash } = {}
++	local function side(length: number, alongX: boolean, x0: number, z0: number)
++		local size = math.min(dash * k, length / 2)
++		local count = math.max(2, math.floor((length + space * k) / ((dash + space) * k)))
++		local pitch = (length - size) / (count - 1)
++		for i = 0, count - 1 do
++			local at = size / 2 + i * pitch
++			table.insert(out, {
++				X = if alongX then x0 + at else x0,
++				Z = if alongX then z0 else z0 + at,
++				Length = size,
++				AlongX = alongX,
++			})
++		end
++	end
++	side(w, true, rect[1], rect[2])
++	side(w, true, rect[1], rect[4])
++	side(d, false, rect[1], rect[2])
++	side(d, false, rect[3], rect[2])
++	return out
++end
++
+ -- Nascimento no tutorial: pontos em volta da caixa {minX, minZ, maxX, maxZ} (4 lados e 4 cantos), afastados `dist`
+diff --git a/tests/FarmSpot.spec.luau b/tests/FarmSpot.spec.luau
+--- a/tests/FarmSpot.spec.luau
++++ b/tests/FarmSpot.spec.luau
+@@ -22,2 +22,16 @@
+ return function(t)
++	t.test("goal: nunca aponta construção caída; todas no chão = nil", function()
++		local cell = TutorialConfig.Farm.Cell
++		local places = { { X = 1, Z = 1 }, { X = 2, Z = 1 }, { X = cell * 5 + 1, Z = 1 } }
++		local ids = { 1, 2, 3 }
++		local dead = {}
++		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), 1)
++		dead[1] = true
++		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), 2)
++		dead[2] = true
++		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), 3)
++		dead[3] = true
++		t.equal(FarmSpot.goal(TutorialConfig.Farm, ids, places, dead), nil)
++	end)
++
+ 	t.test(
+diff --git a/tests/Regions.spec.luau b/tests/Regions.spec.luau
+--- a/tests/Regions.spec.luau
++++ b/tests/Regions.spec.luau
+@@ -15,2 +15,9 @@
+ return function(t)
++	t.test("regiões: rect devolve o retângulo do ponto; região padrão não tem", function()
++		local s = set()
++		t.equal(Regions.rect(s, -150, 0)[1], -300)
++		t.equal(Regions.rect(s, -150, 0)[3], 0)
++		t.equal(Regions.rect(s, 1000, 0), nil)
++	end)
++
+ 	t.test("regiões: ponto cai na região certa (planta -> studs centrados)", function()
+diff --git a/tests/Tutorial.spec.luau b/tests/Tutorial.spec.luau
+--- a/tests/Tutorial.spec.luau
++++ b/tests/Tutorial.spec.luau
+@@ -269,3 +269,3 @@
+ 
+-	t.test("unlocked: nada antes do resumo, uma novidade por evolução, ofertas depois do tutorial", function()
++	t.test("unlocked: nada antes do resumo; Dust Devil só o menu; o resto no 1º rebirth", function()
+ 		local sch = TutorialConfig.Reveal
+@@ -274,12 +274,29 @@
+ 		t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
+-		t.equal(Tutorial.unlocked(sch, 0, r)[1], "Menu")
+-		for level = r + 1, sch[#sch].Level do
+-			t.truthy(#Tutorial.unlocked(sch, 99, level) - #Tutorial.unlocked(sch, 99, level - 1) <= 1)
+-		end
+-		for _, item in sch do
+-			if item.Key == "Shop" or item.Key == "Skip" or item.Key == "Starter" then
+-				t.truthy(item.Level > r)
+-			end
++		for _, level in { r, r + 1, 99 } do
++			local open = Tutorial.unlocked(sch, 99, level)
++			t.equal(#open, 1)
++			t.equal(open[1], "Menu")
+ 		end
+ 		t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
++	end)
++
++	t.test("forward: só o que aproxima do destino conta como caminho", function()
++		t.truthy(Tutorial.forward(0, 0, 50, 0, 500, 0))
++		t.falsy(Tutorial.forward(0, 0, -50, 0, 500, 0)) -- para trás
++		t.falsy(Tutorial.forward(0, 0, 0, 50, 500, 0)) -- de lado
++	end)
++
++	t.test("dashes: dentro do retângulo, cantos fechados e sem passar do teto", function()
++		local a = TutorialConfig.Area
++		for _, rect in { { 0, 0, 20, 30 }, { -900, -800, 900, 800 } } do
++			local out = Tutorial.dashes(rect, a.Dash, a.Space, a.Max)
++			t.truthy(#out >= 8 and #out <= a.Max + 8)
++			for _, d in out do
++				local hx = if d.AlongX then d.Length / 2 else 0
++				local hz = if d.AlongX then 0 else d.Length / 2
++				t.truthy(d.X - hx >= rect[1] - 1e-6 and d.X + hx <= rect[3] + 1e-6)
++				t.truthy(d.Z - hz >= rect[2] - 1e-6 and d.Z + hz <= rect[4] + 1e-6)
++			end
++			t.near(out[1].X - out[1].Length / 2, rect[1])
++		end
+ 	end)

@@ -48,7 +48,14 @@ function SvgIcons.loaded(image: ImageLabel, callback: (boolean) -> ())
 end
 
 -- Keep orientation and movement in a common parent; the fallback can use its old art and rotation.
-function SvgIcons.arrow(parent: Instance, fallback: TextLabel, offset: number, glyphRotation: number?): Frame
+-- art = outra arte do EmojiArtConfig, em cinza: sai na cor do glifo (setas de guia do tutorial).
+function SvgIcons.arrow(
+	parent: Instance,
+	fallback: TextLabel,
+	offset: number,
+	glyphRotation: number?,
+	art: string?
+): Frame
 	local root = Instance.new("Frame")
 	root.Name = fallback.Name
 	root.AnchorPoint = fallback.AnchorPoint
@@ -70,10 +77,12 @@ function SvgIcons.arrow(parent: Instance, fallback: TextLabel, offset: number, g
 	local image = SvgIcons.image(root, "Art", UDim2.fromScale(1, 1), root.ZIndex)
 	image.Rotation = offset
 	SvgIcons.loaded(image, function(ready)
-		image.Visible = ready
-		fallback.Visible = not ready
+		fallback.Visible = not ready -- a imagem fica visível: escondida, ela nem começa a baixar
 	end)
-	image.Image = SvgIcons.id("Arrow")
+	if art then
+		image.ImageColor3 = fallback.TextColor3
+	end
+	image.Image = SvgIcons.id(art or "Arrow")
 	root.Parent = parent
 	return root
 end
@@ -89,8 +98,7 @@ function SvgIcons.badge(parent: Instance, key: string, fallback: TextLabel, side
 	fallback.Parent = root
 	local image = SvgIcons.image(root, "Art", UDim2.fromScale(1, 1), root.ZIndex)
 	SvgIcons.loaded(image, function(ready)
-		image.Visible = ready
-		fallback.Visible = not ready
+		fallback.Visible = not ready -- a imagem fica visível: escondida, ela nem começa a baixar
 	end)
 	image.Image = SvgIcons.id(key)
 	root.Parent = parent

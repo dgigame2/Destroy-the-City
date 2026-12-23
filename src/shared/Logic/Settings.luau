@@ -8,6 +8,7 @@ export type Data = {
 	Master: number,
 	Sfx: number,
 	Wind: number,
+	Music: number,
 	UiSize: number, -- 0..100, 50 = tamanho normal
 	Muted: boolean,
 	OtherFx: boolean,
@@ -31,9 +32,11 @@ Settings.DefaultKeys = table.freeze({
 	Shop = "B",
 	Index = "J",
 })
+-- controle: fixos, valem junto com a tecla escolhida (o Roblox não usa nenhum destes três)
+Settings.GamepadKeys = table.freeze({ Skill = "ButtonX", Blast = "ButtonR2", Rebirth = "ButtonY" })
 Settings.Qualities = table.freeze({ "Auto", "Low", "Medium", "High" })
 
-local PERCENTS = { Effects = 100, Master = 80, Sfx = 90, Wind = 60, UiSize = 50 }
+local PERCENTS = { Effects = 100, Master = 80, Sfx = 90, Wind = 60, Music = 50, UiSize = 50 }
 local TOGGLES = {
 	Muted = false,
 	OtherFx = true,

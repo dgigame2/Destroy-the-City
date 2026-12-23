@@ -27,9 +27,9 @@ return table.freeze({
 	}),
 	-- vento dos tornados dos outros: Sound 3D preso no tornado; só os mais próximos tocam (teto por tier)
 	Others = table.freeze({
-		Volume = 0.35, -- no tornado de nível 1; sobe com o nível dele
+		Volume = 0.25, -- no tornado de nível 1; sobe com o nível dele
 		VolumeStep = 0.01,
-		VolumeMax = 0.6,
+		VolumeMax = 0.45,
 		MinDistance = 25, -- studs (x raio do tornado dele)
 		MaxDistance = 220, -- studs (x raio do tornado dele); some em volta disso
 		MaxPlaying = table.freeze({ Low = 2, Medium = 3, High = 5 }),
@@ -37,9 +37,9 @@ return table.freeze({
 	}),
 	-- loops de região (um por tipo de lugar)
 	RegionLoops = table.freeze({
-		Airport = table.freeze({ Asset = "rbxassetid://78670048517565", Volume = 0.2 }),
-		Harbor = table.freeze({ Asset = "rbxassetid://78294095695599", Volume = 0.2 }),
-		Metro = table.freeze({ Asset = "rbxassetid://95392876805676", Volume = 0.18 }),
+		Airport = table.freeze({ Asset = "rbxassetid://78670048517565", Volume = 0.3 }),
+		Harbor = table.freeze({ Asset = "rbxassetid://78294095695599", Volume = 0.12 }),
+		Metro = table.freeze({ Asset = "rbxassetid://95392876805676", Volume = 0.16 }),
 	}),
 	-- atributo "Region" do jogador (= Id da Config/RegionConfig) -> loop acima.
 	-- Região sem linha aqui = silêncio.
@@ -52,6 +52,9 @@ return table.freeze({
 		MegaPort = "Harbor", -- GardenVillage
 		UpperCity = "Metro", -- GardenVillage
 	}),
+	-- música de fundo (APM "Little Toys", licenciada pelo Roblox); baixa, para não cobrir os efeitos
+	Music = table.freeze({ Asset = "rbxassetid://1835450413", Volume = 0.13 }),
+
 	RegionFade = 1.5, -- segundos para trocar de região
 	MaxLayers = table.freeze({ Low = 3, Medium = 4, High = 5 }), -- sons 2D ligados (vento, rugido, fundo, região)
 })

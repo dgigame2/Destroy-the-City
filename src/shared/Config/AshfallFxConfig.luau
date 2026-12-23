@@ -1,9 +1,7 @@
 --!strict
 -- Client-only VFX. No settings here alter gameplay hitbox, damage or cast length.
 local engineDust = "rbxasset://textures/particles/smoke_main.dds"
-local billow = "rbxassetid://85697916741379"
 return table.freeze({
-	Textures = table.freeze({ "rbxassetid://70620148242875", billow, billow, Fleck = "rbxassetid://137548478653033" }),
 	EngineDust = engineDust,
 	Color = { Color3.fromRGB(89, 94, 101), Color3.fromRGB(181, 185, 191) },
 	Floor = { Color3.fromRGB(102, 106, 112), Color3.fromRGB(197, 201, 206) },

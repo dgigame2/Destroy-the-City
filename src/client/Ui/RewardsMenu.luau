@@ -33,7 +33,7 @@ local TAB_W, TAB_H = 210, 58
 
 local RewardsMenu = {}
 
-export type Built = { Window: Menu.Window, Tick: () -> () }
+export type Built = { Window: Menu.Window, Tick: () -> (), OpenDaily: () -> () }
 
 function RewardsMenu.build(_onOpenShop: () -> ()): Built
 	local window =
@@ -60,6 +60,7 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 	local counter: TextLabel? = nil
 	local pulsing: { { Icon: ImageLabel, Halo: Frame, Phase: number } } = {}
 	local shown = "" -- estados dos presentes desenhados (se mudar com o tempo, desenha de novo)
+	local shownCanClaim = false
 
 	local function states(gifts: { Rewards.Gift }): string
 		local list = {}
@@ -81,6 +82,7 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 
 	local function drawDaily(s: RewardsData.Snapshot)
 		local login = s.Login
+		shownCanClaim = login.CanClaim
 		local streak = if login.Claimable then login.Day - 1 else login.Day
 		local cw, gap = 76, 11 -- tudo cabe nos 200 px do painel (H - PANE_Y - 28): a aba DAILY não rola
 		for d = 1, login.Days do
@@ -111,24 +113,27 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 		local rowW = login.Days * (cw + gap) - gap
 		local meter = ProgressBar.new(pane, 10, 123, rowW - 20, 27, ProgressBar.color("Streak"))
 		meter.Set(streak / login.Days, `STREAK {streak} / {login.Days}`)
-		-- o servidor paga o login ao entrar; o clique cobre quem ainda não recebeu (servidor ignora se já pego)
+		-- A recompensa só é entregue no clique CLAIM; o servidor recusa se o dia já foi resgatado.
 		local button = Menu.button(
 			pane,
-			if login.Claimable then "purple" else "gray",
+			if login.CanClaim then "purple" else "gray",
 			PW / 2 - 140,
 			153,
 			280,
 			44,
 			14,
-			if login.Claimable
+			if login.CanClaim
 				then function()
 					RewardsData.claim("Login")
 				end
 				else nil
 		)
-		local text = if login.Claimable then `CLAIM  {login.TodayText}` else `TOMORROW  {login.TomorrowText}`
+		local text = if login.CanClaim
+			then `CLAIM  {login.TodayText}`
+			elseif login.Claimable then "ENTER MATCH TO CLAIM"
+			else `TOMORROW  {login.TomorrowText}`
 		Menu.fitText(Menu.label(button, 140, Menu.mid(44), text, 14), 280)
-		if login.Claimable then
+		if login.CanClaim then
 			WindowFx.card(button, 0)
 		end
 		pane.CanvasSize = UDim2.fromOffset(0, 198)
@@ -250,9 +255,15 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 		tabDots[i] = dot
 	end
 
+	local nextTab = 1
 	window.OnOpen = function()
-		current = 1 -- sempre abre em FREE GIFTS
+		current = nextTab
+		nextTab = 1 -- abertura manual continua sendo FREE GIFTS
 		render()
+	end
+	local function openDaily()
+		nextTab = 2
+		window.Open()
 	end
 	RewardsData.onChanged(function()
 		if window.IsOpen() then
@@ -291,7 +302,7 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			return
 		end
 		local s = RewardsData.snapshot()
-		if states(s.Gifts) ~= shown then
+		if states(s.Gifts) ~= shown or (current == 2 and s.Login.CanClaim ~= shownCanClaim) then
 			render()
 			return
 		end
@@ -300,7 +311,7 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			label.Text = Rewards.clock(s.Gifts[i].Left)
 		end
 	end
-	return { Window = window, Tick = tick }
+	return { Window = window, Tick = tick, OpenDaily = openDaily }
 end
 
 return RewardsMenu

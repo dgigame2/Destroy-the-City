@@ -212,7 +212,7 @@ end
 function SettingsMenu.build(): Menu.Window
 	local window = Menu.window("SETTINGS", icons.Gear, {
 		{ Name = "GRAPHICS", Icon = icons.SettingsGraphics, Height = 392 },
-		{ Name = "AUDIO", Icon = icons.SettingsAudio, Height = 316 },
+		{ Name = "AUDIO", Icon = icons.SettingsAudio, Height = 392 },
 		{ Name = "GAMEPLAY", Icon = icons.SettingsGameplay, Height = 316 },
 		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
 	}, 760, 524, "graphite")
@@ -227,7 +227,8 @@ function SettingsMenu.build(): Menu.Window
 	slider(row(audio, 1, "MASTER VOLUME"), "Master")
 	slider(row(audio, 2, "SOUND EFFECTS"), "Sfx")
 	slider(row(audio, 3, "WIND SOUND", "Your tornado loop"), "Wind")
-	toggle(row(audio, 4, "MUTE ALL"), "Muted")
+	slider(row(audio, 4, "MUSIC"), "Music")
+	toggle(row(audio, 5, "MUTE ALL"), "Muted")
 
 	local gameplay = window.Panes[3]
 	slider(row(gameplay, 1, "UI SIZE"), "UiSize")

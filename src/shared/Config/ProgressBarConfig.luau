@@ -12,6 +12,7 @@ return table.freeze({
 	Colors = table.freeze({
 		Xp = "16AEEB",
 		Hp = "EB4646",
+		Shield = "3DA8DA", -- vida de quem está com escudo
 		Streak = "A83CEB",
 		Quest = "22B4F2",
 		QuestDone = "45C738",

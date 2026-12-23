@@ -1,0 +1,1603 @@
+diff --git a/src/client/City/ArrowTrail.luau b/src/client/City/ArrowTrail.luau
+new file mode 100644
+--- /dev/null
++++ b/src/client/City/ArrowTrail.luau
+@@ -0,0 +1,97 @@
++--!strict
++-- Fila de setas (chevrons) no chão que andam do tornado até o alvo: tutorial, local de farm e Storm Orb.
++-- new(nome, cor) devolve draw(goal, stop): chamar todo frame; goal nil esconde; stop = studs antes do alvo onde a fila acaba.
++
++local GuiService = game:GetService("GuiService")
++local Players = game:GetService("Players")
++local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local Workspace = game:GetService("Workspace")
++
++local Shared = ReplicatedStorage:WaitForChild("Shared")
++local GuidePath = require(Shared.Logic.GuidePath)
++local Tornado = require(Shared.Logic.Tornado)
++local TornadoConfig = require(Shared.Config.TornadoConfig)
++local G = require(Shared.Config.TutorialConfig).Guide
++
++local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
++
++local ArrowTrail = {}
++
++local TOP = CFrame.Angles(0, -math.pi / 2, 0) -- na face Top, o "para cima" da imagem é o -X da peça
++
++type Arrow = { Part: Part, Art: ImageLabel, Glyph: TextLabel }
++
++function ArrowTrail.new(name: string, color: Color3): (Vector3?, number?) -> ()
++	local player = Players.LocalPlayer
++	local folder = Instance.new("Folder")
++	folder.Name = name
++	folder.Parent = Workspace
++	local arrows: { Arrow } = {}
++
++	local function arrow(): Arrow
++		local part = Instance.new("Part")
++		part.Anchored = true
++		part.CanCollide = false
++		part.CanQuery = false
++		part.CanTouch = false
++		part.CastShadow = false
++		part.Transparency = 1
++		local gui = Instance.new("SurfaceGui")
++		gui.Face = Enum.NormalId.Top
++		gui.AlwaysOnTop = true
++		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
++		gui.CanvasSize = Vector2.new(256, 256)
++		gui.Parent = part
++		local glyph = Instance.new("TextLabel")
++		glyph.BackgroundTransparency = 1
++		glyph.Size = UDim2.fromScale(1, 1)
++		glyph.Text = "▲"
++		glyph.TextScaled = true
++		glyph.TextColor3 = color
++		glyph.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
++		local root = SvgIcons.arrow(gui, glyph, 0, nil, "GuideChevron")
++		return { Part = part, Art = root:FindFirstChildOfClass("ImageLabel") :: ImageLabel, Glyph = glyph }
++	end
++
++	return function(goal: Vector3?, stop: number?)
++		-- fwjelaa-ignore: findfirstchild-chain (guardado pelo `and`)
++		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
++		local list: { GuidePath.Arrow } = {}
++		local from, reach, spacing, scale = Vector3.zero, 0, G.Spacing, 1
++		if goal and root and not GuiService.MenuIsOpen then
++			local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
++			local radius = Tornado.radius(TornadoConfig :: Tornado.Config, level)
++			scale = math.max(1, radius / G.ScaleRadius) -- tornado grande: setas maiores e mais espaçadas
++			spacing *= scale
++			local flat = Vector3.new(goal.X - root.Position.X, 0, goal.Z - root.Position.Z)
++			local lead = radius * G.Lead
++			local length = flat.Magnitude - lead - (stop or 0)
++			if length > 0 then
++				from = root.Position + flat.Unit * lead
++				local to = from + flat.Unit * length
++				reach = math.min(length, G.MaxArrows * spacing)
++				local phase = if GuiService.ReducedMotionEnabled then spacing / 2 else os.clock() * G.Speed * scale
++				list = GuidePath.arrows({ { from.X, from.Z }, { to.X, to.Z } }, spacing, phase, G.MaxArrows)
++			end
++		end
++		for i = #arrows + 1, #list do
++			arrows[i] = arrow()
++		end
++		for i, item in arrows do
++			local a = list[i]
++			item.Part.Parent = if a then folder else nil
++			if a then
++				local at = Vector3.new(a.X, from.Y - G.Drop, a.Z)
++				item.Part.Size = Vector3.new(G.Size * scale, 0.2, G.Size * scale)
++				item.Part.CFrame = CFrame.lookAt(at, at + Vector3.new(a.DirX, 0, a.DirZ)) * TOP
++				-- nasce e some aos poucos nas duas pontas da fila
++				local walked = math.sqrt((a.X - from.X) ^ 2 + (a.Z - from.Z) ^ 2)
++				local alpha = 1 - math.clamp(math.min(walked, reach - walked) / (spacing / 2), 0, 1)
++				item.Art.ImageTransparency = alpha
++				item.Glyph.TextTransparency = alpha
++			end
++		end
++	end
++end
++
++return ArrowTrail
+diff --git a/src/client/City/CityClient.luau b/src/client/City/CityClient.luau
+--- a/src/client/City/CityClient.luau
++++ b/src/client/City/CityClient.luau
+@@ -13,2 +13,3 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local UserInputService = game:GetService("UserInputService")
+ local Workspace = game:GetService("Workspace")
+@@ -106,3 +107,3 @@
+ 	localPlayer:SetAttribute("Entered", true)
+-	Remotes.event(Remotes.Names.Events.Loaded):FireServer()
++	Remotes.event(Remotes.Names.Events.Loaded):FireServer(UserInputService.PreferredInput.Name) -- aparelho: só métrica
+ end
+@@ -149,8 +150,18 @@
+ 
++local function side(id: number): number
++	local b = infos[id].Box
++	return math.max(b[3] - b[1], b[4] - b[2])
++end
++
+ -- Same eligibility as the world cues; use nearby spatial buckets instead of scanning the entire city.
+--- Devolve a base da construção e a altura dela (studs; a seta do tutorial fica em cima do telhado).
+-function CityClient.nearestTarget(x: number, z: number, level: number, preferStarter: boolean?): (Vector3?, number?)
++-- Devolve a base da construção, a altura (a seta do tutorial fica em cima do telhado) e o maior lado dela (studs).
++function CityClient.nearestTarget(
++	x: number,
++	z: number,
++	level: number,
++	preferStarter: boolean?
++): (Vector3?, number?, number?)
+ 	local s = state
+ 	if not ready or s == nil then
+-		return nil, nil
++		return nil, nil, nil
+ 	end
+@@ -168,3 +179,3 @@
+ 			then
+-				return Vector3.new(p.X, p.Y, p.Z), info.Height
++				return Vector3.new(p.X, p.Y, p.Z), info.Height, side(id)
+ 			end
+@@ -177,7 +188,7 @@
+ 				local p = placements[id]
+-				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height
+-			end
+-		end
+-	end
+-	return nil, nil
++				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height, side(id)
++			end
++		end
++	end
++	return nil, nil, nil
+ end
+diff --git a/src/client/City/FirstGuide.luau b/src/client/City/FirstGuide.luau
+deleted file mode 100644
+--- a/src/client/City/FirstGuide.luau
++++ /dev/null
+@@ -1,138 +0,0 @@
+---!strict
+--- Guia da 1ª destruição: setas no chão do jogador até a construção mais perto, para destruir algo em menos de 30 s.
+--- Só conclui com o progresso do próprio jogador; outro tornado derrubar algo não desliga as setas.
+-
+-local GuiService = game:GetService("GuiService")
+-local Players = game:GetService("Players")
+-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-local RunService = game:GetService("RunService")
+-
+-local Shared = ReplicatedStorage:WaitForChild("Shared")
+-local GuidePath = require(Shared.Logic.GuidePath)
+-local Tutorial = require(Shared.Logic.Tutorial)
+-local TutorialConfig = require(Shared.Config.TutorialConfig)
+-
+-local CityClient = require(script.Parent.CityClient)
+-local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+-
+-local FirstGuide = {}
+-
+-local G = TutorialConfig.Guide
+-local SPACING = G.Spacing -- studs entre setas
+-local MAX_ARROWS = G.MaxArrows
+-local SPEED = G.Speed -- studs/s que as setas andam
+-local COLOR =
+-	Color3.fromRGB(TutorialConfig.Marker.Color[1], TutorialConfig.Marker.Color[2], TutorialConfig.Marker.Color[3])
+-
+-function FirstGuide.init()
+-	local player = Players.LocalPlayer
+-	local folder = Instance.new("Folder")
+-	folder.Name = "FirstGuide"
+-	local arrows: { Part } = {}
+-	local finished = false
+-
+-	local connections: { RBXScriptConnection } = {}
+-
+-	local function finish()
+-		finished = true
+-		for _, connection in connections do
+-			connection:Disconnect()
+-		end
+-		for _, part in arrows do
+-			part:Destroy() -- setas escondidas (Parent = nil) não morrem com a pasta
+-		end
+-		folder:Destroy()
+-	end
+-
+-	local function arrow(): Part
+-		local part = Instance.new("Part")
+-		part.Anchored = true
+-		part.CanCollide = false
+-		part.CanQuery = false
+-		part.CanTouch = false
+-		part.CastShadow = false
+-		part.Transparency = 1
+-		part.Size = Vector3.new(G.Size, 0.2, G.Size)
+-		local gui = Instance.new("SurfaceGui")
+-		gui.Face = Enum.NormalId.Top
+-		gui.AlwaysOnTop = true
+-		gui.PixelsPerStud = 40
+-		gui.Parent = part
+-		local label = Instance.new("TextLabel")
+-		label.BackgroundTransparency = 1
+-		label.Size = UDim2.fromScale(1, 1)
+-		label.Text = "▲"
+-		label.TextScaled = true
+-		label.TextColor3 = COLOR
+-		label.TextStrokeTransparency = 0
+-		label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+-		SvgIcons.arrow(gui, label, 0)
+-		part.Parent = folder
+-		return part
+-	end
+-
+-	local nextSearch = 0
+-	local target: Vector3? = nil
+-	table.insert(
+-		connections,
+-		RunService.RenderStepped:Connect(function()
+-			if finished then
+-				return
+-			end
+-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+-			local level = player:GetAttribute("TornadoLevel") :: number?
+-			if level == nil then
+-				return
+-			end
+-			if
+-				not Tutorial.firstGuide(
+-					player:GetAttribute("TutorialDone") == true,
+-					player:GetAttribute("TutorialFirstDestroy") == true,
+-					level,
+-					(player:GetAttribute("TornadoXp") :: number?) or 0
+-				)
+-			then
+-				finish()
+-				return
+-			end
+-			if
+-				root == nil
+-				or player:GetAttribute("InMatch") ~= true
+-				or not CityClient.hasEntered()
+-				or GuiService.MenuIsOpen
+-			then
+-				folder.Parent = nil
+-				return
+-			end
+-			folder.Parent = workspace
+-			if os.clock() >= nextSearch then
+-				nextSearch = os.clock() + 0.5
+-				target = CityClient.nearestTarget(root.Position.X, root.Position.Z, level, true)
+-			end
+-			local pos = root.Position
+-			local points = if target then { { pos.X, pos.Z }, { target.X, target.Z } } else {}
+-			local list = if target
+-				then GuidePath.arrows(
+-					points,
+-					SPACING,
+-					if GuiService.ReducedMotionEnabled then 0 else os.clock() * SPEED,
+-					MAX_ARROWS
+-				)
+-				else {}
+-			for i = #arrows + 1, #list do
+-				arrows[i] = arrow()
+-			end
+-			local floorY = pos.Y - 2.5
+-			for i, part in arrows do
+-				local a = list[i]
+-				part.Parent = if a then folder else nil
+-				if a then
+-					local at = Vector3.new(a.X, floorY, a.Z)
+-					part.CFrame = CFrame.lookAt(at, at + Vector3.new(a.DirX, 0, a.DirZ))
+-				end
+-			end
+-		end)
+-	)
+-end
+-
+-return FirstGuide
+diff --git a/src/client/City/PvpClient.luau b/src/client/City/PvpClient.luau
+--- a/src/client/City/PvpClient.luau
++++ b/src/client/City/PvpClient.luau
+@@ -39,2 +39,3 @@
+ local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
++local Feedback = require(script.Parent.Parent.Feedback)
+ local Options = require(script.Parent.Parent.Options)
+@@ -175,4 +176,4 @@
+ 	end
+-	-- PC: para onde o mouse aponta; celular: para onde a câmera olha
+-	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
++	-- PC: para onde o mouse aponta; celular e controle: para onde a câmera olha
++	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled and not Options.gamepad()
+ 	local dir = if mouseAim then aimAt(mousePoint(), root) else cameraFlat()
+@@ -200,2 +201,3 @@
+ 	if not ok or type(name) ~= "string" then
++		Feedback.play("Denied", { NoNumber = true }) -- recarga: o botão respondeu, só não está pronto
+ 		return
+@@ -224,2 +226,3 @@
+ local HP_COLOR = ProgressBar.color("Hp")
++local SHIELD_HP_COLOR = ProgressBar.color("Shield")
+ local LOCKED_COLOR = Color3.fromRGB(170, 175, 185)
+@@ -312,2 +315,6 @@
+ 	HudFx.idle(heart)
++	local shieldArt = Style.art("Shield", hudArt.Shield, UDim2.fromScale(1, 1), 7)
++	shieldArt.ScaleType = Enum.ScaleType.Fit
++	shieldArt.Visible = false
++	shieldArt.Parent = heart -- entra e balança junto com o coração
+ 	local hpText = Hud.caption(hpHolder, "HpText", "", 365, 42, 500, 44, 5)
+@@ -531,3 +538,3 @@
+ 			-- Tecla personalizada aparece no mesmo centro quando o ataque está pronto.
+-			local mouse = Options.get().Keys.Blast == "MouseButton1"
++			local mouse = Options.get().Keys.Blast == "MouseButton1" and not Options.gamepad()
+ 			icon.Visible = mouse
+@@ -539,3 +546,2 @@
+ 	return function()
+-		hpBar.Set(ratioOf(localPlayer))
+ 		local hp = math.ceil((localPlayer:GetAttribute("Hp") :: number?) or 0)
+@@ -543,2 +549,6 @@
+ 		local shieldLeft = ((localPlayer:GetAttribute("ShieldUntil") :: number?) or 0) - serverNow
++		local shielded = shieldLeft > 0
++		hpBar.Set(ratioOf(localPlayer), nil, if shielded then SHIELD_HP_COLOR else HP_COLOR)
++		shieldArt.Visible = shielded
++		heart.ImageTransparency = if shielded then 1 else 0
+ 		local boostLeft = ((localPlayer:GetAttribute("DestroyBoostUntil") :: number?) or 0) - serverNow
+@@ -647,3 +657,4 @@
+ 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR
+-		tag.Bar.Set(ratioOf(player))
++		local shielded = ((player:GetAttribute("ShieldUntil") :: number?) or 0) > Workspace:GetServerTimeNow()
++		tag.Bar.Set(ratioOf(player), nil, if shielded then SHIELD_HP_COLOR else HP_COLOR)
+ 	end
+@@ -771,4 +782,4 @@
+ 		local root = myRoot()
+-		if held.UserInputType == Enum.UserInputType.Touch or root == nil then
+-			releasePull(cameraFlat()) -- botão do celular: para onde a câmera olha
++		if held.UserInputType == Enum.UserInputType.Touch or root == nil or Options.gamepad() then
++			releasePull(cameraFlat()) -- botão do celular ou controle: para onde a câmera olha
+ 		else
+diff --git a/src/client/City/RegionBanner.luau b/src/client/City/RegionBanner.luau
+--- a/src/client/City/RegionBanner.luau
++++ b/src/client/City/RegionBanner.luau
+@@ -3,3 +3,4 @@
+ -- embaixo do EVOLVE, por UiConfig.RegionBanner.Hold segundos. Entrada: desce e aparece, nome com overshoot, linha
+--- de baixo logo depois. Saída: sobe e some rápido. Região nova no meio reinicia. No tutorial fica embaixo do objetivo.
++-- de baixo logo depois. Saída: sobe e some rápido. Região nova no meio reinicia. No tutorial fica embaixo do objetivo
++-- e só aparece depois da 1ª destruição (não disputa com a 1ª instrução).
+ -- Só texto com contorno sobre uma faixa escura que some nas pontas (não tapa o jogo nem recebe clique).
+@@ -195,7 +196,20 @@
+ 
+-	RegionClient.onRegionChanged(show)
+-	local now = RegionClient.current()
+-	if now then
+-		show(now)
+-	end
++	local held = false -- região escondida pela 1ª instrução: aparece depois do aviso da 1ª destruição
++	local function offer(region: any)
++		held = localPlayer:GetAttribute("TutorialDone") == false
++			and localPlayer:GetAttribute("TutorialFirstDestroy") ~= true
++		if region and not held then
++			show(region)
++		end
++	end
++	localPlayer:GetAttributeChangedSignal("TutorialFirstDestroy"):Connect(function()
++		if held and localPlayer:GetAttribute("TutorialFirstDestroy") == true then
++			held = false
++			task.delay(TutorialConfig.NoteSeconds, function()
++				offer(RegionClient.current())
++			end)
++		end
++	end)
++	RegionClient.onRegionChanged(offer)
++	offer(RegionClient.current())
+ end
+diff --git a/src/client/City/StormGuide.luau b/src/client/City/StormGuide.luau
+--- a/src/client/City/StormGuide.luau
++++ b/src/client/City/StormGuide.luau
+@@ -3,4 +3,3 @@
+ -- OrbAlert(x, z) = nasceu ali; OrbAlert() sem posição = acabou (pega, sumiu ou saiu da partida).
+--- Mesmo jeito das setas do FirstGuide (Logic/GuidePath), na cor da Storm Orb.
+--- As mesmas setas, em dourado, levam ao local recomendado para farmar (StormGuide.farm); a Storm Orb tem prioridade.
++-- As setas são as mesmas do tutorial (ArrowTrail), na cor da Storm Orb.
+ 
+@@ -9,10 +8,5 @@
+ local RunService = game:GetService("RunService")
+-local Workspace = game:GetService("Workspace")
+ 
+ local Shared = ReplicatedStorage:WaitForChild("Shared")
+-local GuidePath = require(Shared.Logic.GuidePath)
+-local Tornado = require(Shared.Logic.Tornado)
+ local OrbConfig = require(Shared.Config.OrbConfig)
+-local TornadoConfig = require(Shared.Config.TornadoConfig)
+-local TutorialConfig = require(Shared.Config.TutorialConfig)
+ local Remotes = require(Shared.Remotes)
+@@ -20,3 +14,3 @@
+ local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+-local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
++local ArrowTrail = require(script.Parent.ArrowTrail)
+ 
+@@ -24,6 +18,3 @@
+ 
+-local SPACING = 10 -- studs entre setas (escala com o tamanho do tornado)
+-local MAX_ARROWS = 7
+-local SPEED = 16 -- studs/s que as setas andam
+-local STOP = 12 -- para de desenhar a tão perto da orb (mais o raio do tornado)
++local STOP = 5 -- studs antes da orb onde a fila de setas acaba
+ local TEXT = "STORM ORB! Follow the arrows: 2x XP"
+@@ -32,4 +23,2 @@
+ local stormColor = Color3.fromRGB(stormTier.Color[1], stormTier.Color[2], stormTier.Color[3])
+-local mark = TutorialConfig.Marker.Color
+-local farmColor = Color3.fromRGB(mark[1], mark[2], mark[3])
+ 
+@@ -37,3 +26,2 @@
+ local storm: Vector3? = nil
+-local farm: Vector3? = nil
+ 
+@@ -44,81 +32,4 @@
+ 
+--- Local recomendado para farmar (nil = sem setas).
+-function StormGuide.farm(position: Vector3?)
+-	farm = position
+-end
+-
+--- Uma fila de setas no chão; devolve quem desenha até `goal` (nil = esconde).
+-local function trail(name: string, color: Color3): (Vector3?) -> ()
+-	local folder = Instance.new("Folder")
+-	folder.Name = name
+-	folder.Parent = Workspace
+-	local arrows: { Part } = {}
+-
+-	local function arrow(): Part
+-		local part = Instance.new("Part")
+-		part.Anchored = true
+-		part.CanCollide = false
+-		part.CanQuery = false
+-		part.CanTouch = false
+-		part.CastShadow = false
+-		part.Transparency = 1
+-		part.Size = Vector3.new(4, 0.2, 4)
+-		local gui = Instance.new("SurfaceGui")
+-		gui.Face = Enum.NormalId.Top
+-		gui.AlwaysOnTop = true
+-		gui.PixelsPerStud = 40
+-		gui.Parent = part
+-		local label = Instance.new("TextLabel")
+-		label.BackgroundTransparency = 1
+-		label.Size = UDim2.fromScale(1, 1)
+-		label.Text = "▲"
+-		label.TextScaled = true
+-		label.TextColor3 = color
+-		label.TextStrokeTransparency = 0
+-		label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+-		SvgIcons.arrow(gui, label, 0)
+-		return part
+-	end
+-
+-	local function hideAll()
+-		for _, part in arrows do
+-			part.Parent = nil
+-		end
+-	end
+-
+-	return function(goal: Vector3?)
+-		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
+-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+-		if goal == nil or root == nil or player:GetAttribute("TutorialActive") then
+-			hideAll()
+-			return
+-		end
+-		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+-		local radius = Tornado.radius(TornadoConfig :: Tornado.Config, level)
+-		local scale = math.max(1, radius / 8) -- tornado grande: setas maiores e mais espaçadas
+-		local pos = root.Position
+-		local list = {}
+-		if (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(goal.X, 0, goal.Z)).Magnitude > radius + STOP then
+-			local points = { { pos.X, pos.Z }, { goal.X, goal.Z } }
+-			list = GuidePath.arrows(points, SPACING * scale, os.clock() * SPEED * scale, MAX_ARROWS)
+-		end
+-		for i = #arrows + 1, #list do
+-			arrows[i] = arrow()
+-		end
+-		local floorY = pos.Y - 2.5
+-		for i, part in arrows do
+-			local a = list[i]
+-			part.Parent = if a then folder else nil
+-			if a then
+-				part.Size = Vector3.new(4 * scale, 0.2, 4 * scale)
+-				local at = Vector3.new(a.X, floorY, a.Z)
+-				part.CFrame = CFrame.lookAt(at, at + Vector3.new(a.DirX, 0, a.DirZ))
+-			end
+-		end
+-	end
+-end
+-
+ function StormGuide.init()
+-	local drawStorm = trail("StormGuide", stormColor)
+-	local drawFarm = trail("FarmGuide", farmColor)
++	local draw = ArrowTrail.new("StormGuide", stormColor)
+ 	Remotes.event(Remotes.Names.Events.OrbAlert).OnClientEvent:Connect(function(x: number?, z: number?)
+@@ -130,4 +41,3 @@
+ 	RunService.RenderStepped:Connect(function()
+-		drawStorm(storm)
+-		drawFarm(if storm then nil else farm)
++		draw(if player:GetAttribute("TutorialActive") then nil else storm, STOP)
+ 	end)
+diff --git a/src/client/City/TargetBars.luau b/src/client/City/TargetBars.luau
+--- a/src/client/City/TargetBars.luau
++++ b/src/client/City/TargetBars.luau
+@@ -2,3 +2,3 @@
+ -- Barra de vida em cima do que está apanhando perto do seu tornado (a vida vem do CityClient; aqui só desenha).
+--- Objeto que cai no primeiro golpe não mostra barra. Construção acima da sua forma fica laranja e diz o nível dela.
++-- Objeto que cai no primeiro golpe não mostra barra. Construção acima da sua forma fica laranja e diz TOO STRONG e o nível dela.
+ 
+@@ -105,3 +105,3 @@
+ 		local need = if classStrong then tcfg.Forms[info.Class].From else 0
+-		text ..= `  LVL {math.max(need, info.MinLevel)}`
++		text = `TOO STRONG: LVL {math.max(need, info.MinLevel)}`
+ 	end
+diff --git a/src/client/City/TornadoClient.luau b/src/client/City/TornadoClient.luau
+--- a/src/client/City/TornadoClient.luau
++++ b/src/client/City/TornadoClient.luau
+@@ -860,2 +860,3 @@
+ 	)
++	xpBar.Root.Name = "XpMeter" -- o tutorial pulsa aqui no 1º XP
+ 	local currentPortrait = portrait(holder, 0)
+@@ -889,4 +890,4 @@
+ 
+-	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado
+-	local keyboard = UserInputService.KeyboardEnabled
++	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado ou controle
++	local keyboard = UserInputService.KeyboardEnabled or UserInputService.GamepadEnabled
+ 	local compact = UserInputService.TouchEnabled
+diff --git a/src/client/City/TutorialClient.luau b/src/client/City/TutorialClient.luau
+--- a/src/client/City/TutorialClient.luau
++++ b/src/client/City/TutorialClient.luau
+@@ -4,3 +4,4 @@
+ -- Passos e contas em Logic/Tutorial; textos e números em TutorialConfig; FOCO em TutorialFocus.
+--- No tutorial as outras UIs (menu, FREE SKIN, REWARDS, HP, SKIP...; lista em TutorialConfig.Reveal) somem e voltam uma a uma no RevealLevel.
++-- No tutorial as outras UIs (menu, FREE SKIN, SHOP, SKIP...; lista em TutorialConfig.Reveal) somem e voltam uma por
++-- evolução a partir do RevealLevel.
+ -- No tutorial brilham TODAS as construções que o nível atual já quebra (seta na mais perto). Depois do BASICS
+@@ -26,2 +27,3 @@
+ local OrbConfig = require(Shared.Config.OrbConfig)
++local Remotes = require(Shared.Remotes)
+ local Options = require(script.Parent.Parent.Options)
+@@ -31,2 +33,3 @@
+ local RegionClient = require(script.Parent.RegionClient)
++local ArrowTrail = require(script.Parent.ArrowTrail)
+ local StormGuide = require(script.Parent.StormGuide)
+@@ -50,2 +53,3 @@
+ local MARK = rgb(C.Marker.Color)
++local ARROW = Color3.fromRGB(C.Marker.ArrowColor[1], C.Marker.ArrowColor[2], C.Marker.ArrowColor[3])
+ 
+@@ -75,16 +79,28 @@
+ 
+--- Mostra/esconde um item de C.Reveal (ScreenGui inteira ou um filho achado por nome). Só escreve se mudou.
+-local function setShown(playerGui: Instance, item: any, shown: boolean)
++-- Mostra/esconde um item de C.Reveal (ScreenGui inteira ou um filho achado por nome). Escondido fica trancado: o dono
++-- da peça (ex.: SKIP EVOLVE a cada XP) não a traz de volta antes da hora. Devolve se achou a peça.
++local locks: { [Instance]: RBXScriptConnection } = {}
++local function setShown(playerGui: Instance, item: any, shown: boolean): boolean
+ 	local gui = playerGui:FindFirstChild(item.Gui)
+-	if gui == nil then
+-		return
+-	end
+-	if item.Child then
+-		local child = gui:FindFirstChild(item.Child, true)
+-		if child and child:IsA("GuiObject") and child.Visible ~= shown then
+-			child.Visible = shown
+-		end
+-	elseif gui:IsA("ScreenGui") and gui.Enabled ~= shown then
+-		gui.Enabled = shown
+-	end
++	-- fwjelaa-ignore: findfirstchild-chain (guardado pelo `and`)
++	local piece: any = if item.Child then gui and gui:FindFirstChild(item.Child, true) else gui
++	if piece == nil then
++		return false
++	end
++	local property = if item.Child then "Visible" else "Enabled"
++	if shown then
++		if locks[piece] then
++			locks[piece]:Disconnect()
++			locks[piece] = nil
++		end
++		piece[property] = true
++	elseif locks[piece] == nil then
++		piece[property] = false
++		locks[piece] = piece:GetPropertyChangedSignal(property):Connect(function()
++			if piece[property] then
++				piece[property] = false
++			end
++		end)
++	end
++	return true
+ end
+@@ -118,10 +134,28 @@
+ 
+-local function controlText(key: string, keyText: string, touchText: string, fallback: string): string
+-	local preferred = UserInputService.PreferredInput
+-	if preferred == Enum.PreferredInput.Touch then
++-- O comando com a tecla do aparelho em uso agora (toque, controle ou teclado).
++local function controlText(action: string, key: string, keyText: string, padText: string, touchText: string): string
++	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+ 		return touchText
+-	elseif preferred == Enum.PreferredInput.KeyboardAndMouse then
+-		return TutorialLocalization.keyboard(key, keyText, Options.keyText("Rebirth"))
+-	end
+-	return fallback
++	elseif Options.gamepad() then
++		return string.format(padText, Options.keyText(action))
++	end
++	return TutorialLocalization.keyboard(key, keyText, Options.keyText(action))
++end
++
++local function pullText(): string
++	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
++		return C.Text.PullTouch
++	elseif Options.gamepad() or Options.get().Keys.Blast ~= "MouseButton1" then
++		return string.format(C.Text.PullKey, Options.keyText("Blast"))
++	end
++	return C.Text.Pull
++end
++
++-- Depois do 1º EVOLVE: a próxima forma que este rebirth já alcança; nos outros, o que o brilho quer dizer.
++local function recapText(level: number, rebirths: number): string
++	local upcoming = cfg.Forms[Tornado.form(cfg, level) + 1]
++	if level <= 2 and upcoming and Tornado.rebirthsFor(cfg, upcoming.From) <= rebirths then
++		return string.format(C.Text.NextForm, upcoming.From, string.upper(upcoming.Name))
++	end
++	return C.Text.Recap
+ end
+@@ -147,2 +181,3 @@
+ 	local revealed = done -- todas as UIs de C.Reveal já voltaram (as últimas entram depois do fim do tutorial)
++	local opened: { [string]: boolean } = {} -- as que já voltaram
+ 
+@@ -152,2 +187,7 @@
+ 	local note, noteLeft = "", 0 -- aviso curto no próprio banner (toast por cima dele encostava em tela baixa)
++	local firstXp = false -- aviso da 1ª destruição na tela: a barra de XP pulsa junto
++	local skillShown = false -- a dica de skill começou: vai até o uso ou o tempo acabar, nada entra no meio nem a repete
++	local pulling = false -- dica do ATTACK na tela: a da skill espera ela acabar
++	local skillTarget = false -- há alvo ao alcance da skill: dá para ver o efeito
++	local hintSent = false
+ 	local rebirthReadyLeft: number? = nil
+@@ -312,4 +352,25 @@
+ 	board.Size = UDim2.fromOffset(m.ArrowSize, m.ArrowSize)
++	board.SizeOffset = Vector2.new(0, 0.5) -- a ponta de baixo fica no ponto
+ 	board.Parent = anchor
+-	SvgIcons.arrow(board, label("\u{25BC}"), 180)
++	local function guideArrow(parent: Instance, glyph: TextLabel, rotation: number)
++		glyph.TextColor3 = ARROW
++		SvgIcons.arrow(parent, glyph, rotation, nil, "GuideArrow")
++	end
++	guideArrow(board, label("\u{25BC}"), 180)
++	-- cantos no chão em volta do alvo
++	local corners = Instance.new("Part")
++	corners.Name = "Corners"
++	corners.Anchored, corners.CanCollide, corners.CanQuery, corners.CanTouch = true, false, false, false
++	corners.CastShadow = false
++	corners.Transparency = 1
++	local cornersGui = Instance.new("SurfaceGui")
++	cornersGui.Face = Enum.NormalId.Top
++	cornersGui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
++	cornersGui.CanvasSize = Vector2.new(256, 256)
++	cornersGui.LightInfluence = 0
++	cornersGui.Parent = corners
++	local cornersArt = SvgIcons.image(cornersGui, "Art", UDim2.fromScale(1, 1), 1)
++	cornersArt.Image = SvgIcons.id("GuideCorners")
++	cornersArt.ImageColor3 = ARROW
++	local trail = ArrowTrail.new("TutorialTrail", ARROW)
+ 	local outline = Instance.new("Highlight")
+@@ -327,3 +388,3 @@
+ 	edge.Parent = edgeGui
+-	SvgIcons.arrow(edge, label("\u{25B2}"), 0)
++	guideArrow(edge, label("\u{25B2}"), 0)
+ 
+@@ -331,2 +392,3 @@
+ 	local targetTop = 0 -- altura da construção alvo (studs)
++	local targetSide = 0 -- lado do quadrado marcado no chão (0 = sem cantos: orb)
+ 	local targetKind: "orb" | "building" | "farm" | "none" = "none"
+@@ -343,3 +405,9 @@
+ 	-- aponta a seta do mundo para uma orb (contorno no núcleo) ou construção (seta em cima do telhado); nil = some
+-	local function pointAt(kind: "orb" | "building" | "farm" | "none", pos: Vector3?, core: BasePart?, height: number?)
++	local function pointAt(
++		kind: "orb" | "building" | "farm" | "none",
++		pos: Vector3?,
++		core: BasePart?,
++		height: number?,
++		side: number?
++	)
+ 		targetKind = if pos then kind else "none"
+@@ -347,2 +415,4 @@
+ 		targetTop = height or 0
++		targetSide = if side then side + m.CornerGap * 2 else 0
++		corners.Parent = if side then folder else nil
+ 		if kind == "orb" and core then
+@@ -371,8 +441,3 @@
+ 	local function orbText(t: number): string
+-		local level = progress()
+-		return Tutorial.orbText(
+-			OrbConfig.Tiers[t],
+-			Tornado.orbBar(cfg, level),
+-			(player:GetAttribute("PerkBuffTime") :: number?) or 1
+-		)
++		return Tutorial.orbText(OrbConfig.Tiers[t], (player:GetAttribute("PerkBuffTime") :: number?) or 1)
+ 	end
+@@ -383,5 +448,9 @@
+ 		hintOrbTier = tier or hintOrbTier
+-		local bPos, bHeight = CityClient.nearestTarget(x, z, level)
++		local bPos, bHeight, bSide = CityClient.nearestTarget(x, z, level)
+ 		local kind = Tutorial.hintKind(dist2d(orbPos, x, z), dist2d(bPos, x, z), C.OrbPreferRatio)
+-		pointAt(kind, if kind == "orb" then orbPos elseif kind == "building" then bPos else nil, orbCore, bHeight)
++		if kind == "building" then
++			pointAt(kind, bPos, nil, bHeight, bSide)
++		else
++			pointAt(kind, if kind == "orb" then orbPos else nil, orbCore)
++		end
+ 	end
+@@ -389,2 +458,6 @@
+ 	-- micro tutorial de orb (1 vez por tipo nesta sessão): seta na orb até pegar, sumir ou acabar o tempo
++	-- as orbs de XP ensinam a mesma coisa: contam como um tipo só (0)
++	local function lesson(t: number): number
++		return if OrbConfig.Tiers[t].Kind then t else 0
++	end
+ 	local orbSeen: { [number]: boolean } = {}
+@@ -421,2 +494,3 @@
+ 	end
++	local focusing = false -- foco num botão na tela: as setas do mundo não disputam a atenção
+ 	local guiding = false -- seta em cima da construção mais perto que este nível já quebra (Tutorial.guides)
+@@ -430,3 +504,3 @@
+ 		if not done and player:GetAttribute("TutorialFirstDestroy") == true then
+-			note, noteLeft = C.Text.Destroyed, C.NoteSeconds
++			note, noteLeft, firstXp = C.Text.Destroyed, C.NoteSeconds, true
+ 		end
+@@ -444,6 +518,6 @@
+ 		end
+-		orbSeen[t] = true
+-		if works and not orbTold[t] then
+-			orbTold[t] = true
+-			note, noteLeft = orbText(t), C.NoteSeconds
++		orbSeen[lesson(t)] = true
++		if works and not orbTold[lesson(t)] then
++			orbTold[lesson(t)] = true
++			note, noteLeft, firstXp = orbText(t), C.NoteSeconds, false
+ 		end
+@@ -459,4 +533,8 @@
+ 		local t = os.clock()
+-		-- desenho todo frame: seta subindo/descendo e seta de borda
++		-- desenho todo frame: fila de setas no chão, cantos, seta subindo/descendo e seta de borda
++		trail(if focusing then nil else target, targetSide / 2)
+ 		if target then
++			local breathe = if GuiService.ReducedMotionEnabled then 1 else 1 + 0.04 * math.sin(t * m.BobSpeed)
++			corners.Size = Vector3.new(targetSide * breathe, 0.2, targetSide * breathe)
++			corners.CFrame = CFrame.new((target :: Vector3) + Vector3.new(0, 0.3, 0))
+ 			local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed) * m.Bob
+@@ -468,3 +546,3 @@
+ 				local view = camera.ViewportSize
+-				if onScreen or targetKind == "farm" then -- farm: fora da tela quem guia são as setas no chão (o HUD já voltou)
++				if focusing or onScreen or targetKind == "farm" then -- farm: fora da tela quem guia são as setas no chão (o HUD já voltou)
+ 					edge.Visible = false
+@@ -524,2 +602,9 @@
+ 			targets(pos.X, pos.Z, level, playing and not busy and (not done or farm ~= nil))
++			if not done and not skillShown then
++				local at = CityClient.nearestTarget(pos.X, pos.Z, level)
++				local near = dist2d(at, pos.X, pos.Z)
++				local camera = Workspace.CurrentCamera
++				local _, visible = camera:WorldToViewportPoint(at or pos)
++				skillTarget = near ~= nil and near <= Tornado.radius(cfg, level) * C.SkillReach and visible
++			end
+ 		end
+@@ -536,3 +621,3 @@
+ 
+-		-- UIs avançadas voltam ao chegar no RevealLevel (uma a uma, depois do resumo), sem roubar controle.
++		-- UIs avançadas voltam a partir do RevealLevel (uma por evolução, depois do resumo), sem roubar controle.
+ 		local revealing = false
+@@ -541,10 +626,14 @@
+ 			local open = {}
+-			for _, key in Tutorial.unlocked(C.Reveal, since) do
++			for _, key in Tutorial.unlocked(C.Reveal, since, if rebirths > 0 then math.huge else level) do
+ 				open[key] = true
+ 			end
++			local missing = false
+ 			for _, item in C.Reveal do
+-				-- janela aberta: o Menu.focus desligou o HUD; a peça volta quando ela fechar
+-				if not (open[item.Key] and busy) then
+-					setShown(playerGui, item, open[item.Key] == true)
++				if not open[item.Key] then
++					setShown(playerGui, item, false)
++				elseif not opened[item.Key] and not busy then
++					-- janela aberta: o Menu.focus desligou o HUD; a peça volta quando ela fechar
++					opened[item.Key] = setShown(playerGui, item, true)
+ 				end
++				missing = missing or not opened[item.Key]
+ 			end
+@@ -555,3 +644,3 @@
+ 			end
+-			revealed = done and not busy and since > C.Reveal[#C.Reveal].At
++			revealed = done and not missing
+ 		end
+@@ -566,5 +655,13 @@
+ 		local skillUsed = player:GetAttribute("TutorialSkillUsed") == true
+-		local skillEligible = active and player:GetAttribute("TutorialSkillContact") == true and not skillUsed
+-		local useSkill = early and skillEligible and skillLeft > 0
++		-- só depois da 1ª destruição: uma mecânica por vez
++		local skillEligible = active
++			and player:GetAttribute("TutorialFirstDestroy") == true
++			and player:GetAttribute("TutorialSkillContact") == true
++			and not skillUsed
++		local useSkill = early
++			and skillEligible
++			and skillLeft > 0
++			and (skillShown or (skillTarget and noteLeft <= 0 and (stage == "fill" or stage == "play") and not pulling))
+ 		local usePull = early and not useSkill and level >= C.PullLevel and not pullUsed and pullLeft > 0
++		pulling = usePull
+ 		local nextGoal = done
+@@ -602,3 +699,3 @@
+ 				return OrbClient.nearest(x, z, function(index)
+-					return not orbSeen[index] and useful(index) and (OrbConfig.Tiers[index].Kind ~= nil) == buff
++					return not orbSeen[lesson(index)] and useful(index) and (OrbConfig.Tiers[index].Kind ~= nil) == buff
+ 				end)
+@@ -616,3 +713,3 @@
+ 			then
+-				orbSeen[tier] = true
++				orbSeen[lesson(tier)] = true
+ 				clearHint()
+@@ -629,7 +726,8 @@
+ 		if playing and not busy then
+-			if stage == "evolve" or rebirthHint or (canEvolve and level <= C.HintMaxLevel and not coaching) then
++			if useSkill then
++				pulseTarget = nil -- o anel do foco já marca o botão
++			elseif stage == "evolve" or rebirthHint or (canEvolve and level <= C.HintMaxLevel and not coaching) then
+ 				pulseTarget = evolveButton
+-			elseif useSkill then
+-				local pvp = playerGui:FindFirstChild("PvpHud")
+-				pulseTarget = pvp and pvp:FindFirstChild("SpecialButton", true)
++			elseif firstXp and noteLeft > 0 then
++				pulseTarget = hud and hud:FindFirstChild("XpMeter", true)
+ 			end
+@@ -665,2 +763,6 @@
+ 				hinting = true
++				if not hintSent then
++					hintSent = true
++					Remotes.event(Remotes.Names.Events.TutorialHint):FireServer() -- só métrica: novato travado
++				end
+ 			end
+@@ -673,3 +775,3 @@
+ 			end
+-			-- seta grande em cima da construção (na 1ª, além das setas no chão do FirstGuide). A dica de parado tem a dela.
++			-- alvo = construção mais perto que este nível quebra. A dica de parado tem o dela.
+ 			if
+@@ -684,4 +786,4 @@
+ 				guiding = true
+-				local buildingPos, buildingHeight = CityClient.nearestTarget(pos.X, pos.Z, level, stage == "destroy")
+-				pointAt("building", buildingPos, nil, buildingHeight)
++				local at, height, side = CityClient.nearestTarget(pos.X, pos.Z, level, stage == "destroy")
++				pointAt("building", at, nil, height, side)
+ 			elseif guiding then
+@@ -714,3 +816,3 @@
+ 			if wantedFarm then
+-				pointAt("farm", wantedFarm.Position)
++				pointAt("farm", wantedFarm.Position, nil, nil, m.FarmSide)
+ 			elseif targetKind == "farm" then
+@@ -718,3 +820,2 @@
+ 			end
+-			StormGuide.farm(if wantedFarm then wantedFarm.Position else nil)
+ 		end
+@@ -730,4 +831,17 @@
+ 				text = C.Text.CoreComplete
++			elseif useSkill then
++				skillLeft = math.max(0, skillLeft - step)
++				skillShown = true
++				local T = C.Text
++				local mouse = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
++				text = controlText("Skill", "tutorial_controls_skill", T.SkillKey, T.SkillKey, T.SkillTouch)
++					.. "\n"
++					.. (if mouse then T.SkillAim else T.SkillAhead)
++				local pvp = playerGui:FindFirstChild("PvpHud")
++				local key = pvp and pvp:FindFirstChild("SpecialButton", true)
++				local plate = key and key.Parent -- PC: a placa SKILL inteira; toque: o próprio botão
++				focusKey, focusTarget = "skill", if plate and plate:IsA("GuiObject") then plate else key
+ 			elseif stage == "evolve" then
+-				text = controlText("tutorial_controls_evolve", C.Text.Evolve, C.Text.EvolveTouch, C.Text.EvolveOther)
++				local T = C.Text
++				text = controlText("Rebirth", "tutorial_controls_evolve", T.Evolve, T.EvolvePad, T.EvolveTouch)
+ 				focusKey, focusTarget = "evolve" .. level, evolveButton
+@@ -738,16 +852,3 @@
+ 			elseif stage == "recap" then
+-				text = C.Text.Recap
+-			elseif useSkill then
+-				skillLeft = math.max(0, skillLeft - step)
+-				local preferred = UserInputService.PreferredInput
+-				text = if preferred == Enum.PreferredInput.Touch
+-					then C.Text.SkillTouch
+-					elseif preferred == Enum.PreferredInput.KeyboardAndMouse then TutorialLocalization.keyboard(
+-						"tutorial_controls_skill",
+-						C.Text.SkillKey,
+-						Options.keyText("Skill")
+-					)
+-					else C.Text.Skill
+-				local pvp = playerGui:FindFirstChild("PvpHud")
+-				focusKey, focusTarget = "skill", pvp and pvp:FindFirstChild("SpecialButton", true)
++				text = recapText(level, rebirths)
+ 			elseif stage == "destroy" then
+@@ -771,4 +872,4 @@
+ 				rebirthReadyLeft = math.max(0, (rebirthReadyLeft or 0) - step)
+-				text =
+-					controlText("tutorial_controls_rebirth", C.Text.Rebirth, C.Text.RebirthTouch, C.Text.RebirthOther)
++				local T = C.Text
++				text = controlText("Rebirth", "tutorial_controls_rebirth", T.Rebirth, T.RebirthPad, T.RebirthTouch)
+ 				focusKey, focusTarget = "rebirth", evolveButton
+@@ -781,5 +882,3 @@
+ 				-- celular: botão PULL com foco; PC: clicar em qualquer lugar (não há botão)
+-				text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+-					then C.Text.PullTouch
+-					else C.Text.Pull
++				text = pullText()
+ 				if burst and UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+@@ -799,2 +898,3 @@
+ 		local focused = focus(focusKey, if focusTarget and focusTarget:IsA("GuiObject") then focusTarget else nil, text)
++		focusing = focused
+ 		if focused then
+diff --git a/src/client/City/TutorialFocus.luau b/src/client/City/TutorialFocus.luau
+--- a/src/client/City/TutorialFocus.luau
++++ b/src/client/City/TutorialFocus.luau
+@@ -94,3 +94,3 @@
+ 	arrowStroke.Parent = arrowGlyph
+-	local arrow = SvgIcons.arrow(gui, arrowGlyph, 180)
++	local arrow = SvgIcons.arrow(gui, arrowGlyph, 180, nil, "GuideArrow")
+ 
+@@ -186,3 +186,5 @@
+ 		ring.Size = UDim2.fromOffset(hole.W, hole.H)
+-		local size, capW, capH = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2), F.CaptionH * k
++		local _, breaks = string.gsub(caption.Text, "\n", "")
++		local size, capW = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2)
++		local capH = F.CaptionH * k * (1 + breaks * F.CaptionLine)
+ 		local ax, ay, rot, cx, cy = Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap)
+diff --git a/src/client/Controllers/MenuController.luau b/src/client/Controllers/MenuController.luau
+--- a/src/client/Controllers/MenuController.luau
++++ b/src/client/Controllers/MenuController.luau
+@@ -14,3 +14,2 @@
+ local UiLayout = require(Shared.Logic.UiLayout)
+-local TutorialConfig = require(Shared.Config.TutorialConfig)
+ 
+@@ -169,3 +168,2 @@
+ 		local focused = focus ~= nil and focus:IsA("ScreenGui") and focus.Enabled
+-		local level = tonumber(localPlayer:GetAttribute("TornadoLevel")) or math.huge
+ 		local candidate = not index.Visible
+@@ -175,3 +173,3 @@
+ 			and localPlayer:GetAttribute("InMatch") == true
+-			and level < TutorialConfig.RevealLevel
++			and localPlayer:GetAttribute("TornadoLevel") ~= nil
+ 		local raw = if candidate then localPlayer:GetAttribute("Perks") else nil
+diff --git a/src/client/Options.luau b/src/client/Options.luau
+--- a/src/client/Options.luau
++++ b/src/client/Options.luau
+@@ -8,2 +8,3 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local UserInputService = game:GetService("UserInputService")
+ 
+@@ -94,3 +95,5 @@
+ 	local key = data.Keys[action]
+-	return input.KeyCode.Name == key or input.UserInputType.Name == key
++	return input.KeyCode.Name == key
++		or input.UserInputType.Name == key
++		or input.KeyCode.Name == (Settings.GamepadKeys :: any)[action]
+ end
+@@ -117,7 +120,14 @@
+ 	Nine = "9",
++	ButtonX = "X",
++	ButtonY = "Y",
++	ButtonR2 = "RT",
+ }
+ 
+--- Nome curto para as teclinhas do HUD.
++function Options.gamepad(): boolean
++	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
++end
++
++-- Nome curto para as teclinhas do HUD: a tecla do aparelho em uso agora.
+ function Options.keyText(action: string): string
+-	local key = data.Keys[action]
++	local key = (if Options.gamepad() then (Settings.GamepadKeys :: any)[action] else nil) or data.Keys[action]
+ 	return (SHORT :: any)[key] or string.upper(string.sub(key, 1, 5))
+@@ -175,2 +185,7 @@
+ 	end)
++	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
++		for _, callback in listeners do -- trocou de teclado para controle: as teclinhas do HUD mudam
++			task.spawn(callback)
++		end
++	end)
+ 	if load() then
+diff --git a/src/client/Ui/SvgIcons.luau b/src/client/Ui/SvgIcons.luau
+--- a/src/client/Ui/SvgIcons.luau
++++ b/src/client/Ui/SvgIcons.luau
+@@ -50,3 +50,10 @@
+ -- Keep orientation and movement in a common parent; the fallback can use its old art and rotation.
+-function SvgIcons.arrow(parent: Instance, fallback: TextLabel, offset: number, glyphRotation: number?): Frame
++-- art = outra arte do EmojiArtConfig, em cinza: sai na cor do glifo (setas de guia do tutorial).
++function SvgIcons.arrow(
++	parent: Instance,
++	fallback: TextLabel,
++	offset: number,
++	glyphRotation: number?,
++	art: string?
++): Frame
+ 	local root = Instance.new("Frame")
+@@ -72,6 +79,8 @@
+ 	SvgIcons.loaded(image, function(ready)
+-		image.Visible = ready
+-		fallback.Visible = not ready
++		fallback.Visible = not ready -- a imagem fica visível: escondida, ela nem começa a baixar
+ 	end)
+-	image.Image = SvgIcons.id("Arrow")
++	if art then
++		image.ImageColor3 = fallback.TextColor3
++	end
++	image.Image = SvgIcons.id(art or "Arrow")
+ 	root.Parent = parent
+@@ -91,4 +100,3 @@
+ 	SvgIcons.loaded(image, function(ready)
+-		image.Visible = ready
+-		fallback.Visible = not ready
++		fallback.Visible = not ready -- a imagem fica visível: escondida, ela nem começa a baixar
+ 	end)
+diff --git a/src/client/init.client.luau b/src/client/init.client.luau
+--- a/src/client/init.client.luau
++++ b/src/client/init.client.luau
+@@ -23,3 +23,2 @@
+ require(script.City.TargetBars).init() -- barra de vida do que está apanhando perto de você
+-require(script.City.FirstGuide).init() -- caminho até o primeiro alvo elegível, até ganhar XP ou evoluir
+ require(script.City.TutorialClient).init() -- tutorial (destroy, fill, EVOLVE), esconde UIs avançadas e dica quando parado
+diff --git a/src/server/Analytics.luau b/src/server/Analytics.luau
+--- a/src/server/Analytics.luau
++++ b/src/server/Analytics.luau
+@@ -2,3 +2,4 @@
+ -- Envia as métricas ao AnalyticsService (config em Config/AnalyticsConfig, regras em Logic/Analytics).
+--- Funis: do "entrou" ao rebirth 10, e 1º rebirth -> 1ª caixa comprada (Scrap só é gasto em caixa).
++-- Funis: do "entrou" ao rebirth 10, 1º rebirth -> 1ª caixa comprada (Scrap só é gasto em caixa) e Newcomer (tutorial,
++-- só quem nunca jogou). Eventos soltos do novato: TutorialStep, FirstSkill, HintShown, TutorialRespawn, TutorialLeft.
+ -- Economia: Scrap e Gears (ganho = Source "Gameplay", gasto = Sink "Shop") somados e enviados a cada FlushSeconds.
+@@ -12,4 +13,9 @@
+ local AnalyticsConfig = require(Shared.Config.AnalyticsConfig)
++local TornadoConfig = require(Shared.Config.TornadoConfig)
++local TutorialConfig = require(Shared.Config.TutorialConfig)
+ local Logic = require(Shared.Logic.Analytics)
+-
++local Tornado = require(Shared.Logic.Tornado)
++local Remotes = require(Shared.Remotes)
++
++local SkillService = require(script.Parent.Match.SkillService)
+ local TornadoService = require(script.Parent.Match.TornadoService)
+@@ -21,2 +27,28 @@
+ local wallets: { [Player]: { [string]: Logic.Wallet } } = {}
++
++type Newcomer = { At: number, Device: string, Last: string, Sent: { [string]: boolean } }
++local newcomers: { [Player]: Newcomer } = {}
++local DEVICES = { Touch = true, Gamepad = true, KeyboardAndMouse = true }
++
++-- Evento solto do novato: valor = segundos desde a entrada; campos = passo, aparelho e versão do tutorial.
++local function custom(player: Player, event: string, stepName: string)
++	local who = newcomers[player]
++	if who then
++		pcall(function()
++			AnalyticsService:LogCustomEvent(player, event, math.floor(os.clock() - who.At + 0.5), {
++				[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = stepName,
++				[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = who.Device,
++				[Enum.AnalyticsCustomFieldKeys.CustomField03.Name] = `v{TutorialConfig.Version}`,
++			})
++		end)
++	end
++end
++
++local function customOnce(player: Player, event: string)
++	local who = newcomers[player]
++	if who and not who.Sent[event] then
++		who.Sent[event] = true
++		custom(player, event, who.Last)
++	end
++end
+ 
+@@ -28,4 +60,9 @@
+ 	for _, funnel in cfg.Funnels do
+-		local number = Logic.step(funnel :: any, funnels[funnel.Name], name)
++		local seen = funnels[funnel.Name] -- nil: funil de novato e este não é
++		local number = if seen then Logic.step(funnel :: any, seen, name) else nil
+ 		if number then
++			if (funnel :: any).Newcomer then
++				newcomers[player].Last = name
++				custom(player, "TutorialStep", name)
++			end
+ 			pcall(function()
+@@ -71,7 +108,81 @@
+ 
++-- Save carregado e zerado = novato: liga o funil dele. O PlayerData publica TutorialFirstDestroy por último.
++local function watchNewcomer(player: Player, joinedAt: number)
++	if
++		newcomers[player]
++		or not Logic.newcomer(
++			player:GetAttribute("TutorialDone") :: boolean?,
++			player:GetAttribute("TutorialFirstDestroy") :: boolean?,
++			player:GetAttribute("TornadoLevel") :: number?,
++			player:GetAttribute("TornadoXp") :: number?,
++			player:GetAttribute("Rebirths") :: number?
++		)
++	then
++		return
++	end
++	newcomers[player] = { At = joinedAt, Device = "Unknown", Last = "", Sent = {} }
++	for _, funnel in cfg.Funnels do
++		if (funnel :: any).Newcomer then
++			done[player][funnel.Name] = {}
++		end
++	end
++	step(player, "SaveLoaded")
++	if player.Character then
++		step(player, "Spawned")
++	end
++	player.CharacterAdded:Connect(function()
++		step(player, "Spawned")
++		if newcomers[player].Sent.Ready and player:GetAttribute("TutorialDone") ~= true then
++			customOnce(player, "TutorialRespawn")
++		end
++	end)
++	player:GetAttributeChangedSignal("SessionDamaged"):Connect(function()
++		step(player, "FirstDamage")
++	end)
++	player:GetAttributeChangedSignal("TornadoXp"):Connect(function()
++		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
++		local xp = (player:GetAttribute("TornadoXp") :: number?) or 0
++		if level == 1 and Tornado.canEvolve(TornadoConfig :: any, level, xp, 0) then
++			step(player, "BarFull")
++		end
++	end)
++end
++
++-- Tela de carregamento saiu (o cliente avisa uma vez): espera ele andar.
++local function onReady(player: Player, device: any)
++	local who = newcomers[player]
++	if who == nil or who.Sent.Ready then
++		return
++	end
++	who.Sent.Ready = true
++	who.Device = if type(device) == "string" and DEVICES[device] then device else "Unknown"
++	step(player, "GameplayReady")
++	local from: Vector3? = nil
++	while newcomers[player] do
++		local character = player.Character
++		local root = character and character:FindFirstChild("HumanoidRootPart")
++		if root and root:IsA("BasePart") then
++			local start = from or root.Position
++			from = start
++			if ((root.Position - start) * Vector3.new(1, 0, 1)).Magnitude >= cfg.MoveStuds then
++				step(player, "FirstMove")
++				return
++			end
++		end
++		task.wait(0.25)
++	end
++end
++
+ local function onPlayer(player: Player)
++	local joinedAt = os.clock()
+ 	done[player] = {}
+ 	for _, funnel in cfg.Funnels do
+-		done[player][funnel.Name] = {}
+-	end
++		if not (funnel :: any).Newcomer then
++			done[player][funnel.Name] = {}
++		end
++	end
++	player:GetAttributeChangedSignal("TutorialFirstDestroy"):Connect(function()
++		watchNewcomer(player, joinedAt)
++	end)
++	watchNewcomer(player, joinedAt)
+ 	wallets[player] = {}
+@@ -109,2 +220,9 @@
+ 	end)
++	SkillService.onUse(function(player)
++		customOnce(player, "FirstSkill")
++	end)
++	Remotes.event(Remotes.Names.Events.Loaded).OnServerEvent:Connect(onReady)
++	Remotes.event(Remotes.Names.Events.TutorialHint).OnServerEvent:Connect(function(player)
++		customOnce(player, "HintShown")
++	end)
+ 	Players.PlayerAdded:Connect(onPlayer)
+@@ -115,2 +233,6 @@
+ 		flush(player)
++		if player:GetAttribute("TutorialDone") ~= true then
++			customOnce(player, "TutorialLeft")
++		end
++		newcomers[player] = nil
+ 		done[player] = nil
+diff --git a/src/server/Match/TornadoService.luau b/src/server/Match/TornadoService.luau
+--- a/src/server/Match/TornadoService.luau
++++ b/src/server/Match/TornadoService.luau
+@@ -318,2 +318,9 @@
+ 
++-- 1º dano da sessão (só métrica: server/Analytics).
++local function markDamage(player: Player)
++	if player:GetAttribute("SessionDamaged") ~= true then
++		player:SetAttribute("SessionDamaged", true)
++	end
++end
++
+ -- Contato de todos os tornados no mesmo tick entra JUNTO (CityService.hitShared): quem encosta no mesmo objeto
+@@ -352,2 +359,3 @@
+ 			p[player] = (p[player] or 0) + dealt
++			markDamage(player)
+ 			if contacts and dealt > 0 and info.Xp > 0 then
+diff --git a/src/shared/Config/AnalyticsConfig.luau b/src/shared/Config/AnalyticsConfig.luau
+--- a/src/shared/Config/AnalyticsConfig.luau
++++ b/src/shared/Config/AnalyticsConfig.luau
+@@ -26,4 +26,22 @@
+ 		}),
++		-- Só quem nunca jogou (veterano não conta): onde o novato para nos primeiros minutos. Cada passo sai também como
++		-- evento TutorialStep, com os segundos desde a entrada, o aparelho e TutorialConfig.Version.
++		table.freeze({
++			Name = "Newcomer",
++			Newcomer = true,
++			Steps = table.freeze({
++				"SaveLoaded",
++				"Spawned",
++				"GameplayReady",
++				"FirstMove",
++				"FirstDamage",
++				"FirstDestroy",
++				"BarFull",
++				"Level2",
++				"Level4",
++			}),
++		}),
+ 		table.freeze({ Name = "FirstCrate", Steps = table.freeze({ "Rebirth1", "FirstCrate" }) }),
+ 	}),
++	MoveStuds = 4, -- andar isto desde que ganhou o controle = FirstMove
+ 	FunnelSession = "first", -- id fixo: o funil conta só a 1ª vez de cada jogador
+diff --git a/src/shared/Config/EmojiArtConfig.luau b/src/shared/Config/EmojiArtConfig.luau
+--- a/src/shared/Config/EmojiArtConfig.luau
++++ b/src/shared/Config/EmojiArtConfig.luau
+@@ -12,2 +12,6 @@
+ 	Arrow = "rbxassetid://95220232332200", -- SetaCima.png
++	-- setas de guia (assets/ui/guia/desenhar.py): cinza, o jogo dá a cor
++	GuideChevron = "rbxassetid://129783857010341", -- SetaChao.png
++	GuideArrow = "rbxassetid://139050721187809", -- SetaAlvo.png
++	GuideCorners = "rbxassetid://72292084678749", -- CantosAlvo.png
+ 	StarFull = "rbxassetid://119694264329903", -- EstrelaCheia.png
+diff --git a/src/shared/Config/ProgressBarConfig.luau b/src/shared/Config/ProgressBarConfig.luau
+--- a/src/shared/Config/ProgressBarConfig.luau
++++ b/src/shared/Config/ProgressBarConfig.luau
+@@ -14,2 +14,3 @@
+ 		Hp = "EB4646",
++		Shield = "3DA8DA", -- vida de quem está com escudo
+ 		Streak = "A83CEB",
+diff --git a/src/shared/Config/TutorialConfig.luau b/src/shared/Config/TutorialConfig.luau
+--- a/src/shared/Config/TutorialConfig.luau
++++ b/src/shared/Config/TutorialConfig.luau
+@@ -5,24 +5,29 @@
+ return table.freeze({
++	-- vai junto das métricas (server/Analytics): suba ao mudar passos ou textos, para comparar as versões
++	Version = 2,
+ 	-- o tutorial (sem UIs avançadas) vai até este nível; aí as UIs voltam uma a uma e o save marca "feito"
+ 	RevealLevel = 4,
+-	-- um passo por vez, texto curto e grande
++	-- um passo por vez, texto curto: 1 linha no celular
+ 	Text = table.freeze({
+-		Leave = "LEAVE THE SAFE ZONE: FOLLOW THE ARROW",
+-		Destroy = "MOVE INTO THE BUILDING WITH THE ARROW",
+-		DestroyKeys = "WASD: MOVE INTO THE GLOWING BUILDING",
+-		DestroyTouch = "DRAG THE STICK TO THE GLOWING BUILDING",
+-		Destroyed = "DESTROYED! BUILDINGS GIVE YOU XP",
++		Leave = "FOLLOW THE ARROW",
++		Destroy = "MOVE INTO THE GLOWING HOUSE",
++		DestroyKeys = "WASD: HIT THE GLOWING HOUSE",
++		DestroyTouch = "DRAG TO THE GLOWING HOUSE",
++		Destroyed = "DESTROYED! YOU GOT XP",
+ 		FindBuilding = "LOOK FOR A SMALL BUILDING",
+-		Fill = "BREAK GLOWING BUILDINGS TO FILL YOUR BAR",
++		Fill = "BREAK BUILDINGS TO EVOLVE",
+ 		Evolve = "PRESS %s OR CLICK EVOLVE",
+-		Recap = "GLOWING BUILDINGS = YOU CAN BREAK THEM",
+-		Pull = "HOLD LEFT CLICK, THEN RELEASE TO PULL",
++		EvolvePad = "PRESS %s TO EVOLVE",
++		NextForm = "REACH LVL %d: %s!", -- depois do EVOLVE: nível e nome da próxima forma
++		Recap = "GLOWING = YOU CAN BREAK IT",
++		Pull = "HOLD CLICK, THEN RELEASE",
++		PullKey = "HOLD %s, THEN RELEASE", -- controle, ou outra tecla escolhida no Settings
+ 		PullTouch = "HOLD PULL, THEN RELEASE",
+-		Skill = "USE YOUR SKILL!",
+ 		SkillKey = "PRESS %s FOR SKILL",
+ 		SkillTouch = "TAP SKILL",
++		SkillAim = "BREAKS WHAT YOU AIM AT", -- 2ª linha da dica de skill: mouse mira
++		SkillAhead = "BREAKS WHAT IS AHEAD", -- toque e controle: para onde a câmera olha
+ 		EvolveTouch = "TAP EVOLVE",
+-		EvolveOther = "SELECT EVOLVE",
+ 		RebirthTouch = "TAP REBIRTH",
+-		RebirthOther = "SELECT REBIRTH",
++		RebirthPad = "PRESS %s FOR REBIRTH",
+ 		CoreComplete = "BASICS COMPLETE!",
+@@ -31,3 +36,3 @@
+ 		Rebirth = "PRESS %s OR CLICK REBIRTH",
+-		HintBuilding = "BREAK THE BUILDING WITH THE ARROW",
++		HintBuilding = "GO TO THE ARROW",
+ 	}),
+@@ -42,3 +47,4 @@
+ 	SkillMaxLevel = 4,
+-	SkillHintSeconds = 12,
++	SkillHintSeconds = 9, -- menor que Focus.Timeout: a dica termina no foco, sem virar um segundo aviso
++	SkillReach = 6, -- a dica de skill só começa com um alvo quebrável a até tantos raios (a rajada da Breeze passa disso)
+ 	MilestoneHintSeconds = 6,
+@@ -80,12 +86,14 @@
+ 	-- Quem tem regra própria de aparecer (oferta, kill feed, avisos...) olha o atributo RewardsConfig.TutorialFlag.
+-	-- o que some no tutorial e volta nesta ordem: Gui = ScreenGui na PlayerGui; Child = só aquele filho (achado por nome)
++	-- o que some no tutorial e volta nesta ordem: Gui = ScreenGui na PlayerGui; Child = só aquele filho (achado por nome).
++	-- Level = nível em que volta (uma novidade por evolução, ofertas por último); At = segundos depois do resumo do
++	-- RevealLevel. Rebirth ou save que já terminou o tutorial: tudo à vista.
+ 	Reveal = table.freeze({
+-		table.freeze({ Key = "Menu", At = 0, Gui = "MenuButtons" }), -- a tela toda (inclui a FREE SKIN)
+-		table.freeze({ Key = "Objects", At = 0.6, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
+-		table.freeze({ Key = "Index", At = 1.5, Gui = "MenuButtons", Child = "INDEX" }),
+-		table.freeze({ Key = "Settings", At = 2.5, Gui = "MenuButtons", Child = "SETTINGS" }),
+-		table.freeze({ Key = "Shop", At = 5.8, Gui = "MenuButtons", Child = "SHOP" }),
+-		table.freeze({ Key = "Skip", At = 12.8, Gui = "TornadoHud", Child = "SkipEvolveBox" }),
+-		table.freeze({ Key = "Quests", At = 13.3, Gui = "QuestHud" }), -- no rebirth 0 o painel fica vazio
+-		table.freeze({ Key = "Starter", At = 20.8, Gui = "StarterHud" }),
++		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- a tela toda (inclui a FREE SKIN)
++		table.freeze({ Key = "Settings", Level = 4, At = 0, Gui = "MenuButtons", Child = "SETTINGS" }),
++		table.freeze({ Key = "Index", Level = 5, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
++		table.freeze({ Key = "Objects", Level = 6, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
++		table.freeze({ Key = "Shop", Level = 7, At = 0, Gui = "MenuButtons", Child = "SHOP" }),
++		table.freeze({ Key = "Quests", Level = 8, At = 0, Gui = "QuestHud" }), -- no rebirth 0 o painel fica vazio
++		table.freeze({ Key = "Skip", Level = 9, At = 0, Gui = "TornadoHud", Child = "SkipEvolveBox" }),
++		table.freeze({ Key = "Starter", Level = 10, At = 0, Gui = "StarterHud" }),
+ 	}),
+@@ -104,2 +112,3 @@
+ 		CaptionH = 54,
++		CaptionLine = 0.75, -- cada linha a mais aumenta a legenda nesta fração de CaptionH
+ 		Gap = 6,
+@@ -116,3 +125,3 @@
+ 		W = 600,
+-		H = 66,
++		H = 52,
+ 		TextSize = 34,
+@@ -137,5 +146,8 @@
+ 		Color = { 255, 226, 90 }, -- RGB; o cliente converte (Config roda no Lune, sem Color3)
+-		ArrowSize = 86, -- px (BillboardGui, tamanho fixo na tela)
+-		RoofGap = 8, -- studs da ponta da seta acima do topo real da construção (altura do modelo)
+-		OrbHeight = 12, -- studs acima da orb
++		ArrowColor = { 255, 205, 40 }, -- setas (chão, alvo, borda) e cantos do alvo
++		ArrowSize = 108, -- px (BillboardGui, tamanho fixo na tela; a arte tem brilho em volta)
++		CornerGap = 3, -- studs entre a construção e os cantos no chão
++		FarmSide = 24, -- studs do quadrado do local recomendado para farmar
++		RoofGap = 1.5, -- studs da ponta da seta acima do topo real da construção (altura do modelo)
++		OrbHeight = 7, -- studs da ponta da seta acima da orb
+ 		Bob = 1.5, -- studs que a seta sobe e desce
+@@ -148,7 +160,10 @@
+ 	}),
+-	-- setas no chão até a 1ª construção (FirstGuide)
++	-- setas no chão até o alvo (client/City/ArrowTrail)
+ 	Guide = table.freeze({
+-		Size = 7, -- studs de cada seta
+-		Spacing = 12,
+-		MaxArrows = 8,
++		Lead = 0.5, -- a 1ª seta nasce a esta fração do raio (o pé do tornado é estreito: dá para ver)
++		Size = 5.5, -- studs de cada seta
++		Spacing = 5,
++		MaxArrows = 14,
++		ScaleRadius = 8, -- tornado com raio maior que este: setas crescem junto
++		Drop = 2.5, -- studs abaixo do centro do personagem (chão)
+ 		Speed = 14, -- studs/s que as setas andam
+diff --git a/src/shared/Config/UiConfig.luau b/src/shared/Config/UiConfig.luau
+--- a/src/shared/Config/UiConfig.luau
++++ b/src/shared/Config/UiConfig.luau
+@@ -164,2 +164,3 @@
+ 		Heart = "rbxassetid://75364158416248",
++		Shield = "rbxassetid://102291981636103", -- assets/ui/hud/Shield.svg: troca o coração enquanto o escudo dura
+ 		Crosshair = "rbxassetid://138251780391330",
+diff --git a/src/shared/Logic/Analytics.luau b/src/shared/Logic/Analytics.luau
+--- a/src/shared/Logic/Analytics.luau
++++ b/src/shared/Logic/Analytics.luau
+@@ -19,2 +19,13 @@
+ 	return index
++end
++
++-- Nunca jogou: save carregado (atributos existem), nível 1 zerado, sem destruição, sem rebirth e tutorial por fazer.
++function Analytics.newcomer(
++	tutorialDone: boolean?,
++	destroyed: boolean?,
++	level: number?,
++	xp: number?,
++	rebirths: number?
++): boolean
++	return tutorialDone == false and destroyed == false and level == 1 and xp == 0 and rebirths == 0
+ end
+diff --git a/src/shared/Logic/Settings.luau b/src/shared/Logic/Settings.luau
+--- a/src/shared/Logic/Settings.luau
++++ b/src/shared/Logic/Settings.luau
+@@ -33,2 +33,4 @@
+ })
++-- controle: fixos, valem junto com a tecla escolhida (o Roblox não usa nenhum destes três)
++Settings.GamepadKeys = table.freeze({ Skill = "ButtonX", Blast = "ButtonR2", Rebirth = "ButtonY" })
+ Settings.Qualities = table.freeze({ "Auto", "Low", "Medium", "High" })
+diff --git a/src/shared/Logic/Tutorial.luau b/src/shared/Logic/Tutorial.luau
+--- a/src/shared/Logic/Tutorial.luau
++++ b/src/shared/Logic/Tutorial.luau
+@@ -8,3 +8,2 @@
+ local Wind = require("./Wind")
+-local Orbs = require("./Orbs")
+ 
+@@ -23,7 +22,2 @@
+ }
+-
+--- XP do próprio jogador também é suficiente para sair da seta inicial (inclusive uma orb em um rejoin).
+-function Tutorial.firstGuide(done: boolean, destroyed: boolean, level: number, xp: number): boolean
+-	return not done and not destroyed and level <= 1 and xp <= 0
+-end
+ 
+@@ -123,7 +117,11 @@
+ 
+--- UIs liberadas t segundos depois do fim do resumo (schedule em ordem de At). Lista de chaves.
+-function Tutorial.unlocked(schedule: { { Key: string, At: number } }, t: number): { string }
++-- UIs liberadas no nível `level`, t segundos depois do fim do resumo. Lista de chaves, na ordem do Config.
++function Tutorial.unlocked(
++	schedule: { { Key: string, Level: number, At: number } },
++	t: number,
++	level: number
++): { string }
+ 	local out = {}
+ 	for _, item in schedule do
+-		if t >= item.At then
++		if t >= item.At and level >= item.Level then
+ 			table.insert(out, item.Key)
+@@ -135,3 +133,3 @@
+ -- Dica de parado: ainda parado há `still` s, nos primeiros níveis, sem menu aberto. No tutorial só no "fill"/"play"
+--- (no "destroy" as setas do FirstGuide já guiam; no "evolve"/"recap" o objetivo é o botão).
++-- (no "destroy" as setas no chão já guiam; no "evolve"/"recap" o objetivo é o botão).
+ function Tutorial.shouldHint(
+@@ -282,4 +280,2 @@
+ 	Name: string,
+-	Share: number,
+-	MinXp: number,
+ 	Kind: string?,
+@@ -290,5 +286,5 @@
+ 
+--- O que a orb faz, com os números reais (OrbConfig). `bar` = XP da barra do nível atual; `buffTime` = multiplicador de
+--- duração dos buffs do jogador (VIP).
+-function Tutorial.orbText(orb: OrbInfo, bar: number, buffTime: number): string
++-- O que a orb faz. A de XP não diz número (o ganho já flutua na tela, com os bônus); a de buff usa os do OrbConfig.
++-- `buffTime` = multiplicador de duração dos buffs do jogador (VIP).
++function Tutorial.orbText(orb: OrbInfo, buffTime: number): string
+ 	if orb.Kind then
+@@ -297,6 +293,4 @@
+ 	end
+-	local raw = Orbs.xp(bar, orb.Share, orb.MinXp)
+-	local xp = if raw < 10 then string.format("%.2g", raw) else tostring(math.floor(raw + 0.5)) -- a menor orb dá 0.5
+ 	local rarity = if orb.Name == "Common" then "" else string.upper(orb.Name) .. " "
+-	return `{rarity}XP ORB: +{xp} XP FOR YOUR BAR`
++	return `{rarity}XP ORB: FILLS YOUR BAR`
+ end
+diff --git a/src/shared/Remotes/RemoteNames.luau b/src/shared/Remotes/RemoteNames.luau
+--- a/src/shared/Remotes/RemoteNames.luau
++++ b/src/shared/Remotes/RemoteNames.luau
+@@ -10,3 +10,4 @@
+ 		CityCause = "CityCause",
+-		Loaded = "Loaded", -- cliente -> servidor: () cidade montada, controle liberado: começa o escudo da 1ª entrada
++		Loaded = "Loaded", -- cliente -> servidor: (aparelho) cidade montada, controle liberado: começa o escudo da 1ª entrada
++		TutorialHint = "TutorialHint", -- cliente -> servidor: () a dica de "parado" apareceu (só métrica, 1 vez)
+ 		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon)
+diff --git a/tests/Analytics.spec.luau b/tests/Analytics.spec.luau
+--- a/tests/Analytics.spec.luau
++++ b/tests/Analytics.spec.luau
+@@ -9,3 +9,3 @@
+ 		local done = {}
+-		local progress, crate = cfg.Funnels[1], cfg.Funnels[2]
++		local progress, crate = cfg.Funnels[1], cfg.Funnels[3]
+ 		t.equal(Analytics.step(progress, done, "Joined"), 1)
+@@ -33,2 +33,20 @@
+ 
++	t.test("newcomer: só save carregado e zerado; veterano, rejoin e save ausente ficam fora do funil", function()
++		t.truthy(Analytics.newcomer(false, false, 1, 0, 0))
++		t.falsy(Analytics.newcomer(nil, nil, nil, nil, nil))
++		t.falsy(Analytics.newcomer(true, false, 1, 0, 0))
++		t.falsy(Analytics.newcomer(false, true, 1, 0, 0))
++		t.falsy(Analytics.newcomer(false, false, 2, 0, 0))
++		t.falsy(Analytics.newcomer(false, false, 1, 5, 0))
++		t.falsy(Analytics.newcomer(false, false, 1, 0, 1))
++	end)
++
++	t.test("funil de novato: segue a ordem do tutorial", function()
++		local funnel, done = cfg.Funnels[2], {}
++		t.truthy(funnel.Newcomer)
++		for i, name in funnel.Steps do
++			t.equal(Analytics.step(funnel, done, name), i)
++		end
++	end)
++
+ 	t.test("config: todo passo de nível aponta para um passo do funil", function()
+diff --git a/tests/Tutorial.spec.luau b/tests/Tutorial.spec.luau
+--- a/tests/Tutorial.spec.luau
++++ b/tests/Tutorial.spec.luau
+@@ -144,5 +144,5 @@
+ 		local want = {
+-			Common = "XP ORB: +0.5 XP FOR YOUR BAR",
+-			Rare = "RARE XP ORB: +1.5 XP FOR YOUR BAR",
+-			Epic = "EPIC XP ORB: +4 XP FOR YOUR BAR",
++			Common = "XP ORB: FILLS YOUR BAR",
++			Rare = "RARE XP ORB: FILLS YOUR BAR",
++			Epic = "EPIC XP ORB: FILLS YOUR BAR",
+ 			BuffXp15 = "BOOST ORB: 2x XP FOR 15s",
+@@ -155,13 +155,15 @@
+ 		for _, tier in OrbConfig.Tiers do
+-			t.equal(Tutorial.orbText(tier, 40, 1), want[tier.Name])
+-		end
+-		t.equal(Tutorial.orbText(OrbConfig.Tiers[4], 40, 2), "BOOST ORB: 2x XP FOR 30s") -- VIP: buff dura mais
+-		t.equal(Tutorial.orbText(OrbConfig.Tiers[1], 2100, 1), "XP ORB: +4.2 XP FOR YOUR BAR") -- fração da barra
+-	end)
+-
+-	t.test("textos do banner cabem em celular: no máximo 42 letras", function()
+-		for _, text in TutorialConfig.Text do
+-			t.truthy(#text <= 42)
+-		end
+-	end)
++			t.equal(Tutorial.orbText(tier, 1), want[tier.Name])
++		end
++		t.equal(Tutorial.orbText(OrbConfig.Tiers[4], 2), "BOOST ORB: 2x XP FOR 30s") -- VIP: buff dura mais
++	end)
++
++	t.test(
++		"textos do banner: até 32 letras (1 linha no celular); só os de REBIRTH, pós-tutorial, passam disso",
++		function()
++			for key, text in TutorialConfig.Text do
++				t.truthy(#text <= (if key == "RebirthGoal" or key == "RebirthNews" then 42 else 32))
++			end
++		end
++	)
+ 
+@@ -238,2 +240,12 @@
+ 
++	t.test("dica da skill: 2 linhas com o botão inteiro, dentro de 667x375, e acaba antes do foco expirar", function()
++		local f = TutorialConfig.Focus
++		local k = f.MinScale
++		local w, h = f.CaptionW * k, f.CaptionH * k * (1 + f.CaptionLine)
++		local hole = Tutorial.focusRects(667, 375, 560, 290, 80, 70, f.Pad)
++		local _, _, _, cx, cy = Tutorial.focusArrow(667, 375, hole, f.Arrow * k, w, h, f.Gap)
++		t.truthy(cx - w / 2 >= 0 and cx + w / 2 <= 667 and cy - h / 2 >= 0 and cy + h / 2 <= hole.Y)
++		t.truthy(TutorialConfig.SkillHintSeconds < f.Timeout)
++	end)
++
+ 	t.test("spawnSpots: 8 pontos fora da caixa, o mais perto da praça primeiro", function()
+@@ -246,10 +258,2 @@
+ 		t.equal(spots[1][2], 82)
+-	end)
+-
+-	t.test("firstGuide: other players cannot dismiss it; own XP, credit, or evolution can", function()
+-		t.truthy(Tutorial.firstGuide(false, false, 1, 0))
+-		t.falsy(Tutorial.firstGuide(false, true, 1, 0))
+-		t.falsy(Tutorial.firstGuide(false, false, 1, 1))
+-		t.falsy(Tutorial.firstGuide(false, false, 2, 0))
+-		t.falsy(Tutorial.firstGuide(true, false, 1, 0))
+ 	end)
+@@ -265,17 +269,17 @@
+ 
+-	t.test("unlocked: libera uma a uma, na ordem do Config", function()
++	t.test("unlocked: nada antes do resumo, uma novidade por evolução, ofertas depois do tutorial", function()
+ 		local sch = TutorialConfig.Reveal
+-		t.equal(#Tutorial.unlocked(sch, -1), 0)
+-		t.equal(#Tutorial.unlocked(sch, 0), 1)
+-		t.equal(Tutorial.unlocked(sch, sch[2].At)[2], sch[2].Key)
+-		-- as ofertas entram depois do fim do tutorial, já jogando
++		local r = TutorialConfig.RevealLevel
++		t.equal(#Tutorial.unlocked(sch, -1, 99), 0)
++		t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
++		t.equal(Tutorial.unlocked(sch, 0, r)[1], "Menu")
++		for level = r + 1, sch[#sch].Level do
++			t.truthy(#Tutorial.unlocked(sch, 99, level) - #Tutorial.unlocked(sch, 99, level - 1) <= 1)
++		end
+ 		for _, item in sch do
+ 			if item.Key == "Shop" or item.Key == "Skip" or item.Key == "Starter" then
+-				t.truthy(item.At > TutorialConfig.RevealDone)
+-			end
+-		end
+-		t.equal(#Tutorial.unlocked(sch, 99), #sch)
+-		for i = 2, #sch do
+-			t.truthy(sch[i].At > sch[i - 1].At)
+-		end
++				t.truthy(item.Level > r)
++			end
++		end
++		t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
+ 	end)

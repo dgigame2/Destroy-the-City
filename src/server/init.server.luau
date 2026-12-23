@@ -64,3 +64,23 @@ require(script.Match.DevCommands).start() -- comandos de chat de teste (só Stud
 if RunService:IsStudio() then
 	require(script.Match.DevBench).start() -- benchmark de casters simulados
 end
+
+-- XP da vaca/tubarão (eventos ADMIN) para quem ainda não abriu Scrap
+do
+	local AdminShows = require(script.AdminShows)
+	local PlayerData = require(script.PlayerData)
+	local OrbService = require(script.Match.OrbService)
+	local Retention = require(Shared.Logic.Retention)
+	local Tornado = require(Shared.Logic.Tornado)
+	local TornadoConfig = require(Shared.Config.TornadoConfig)
+	AdminShows.giveXpBar = function(player: Player, share: number): number
+		local entry = PlayerData.get(player)
+		if entry == nil then
+			return 0
+		end
+		local xp = Retention.xpOf(Tornado.xpToNext(TornadoConfig :: any, entry.Level), share)
+		TornadoService.give(player, xp)
+		return xp
+	end
+	AdminShows.giveXpBuff = OrbService.grantReward
+end

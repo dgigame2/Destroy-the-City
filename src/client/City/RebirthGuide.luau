@@ -1,0 +1,58 @@
+--!strict
+-- Passo a passo depois do 1º rebirth, um botão por vez com FOCO (TutorialFocus): OBJECTS -> CRATES -> comprar ->
+-- ver o objeto -> EQUIP -> fechar -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` e
+-- QuestHud preenche `quests`; aqui só se decide qual vem antes e com que verbo (clique, toque ou controle).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local TutorialConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.TutorialConfig)
+local TutorialFocus = require(script.Parent.TutorialFocus)
+
+-- (nome do texto em TutorialConfig.After, botão); nil = nada a ensinar agora
+type Step = () -> (string?, GuiObject?)
+
+local RebirthGuide = {
+	objects = nil :: Step?,
+	quests = nil :: Step?,
+	crateName = nil :: string?,
+	active = false, -- a seta está na tela: o tutorial do mundo espera
+}
+
+function RebirthGuide.init()
+	local player = Players.LocalPlayer
+	local playerGui = player:WaitForChild("PlayerGui")
+	local focus = TutorialFocus.new(playerGui, "RebirthGuide", 25, TutorialConfig.After.Timeout)
+	local crateFocus = TutorialFocus.new(playerGui, "NewCrateGuide", 25, TutorialConfig.After.Timeout, true)
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			local key: string?, target: GuiObject? = nil, nil
+			if player:GetAttribute("InMatch") == true and player:GetAttribute("Hp") ~= 0 then
+				if RebirthGuide.objects then
+					key, target = RebirthGuide.objects()
+				end
+				if key == nil and RebirthGuide.quests then
+					key, target = RebirthGuide.quests()
+				end
+			end
+			local input = UserInputService.PreferredInput
+			local verb = if input == Enum.PreferredInput.Touch
+				then "TAP"
+				elseif input == Enum.PreferredInput.KeyboardAndMouse then "CLICK"
+				else "PRESS"
+			local text = if key then string.gsub((TutorialConfig.After :: any)[key], "%%s", verb) else ""
+			if key == "NewCrate" or key == "NewCrateTab" or key == "NewCrateBuy" then
+				focus(nil, nil, "")
+				local crateName = RebirthGuide.crateName
+				RebirthGuide.active = crateFocus(key, target, if crateName then crateName .. "\n" .. text else text)
+			else
+				crateFocus(nil, nil, "")
+				RebirthGuide.active = focus(key, target, text)
+			end
+		end
+	end)
+end
+
+return RebirthGuide

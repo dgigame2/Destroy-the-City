@@ -132,3 +132,18 @@ Código: `AmbientClient.luau` + `Config/AmbientConfig.luau`. Todos em loop (Elev
 | region_airport / harbor / metro | 78670048517565 / 78294095695599 / 95392876805676 | atributo `Region` do Player (= Id da `RegionConfig`, posto pelo `RegionClient`). `AmbientConfig.Regions` liga Id → loop: Airport → airport; Freight, Marina, IcePort → harbor; Downtown, EastTowers → metro; o resto fica sem tom. Troca de loop: o antigo abaixa até zero e só então entra o novo. |
 Low: 3 camadas (sem fundo), 2 tornados de outros; High: 5.
 Fundo da cidade **não** usa distância (decisão 11/12): o jogador está sempre dentro da cidade, então não há ponto fixo que faça sentido; o fundo só abaixa com o nível (o vento cobre).
+
+## 10. Variações de destruição (23/12)
+`Smash` e `Crash` têm `Sound` + `Variants`: cada quebra sorteia um som, nunca o mesmo da anterior (`SfxMix.variant`). `Start` pula o silêncio do arquivo, `Length` corta com fade.
+Todos da Pro Sound Effects (Creator Store, licenciados pelo Roblox):
+- Smash: 9118691819 pedras, 9114199750 reboco, 9113481220 madeira, 9117859890 cerâmica, 9114591515 vidro.
+- Crash: 9126240449 madeira rachando, 9120957493 telhado, `impact_explosion_03` (antigo), 9119042093 rocha.
+
+Ajuste (23/12, destruição em massa): 9 sons pequenos e 7 grandes; no máximo um pequeno a cada 0,35 s e um grande a cada 0,9 s; o tom sobe 1,5% por quebra (antes 4%).
+
+## 9. Auditoria de mixagem (23/12)
+Os 29 sons foram medidos (espectrograma, dB(A), pico, centro) e a mistura foi refeita por alvo de nível efetivo. Material em `docs/audio-audit/`: `spectrograms.png`, `table.md` (antes → depois por uso), `audit.py`, `mix.py`, `capture.txt`.
+Os volumes e tons das tabelas das seções 2, 7 e 8 são anteriores a 23/12; o valor atual está nos Configs.
+Alvos (dB(A) = asset + volume): símbolos (rebirth, kill) -20; level up -22; impactos -25; ações frequentes -29; muito frequentes -31; UI -37 a -48; XP -42.
+`Sound.Eq = { grave, médio, agudo }` no FeedbackConfig/SfxConfig cria um `EqualizerSoundEffect` no toque.
+Morte: `death_v2.ogg` (death.ogg com saturação para criar harmônicos), id 113122527203802, enviado 23/12.

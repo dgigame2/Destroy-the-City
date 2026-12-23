@@ -19,6 +19,17 @@ function Analytics.step(cfg: Config, done: { [string]: boolean }, name: string):
 	return index
 end
 
+-- Nunca jogou: save carregado (atributos existem), nível 1 zerado, sem destruição, sem rebirth e tutorial por fazer.
+function Analytics.newcomer(
+	tutorialDone: boolean?,
+	destroyed: boolean?,
+	level: number?,
+	xp: number?,
+	rebirths: number?
+): boolean
+	return tutorialDone == false and destroyed == false and level == 1 and xp == 0 and rebirths == 0
+end
+
 function Analytics.wallet(): Wallet
 	return { Last = nil, Earned = 0, Spent = 0 }
 end

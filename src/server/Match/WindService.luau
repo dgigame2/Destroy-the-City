@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Wind = require(Shared.Logic.Wind)
 local WindMotion = require(Shared.Logic.WindMotion)
 local Rewards = require(Shared.Logic.Rewards)
+local Retention = require(Shared.Logic.Retention)
 local Tornado = require(Shared.Logic.Tornado)
 local MatchCity = require(Shared.Logic.MatchCity)
 local RateLimit = require(Shared.Logic.RateLimit)
@@ -30,6 +31,7 @@ local OrbService = require(script.Parent.OrbService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
 local PaidRandom = require(script.Parent.Parent.PaidRandom)
+local PerkService = require(script.Parent.Parent.PerkService)
 
 local WindService = {}
 
@@ -454,6 +456,71 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	return ok, result
 end
 
+local autoCrates: { [Player]: string } = {} -- AUTO OPEN ligado: caixa escolhida (só nesta sessão)
+
+local function setAutoCrate(player: Player, id: string?)
+	autoCrates[player] = id
+	player:SetAttribute("AutoCrate", id)
+end
+
+local function rebirthsOf(player: Player): number
+	return (player:GetAttribute("Rebirths") :: number?) or 0
+end
+
+local function autoCrate(player: Player, id: unknown): (boolean, string)
+	if not allowed(player) then
+		return false, "Try again"
+	end
+	if id == false then
+		setAutoCrate(player, nil)
+		return true, "OK"
+	end
+	local w = PlayerData.wind(player)
+	if w == nil or type(id) ~= "string" then
+		return false, "Try again"
+	end
+	if not PerkService.hasPass(player, "AutoCrate") then
+		return false, "AUTO OPEN pass needed"
+	end
+	if PaidRandom.restricted(player) then
+		return false, "Crates are not available for you"
+	end
+	local state = Wind.autoCrateState(cfg, w, id, rebirthsOf(player))
+	if state == "stop" then
+		return false, "Crate locked"
+	elseif state == "done" then
+		return false, "All objects maxed"
+	end
+	setAutoCrate(player, id)
+	return true, "OK"
+end
+
+-- Uma caixa por vez de cada jogador com o AUTO ligado. Sem save aqui: o autosave (30 s) grava Scrap e objeto juntos.
+local function autoCrateTick()
+	for player, id in autoCrates do
+		local w = PlayerData.wind(player)
+		if w == nil then
+			continue
+		end
+		local rebirths = rebirthsOf(player)
+		local state = if PerkService.hasPass(player, "AutoCrate")
+			then Wind.autoCrateState(cfg, w, id, rebirths)
+			else "stop"
+		if state == "open" then
+			local ok, result = Wind.openCrates(cfg, w, id, 1, { math.random() }, rebirths)
+			if ok then
+				PlayerData.publishWind(player)
+				Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, id, result)
+			end
+		elseif state ~= "wait" then
+			setAutoCrate(player, nil)
+			if state == "done" then
+				say(player, "AUTO OPEN OFF: all objects in this crate are maxed")
+			end
+		end
+	end
+end
+
 local function equip(player: Player, id: unknown): (boolean, string)
 	local w = PlayerData.wind(player)
 	if w == nil or type(id) ~= "string" or not allowed(player) then
@@ -512,15 +579,17 @@ function WindService.give(player: Player, id: string, stars: number?): boolean
 	return true
 end
 
--- Recompensa de entrada (1x por dia): espera o save carregar. Devolve o dia da sequência ou nil (já pegou hoje).
--- 2º retorno: o prêmio no formato do toast "YOU GOT" do cliente ({ Scrap, Buff, Got }); o clique no CLAIM usa.
-function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
-	local w = PlayerData.wind(player)
-	while w == nil and player.Parent do
-		task.wait(1)
-		w = PlayerData.wind(player)
+-- Daily (1x por dia): somente o CLAIM explícito chama isto na jogabilidade normal.
+local function dailyWind(player: Player): Wind.Data?
+	local entry = PlayerData.get(player)
+	if not player.Parent or entry == nil or not entry.Tutorial then
+		return nil
 	end
-	if w == nil then
+	return entry.Wind
+end
+
+function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
+	if not dailyWind(player) then
 		return nil
 	end
 	-- VIP ganha o login em dobro: espera a checagem dos game passes (PerkService põe PassesReady), no máximo 20 s
@@ -528,20 +597,23 @@ function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
 	while player:GetAttribute("PassesReady") ~= true and player.Parent and waited < 20 do
 		waited += task.wait(0.5)
 	end
-	if player.Parent == nil then
-		return nil
-	end
-	w = PlayerData.wind(player)
+	-- Desconectar/perder o perfil durante a espera não consome a recompensa.
+	local w = dailyWind(player)
 	if w == nil then
 		return nil
 	end
-	local streak = Wind.login(w, math.floor(os.time() / 86400), cfg.LoginMaxStreak)
+	local day = math.floor(os.time() / 86400)
+	local mult = (player:GetAttribute("PerkLogin") :: number?) or 1 -- VIP dobra só o Scrap
+	local view = Retention.loginView(w.Streak, w.LoginDay, day, cfg.LoginMaxStreak, mult)
+	local prize = Wind.loginPrize(cfg, view.Day, mult)
+	-- Caixas e Scrap também valem no lobby; buff precisa poder começar agora, sem perder o dia esperando.
+	if not Rewards.dailyCanClaim(view.Claimed, prize.Buff ~= nil, aliveInMatch(player)) then
+		return nil
+	end
+	local streak = Wind.login(w, day, cfg.LoginMaxStreak)
 	if streak == nil then
 		return nil
 	end
-	local mult = (player:GetAttribute("PerkLogin") :: number?) or 1 -- VIP: dobra só o Scrap
-	local prize = Wind.loginPrize(cfg, streak, mult)
-	local parts = {}
 	local crates = {}
 	if prize.Crate then -- grátis: não passa pela compra (sem cobrar, sem exigir Rebirth 1; fica guardado)
 		for _ = 1, prize.Count do
@@ -553,7 +625,6 @@ function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
 					elseif got.Result == "star" then `{name} STAR UP`
 					elseif got.Result == "piece" then `+1 {name} PIECE`
 					else `{name} MAX` -- grátis no 5★: sem crédito, sem "+1" falso
-				table.insert(parts, what)
 				table.insert(crates, what)
 			end
 		end
@@ -561,23 +632,11 @@ function WindService.claimLogin(player: Player): (number?, { [string]: any }?)
 	if prize.Scrap > 0 then
 		w.Scrap += prize.Scrap
 		player:SetAttribute("Scrap", math.floor(w.Scrap))
-		table.insert(parts, if mult > 1 then `+{prize.Scrap} SCRAP (VIP x{mult})` else `+{prize.Scrap} SCRAP`)
 	end
 	local buff = prize.Buff
 	if buff then
-		table.insert(parts, Rewards.buffText(buff))
-		-- o buff corre no relógio: só começa quando o jogador está em jogo (sair antes perde o buff do dia)
-		task.spawn(function()
-			while player.Parent and not aliveInMatch(player) do
-				task.wait(1)
-			end
-			if player.Parent then
-				OrbService.grantReward(player, buff.Mult, buff.Seconds)
-			end
-		end)
-	end
-	if #parts > 0 then
-		say(player, `DAILY REWARD · DAY {streak}: {table.concat(parts, " · ")}`)
+		-- A partida viva foi verificada imediatamente antes de consumir o dia; concede agora.
+		OrbService.grantReward(player, buff.Mult, buff.Seconds)
 	end
 	task.spawn(PlayerData.save, player)
 	PlayerData.publishWind(player)
@@ -610,11 +669,11 @@ local function onPlayer(player: Player)
 		task.defer(applyBonus, player)
 	end)
 	applyBonus(player)
-	task.spawn(WindService.claimLogin, player)
 end
 
 function WindService.start()
 	Remotes.func(Remotes.Names.Functions.WindCrate).OnServerInvoke = crate
+	Remotes.func(Remotes.Names.Functions.AutoCrate).OnServerInvoke = autoCrate
 	Remotes.func(Remotes.Names.Functions.WindEquip).OnServerInvoke = equip
 	Remotes.func(Remotes.Names.Functions.WindStar).OnServerInvoke = star
 	TornadoService.onKill(onKill)
@@ -627,6 +686,13 @@ function WindService.start()
 		runtime[player] = nil
 		busy[player] = nil
 		buckets[player] = nil
+		autoCrates[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(WindConfig.AutoCrateSeconds)
+			autoCrateTick()
+		end
 	end)
 	task.spawn(function()
 		while true do

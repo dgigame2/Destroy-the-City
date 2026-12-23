@@ -1,0 +1,407 @@
+diff --git a/src/client/City/BigNotice.luau b/src/client/City/BigNotice.luau
+--- a/src/client/City/BigNotice.luau
++++ b/src/client/City/BigNotice.luau
+@@ -2,4 +2,4 @@
+ -- Avisos grandes no meio da tela, um cartão por vez (fila): buff que entrou, Gears liberadas, caixa que já dá para
+--- comprar (BigNotice.show). Abaixo dele, o "+N XP" das orbs (soma as pegas em sequência e voa para a barra de XP).
+--- O valor do XP vem do servidor (OrbService); o buff, dos atributos Buff<Tipo>(Until). Medidas em OrbConfig.Notice.
++-- comprar (BigNotice.show). Abaixo dele, o "+N XP" amarelo de todo XP ganho (soma o que vem em sequência e voa para a
++-- barra de XP; quem chama é o TornadoJuice). O buff vem dos atributos Buff<Tipo>(Until). Medidas em OrbConfig.Notice.
+ 
+@@ -24,3 +24,11 @@
+ 
+-type Card = { Root: CanvasGroup, Icon: ImageLabel, Title: TextLabel, Sub: TextLabel?, Scale: UIScale, Serial: number }
++type Card = {
++	Root: CanvasGroup,
++	Icon: ImageLabel,
++	Title: TextLabel,
++	Sub: TextLabel?,
++	Scale: UIScale,
++	Serial: number,
++	Flying: boolean,
++}
+ 
+@@ -80,3 +88,3 @@
+ 	root.Parent = parent
+-	return { Root = root, Icon = icon, Title = title, Sub = second, Scale = scale, Serial = 0 }
++	return { Root = root, Icon = icon, Title = title, Sub = second, Scale = scale, Serial = 0, Flying = false }
+ end
+@@ -104,3 +112,3 @@
+ -- Mostra o cartão por `seconds`; no fim ele sobe para `goal` (Y na tela) encolhendo e some.
+-local function present(c: Card, y: number, seconds: number, goal: number, done: (() -> ())?)
++local function present(c: Card, y: number, seconds: number, goal: number, done: (() -> ())?, punch: boolean?)
+ 	c.Serial += 1
+@@ -111,6 +119,8 @@
+ 	c.Root.Visible = true
+-	OfferFx.enter(c.Root:FindFirstChild("Holder") :: GuiObject)
++	if not punch then
++		OfferFx.enter(c.Root:FindFirstChild("Holder") :: GuiObject)
++	end
+ 	task.delay(seconds, function()
+ 		if mine ~= c.Serial then
+-			return -- chegou outra orb: o cartão continua
++			return -- chegou mais XP: o número continua
+ 		end
+@@ -120,6 +130,5 @@
+ 			TweenService:Create(c.Root, info, { Position = UDim2.fromScale(0.5, goal), GroupTransparency = 0.6 }):Play()
++			c.Flying = true -- o que chegar agora fica para o próximo número
+ 			task.wait(C.Fly)
+-			if mine ~= c.Serial then
+-				return
+-			end
++			c.Flying = false
+ 		end
+@@ -133,11 +142,4 @@
+ local xpCard: Card? = nil
+-local total = 0
+-local fresh = 0 -- XP de orb mostrado aqui e ainda não descontado do número pequeno (TornadoJuice)
+-
+--- XP já mostrado no aviso grande desde a última chamada: o "+N XP" do tornado não repete.
+-function BigNotice.takeShown(): number
+-	local shown = fresh
+-	fresh = 0
+-	return shown
+-end
++local xpPunch: UIScale? = nil
++local total, since, waiting = 0, 0, 0
+ 
+@@ -168,3 +170,3 @@
+ 
+--- XP que o servidor pagou pelas orbs que acabaram de ser pegas.
++-- XP que acabou de entrar na barra.
+ function BigNotice.xp(amount: number)
+@@ -174,4 +176,13 @@
+ 	end
+-	total = if c.Root.Visible then total + amount else amount
+-	fresh += amount
++	local now = os.clock()
++	local running = c.Root.Visible
++	if running and (c.Flying or now - since > C.XpMax) then
++		waiting += amount
++		return
++	end
++	if running then
++		total += amount
++	else
++		total, since = amount, now
++	end
+ 	c.Title.Text = `+{math.max(1, math.floor(total + 0.5))} XP`
+@@ -183,3 +194,12 @@
+ 		end
+-	end)
++		local left = waiting
++		waiting = 0
++		BigNotice.xp(left)
++	end, running)
++	local punch = xpPunch
++	if punch and running and not GuiService.ReducedMotionEnabled then
++		punch.Scale = C.XpPunch
++		TweenService:Create(punch, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
++			:Play()
++	end
+ end
+@@ -193,4 +213,18 @@
+ 	screen.Parent = localPlayer:WaitForChild("PlayerGui")
+-	local xp = card(screen, C.XpY, C.XpW, C.XpH, rgb(C.XpColor), false)
+-	xp.Icon.Image = Icons.Xp
++	local xp = card(screen, C.XpY, C.XpW, C.XpH, Color3.new(1, 1, 1), false)
++	xp.Icon.Visible = false
++	xp.Title.AnchorPoint = Vector2.new(0.5, 0.5)
++	xp.Title.Position, xp.Title.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.86)
++	xp.Title.TextXAlignment = Enum.TextXAlignment.Center
++	local shade = Instance.new("UIGradient")
++	shade.Color = ColorSequence.new(rgb(C.XpTop), rgb(C.XpBottom))
++	shade.Rotation = 90
++	shade.Parent = xp.Title
++	local outline = xp.Title:FindFirstChildOfClass("UIStroke")
++	if outline then
++		outline.Thickness = C.XpOutline
++	end
++	local punch = Instance.new("UIScale")
++	punch.Parent = xp.Title
++	xpPunch = punch
+ 	xpCard = xp
+diff --git a/src/client/City/CityClient.luau b/src/client/City/CityClient.luau
+--- a/src/client/City/CityClient.luau
++++ b/src/client/City/CityClient.luau
+@@ -239,2 +239,36 @@
+ 
++-- Alvo da seta de quem está parado: a construção viva mais perto que o nível quebra, primeiro as que aparecem na tela
++-- (`seen`) e, entre elas, as que ficam no caminho de `goal`.
++function CityClient.idleTarget(
++	x: number,
++	z: number,
++	level: number,
++	reach: number,
++	goal: Vector3?,
++	seen: (Vector3) -> boolean
++): (Vector3?, number?)
++	local s = state
++	if not ready or s == nil then
++		return nil, nil
++	end
++	local best: number?, bestRank = nil, math.huge
++	for _, id in SpatialGrid.queryCircle(CityClient.levelGrid(level), x, z, reach) do
++		if not s.Dead[id] then
++			local p, height = placements[id], infos[id].Height
++			local rank = if seen(Vector3.new(p.X, p.Y + height, p.Z)) then 0 else 2
++			if goal and not Tutorial.forward(x, z, p.X, p.Z, goal.X, goal.Z) then
++				rank += 1
++			end
++			if rank < bestRank then
++				best, bestRank = id, rank
++			end
++		end
++	end
++	if best == nil then
++		return nil, nil
++	end
++	local p = placements[best]
++	return Vector3.new(p.X, p.Y, p.Z), infos[best].Height
++end
++
+ -- Retângulo {minX, minZ, maxX, maxZ} em volta das construções vivas que o nível quebra perto do ponto; nil = nenhuma.
+diff --git a/src/client/City/OrbClient.luau b/src/client/City/OrbClient.luau
+--- a/src/client/City/OrbClient.luau
++++ b/src/client/City/OrbClient.luau
+@@ -539,4 +539,3 @@
+ 	local event = Remotes.event(Remotes.Names.Events.Orbs)
+-	event.OnClientEvent:Connect(function(added: { number }, taken: { number }, dropped: { number }, given: number?)
+-		BigNotice.xp(given or 0)
++	event.OnClientEvent:Connect(function(added: { number }, taken: { number }, dropped: { number })
+ 		for i = 1, #added - 4, 5 do
+diff --git a/src/client/City/StormGuide.luau b/src/client/City/StormGuide.luau
+--- a/src/client/City/StormGuide.luau
++++ b/src/client/City/StormGuide.luau
+@@ -1,5 +1,5 @@
+ --!strict
+--- STORM ORB: aviso + setas no chão do jogador até a Storm Orb (remote OrbAlert do Match/OrbService).
++-- STORM ORB: aviso de que ela nasceu e onde está (remote OrbAlert do Match/OrbService).
+ -- OrbAlert(x, z) = nasceu ali; OrbAlert() sem posição = acabou (pega, sumiu ou saiu da partida).
+--- As setas são as mesmas do tutorial (ArrowTrail), na cor da Storm Orb.
++-- Sem setas no chão: quem fica parado ganha a seta grande do TutorialClient em cima dela.
+ 
+@@ -7,3 +7,2 @@
+ local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-local RunService = game:GetService("RunService")
+ 
+@@ -14,3 +13,2 @@
+ local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+-local ArrowTrail = require(script.Parent.ArrowTrail)
+ 
+@@ -18,4 +16,3 @@
+ 
+-local STOP = 5 -- studs antes da orb onde a fila de setas acaba
+-local TEXT = "STORM ORB! Follow the arrows: 2x XP"
++local TEXT = "STORM ORB NEARBY! Grab it: 2x XP"
+ 
+@@ -27,5 +24,5 @@
+ 
+--- Storm Orb viva: as setas são dela.
+-function StormGuide.busy(): boolean
+-	return storm ~= nil
++-- Lugar da Storm Orb viva (nil = não há).
++function StormGuide.where(): Vector3?
++	return storm
+ end
+@@ -33,3 +30,2 @@
+ function StormGuide.init()
+-	local draw = ArrowTrail.new("StormGuide", stormColor)
+ 	Remotes.event(Remotes.Names.Events.OrbAlert).OnClientEvent:Connect(function(x: number?, z: number?)
+@@ -40,5 +36,2 @@
+ 	end)
+-	RunService.RenderStepped:Connect(function()
+-		draw(if player:GetAttribute("TutorialActive") then nil else storm, STOP)
+-	end)
+ end
+diff --git a/src/client/City/TornadoJuice.luau b/src/client/City/TornadoJuice.luau
+--- a/src/client/City/TornadoJuice.luau
++++ b/src/client/City/TornadoJuice.luau
+@@ -83,7 +83,5 @@
+ 		lastXp = xp
+-		task.wait(0.1) -- o aviso da orb (evento) chega logo depois do atributo
+-		gain -= BigNotice.takeShown()
+-		local me = root()
+-		if gain > 0.01 and me then -- caiu = evoluiu ou morreu: sem número
+-			Feedback.play("Xp", { World = above(me), Amount = gain })
++		if gain > 0 then -- caiu = evoluiu ou morreu: sem número
++			Feedback.play("Xp", { NoNumber = true })
++			BigNotice.xp(gain)
+ 		end
+diff --git a/src/client/City/TutorialClient.luau b/src/client/City/TutorialClient.luau
+--- a/src/client/City/TutorialClient.luau
++++ b/src/client/City/TutorialClient.luau
+@@ -397,3 +397,3 @@
+ 	local targetSide = 0 -- maior lado da construção alvo (0 = orb ou ponto no chão): a fila de setas para antes dela
+-	local targetKind: "orb" | "building" | "farm" | "none" = "none"
++	local targetKind: "orb" | "building" | "idle" | "none" = "none"
+ 	local nextSearch = 0
+@@ -412,3 +412,3 @@
+ 	local function pointAt(
+-		kind: "orb" | "building" | "farm" | "none",
++		kind: "orb" | "building" | "idle" | "none",
+ 		pos: Vector3?,
+@@ -582,3 +582,3 @@
+ 		-- desenho todo frame: fila de setas no chão, brilho, seta subindo/descendo e seta de borda
+-		trail(if focusing then nil else target, targetSide / 2)
++		trail(if focusing or targetKind == "idle" then nil else target, targetSide / 2)
+ 		if glow.Enabled then
+@@ -587,2 +587,3 @@
+ 			glow.FillTransparency = (if done then cue.DoneFillAlpha else cue.FillAlpha) + breath
++			glow.OutlineTransparency = if done then cue.DoneOutlineAlpha else cue.OutlineAlpha
+ 		end
+@@ -596,3 +597,3 @@
+ 				local view = camera.ViewportSize
+-				if focusing or onScreen or targetKind == "farm" then -- farm: fora da tela quem guia são as setas no chão (o HUD já voltou)
++				if focusing or onScreen or targetKind == "idle" then -- idle: só a seta em cima do alvo
+ 					edge.Visible = false
+@@ -788,3 +789,3 @@
+ 		sampleAccum += step
+-		if hinting and orbTip == nil and (not playing or busy or inSafe or coaching or revealing) then
++		if hinting and orbTip == nil and (done or not playing or busy or inSafe or coaching or revealing) then
+ 			clearHint()
+@@ -806,2 +807,3 @@
+ 				playing
++				and not done
+ 				and orbTip == nil
+@@ -851,16 +853,4 @@
+ 
+-		-- seta até o local recomendado: a de menor prioridade; some ao entrar na região
+-		local here = RegionClient.current()
+-		local wantedFarm = if done
+-				and playing
+-				and not busy
+-				and not hinting
+-				and not guiding
+-				and orbTip == nil
+-				and not StormGuide.busy()
+-				and farm
+-				and not (here and here.Id == farm.Region)
+-			then farm
+-			else nil
+-		if root and wantedFarm then
++		-- depois do tutorial: seta grande só para quem está parado há muito tempo
++		if root and done and playing and not busy and not inSafe and orbTip == nil and still >= C.IdleSeconds then
+ 			if t >= nextLeg then
+@@ -868,6 +858,21 @@
+ 				local pos = (root :: BasePart).Position
+-				local to, h, s = leg(pos, level, CityClient.farmGoal(wantedFarm))
+-				pointAt("farm", to, nil, h, s)
+-			end
+-		elseif targetKind == "farm" then
++				local camera = Workspace.CurrentCamera
++				local function seen(at: Vector3): boolean
++					local p, onScreen = camera:WorldToViewportPoint(at)
++					return onScreen and p.Y > m.ArrowSize -- a seta inteira cabe acima do ponto
++				end
++				local storm = StormGuide.where()
++				if storm and seen(storm + Vector3.new(0, m.OrbHeight, 0)) then
++					pointAt("idle", storm, nil, m.OrbHeight)
++				else
++					local here = RegionClient.current()
++					local goal = if farm and not (here and here.Id == farm.Region)
++						then CityClient.farmGoal(farm)
++						else nil
++					local reach = math.max(C.Farm.Step, Tornado.radius(cfg, level) * C.Farm.StepRadii)
++					local at, height = CityClient.idleTarget(pos.X, pos.Z, level, reach, goal, seen)
++					pointAt("idle", at, nil, height)
++				end
++			end
++		elseif targetKind == "idle" then
+ 			pointAt("none", nil)
+diff --git a/src/client/City/WindClient.luau b/src/client/City/WindClient.luau
+--- a/src/client/City/WindClient.luau
++++ b/src/client/City/WindClient.luau
+@@ -892,3 +892,3 @@
+ 	end
+-	-- HIDE (grátis): fecha a janela durante a abertura; o servidor já entregou os objetos e a faixa do HUD os mostra
++	-- HIDE (só com o passe AUTO OPEN): fecha a janela durante a abertura; o servidor já entregou os objetos e a faixa do HUD os mostra
+ 	local hideBox = CrateStripConfig.Hide
+@@ -1515,2 +1515,7 @@
+ 	end
++	local function fitHide()
++		hideButton.Visible = ownsAuto()
++	end
++	fitHide()
++	localPlayer:GetAttributeChangedSignal("Passes"):Connect(fitHide)
+ 	local function autoOpenClick(crateId: string)
+diff --git a/src/server/Match/OrbService.luau b/src/server/Match/OrbService.luau
+--- a/src/server/Match/OrbService.luau
++++ b/src/server/Match/OrbService.luau
+@@ -324,6 +324,6 @@
+ 
+--- XP (e buff/oferta) das orbs que acabaram de ser pegas: o mesmo para o tornado e para as skills. Devolve o XP pago.
+-local function reward(player: Player, st: BuffState, level: number, taken: { number }, tiers: { number }): number
++-- XP (e buff/oferta) das orbs que acabaram de ser pegas: o mesmo para o tornado e para as skills.
++local function reward(player: Player, st: BuffState, level: number, taken: { number }, tiers: { number })
+ 	if #taken == 0 then
+-		return 0
++		return
+ 	end
+@@ -336,4 +336,3 @@
+ 	-- o buff de XP vale também para o XP das orbs (o de agora, antes de somar o buff que acabou de pegar)
+-	gain *= Orbs.buffMult(st.Buffs, "Xp", now())
+-	TornadoService.give(player, gain)
++	TornadoService.give(player, gain * Orbs.buffMult(st.Buffs, "Xp", now()))
+ 	for _, t in tiers do
+@@ -346,3 +345,2 @@
+ 	end
+-	return gain
+ end
+@@ -360,4 +358,4 @@
+ 	end
+-	local given = reward(player, stateOf(player), (player:GetAttribute("TornadoLevel") :: number?) or 1, taken, tiers)
+-	remote():FireClient(player, {}, taken, {}, given)
++	reward(player, stateOf(player), (player:GetAttribute("TornadoLevel") :: number?) or 1, taken, tiers)
++	remote():FireClient(player, {}, taken, {})
+ 	return #taken
+@@ -386,3 +384,2 @@
+ 		local taken: { number } = {}
+-		local given = 0
+ 		if player:GetAttribute("Hp") ~= 0 then -- morto (PvP) não pega nada até renascer
+@@ -391,3 +388,3 @@
+ 			taken, tiers = Orbs.take(field, pos.X, pos.Z, radius + OrbConfig.Reach + magnet, extra)
+-			given = reward(player, st, level, taken, tiers)
++			reward(player, st, level, taken, tiers)
+ 		end
+@@ -403,3 +400,3 @@
+ 		if #added > 0 or #taken > 0 or #dropped > 0 then
+-			remote():FireClient(player, added, taken, dropped, given)
++			remote():FireClient(player, added, taken, dropped)
+ 		end
+diff --git a/src/shared/Config/OrbConfig.luau b/src/shared/Config/OrbConfig.luau
+--- a/src/shared/Config/OrbConfig.luau
++++ b/src/shared/Config/OrbConfig.luau
+@@ -51,6 +51,11 @@
+ 		XpY = 0.45,
+-		XpW = 300,
+-		XpH = 78,
+-		XpSeconds = 1.1, -- outra orb nesse tempo soma no mesmo número
+-		XpColor = { 120, 255, 130 },
++		XpW = 460,
++		XpH = 92,
++		XpSeconds = 0.8, -- XP que chega nesse tempo soma no mesmo número
++		XpMax = 2.5, -- segundos somando sem parar; depois voa para a barra e começa outro
++		XpTop = { 255, 244, 110 }, -- "+N XP": degradê amarelo com contorno preto
++		XpBottom = { 255, 176, 0 },
++		XpOutline = 7,
++		XpPunch = 1.16, -- cresce até isto a cada ganho
++		XpColor = { 120, 255, 130 }, -- título do cartão do buff de XP
+ 		NewsY = 0.31, -- cartão grande: buff, Gears, caixa nova
+diff --git a/src/shared/Config/TutorialConfig.luau b/src/shared/Config/TutorialConfig.luau
+--- a/src/shared/Config/TutorialConfig.luau
++++ b/src/shared/Config/TutorialConfig.luau
+@@ -104,4 +104,5 @@
+ 		FillPulse = 0.18, -- o preenchimento respira este tanto para mais e para menos
+-		DoneRadius = 150, -- depois do tutorial: só as que estão perto
+-		DoneFillAlpha = 0.5,
++		DoneRadius = 130, -- depois do tutorial: só as que estão perto, e mais leve
++		DoneFillAlpha = 0.62,
++		DoneOutlineAlpha = 0.2,
+ 	}),
+@@ -116,2 +117,5 @@
+ 	}),
++	-- depois do tutorial não há guia fixo: parado tantos segundos (sem andar nem ganhar XP), só a seta grande em cima de
++	-- um alvo à vista (Storm Orb ou construção); some ao andar
++	IdleSeconds = 15,
+ 	-- tracejado no chão em volta da área que o nível quebra: a região do mapa ou, em SUBURBS (a cidade quase toda), o

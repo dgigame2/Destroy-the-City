@@ -28,6 +28,8 @@ local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
 local VisualModels = require(script.Parent.VisualModels)
 
+local BigNotice = require(script.Parent.BigNotice)
+
 local OrbClient = {}
 local collectedListeners: { (BasePart, number) -> () } = {}
 
@@ -533,6 +535,7 @@ function OrbClient.init()
 	folder.Name = "WindOrbs"
 	folder.Parent = Workspace
 	makeSounds()
+	BigNotice.init()
 	local event = Remotes.event(Remotes.Names.Events.Orbs)
 	event.OnClientEvent:Connect(function(added: { number }, taken: { number }, dropped: { number })
 		for i = 1, #added - 4, 5 do

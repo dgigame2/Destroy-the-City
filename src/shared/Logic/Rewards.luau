@@ -13,6 +13,32 @@ export type Snapshot = {
 
 local Rewards = {}
 
+export type DailyAutoState = {
+	Returning: boolean,
+	Loaded: boolean,
+	LoadingGone: boolean,
+	Tutorial: boolean,
+	Claimable: boolean,
+	WindowAllowed: boolean,
+	AlreadyOpened: boolean,
+}
+
+-- O DAILY informativo abre apenas numa reentrada elegível, sem modificar o estado do prêmio.
+function Rewards.dailyAutoOpen(s: DailyAutoState): boolean
+	return s.Returning
+		and s.Loaded
+		and s.LoadingGone
+		and not s.Tutorial
+		and s.Claimable
+		and s.WindowAllowed
+		and not s.AlreadyOpened
+end
+
+-- Buff temporário começa somente quando a pessoa de fato pode jogar.
+function Rewards.dailyCanClaim(claimed: boolean, hasBuff: boolean, aliveInMatch: boolean): boolean
+	return not claimed and (not hasBuff or aliveInMatch)
+end
+
 -- "m:ss" (2:14). Negativo vira 0:00.
 function Rewards.clock(seconds: number): string
 	local total = math.max(0, math.ceil(seconds))

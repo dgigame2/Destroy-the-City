@@ -172,6 +172,26 @@ local crates: { Crate } = {
 	},
 }
 
+-- Robux crate is deliberately outside Crates: no Scrap purchase, free draw, spotlight or AUTO OPEN.
+local opCrate: Crate = {
+	Id = "OP",
+	Name = "OP CRATE",
+	Icon = "", -- set below from existing Mini Black Hole art until custom asset is uploaded
+	Price = 0,
+	Rebirth = 1,
+	Color = { 150, 60, 255 },
+	Items = {
+		{ Id = "Shark", Weight = 5 },
+		{ Id = "Cow", Weight = 5 },
+		{ Id = "MiniBlackHole", Weight = 90 },
+	},
+}
+for _, item in opCrate.Items do
+	table.freeze(item)
+end
+table.freeze(opCrate.Items)
+table.freeze(opCrate.Color)
+
 local objects: { Object } = {
 	{
 		Id = "Car",
@@ -601,10 +621,20 @@ for _, crate in crates do
 	table.freeze(crate)
 end
 
+for _, obj in objects do
+	if obj.Id == "MiniBlackHole" then
+		opCrate.Icon = obj.Icon
+		break
+	end
+end
+table.freeze(opCrate)
 return table.freeze({
 	Objects = table.freeze(objects),
 	Crates = table.freeze(crates),
+	OpCrate = opCrate,
+	OpCratePrices = table.freeze({ [1] = 19, [3] = 50 }),
 	BuyMany = 3,
+	AutoCrateSeconds = 3, -- AUTO OPEN (passe AutoCrate): no máximo 1 caixa a cada tantos segundos
 	-- Abertura de caixa: tempos em segundos desde a resposta do servidor (alvo ~1,2 s até o resultado legível).
 	Opening = table.freeze({
 		BoxSize = 190, -- px; ~44% da altura útil da janela
@@ -625,6 +655,7 @@ return table.freeze({
 			Metropolitan = "Puffs",
 			Aerospace = "Wind",
 			Ultimate = "Puffs",
+			OP = "Puffs",
 		}), -- gesto de cada caixa (as novas reaproveitam os 3 gestos até a arte da etapa 06)
 		RequestTimeout = 15, -- s esperando o servidor; depois devolve o controle sem reenviar
 	}),

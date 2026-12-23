@@ -67,6 +67,7 @@ return table.freeze({
 		LuckyDrops = table.freeze({ Motion = "Drift", Tint = table.freeze({ "7CFF8A", "FFE27A" }), Glow = "FF9ADD" }),
 		QuickSkill = table.freeze({ Motion = "Tick", Tint = table.freeze({ "FFE27A", "D0B0FF" }), Glow = "D88CFF" }),
 		TurboWind = table.freeze({ Motion = "Dash", Tint = table.freeze({ "BDF3FF", "FFFFFF" }), Glow = "7FFFF0" }),
+		AutoCrate = table.freeze({ Motion = "Hop", Tint = table.freeze({ "FFD9A0", "FFFFFF" }), Glow = "FFD070" }),
 		VIP = table.freeze({ Motion = "Beat", Tint = table.freeze({ "FFE27A", "FFFFFF" }), Glow = "FFE27A" }),
 		BundleCandy = table.freeze({
 			Motion = "Drift",

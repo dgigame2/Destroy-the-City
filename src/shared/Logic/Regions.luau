@@ -66,6 +66,18 @@ function Regions.find(set: Set, x: number, z: number): string
 	return set.Default
 end
 
+-- Retângulo da região que contém o ponto; nil = Default.
+function Regions.rect(set: Set, x: number, z: number): Rect?
+	for _, region in set.Regions do
+		for _, r in region.Rects do
+			if inside({ r }, x, z, 0) then
+				return r
+			end
+		end
+	end
+	return nil
+end
+
 -- Próxima região do jogador: `current` vale enquanto ele não passar da borda dela por `margin` studs.
 function Regions.step(set: Set, current: string?, x: number, z: number, margin: number): string
 	if current and current ~= set.Default then

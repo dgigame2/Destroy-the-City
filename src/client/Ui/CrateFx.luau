@@ -42,6 +42,7 @@ local themes: { [string]: Theme } = {
 	Metropolitan = theme("7BAFFF", 8, 0.075, 3.5, 2, -0.8, "window"),
 	Aerospace = theme("FFA16D", 5, 0.07, 3.2, 4, -2.3, "comet"),
 	Ultimate = theme("A79CFF", 9, 0.09, 5.1, 4, 2, "star"),
+	OP = theme("C88BFF", 8, 0.09, 4.4, 4, 2, "star"),
 }
 
 function CrateFx.theme(id: string): Theme

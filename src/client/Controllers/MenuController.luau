@@ -3,7 +3,6 @@
 -- OBJECTS vem do WindClient e REWARDS do RewardsController (casa RewardsSlot). Teclas de abrir e as janelas.
 
 local GuiService = game:GetService("GuiService")
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -12,7 +11,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
-local TutorialConfig = require(Shared.Config.TutorialConfig)
 
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
@@ -157,61 +155,6 @@ function MenuController.init()
 	word.Parent = shop
 	MenuFx.wire(shop, basket, "SHOP", 0)
 	index = button("purple", icons.Index, "INDEX", windows.Index, 2)
-	-- Usa a célula que o tutorial esconde; não acrescenta outro espaço no dock.
-	local early: TextButton
-	early = button("purple", icons.Skin, "SKINS", windows.Index, 2, function()
-		if early.Visible and gui.Enabled and not GuiService.MenuIsOpen then
-			manageSkin(nil, true)
-		end
-	end)
-	local function updateEarly()
-		local focus = playerGui:FindFirstChild("TutorialFocus")
-		local focused = focus ~= nil and focus:IsA("ScreenGui") and focus.Enabled
-		local level = tonumber(localPlayer:GetAttribute("TornadoLevel")) or math.huge
-		local candidate = not index.Visible
-			and gui.Enabled
-			and not focused
-			and not GuiService.MenuIsOpen
-			and localPlayer:GetAttribute("InMatch") == true
-			and level < TutorialConfig.RevealLevel
-		local raw = if candidate then localPlayer:GetAttribute("Perks") else nil
-		local owned = false
-		if type(raw) == "string" then
-			local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
-			if ok and type(data) == "table" then
-				owned = type(data.FreeSkins) == "table" and data.FreeSkins.Paintball == true
-				if type(data.Bundles) == "table" then
-					for _, bundle in MonetizationConfig.Bundles do
-						owned = owned or data.Bundles[bundle.Key] == true
-					end
-				end
-			end
-		end
-		early.Visible = candidate and (owned or localPlayer:GetAttribute(PaintballOffer.OwnedAttribute) == true)
-	end
-	local function watchFocus(child: Instance)
-		if child:IsA("ScreenGui") and child.Name == "TutorialFocus" then
-			child:GetPropertyChangedSignal("Enabled"):Connect(updateEarly)
-			updateEarly()
-		end
-	end
-	playerGui.ChildAdded:Connect(watchFocus)
-	playerGui.ChildRemoved:Connect(function(child)
-		if child.Name == "TutorialFocus" then
-			updateEarly()
-		end
-	end)
-	local currentFocus = playerGui:FindFirstChild("TutorialFocus")
-	if currentFocus then
-		watchFocus(currentFocus)
-	end
-	index:GetPropertyChangedSignal("Visible"):Connect(updateEarly)
-	gui:GetPropertyChangedSignal("Enabled"):Connect(updateEarly)
-	GuiService:GetPropertyChangedSignal("MenuIsOpen"):Connect(updateEarly)
-	for _, attribute in { "TornadoLevel", "InMatch", "Perks", PaintballOffer.OwnedAttribute } do
-		localPlayer:GetAttributeChangedSignal(attribute):Connect(updateEarly)
-	end
-	updateEarly()
 	local settings = button("gray", icons.Gear, "SETTINGS", windows.Settings, 3)
 	indexHit = index
 	local slot = Instance.new("Frame") -- casa do REWARDS (RewardsController)
@@ -244,21 +187,24 @@ function MenuController.init()
 		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, lp, -screen.Min.Y, screen.Height)
 		local owned, seconds = PaintballOffer.state()
 		local dockY, freeY, dockScale, badgeScale =
-			PaintballOffer.desktopDock(area.Y, d, lp, not touch and (owned or seconds ~= nil))
+			PaintballOffer.desktopDock(area.Y, d, lp, not touch and not owned and seconds ~= nil)
 		scale.Scale = dockScale
 		grid.Position = UDim2.fromOffset(if touch then 6 else 10, dockY)
 		if not touch then
 			freeScale.Scale = math.max(0.1, badgeScale)
 			local half = diameter * badgeScale / 2
 			freeSkin.Position = UDim2.fromOffset(14 + half, freeY + half)
-			setFreeSkinRoom(owned or seconds ~= nil)
+			setFreeSkinRoom(not owned and seconds ~= nil)
 		end
 		local m = UiLayout.leftMenu(d.Horizontal, lp, touch, d.Compact)
-		for target, r in { [shop] = m.Shop, [index] = m.Index, [settings] = m.Settings } :: { [GuiObject]: any } do
+		-- antes do 1º rebirth não há OBJECTS nem INDEX: SETTINGS e REWARDS sobem para o lugar deles
+		local home = if index.Visible
+			then { Settings = m.Settings, Rewards = m.Rewards }
+			else { Settings = m.Objects, Rewards = m.Index }
+		for target, r in { [shop] = m.Shop, [index] = m.Index, [settings] = home.Settings } :: { [GuiObject]: any } do
 			target.Position = UDim2.fromOffset(r.X + r.W / 2, r.Y + r.H / 2) -- botões com âncora no centro
 		end
-		early.Position = index.Position
-		slot.Position = UDim2.fromOffset(m.Rewards.X, m.Rewards.Y)
+		slot.Position = UDim2.fromOffset(home.Rewards.X, home.Rewards.Y)
 		shop.Size = UDim2.fromOffset(m.Shop.W, m.Shop.H)
 		basket.Position = UDim2.fromOffset(sc.IconX, sc.IconY + (m.Shop.H - shopRect.H) / 2)
 	end
@@ -336,8 +282,10 @@ function MenuController.init()
 		end
 	end)
 	Style.onResize(gui, fit)
+	index:GetPropertyChangedSignal("Visible"):Connect(fit)
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(fit)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
+	localPlayer:GetAttributeChangedSignal(PaintballOffer.OwnedAttribute):Connect(fit)
 	fit()
 
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -351,8 +299,6 @@ function MenuController.init()
 				windows.Index.Close()
 			elseif index.Visible then
 				windows.Index.Open()
-			elseif early.Visible and gui.Enabled and not GuiService.MenuIsOpen then
-				manageSkin(nil, true)
 			end
 		end
 	end)

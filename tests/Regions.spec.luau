@@ -13,6 +13,13 @@ local function set()
 end
 
 return function(t)
+	t.test("regiões: rect devolve o retângulo do ponto; região padrão não tem", function()
+		local s = set()
+		t.equal(Regions.rect(s, -150, 0)[1], -300)
+		t.equal(Regions.rect(s, -150, 0)[3], 0)
+		t.equal(Regions.rect(s, 1000, 0), nil)
+	end)
+
 	t.test("regiões: ponto cai na região certa (planta -> studs centrados)", function()
 		local s = set()
 		t.equal(Regions.find(s, -150, 0), "A")

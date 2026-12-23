@@ -32,6 +32,8 @@ local passes: { [Player]: { [string]: boolean } } = {}
 local buckets: { [Player]: RateLimit.Bucket } = {}
 local skinBuckets: { [Player]: RateLimit.Bucket } = {}
 local rewardBuckets: { [Player]: RateLimit.Bucket } = {}
+local sprintBuckets: { [Player]: RateLimit.Bucket } = {}
+local sprintOff: { [Player]: boolean } = {} -- desligou o SPRINT no HUD (só nesta sessão; quem tem o passe entra com ele ligado)
 
 local function refresh(player: Player)
 	local entry = PlayerData.get(player)
@@ -46,7 +48,7 @@ local function refresh(player: Player)
 	player:SetAttribute("PerkScrap", r.Scrap)
 	player:SetAttribute("PerkGears", r.Gears)
 	player:SetAttribute("PerkDrop", r.Drop)
-	player:SetAttribute("PerkSpeed", r.Speed)
+	player:SetAttribute("PerkSpeed", if sprintOff[player] then 0 else r.Speed)
 	player:SetAttribute("PerkCooldown", r.Cooldown)
 	player:SetAttribute("Vip", r.Vip)
 	player:SetAttribute("PerkOrbReach", r.OrbReach)
@@ -200,6 +202,18 @@ local function onSettings(player: Player, value: unknown)
 	end
 end
 
+-- Botão SPRINT do HUD. O cliente lê o estado em PerkSpeed (> 0 = ligado).
+local function onSprint(player: Player, on: unknown)
+	local now = os.clock()
+	local bucket = sprintBuckets[player] or RateLimit.new(4, 8, now)
+	sprintBuckets[player] = bucket
+	if type(on) ~= "boolean" or not RateLimit.take(bucket, now) or not PerkService.hasPass(player, "TurboWind") then
+		return
+	end
+	sprintOff[player] = if on then nil else true
+	refresh(player)
+end
+
 local function onClaimFreeSkin(player: Player, requested: unknown): (boolean, string)
 	local now = os.clock()
 	local bucket = rewardBuckets[player] or RateLimit.new(1, 3, now)
@@ -215,6 +229,7 @@ end
 
 function PerkService.start()
 	Remotes.event(Remotes.Names.Events.SaveSettings).OnServerEvent:Connect(onSettings)
+	Remotes.event(Remotes.Names.Events.Sprint).OnServerEvent:Connect(onSprint)
 	Remotes.func(Remotes.Names.Functions.EquipSkin).OnServerInvoke = onEquipTornadoSkin
 	Remotes.func(Remotes.Names.Functions.ClaimTornadoSkinReward).OnServerInvoke = onClaimFreeSkin
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
@@ -236,6 +251,8 @@ function PerkService.start()
 		buckets[player] = nil
 		skinBuckets[player] = nil
 		rewardBuckets[player] = nil
+		sprintBuckets[player] = nil
+		sprintOff[player] = nil
 	end)
 	task.spawn(function()
 		-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)

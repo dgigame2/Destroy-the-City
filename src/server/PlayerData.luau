@@ -197,6 +197,7 @@ function PlayerData.publishWind(player: Player)
 			Equipped = w.Equipped,
 			Slots = w.Slots,
 			Legacy = w.Legacy,
+			PurchasedCrates = w.PurchasedCrates,
 			Kills = w.Kills,
 			Onboarding = entry.Onboarding,
 		})
@@ -422,16 +423,17 @@ local releasing: { [Player]: boolean } = {} -- saves finais em andamento; o Bind
 local shutdownAt: number? = nil -- prazo do fechamento do servidor (nil = não está fechando)
 -- UserId com save final ainda tentando gravar: quem volta para ESTE servidor espera, senão carregaria o save velho
 local pendingFinal: { [number]: boolean } = {}
-local studioResetOnLeave: { [Player]: boolean } = {}
+local resetOnLeave: { [Player]: boolean } = {}
 
-function PlayerData.queueStudioReset(player: Player): "queued" | "temporary" | "unavailable"
-	if not IS_STUDIO or editable(player) == nil then
+-- Só o /resetdata chama (DevCommands já limita a Studio, dono e testers). Zera só o próprio perfil.
+function PlayerData.queueReset(player: Player): "queued" | "temporary" | "unavailable"
+	if editable(player) == nil then
 		return "unavailable"
 	end
 	if tokens[player] == nil then
 		return "temporary" -- esta sessao nao tem save; nao invente uma trava para zerar o perfil
 	end
-	studioResetOnLeave[player] = true
+	resetOnLeave[player] = true
 	return "queued"
 end
 
@@ -445,8 +447,8 @@ local function release(player: Player, shutdown: number?)
 	tickFreeSkin(player, false, true)
 	closing[player] = true
 	pendingFinal[player.UserId] = true
-	if studioResetOnLeave[player] then
-		studioResetOnLeave[player] = nil
+	if resetOnLeave[player] then
+		resetOnLeave[player] = nil
 		data[player] = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
 	end
 	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
@@ -587,6 +589,8 @@ function PlayerData.init(onReady: (Player) -> ())
 			end
 			return
 		end
+		-- Fixa a elegibilidade desta entrada: terminar o tutorial na primeira sessão não dispara DAILY.
+		player:SetAttribute("DailyAutoEligible", entry.Tutorial)
 		data[player] = entry
 		tickFreeSkin(player, true)
 		player:SetAttribute(FreeReward.OwnedAttribute, entry.Perks.FreeSkins.Paintball == true)

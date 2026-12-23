@@ -2,7 +2,7 @@
 -- Retenção no SERVIDOR (regras em Logic/Retention, números em Config/RetentionConfig). O servidor decide tudo:
 --   * presentes por tempo de jogo (só na sessão, não salva), QUESTS rotativas (SALVAS em PlayerData.Goals):
 --     CLAIM paga e troca a quest na hora por outra sorteada,
---   * vista do login diário (WindService já paga; aqui só expõe os dados),
+--   * vista e CLAIM explícito do login diário (WindService valida e concede),
 
 --   * "salvar agora" (reusa PlayerData.save).
 -- O cliente lê o atributo "Retention" (JSON, ver docs/RETENCAO-UI.md) e chama o RemoteFunction "Retention".
@@ -45,7 +45,8 @@ type Runtime = {
 	LastSave: number?, -- os.clock() do último "salvar agora" que gravou
 	Saving: boolean,
 	Dirty: boolean,
-	LoginDay: number?, -- Wind.LoginDay na última publicação (o WindService paga o login sozinho ao entrar)
+	LoginDay: number?, -- Wind.LoginDay na última publicação (só muda no CLAIM)
+	PublishedDay: number?,
 	Bucket: RateLimit.Bucket,
 }
 local runtime: { [Player]: Runtime } = {}
@@ -64,6 +65,7 @@ local function rt(player: Player): Runtime
 			Saving = false,
 			Dirty = false,
 			LoginDay = nil,
+			PublishedDay = nil,
 			Bucket = RateLimit.new(cfg.RemoteRate, cfg.RemoteBurst, os.clock()),
 		}
 		runtime[player] = r
@@ -107,7 +109,6 @@ function RetentionService.state(player: Player): any
 	local r = rt(player)
 	local entry = PlayerData.get(player)
 	local goals = goalsOf(player)
-	local now = os.clock()
 	local out: any = {
 		Day = today(),
 		Played = math.floor(r.Played),
@@ -165,6 +166,7 @@ local function publish(player: Player)
 	r.Dirty = false
 	local w = PlayerData.wind(player)
 	r.LoginDay = if w then w.LoginDay else r.LoginDay
+	r.PublishedDay = today()
 	player:SetAttribute("Retention", HttpService:JSONEncode(RetentionService.state(player)))
 end
 
@@ -367,7 +369,7 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	elseif action == "goal" then
 		return claimGoal(player, arg)
 	elseif action == "login" then
-		-- o login também é pago ao entrar; o botão cobre quem ainda não recebeu (idempotente: nil = já pego)
+		-- CLAIM explícito: WindService valida perfil, tutorial e o dia já resgatado.
 		local streak, got = WindService.claimLogin(player)
 		if streak == nil then
 			publish(player) -- já estava pego: reenvia o estado, o botão vira "TOMORROW" na hora
@@ -496,8 +498,8 @@ function RetentionService.start()
 					end
 				end
 				local w = PlayerData.wind(player)
-				if w and w.LoginDay ~= r.LoginDay then
-					r.Dirty = true -- login do dia foi pago: a UI mostra "DIA N/7" pego
+				if w and (w.LoginDay ~= r.LoginDay or r.PublishedDay ~= today()) then
+					r.Dirty = true -- atualização no CLAIM ou na virada UTC, inclusive sem jogar
 				end
 				if r.Dirty and PlayerData.get(player) ~= nil then
 					publish(player)

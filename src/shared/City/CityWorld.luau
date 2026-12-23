@@ -71,11 +71,12 @@ function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?,
 	return layout
 end
 
--- Cede o frame se já passou PAUSE_BUDGET desde o último (a montagem não trava a tela nem estoura o timeout)
-local PAUSE_BUDGET = 0.008
+-- Cede o frame se já passou pauseBudget s desde o último (a montagem não trava a tela nem estoura o timeout).
+-- O CityClient aumenta enquanto a tela de carregamento está na frente.
+CityWorld.pauseBudget = 0.008
 local lastPause = os.clock()
 function CityWorld.pause()
-	if os.clock() - lastPause >= PAUSE_BUDGET then
+	if os.clock() - lastPause >= CityWorld.pauseBudget then
 		task.wait()
 		lastPause = os.clock()
 	end
@@ -337,7 +338,7 @@ function CityWorld.terrain(
 		end
 		part.Parent = ground
 		if shouldYield and index % CityConfig.BuildYieldEvery == 0 then
-			task.wait()
+			CityWorld.pause()
 		end
 	end
 	-- paredes invisíveis da costa (ninguém entra no mar)

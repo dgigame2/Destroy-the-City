@@ -5,8 +5,6 @@
 return table.freeze({
 	Leaves = 12,
 	LowLeaves = 6,
-	DebrisCadence = 0.1,
-	LowDebrisCadence = 0.18,
 	Ribbon = table.freeze({
 		Color = { 168, 200, 197 }, -- Tint do vento do Breeze (132,165,164) clareado para ler contra o céu
 		Material = "SmoothPlastic", -- antes Neon (brilhava)

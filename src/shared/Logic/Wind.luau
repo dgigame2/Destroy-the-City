@@ -88,6 +88,7 @@ export type Data = {
 	LoginDay: number, -- último dia em que pegou a recompensa de entrada
 	Streak: number, -- dias seguidos entrando (1 = hoje)
 	Ver: number, -- versão da migração (cfg.SaveVersion)
+	PurchasedCrates: { [string]: boolean }, -- true = confirmed Scrap purchase; false = unknown legacy history
 	Legacy: boolean, -- perfil anterior às caixas por rebirth: segue comprando as caixas Legacy no R1
 }
 
@@ -134,6 +135,7 @@ function Wind.new(cfg: Config): Data
 		LoginDay = -1,
 		Streak = 0,
 		Ver = cfg.SaveVersion,
+		PurchasedCrates = {},
 		Legacy = false,
 	}
 end
@@ -176,6 +178,23 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 					Stars = count(owned.Stars, 1, cfg.MaxStars, 1),
 					Pieces = count(owned.Pieces, 0, 1e6, 0),
 				}
+			end
+		end
+	end
+	-- Legacy saves never recorded purchases. Existing ownership is ambiguous (city drops/free crates).
+	-- Suppress first-purchase hints for those uncertain crates but do not claim they were bought.
+	for _, crate in cfg.Crates do
+		if type(saved.PurchasedCrates) == "table" then
+			local history = saved.PurchasedCrates[crate.Id]
+			if type(history) == "boolean" then
+				data.PurchasedCrates[crate.Id] = history
+			end
+		else
+			for _, item in crate.Items do
+				if data.Owned[item.Id] then
+					data.PurchasedCrates[crate.Id] = false
+					break
+				end
 			end
 		end
 	end
@@ -481,11 +500,53 @@ local function findCrate(cfg: Config, crateId: string): Crate?
 	return nil
 end
 
+-- Only currently affordable, unlocked Scrap crates with known-unpurchased history can guide.
+-- Do not infer a first purchase from ownership: free crates and city drops are independent.
+function Wind.newCrateAffordable(cfg: Config, data: Data, id: string, rebirths: number): boolean
+	local crate = findCrate(cfg, id)
+	return crate ~= nil
+		and crate.Price > 0
+		and type(data.PurchasedCrates) == "table"
+		and data.PurchasedCrates[id] == nil
+		and Wind.cratePurchaseCost(cfg, data, crate, 1, rebirths) ~= nil
+end
+
+function Wind.newCrateGuide(cfg: Config, data: Data, rebirths: number, offered: { [string]: boolean }): Crate?
+	local best: Crate? = nil
+	for _, crate in cfg.Crates do
+		if not offered[crate.Id] and Wind.newCrateAffordable(cfg, data, crate.Id, rebirths) then
+			best = crate
+		end
+	end
+	return best
+end
+
+-- AUTO OPEN: o que fazer agora com a caixa escolhida. "open" = tem Scrap; "wait" = falta Scrap (continua ligado);
+-- "done" = todos os itens dela já estão no máximo de estrelas; "stop" = caixa não existe ou ainda fechada.
+function Wind.autoCrateState(cfg: Config, data: Data, crateId: string, rebirths: number): string
+	local crate = findCrate(cfg, crateId)
+	if crate == nil or not Wind.canBuy(cfg, data, crate, rebirths) then
+		return "stop"
+	end
+	local done = true
+	for _, item in crate.Items do
+		local owned = data.Owned[item.Id]
+		if owned == nil or owned.Stars < cfg.MaxStars then
+			done = false
+			break
+		end
+	end
+	if done then
+		return "done"
+	end
+	return if data.Scrap >= crate.Price then "open" else "wait"
+end
+
 -- Resultado de uma cópia vinda de caixa: Result = tipo de addCopy; Scrap = o que de fato foi creditado (0 se nada).
 export type CrateResult = { Id: string, Result: string, Scrap: number }
 
 -- Sorteia um objeto da caixa pelo peso e entrega. `roll` em [0, 1). `paid`: caixa de Scrap (devolve Scrap no máximo).
-local function drawFrom(cfg: Config, data: Data, crate: Crate, roll: number, paid: boolean): CrateResult
+local function drawFrom(cfg: Config, data: Data, crate: Crate, roll: number, scrapBack: number): CrateResult
 	local total = 0
 	for _, item in crate.Items do
 		total += item.Weight
@@ -499,14 +560,14 @@ local function drawFrom(cfg: Config, data: Data, crate: Crate, roll: number, pai
 		end
 		pick -= item.Weight
 	end
-	local result, back = Wind.addCopy(cfg, data, chosen, if paid then Wind.copyScrap(cfg, crate.Price) else 0)
+	local result, back = Wind.addCopy(cfg, data, chosen, scrapBack)
 	return { Id = chosen, Result = result, Scrap = back }
 end
 
 -- Caixa grátis (recompensa de entrada): mesmas chances da comprada, sem cobrar. nil = caixa não existe.
 function Wind.freeCrate(cfg: Config, data: Data, crateId: string, roll: number): CrateResult?
 	local crate = findCrate(cfg, crateId)
-	return if crate then drawFrom(cfg, data, crate, roll, false) else nil
+	return if crate then drawFrom(cfg, data, crate, roll, 0) else nil
 end
 
 -- Compra `count` caixas de Scrap (1 ou cfg.BuyMany) e sorteia o objeto de cada uma pelo peso dos Items.
@@ -531,9 +592,35 @@ function Wind.openCrates(
 	data.Scrap -= cost
 	local results = {}
 	for i = 1, amount do
-		table.insert(results, drawFrom(cfg, data, crate, rolls[i] or 0, true))
+		table.insert(results, drawFrom(cfg, data, crate, rolls[i] or 0, Wind.copyScrap(cfg, crate.Price)))
 	end
+	data.PurchasedCrates[crateId] = true -- manual and auto-open both bought it with Scrap
 	return true, results
+end
+
+-- Only the paid receipt handler may call this for the separate OP crate.
+-- All rolls must be valid before any inventory mutation; never silently default a paid roll.
+function Wind.openOpCrates(
+	cfg: Config,
+	data: Data,
+	crate: Crate,
+	amount: number,
+	rolls: { number },
+	scrapBack: number
+): { CrateResult }?
+	if crate.Id ~= "OP" or (amount ~= 1 and amount ~= cfg.BuyMany) or #rolls ~= amount or scrapBack < 1 then
+		return nil
+	end
+	for _, roll in rolls do
+		if not (roll >= 0 and roll < 1) then
+			return nil
+		end
+	end
+	local results = {}
+	for _, roll in rolls do
+		table.insert(results, drawFrom(cfg, data, crate, roll, scrapBack))
+	end
+	return results
 end
 
 -- Gears abertos com estes rebirths?
@@ -567,6 +654,59 @@ function Wind.starUpgradeCost(cfg: Config, id: string, stars: number?, gears: nu
 end
 
 -- Gasta Gears para subir 1★ direto. As peças guardadas continuam (e podem subir mais uma).
+-- Gear tutorial target: selected equipped affordable first, then equipped order, then equip an affordable owned object.
+-- If nobody can be upgraded yet, return an honest gear target/cost rather than guiding an unavailable Upgrade button.
+function Wind.gearGuideTarget(
+	cfg: Config,
+	owned: { [string]: Owned },
+	equipped: { string },
+	gears: number,
+	selected: string?
+): (string?, number?, boolean)
+	local function costOf(id: string): number?
+		local item = owned[id]
+		if not item or not Wind.find(cfg, id) or item.Stars < 1 or item.Stars >= cfg.MaxStars then
+			return nil
+		end
+		local cost = Wind.gearCost(cfg, id, item.Stars)
+		return if cost < math.huge then cost else nil
+	end
+	if selected and table.find(equipped, selected) then
+		local cost = costOf(selected)
+		if cost and gears >= cost then
+			return selected, cost, false
+		end
+	end
+	local cheaperEquipped, equippedCost
+	for _, id in equipped do
+		local cost = costOf(id)
+		if cost then
+			if gears >= cost then
+				return id, cost, false
+			elseif not equippedCost or cost < equippedCost then
+				cheaperEquipped, equippedCost = id, cost
+			end
+		end
+	end
+	local other, otherCost
+	for id in owned do
+		if table.find(equipped, id) then
+			continue
+		end
+		local cost = costOf(id)
+		if cost and (not otherCost or cost < otherCost or (cost == otherCost and id < (other :: string))) then
+			other, otherCost = id, cost
+		end
+	end
+	if otherCost and gears >= otherCost then
+		return other, otherCost, true
+	end
+	if equippedCost then
+		return cheaperEquipped, equippedCost, false
+	end
+	return other, otherCost, other ~= nil
+end
+
 function Wind.forceStar(cfg: Config, data: Data, id: string): (boolean, string)
 	local owned = data.Owned[id]
 	if owned == nil then
@@ -732,7 +872,7 @@ function Wind.pressureTargets(
 	dz: number,
 	range: number,
 	width: number,
-	count: number
+	limit: number
 ): { number }
 	local length = math.sqrt(dx * dx + dz * dz)
 	if length <= 0 then
@@ -755,7 +895,7 @@ function Wind.pressureTargets(
 		return if a.Side ~= b.Side then a.Side < b.Side else a.Id < b.Id
 	end)
 	local ids = {}
-	for i = 1, math.min(count, #rows) do
+	for i = 1, math.min(limit, #rows) do
 		table.insert(ids, rows[i].Id)
 	end
 	return ids

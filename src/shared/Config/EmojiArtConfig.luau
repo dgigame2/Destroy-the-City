@@ -10,6 +10,9 @@ local ids: { [string]: string } = {
 	Reward = "rbxassetid://110384490303475", -- Recompensa.png
 	SafeZone = "rbxassetid://94601061305767", -- SafeZone.png
 	Arrow = "rbxassetid://95220232332200", -- SetaCima.png
+	-- setas de guia (assets/ui/guia/desenhar.py): cinza, o jogo dá a cor
+	GuideChevron = "rbxassetid://129783857010341", -- SetaChao.png
+	GuideArrow = "rbxassetid://139050721187809", -- SetaAlvo.png
 	StarFull = "rbxassetid://119694264329903", -- EstrelaCheia.png
 	StarEmpty = "rbxassetid://86982870328942", -- EstrelaVazia.png
 }

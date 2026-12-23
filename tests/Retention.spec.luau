@@ -338,7 +338,10 @@ return function(t)
 		v = Retention.loginView(3, 400, 500, 7)
 		t.equal(v.Day, 1)
 		v = Retention.loginView(7, 500, 500, 7)
-		t.equal(v.TomorrowDay, 7)
+		t.equal(v.TomorrowDay, 1)
+		v = Retention.loginView(7, 499, 500, 7)
+		t.equal(v.Day, 1)
+		t.falsy(v.Claimed)
 		v = Retention.loginView(0, -1, 500, 7) -- jogador novo
 		t.equal(v.Day, 1)
 		v = Retention.loginView(3, 501, 500, 7) -- relógio recuou: o Wind.login não paga, então conta como pego

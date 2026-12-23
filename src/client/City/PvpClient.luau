@@ -37,6 +37,7 @@ local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local HudFxConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.HudFxConfig)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
 
 local PvpClient = {}
@@ -173,8 +174,8 @@ local function special(fromButton: boolean?)
 	if asking or root == nil or humanoid == nil then
 		return
 	end
-	-- PC: para onde o mouse aponta; celular: para onde a câmera olha
-	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
+	-- PC: para onde o mouse aponta; celular e controle: para onde a câmera olha
+	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled and not Options.gamepad()
 	local dir = if mouseAim then aimAt(mousePoint(), root) else cameraFlat()
 	-- skill mirada (Aim): PC = chão embaixo do cursor; celular = último toque no chão, se recente
 	local current = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
@@ -222,6 +223,7 @@ local function ratioOf(player: Player): number
 end
 
 local HP_COLOR = ProgressBar.color("Hp")
+local SHIELD_HP_COLOR = ProgressBar.color("Shield")
 local LOCKED_COLOR = Color3.fromRGB(170, 175, 185)
 local SHIELD_COLOR = Color3.fromRGB(120, 200, 255)
 
@@ -310,6 +312,10 @@ local function buildHud(): () -> ()
 	heart.Parent = hpHolder
 	HudFx.enter(heart)
 	HudFx.idle(heart)
+	local shieldArt = Style.art("Shield", hudArt.Shield, UDim2.fromScale(1, 1), 7)
+	shieldArt.ScaleType = Enum.ScaleType.Fit
+	shieldArt.Visible = false
+	shieldArt.Parent = heart -- entra e balança junto com o coração
 	local hpText = Hud.caption(hpHolder, "HpText", "", 365, 42, 500, 44, 5)
 	local leader = Style.block("Crown", "navy", UDim2.fromOffset(260, 46), 3, 16)
 	leader.AnchorPoint = Vector2.new(0.5, 1)
@@ -529,7 +535,7 @@ local function buildHud(): () -> ()
 			local left = nextBurst - os.clock()
 			attackCover(left / pcfg.Burst.Cooldown)
 			-- Tecla personalizada aparece no mesmo centro quando o ataque está pronto.
-			local mouse = Options.get().Keys.Blast == "MouseButton1"
+			local mouse = Options.get().Keys.Blast == "MouseButton1" and not Options.gamepad()
 			icon.Visible = mouse
 			diskTime.Text = if left > 0 then string.format("%.1f", left) else ""
 			attackTime.Text = if mouse then "" else Options.keyText("Blast")
@@ -537,10 +543,13 @@ local function buildHud(): () -> ()
 	end
 
 	return function()
-		hpBar.Set(ratioOf(localPlayer))
 		local hp = math.ceil((localPlayer:GetAttribute("Hp") :: number?) or 0)
 		local serverNow = Workspace:GetServerTimeNow()
 		local shieldLeft = ((localPlayer:GetAttribute("ShieldUntil") :: number?) or 0) - serverNow
+		local shielded = shieldLeft > 0
+		hpBar.Set(ratioOf(localPlayer), nil, if shielded then SHIELD_HP_COLOR else HP_COLOR)
+		shieldArt.Visible = shielded
+		heart.ImageTransparency = if shielded then 1 else 0
 		local boostLeft = ((localPlayer:GetAttribute("DestroyBoostUntil") :: number?) or 0) - serverNow
 		local extra = if shieldLeft > 0 then ` · SHIELD {math.ceil(shieldLeft)}s` else ""
 		if boostLeft > 0 then
@@ -645,7 +654,8 @@ local function updateTags()
 		tag.Lock.Visible = not open
 		tag.Label.Text = `LV {level}`
 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR
-		tag.Bar.Set(ratioOf(player))
+		local shielded = ((player:GetAttribute("ShieldUntil") :: number?) or 0) > Workspace:GetServerTimeNow()
+		tag.Bar.Set(ratioOf(player), nil, if shielded then SHIELD_HP_COLOR else HP_COLOR)
 	end
 end
 
@@ -769,8 +779,8 @@ function PvpClient.init()
 			return
 		end
 		local root = myRoot()
-		if held.UserInputType == Enum.UserInputType.Touch or root == nil then
-			releasePull(cameraFlat()) -- botão do celular: para onde a câmera olha
+		if held.UserInputType == Enum.UserInputType.Touch or root == nil or Options.gamepad() then
+			releasePull(cameraFlat()) -- botão do celular ou controle: para onde a câmera olha
 		else
 			-- mouse/tecla: mira no mouse (tecla não tem posição)
 			releasePull(aimAt(mousePoint(), root))
