@@ -1,0 +1,155 @@
+{
+	"nome": "Breeze",
+	"forma": {
+		"raio_boca": 0.39,
+		"curva": 1.18,
+		"espiral": 5.2
+	},
+	"cores": {
+		"escuro": [
+			74,
+			110,
+			122
+		],
+		"escuro_sombra": [
+			52,
+			84,
+			98
+		],
+		"medio": [
+			132,
+			172,
+			180
+		],
+		"medio_sombra": [
+			104,
+			146,
+			156
+		],
+		"claro": [
+			255,
+			255,
+			255
+		],
+		"claro_sombra": [
+			206,
+			224,
+			226
+		],
+		"neon": [
+			231,
+			240,
+			237
+		]
+	},
+	"vento": {
+		"escuro": [
+			62,
+			98,
+			112
+		],
+		"medio": [
+			138,
+			180,
+			188
+		],
+		"claro": [
+			255,
+			255,
+			255
+		]
+	},
+	"rastros": {
+		"escuro": [
+			30,
+			62,
+			88
+		],
+		"medio": [
+			118,
+			163,
+			197
+		],
+		"claro": [
+			240,
+			246,
+			248
+		]
+	},
+	"poeira": {
+		"escuro": [
+			172,
+			152,
+			118
+		],
+		"medio": [
+			206,
+			190,
+			158
+		],
+		"claro": [
+			240,
+			230,
+			208
+		]
+	},
+	"jato": {
+		"nasce": [
+			226,
+			208,
+			172
+		],
+		"morre": [
+			176,
+			154,
+			116
+		]
+	},
+	"assinatura": {
+		"malha": "folha",
+		"clara": [
+			142,
+			184,
+			82
+		],
+		"escura": [
+			78,
+			122,
+			52
+		],
+		"detalhe": [
+			196,
+			218,
+			140
+		],
+		"soltas": 15,
+		"presas": 3,
+		"tamanho": 1,
+		"finas": true,
+		"neon": false
+	},
+	"estilo": {
+		"Orbit": 0.075,
+		"Curve": 0.6,
+		"Twist": 4.2,
+		"Rate": 1.1,
+		"Rim": 0.04,
+		"RimRate": 0.7,
+		"Gust": 0,
+		"Up": 0.85
+	},
+	"sopro": {
+		"vento": 0.9,
+		"poeira": 0.7,
+		"nasce": [
+			255,
+			255,
+			255
+		],
+		"morre": [
+			176,
+			210,
+			232
+		]
+	}
+}

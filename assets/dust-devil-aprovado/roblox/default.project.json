@@ -1,0 +1,106 @@
+{
+	"name": "Tornado",
+	"tree": {
+		"$className": "DataModel",
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false
+			}
+		},
+		"ReplicatedStorage": {
+			"Novo": {
+				"$className": "Folder",
+				"Tornado": {
+					"$path": "src/Tornado.luau"
+				},
+				"Conceito": {
+					"$path": "../conceito.json"
+				},
+				"Dados": {
+					"$path": "src/Dados.json"
+				},
+				"Corpo": {
+					"$path": "src/Corpo.json"
+				},
+				"Vento": {
+					"$path": "src/Vento.json"
+				}
+			},
+			"Referencia": {
+				"$className": "Folder",
+				"Tornado": {
+					"$path": "../../tornados/breeze/roblox/src/Tornado.luau"
+				},
+				"Conceito": {
+					"$path": "../../tornados/breeze/conceito.json"
+				},
+				"Dados": {
+					"$path": "../../tornados/breeze/roblox/src/Dados.json"
+				},
+				"Cores": {
+					"$path": "../../tornados/breeze/roblox/src/Cores.json"
+				},
+				"Vento": {
+					"$path": "../../tornados/breeze/roblox/src/Vento.json"
+				}
+			},
+			"Atual": {
+				"$path": "src/Atual.luau"
+			},
+			"AtualBreeze": {
+				"$path": "../../tornados/breeze/roblox/src/Atual.luau"
+			},
+			"Shared": {
+				"$path": "../../../src/shared"
+			},
+			"Jogo": {
+				"$className": "Folder",
+				"Options": {
+					"$path": "src/stubs/Options.luau"
+				},
+				"City": {
+					"$className": "Folder",
+					"VisualModels": {
+						"$path": "src/stubs/VisualModels.luau"
+					},
+					"TornadoVfx": {
+						"$path": "../../../src/client/City/TornadoVfx.luau"
+					}
+				}
+			}
+		},
+		"ServerScriptService": {
+			"Cenario": {
+				"$path": "src/Cenario.server.luau"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Teste": {
+					"$path": "src/Teste.client.luau"
+				}
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Ambient": [
+					0.27451,
+					0.27451,
+					0.27451
+				],
+				"OutdoorAmbient": [
+					0.27451,
+					0.27451,
+					0.27451
+				],
+				"Brightness": 3,
+				"ClockTime": 14.5,
+				"GeographicLatitude": 0,
+				"EnvironmentDiffuseScale": 1,
+				"EnvironmentSpecularScale": 1,
+				"LightingStyle": "Soft",
+				"PrioritizeLightingQuality": true
+			}
+		}
+	}
+}

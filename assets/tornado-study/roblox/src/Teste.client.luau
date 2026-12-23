@@ -1,0 +1,98 @@
+-- Mede o custo com N tornados e depois deixa um andando. Resultado em workspace:GetAttribute("Resultado").
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local Piloto = require(game.ReplicatedStorage:WaitForChild("Piloto"))
+local Atual = require(game.ReplicatedStorage:WaitForChild("Atual"))
+local cam = workspace.CurrentCamera
+cam.CameraType = Enum.CameraType.Scriptable
+cam.FieldOfView = 50
+Piloto.load()
+
+local H, lines = 30, {}
+local function look(from, to)
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = CFrame.lookAt(from, to)
+end
+
+local function bench(label, count, lite, resize, vfx)
+	local list = {}
+	for i = 1, count do
+		list[i] = Piloto.new(H, lite and i > 1, i, vfx)
+		list[i].Resize = resize
+	end
+	look(Vector3.new(0, 70, 150), Vector3.new(0, 10, 0))
+	local t0, cost, frames, draw, tri, gpu, cpu = os.clock(), 0, 0, 0, 0, 0, 0
+	while os.clock() - t0 < 4 do
+		local dt = RunService.RenderStepped:Wait()
+		local t = os.clock() - t0
+		local a = os.clock()
+		for i, tor in list do
+			Piloto.update(tor, Vector3.new(((i - 1) % 4 - 1.5) * 34, 0, -math.floor((i - 1) / 4) * 34), t + i, dt)
+		end
+		if t > 1 then
+			cost += os.clock() - a
+			frames += 1
+			draw += Stats.SceneDrawcallCount
+			tri += Stats.SceneTriangleCount
+			gpu += Stats.RenderGPUFrameTime
+			cpu += Stats.RenderCPUFrameTime
+		end
+	end
+	for _, tor in list do
+		Piloto.destroy(tor)
+	end
+	table.insert(lines, string.format("%s n=%d script=%.3fms draw=%.0f tri=%.0f gpu=%.2fms cpu=%.2fms fps=%.0f",
+		label, count, cost / math.max(frames, 1) * 1000, draw / frames, tri / frames, gpu / frames * 1000, cpu / frames * 1000, frames / 3))
+	workspace:SetAttribute("Resultado", table.concat(lines, "\n"))
+	task.wait(0.3)
+end
+
+if not workspace:GetAttribute("SemMedida") then
+	bench("vazio", 0, false, true)
+	bench("malha", 1, false, true)
+	bench("vfx", 1, false, true, true)
+	bench("malha_leves", 16, true, true)
+	bench("vfx_leves", 16, true, true, true)
+end
+workspace:SetAttribute("Pronto", true)
+
+local tors = { Malha = Piloto.new(H, false, 1), Vfx = Piloto.new(H, false, 1, true) }
+local okAtual, atual = pcall(Atual.new, H) -- à esquerda, o Breeze do jogo; à direita, o piloto
+if not okAtual then
+	warn("Breeze do jogo não carregou:", atual)
+end
+local t = 0
+RunService.RenderStepped:Connect(function(dt)
+	t += dt
+	local mode = workspace:GetAttribute("Modo") or "parado"
+	local x = 0
+	if mode == "andar" then -- 22 studs/s com viradas bruscas, como o jogador faz
+		local c = t % 8
+		x = if c < 2 then -22 + 22 * c elseif c < 3 then 22 elseif c < 5 then 22 - 22 * (c - 3) else -22
+	end
+	local shot = workspace:GetAttribute("Camera") or "jogo"
+	local tor = tors[workspace:GetAttribute("Versao") or "Vfx"]
+	local other = if tor == tors.Vfx then tors.Malha else tors.Vfx
+	cam.FieldOfView = 50
+	local side = if okAtual and shot ~= "perto" and shot ~= "solo" then Vector3.new(24, 0, 0) else Vector3.zero
+	if shot == "jogo" then
+		look(Vector3.new(0, 62, 92), Vector3.new(0, 13, 0))
+	elseif shot == "jogador" then -- câmera do jogo: FOV 70, inclinada para baixo como o jogador costuma jogar
+		cam.FieldOfView = 70
+		look(Vector3.new(0, 62, 46), Vector3.new(0, 15, 0))
+	elseif shot == "solo" then -- só o piloto, na distância em que o jogo enquadra o próprio tornado
+		cam.FieldOfView = 70
+		look(Vector3.new(0, 47, 31), Vector3.new(0, 16, 0))
+	elseif shot == "frente" then
+		look(Vector3.new(0, 16, 85), Vector3.new(0, 16, 0))
+	elseif shot == "topo" then
+		look(Vector3.new(0, 105, 0.1), Vector3.zero)
+	elseif shot == "perto" then
+		look(Vector3.new(-14, 30, 48), Vector3.new(0, 19, 0))
+	end
+	Piloto.update(other, Vector3.new(0, 0, 500), t, dt)
+	Piloto.update(tor, side + Vector3.new(x * 0.8, 0, 0), t, dt)
+	if okAtual then
+		Atual.update(atual, (if shot == "perto" or shot == "solo" then Vector3.new(0, 0, 400) else -side) + Vector3.new(x * 0.8, 0, 0), dt)
+	end
+end)

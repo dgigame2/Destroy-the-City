@@ -1,0 +1,79 @@
+{
+	"name": "TornadoPiloto",
+	"tree": {
+		"$className": "DataModel",
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false
+			}
+		},
+		"ReplicatedStorage": {
+			"Dados": {
+				"$path": "src/Dados.json"
+			},
+			"Cores": {
+				"$path": "src/Cores.json"
+			},
+			"Vento": {
+				"$path": "src/Vento.json"
+			},
+			"Piloto": {
+				"$path": "src/Piloto.luau"
+			},
+			"Atual": {
+				"$path": "src/Atual.luau"
+			},
+			"Shared": {
+				"$path": "../../../src/shared"
+			},
+			"Jogo": {
+				"$className": "Folder",
+				"Options": {
+					"$path": "src/stubs/Options.luau"
+				},
+				"City": {
+					"$className": "Folder",
+					"VisualModels": {
+						"$path": "src/stubs/VisualModels.luau"
+					},
+					"TornadoVfx": {
+						"$path": "../../../src/client/City/TornadoVfx.luau"
+					}
+				}
+			}
+		},
+		"ServerScriptService": {
+			"Cenario": {
+				"$path": "src/Cenario.server.luau"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Teste": {
+					"$path": "src/Teste.client.luau"
+				}
+			}
+		},
+		"Lighting": {
+			"$properties": {
+				"Ambient": [
+					0.27451,
+					0.27451,
+					0.27451
+				],
+				"OutdoorAmbient": [
+					0.27451,
+					0.27451,
+					0.27451
+				],
+				"Brightness": 3,
+				"ClockTime": 14.5,
+				"GeographicLatitude": 0,
+				"EnvironmentDiffuseScale": 1,
+				"EnvironmentSpecularScale": 1,
+				"LightingStyle": "Soft",
+				"PrioritizeLightingQuality": true
+			}
+		}
+	}
+}
