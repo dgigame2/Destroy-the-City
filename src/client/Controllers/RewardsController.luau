@@ -1,6 +1,7 @@
 --!strict
--- Botão REWARDS no HUD: contador de prêmios. O DAILY só abre automaticamente depois do carregamento completo,
--- numa reentrada de quem já concluiu o tutorial, e somente se houver recompensa diária a resgatar.
+-- Botão REWARDS no HUD: contador de prêmios. A janela só abre sozinha em dois casos: FREE GIFTS quando o tutorial
+-- termina nesta sessão (depois do BASICS COMPLETE!) e DAILY, depois do carregamento completo, numa reentrada de quem já
+-- concluiu o tutorial e tem recompensa diária a resgatar.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -9,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
 
@@ -113,6 +115,26 @@ function RewardsController.init()
 	end)
 
 	task.spawn(RewardsData.welcomeBack)
+
+	-- fim do tutorial nesta sessão: espera o BASICS COMPLETE! e a tela NEW TORNADO saírem e abre FREE GIFTS, uma vez
+	local learning = inTutorial()
+	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(function()
+		if inTutorial() then
+			learning = true
+			return
+		end
+		if not learning then
+			return
+		end
+		learning = false
+		task.wait(TutorialConfig.CompleteSeconds)
+		while localPlayer:GetAttribute("LevelUpHold") == true or not gui.Enabled or GuiService.MenuIsOpen do
+			task.wait(0.25)
+		end
+		if not window.IsOpen() then
+			window.Open()
+		end
+	end)
 
 	-- Espera a carga REAL e a remoção da tela (inclusive no CLICK TO SKIP), sem depender de destruir algo.
 	-- O estado inicial da conta é do servidor; TutorialDone pode mudar nesta sessão mas a elegibilidade não.

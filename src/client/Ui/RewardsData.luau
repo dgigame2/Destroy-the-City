@@ -376,7 +376,8 @@ local function toastTop(gui: ScreenGui): number
 		then evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + band.Gap
 		else gui.AbsoluteSize.Y * 0.28
 	-- altura do banner: nome + 4 + linha de baixo, mais 6 da faixa escura que passa da borda de baixo
-	local height = (band.Name + 4 + band.Info + 6) * math.max(Style.hudScale(gui), band.MinScale)
+	local bannerScale = Style.compact(math.max(Style.hudScale(gui), band.MinScale), UiConfig.MinText / band.Info)
+	local height = (band.Name + 4 + band.Info + 6) * bannerScale
 	return top + height + UiConfig.RewardToast.Gap
 end
 
@@ -506,7 +507,8 @@ local function renderGot(info: any)
 	local camera = Workspace.CurrentCamera
 	local view = if camera then camera.ViewportSize else gui.AbsoluteSize
 	if toastFit and toastBody and toastRow and toastDisc and toastIcon then
-		toastFit.Scale = math.clamp(math.min(view.X, view.Y) / look.Ref, look.MinScale, look.MaxScale)
+		local full = math.clamp(math.min(view.X, view.Y) / look.Ref, look.MinScale, look.MaxScale)
+		toastFit.Scale = Style.compact(full, UiConfig.MinText / look.Title)
 		toastBody.Text = table.concat(lines, "\n")
 		-- ícone da moeda do prêmio (Scrap primeiro); sem moeda: o da caixa ou do buff (presentes); só XP fica sem disco
 		local art = if hasScrap
@@ -588,12 +590,6 @@ function RewardsData.welcomeBack()
 		Feedback.play("Reward", { NoNumber = true })
 		showGot({ Scrap = scrap, Offline = true })
 	end
-end
-
--- Dia UTC da retenção (nil = ainda sem dados).
-function RewardsData.today(): number?
-	local s = decode("Retention")
-	return if s and type(s.Day) == "number" then s.Day else nil
 end
 
 -- "Salvar agora" (ESC). Devolve true só quando o servidor confirmou que está salvo.

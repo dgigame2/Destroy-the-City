@@ -123,7 +123,7 @@ function BuffHud.init()
 
 	local fit = Instance.new("UIScale") -- só a medida da tela (as fichas copiam)
 	local function place()
-		fit.Scale = math.max(Style.hudScale(gui), look.MinScale)
+		fit.Scale = Style.compact(math.max(Style.hudScale(gui), look.MinScale), UiConfig.MinText / 14)
 	end
 	Style.onResize(gui, place)
 
@@ -139,7 +139,8 @@ function BuffHud.init()
 		end
 		buffs.Size = UDim2.fromOffset(math.max(x - look.Gap, 0), buffs.Size.Y.Offset)
 		-- lugar dos buffs: canto de baixo à esquerda, rente à borda (no toque também: são só avisos, sem toque)
-		buffsFit.Scale = math.max(fit.Scale, look.IconMinScale) -- ícone >= ~33 px e tempo >= 12 px no celular
+		local icons = math.max(Style.hudScale(gui), look.IconMinScale) -- ícone >= ~33 px no celular
+		buffsFit.Scale = Style.compact(icons, look.IconMinScale)
 		buffs.Position = UDim2.new(0, if touch then 4 else look.Gap, 1, if touch then -4 else -look.Gap)
 	end
 

@@ -55,7 +55,7 @@ function Offer.desktopDock(screenH: number, dock: any, cfg: any, visible: boolea
 	end
 	local first = walletBottom + 8
 	local room = screenH - 18 - first
-	local badgeScale = math.clamp(room / (Diameter * 3), 0.35, 0.78)
+	local badgeScale = math.clamp(room / (Diameter * 3), 0.35, 0.78) * (cfg.MenuShrink or 1)
 	local reserved = Diameter * badgeScale + 8
 	local scale = math.max(0.1, math.min(dock.Scale, (screenH - 10 - first - reserved) / height))
 	local last = math.max(first, screenH - 10 - reserved - height * scale)

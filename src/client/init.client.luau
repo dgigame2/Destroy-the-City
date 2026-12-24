@@ -8,6 +8,16 @@ local InterfaceController = require(script.Controllers.InterfaceController)
 local CameraController = require(script.Controllers.CameraController)
 local MovementController = require(script.Controllers.MovementController)
 
+-- chat começa fechado (o jogador abre pelo botão); SetCore só existe depois que o CoreGui registra, então tenta de novo
+task.spawn(function()
+	for _ = 1, 20 do
+		if pcall(game:GetService("StarterGui").SetCore, game:GetService("StarterGui"), "ChatActive", false) then
+			return
+		end
+		task.wait(0.5)
+	end
+end)
+
 Options.init() -- opções salvas (menu Settings)
 Feedback.init()
 

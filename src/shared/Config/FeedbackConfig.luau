@@ -170,7 +170,13 @@ local kinds: { [string]: Kind } = {
 		Shake = { Camera = 0.02, Seconds = 0.1 },
 		Number = { Color = { 255, 216, 0 }, Format = "+%d XP", Merge = 0.6, Outline = 3.5, Scale = 1.25 },
 	},
-	-- EVOLVE: subiu de nível (número = nível novo)
+	-- EVOLVE, contração: vento cujo tom sobe até o estouro (client/City/LevelUpFx)
+	EvolveCharge = {
+		Sound = sound("rbxasset://sounds/action_falling.ogg", 0.5, 0.8, 0, 0.3),
+		Shake = { Seconds = 0.1 },
+		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
+	},
+	-- EVOLVE: subiu de nível (tocado no instante em que cresce)
 	Evolve = {
 		Sound = sound(TIER_UP, 0.46, 1, 0, 0.2),
 		Shake = { Camera = 0.7, Seconds = 0.4 },

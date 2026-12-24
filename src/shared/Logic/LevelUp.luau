@@ -103,4 +103,33 @@ function LevelUp.isNew(seen: number, formTo: number): boolean
 	return formTo > seen
 end
 
+-- Escala do tornado durante a subida de nível. Até `change` contrai de 1 a `squeeze` (medida no tamanho antigo); depois, em
+-- `grow` segundos, vai do mesmo tamanho visto (`ratio` = altura antiga / nova) até 1, passando um pouco (`overshoot`).
+function LevelUp.pulse(
+	age: number,
+	change: number,
+	grow: number,
+	squeeze: number,
+	ratio: number,
+	overshoot: number
+): number
+	if age < change then
+		local t = math.clamp(age / change, 0, 1)
+		return 1 + (squeeze - 1) * (1 - (1 - t) ^ 2)
+	end
+	local t = math.min((age - change) / grow, 1) - 1
+	local from = squeeze * ratio
+	return from + (1 - from) * (1 + (overshoot + 1) * t ^ 3 + overshoot * t ^ 2)
+end
+
+-- Zoom da câmera no estouro: 0 -> 1 até `attack` (fração de t), volta suave a 0 em t = 1.
+function LevelUp.punch(t: number, attack: number): number
+	if t <= 0 or t >= 1 then
+		return 0
+	elseif t < attack then
+		return t / attack
+	end
+	return (1 - (t - attack) / (1 - attack)) ^ 2
+end
+
 return LevelUp

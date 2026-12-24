@@ -257,3 +257,6 @@ No Studio: aba Test > Device (Device Emulator), com o Play rodando. Skill `rbx-d
 
 ## Barra de progresso (21/12)
 Toda barra usa `client/Ui/ProgressBar.luau` (cápsula grossa): `ProgressBar.new(pai, x, y, w, h, cor, z)` e `Set(fração, texto, cor, segundos)`. Números e cores em `ProgressBarConfig`. Não desenhar barra à mão.
+
+## Tamanho geral (22/12)
+Peça nova de HUD usa `Style.compact(escala, piso)` (ou `UiLayout.shrink`): fatores em `UiConfig.Shrink`, piso = menor escala com texto >= 12 px / toque >= 48 px. Não encolher de novo o que já veio encolhido.

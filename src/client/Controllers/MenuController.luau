@@ -243,7 +243,9 @@ function MenuController.init()
 		local limit = math.min(area.Y * 0.56, area.Y - 100)
 		local leftEdge = math.max(4, area.X * 0.48)
 		local preferred = math.clamp(math.min(area.X, area.Y) / 650, 0.52, 0.72)
-		for _, k in { preferred, math.min(preferred, 0.48), 0.40 } do
+		local floor = UiConfig.MinHudTouch / diameter
+		for _, full in { preferred, math.min(preferred, 0.48), 0.40 } do
+			local k = UiLayout.shrink(full, UiConfig.Shrink.Shop, floor)
 			local size = diameter * k
 			local right = area.X - size - 8
 			for y = 7, limit - size, 6 do

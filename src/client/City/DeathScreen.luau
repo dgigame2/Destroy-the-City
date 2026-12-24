@@ -73,7 +73,8 @@ local function build()
 		holder.Size = UDim2.fromOffset(SIZE.X, h)
 		-- faixa livre: abaixo do HUD do topo (25% da altura) e acima da barra de vida e da coroa (15%)
 		local top, bottom = area.Y * 0.25, area.Y * 0.15
-		fit.Scale = math.clamp(math.min((area.X - 16) / SIZE.X, (area.Y - top - bottom) / h), 0.3, 1)
+		local full = math.clamp(math.min((area.X - 16) / SIZE.X, (area.Y - top - bottom) / h), 0.3, 1)
+		fit.Scale = Style.compact(full, UiConfig.WindowFloor)
 		holder.Position = UDim2.fromOffset(area.X / 2, (top + area.Y - bottom) / 2)
 		if tip then
 			tip.Visible = not short

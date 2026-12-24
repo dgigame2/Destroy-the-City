@@ -1,7 +1,7 @@
 --!strict
 -- "Juice" do tornado do jogador local (só som e tremida; números e sons em Config/FeedbackConfig):
 --   * quebrar perto de você: pop com o tom subindo na sequência; construção grande = estrondo grave
---   * XP: um número por construção (GainNumbers), EVOLVE, REBIRTH, levar dano de outro tornado
+--   * XP: um número por construção (GainNumbers), REBIRTH, levar dano de outro tornado (EVOLVE: LevelUpFx)
 --   * vento em loop que fica mais alto e mais grave com o nível
 
 local Players = game:GetService("Players")
@@ -151,16 +151,6 @@ function TornadoJuice.init()
 			end)
 		end
 		lastGears = now
-	end)
-
-	local lastLevel = level()
-	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
-		local now = level()
-		local me = root()
-		if now > lastLevel and me then
-			Feedback.play("Evolve", { World = above(me), Amount = now, Strength = strength() })
-		end
-		lastLevel = now
 	end)
 
 	local lastRebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0

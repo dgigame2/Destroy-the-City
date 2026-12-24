@@ -3,9 +3,23 @@
 -- Na tela real tudo é multiplicado por um UIScale (ver Logic/UiLayout).
 -- Todo botão tem pelo menos 88 de altura: na menor escala (0.5) continua com 44px (tamanho do polegar).
 
+-- Tela menos poluída (22/12): fatores sobre o tamanho antigo, aplicados UMA vez em cada peça com UiLayout.shrink
+-- (o piso segura toque/texto: a peça que já está no mínimo não encolhe). General = todo o HUD, avisos e janelas;
+-- Shop = SKIP EVOLVE, SHOP e os botões embaixo dela.
+local SHRINK = table.freeze({ General = 0.8, Shop = 0.7 })
+
 return table.freeze({
+	Shrink = SHRINK,
+	MinHudTouch = 48, -- alvo de toque dos botões do HUD (docs/UI-GUIA.md)
+	MinText = 12,
+	WindowFloor = 0.7, -- janelas/telas cheias não encolhem abaixo desta escala (celular já está nela ou abaixo)
 	-- Medidas relativas ao HUD de referencia (1684 x 934).
 	LowPoly = table.freeze({
+		MenuShrink = SHRINK.Shop,
+		MenuTouchFloor = 0.5, -- 48 px de toque (Cell 96)
+		MenuMouseFloor = 0.667, -- PC: nome do botão (18) >= 12 px
+		WalletShrink = SHRINK.General,
+		WalletFloor = 0.45,
 		GridStep = 104,
 		Cell = 96,
 		GridScale = 1.24, -- PC: menu da esquerda ~12% menor (era 1.41; 13/12)
@@ -501,9 +515,9 @@ return table.freeze({
 	TargetBar = table.freeze({
 		Max = 8, -- barras ao mesmo tempo
 		Seconds = 2, -- some depois disto sem dano
-		Width = 170,
-		Height = 16,
-		Text = 16,
+		Width = 170 * SHRINK.General,
+		Height = 13,
+		Text = 13,
 		Reach = 1.5,
 		ReachExtra = 30,
 		MaxHeight = 2, -- altura máxima, em raios do tornado
@@ -513,7 +527,7 @@ return table.freeze({
 	}),
 	-- janela aberta (Menu.exclusive): desfoca o jogo e esconde as outras UIs; fechar restaura
 	-- aviso de morte no topo centro (City/KillFeed): px reais
-	KillFeed = table.freeze({ Text = 14, Max = 3, Hold = 4, Fade = 0.4, Gap = 4, MaxW = 360, MinW = 120, Margin = 8 }),
+	KillFeed = table.freeze({ Text = 12, Max = 3, Hold = 4, Fade = 0.4, Gap = 3, MaxW = 288, MinW = 120, Margin = 8 }),
 	-- região na carteira (WindClient): nome grande + "You're here!" em cima do Scrap; px de design (escala da carteira)
 	RegionHud = table.freeze({ H = 56, Name = 36, Icon = "rbxassetid://95284492683774" }),
 	LabelInset = 6, -- folga para o contorno durante o zoom

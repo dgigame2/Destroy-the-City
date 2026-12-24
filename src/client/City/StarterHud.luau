@@ -279,18 +279,21 @@ function StarterHud.init()
 			size.Y * (c[4] - c[2])
 		)
 		local base = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
-		local ideal = math.clamp(Style.hudScale(gui) * look.Grow, look.MinScale, look.MaxScale)
+		local ideal =
+			Style.compact(math.clamp(Style.hudScale(gui) * look.Grow, look.MinScale, look.MaxScale), look.MinScale)
 		local floor = look.MinScale
+		-- o STARTER segue o SKIP, mas com o corte geral (20%), não o do SKIP (30%)
+		local skipBack = UiConfig.Shrink.General / UiConfig.Shrink.Shop
 		-- mesmo tamanho do botão SKIP EVOLVE (celular e PC) (a caixa dele tem a mesma largura de desenho que a nossa)
 		local skip = playerGui:FindFirstChild("TornadoHud")
 		skip = skip and skip:FindFirstChild("SkipEvolveBox")
 		if skip and skip:IsA("GuiObject") then
 			local reference = skip:GetAttribute("StarterReferenceScale")
 			if UserInputService.TouchEnabled and skip.AbsoluteSize.X > 0 then
-				ideal = skip.AbsoluteSize.X / base.X
+				ideal = skip.AbsoluteSize.X / base.X * skipBack
 				floor = ideal
 			elseif type(reference) == "number" then
-				ideal = reference * skip.Size.X.Offset / base.X
+				ideal = reference * skip.Size.X.Offset / base.X * skipBack
 				floor = ideal
 			end
 		end

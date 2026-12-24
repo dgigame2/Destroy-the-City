@@ -13,6 +13,8 @@ local Place = require(Shared.Place)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 
+local OcclusionFade = require(script.Parent.Parent.City.OcclusionFade)
+
 local localPlayer = Players.LocalPlayer
 
 local MIN_DISTANCE_PER_SCALE = 14 -- câmera nunca fica mais perto que isso * escala
@@ -182,6 +184,7 @@ end
 function CameraController.init()
 	if Place.isRun() then
 		followTornado()
+		OcclusionFade.start()
 		return
 	end
 	localPlayer:GetAttributeChangedSignal("Scale"):Connect(apply)
