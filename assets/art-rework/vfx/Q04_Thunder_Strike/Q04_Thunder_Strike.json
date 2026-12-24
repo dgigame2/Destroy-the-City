@@ -1,0 +1,209 @@
+{
+ "skill": "Q04_Thunder_Strike",
+ "nome": "Thunder Strike",
+ "contrato_SkillConfig": {
+  "Cooldown": 4.5,
+  "Ahead": 3.0,
+  "Duration": 0.35,
+  "Size": 1.6,
+  "CityRate": 0.0,
+  "Name": "Thunder Strike",
+  "Move": "Fixed",
+  "Burst": {
+   "Size": 1.6,
+   "City": 15.0,
+   "Cap": 0.0,
+   "PerItem": 0.0
+  },
+  "Aim": {
+   "Range": 6.0,
+   "TapSeconds": 4.0
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 0.35
+ },
+ "duracao": 0.35,
+ "fim_visual": 0.95,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 7,
+  "tris_unicos": 970,
+  "instancias": 7,
+  "pico_partes": 7,
+  "pico_tris": 970,
+  "pico_t": 0.37,
+  "low_pico_partes": 4,
+  "low_pico_tris": 706
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 0,
+  "alcance_ativo": 0.49,
+  "alcance_burst": 1.0
+ },
+ "material_neon": [ "Raio", "Estouro", "Carga", "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 14,
+  "low": 5,
+  "o_que": "faiscas azuis no contato, vida 0,3 s, sem PointLight no Low"
+ },
+ "notas": [ "Nuvem e raio nascem sobre o alvo, nao no tornado (prancha desenha saindo do tornado).", "Um unico pico claro; sem tremida." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Nuvem": {
+   "pivot": [ 0.0, 0.0, 3.2 ],
+   "center": [ -0.0175, 0.0053, 3.3234 ],
+   "size": [ 1.9111, 1.8649, 1.0046 ],
+   "tris": 480
+  },
+  "Carga": {
+   "pivot": [ 0.0, 0.0, 3.0 ],
+   "center": [ -0.0972, -0.1677, 2.965 ],
+   "size": [ 1.9104, 1.8705, 0.37 ],
+   "tris": 72
+  },
+  "Raio": {
+   "pivot": [ 0.0, 0.0, 3.0 ],
+   "center": [ -0.04, 0.0739, 1.5 ],
+   "size": [ 1.5, 0.4279, 3.0 ],
+   "tris": 108
+  },
+  "Estouro": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.103, -0.0236, 0.2204 ],
+   "size": [ 1.6868, 1.6749, 0.6391 ],
+   "tris": 54
+  },
+  "Fissura": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0728, -0.0721, 0.03 ],
+   "size": [ 1.7368, 1.7207, 0.0199 ],
+   "tris": 144
+  },
+  "Pedras": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.003, -0.0072, 0.0848 ],
+   "size": [ 1.7256, 1.7101, 0.1595 ],
+   "tris": 48
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 3.2, 3.1871, 0.02 ],
+   "tris": 64
+  }
+ },
+ "cores": [ "262C50", "434D7C", "6F7DB4", "D8F0FF", "8CC8FF", "FFFFFF", "3D9BFF", "6FC0FF", "2E55C8", "AAD7FF", "4F8CFF", "6E7490", "2E3148", "4A4F6A", "140F1C", "2E86FF", "5B9BFF" ],
+ "partes": [
+  {
+   "name": "Alvo",
+   "mesh": "Zona",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.5],
+    [0.06, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.47, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Nuvem",
+   "mesh": "Nuvem",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 3.6 ], [ 0, 0, 0 ], [ 0.2, 0.2, 0.2 ], 0],
+    [0.12, [ 0.0, 0.0, 3.35 ], [ 0, 0, -10 ], [ 0.62, 0.62, 0.62 ], 0],
+    [0.3, [ 0.0, 0.0, 3.32 ], [ 0, 0, -22 ], [ 0.66, 0.66, 0.58 ], 0],
+    [0.37, [ 0.0, 0.0, 3.4 ], [ 0, 0, -22 ], [ 0.68, 0.68, 0.68 ], 0],
+    [0.55, [ 0.0, 0.0, 3.4 ], [ 0, 0, -34 ], [ 0.62, 0.62, 0.62 ], 0],
+    [0.8, [ 0.0, 0.0, 3.55 ], [ 0, 0, -50 ], [ 0.45, 0.45, 0.2 ], 1]
+   ]
+  },
+  {
+   "name": "Carga",
+   "mesh": "Carga",
+   "anchor": "zone1",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.1, [ 0.0, 0.0, 3.15 ], [ 0, 0, 0 ], [ 0.7, 0.7, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 3.15 ], [ 0, 0, 0 ], [ 0.7, 0.7, 1 ], 0],
+    [0.17, [ 0.0, 0.0, 3.15 ], [ 0, 0, 0 ], [ 0.7, 0.7, 1 ], 0],
+    [0.18, [ 0.0, 0.0, 3.15 ], [ 0, 0, 50 ], [ 0.7, 0.7, 1 ], 0],
+    [0.25, [ 0.0, 0.0, 3.15 ], [ 0, 0, 50 ], [ 0.7, 0.7, 1 ], 0],
+    [0.26, [ 0.0, 0.0, 3.15 ], [ 0, 0, 100 ], [ 0.7, 0.7, 1 ], 0],
+    [0.35, [ 0.0, 0.0, 3.15 ], [ 0, 0, 100 ], [ 0.7, 0.7, 1.3 ], 0],
+    [0.37, [ 0.0, 0.0, 3.15 ], [ 0, 0, 100 ], [ 0.7, 0.7, 1.3 ], 1]
+   ]
+  },
+  {
+   "name": "Raio",
+   "mesh": "Raio",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.27, [ 0.0, 0.0, 3.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.12 ], 0],
+    [0.35, [ 0.0, 0.0, 3.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.43, [ 0.0, 0.0, 3.0 ], [ 0, 0, 0 ], [ 1.25, 1.25, 1 ], 0],
+    [0.45, [ 0.0, 0.0, 3.0 ], [ 0, 0, 150 ], [ 0.8, 0.8, 1 ], 0],
+    [0.52, [ 0.0, 0.0, 3.0 ], [ 0, 0, 150 ], [ 0.5, 0.5, 1 ], 0],
+    [0.57, [ 0.0, 0.0, 3.0 ], [ 0, 0, 150 ], [ 0.15, 0.15, 1 ], 0.6]
+   ]
+  },
+  {
+   "name": "Estouro",
+   "mesh": "Estouro",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.4, 0.4, 0.6 ], 0],
+    [0.41, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.55, 1.55, 1.7 ], 0],
+    [0.51, [ 0.0, 0.0, 0.0 ], [ 0, 0, -6 ], [ 1.6, 1.6, 0.9 ], 0],
+    [0.63, [ 0.0, 0.0, 0.0 ], [ 0, 0, -6 ], [ 1.6, 1.6, 0.05 ], 0.5]
+   ]
+  },
+  {
+   "name": "Fissura",
+   "mesh": "Fissura",
+   "anchor": "burst",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 1 ], 0],
+    [0.42, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.6, 1.6, 1 ], 0],
+    [0.65, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.6, 1.6, 1 ], 0],
+    [0.95, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.6, 1.6, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Pedras",
+   "mesh": "Pedras",
+   "anchor": "burst",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.4, 0.4, 1 ], 0],
+    [0.5, [ 0.0, 0.0, 0.6 ], [ 0, 0, -15 ], [ 1.1, 1.1, 1 ], 0],
+    [0.63, [ 0.0, 0.0, 0.55 ], [ 0, 0, -15 ], [ 1.4, 1.4, 1 ], 0],
+    [0.85, [ 0.0, 0.0, 0.0 ], [ 0, 0, -30 ], [ 1.65, 1.65, 0.8 ], 0]
+   ]
+  }
+ ]
+}

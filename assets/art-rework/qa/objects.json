@@ -1,0 +1,1199 @@
+{
+ "O01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 7.5,
+    "proporcao": 7.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Lê como jipe/SUV quadrado, não hatch arredondado. Body: trocar cabine-caixa por perfil lateral extrudado (teto curvo em 3 segmentos, traseira inclinada ~10°), capô trapezoidal caindo ~12° para a frente, chanfro 0.15 no teto; remover a 'tampa' saliente do teto.",
+    "Rodas saem para fora sem caixa de roda. Adicionar para-lamas em arco (#C8432F, espessura 0.12) nas 4 rodas e recolher as rodas 0.12 em X (pivô x=±0.98).",
+    "Faróis parecem pedras; fazer cápsulas horizontais 0.45x0.22 #FFF2B8 com grade central #33333B. Faltam sulco de porta e maçaneta (ripa 0.04 #B5262B).",
+    "Cor sai mais fechada que a prancha: corpo #EF5B45 -> #F76A52."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Hatch e para-lamas resolvidos. Para-lamas dianteiros ainda são lajes soltas que passam à frente/fora do capô: recuar a ponta dianteira ~0.15 em +Y e reduzir a saliência lateral ~0.08, chanfrando a quina.",
+    "Para-choques fino perto da prancha: altura x1.5."
+   ],
+   "melhorou": "Hatch arredondado, para-lamas, porta, faróis.",
+   "aprovado": false
+  }
+ ],
+ "O02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Faixas brancas estão fundidas em Body; o doc pede regiões controláveis para o piscar do XP. Separar em peça 'Bands' (pivô no centro do cone).",
+    "Opcional: ressalto de borracha na junção cone/base (anel r=0.95, h=0.12, #2B2A30) e cantos da base mais arredondados."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Sem bloqueio."
+   ],
+   "melhorou": "Faixas separadas em Bands, anel na base.",
+   "aprovado": true
+  }
+ ],
+ "O03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Bandeira fina some em 96 px: aumentar o pano para 0.55x0.38 (hoje ~0.4x0.2) e haste 0.12 de largura.",
+    "Poste #23242B some em fundo escuro: usar #4A4756.",
+    "Animador: repouso deve ser bandeira baixada (girar em X para trás, +Y, para não cruzar a porta); porta abre com Z negativo (Z positivo entra no corpo)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Sem bloqueio. Animador: porta abre com Z negativo (-70/-100 limpos); bandeira deve começar baixada (rotação em X) pois o modelo vem levantada."
+   ],
+   "melhorou": "Bandeira maior, poste mais claro.",
+   "aprovado": true
+  }
+ ],
+ "O04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Stripe está 0.025 afastada do corpo (não visível no jogo)."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Opcional: 6 gomos no domo como na prancha."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Faltam para-lamas: rodas parecem soltas do chassi. Adicionar arcos grafite #4A4D57 (espessura 0.14, largura 0.55) sobre as 4 rodas.",
+    "Capô curto e chapado: alongar 0.25 em -Y e chanfrar o topo; grade escura #33333B 0.9x0.35 entre os faróis; faróis de 0.18 para 0.3 com moldura #C9CFD6.",
+    "Verde sai escuro, painéis da caçamba quase não leem: #6F9A45 -> #7FAE52, nervuras #4C6E31 salientes 0.06."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio."
+   ],
+   "melhorou": "Para-lamas, capô, grade, faróis.",
+   "aprovado": true
+  }
+ ],
+ "O07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 7.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Casquinha está de ponta para cima (lê como chapéu/cone de trânsito). Prancha: casquinha com a BOCA aberta para cima, inclinada ~35°, ponta enterrada no prato. Inverter a peça Cone, adicionar anel da borda (raio 0.55, #E7A84E) e miolo #B9742C.",
+    "Canopy a 6° em X atravessa a Window: limitar o balanço a ±3° ou subir Canopy 0.08 em Z.",
+    "Rosa/creme apagados: #F28DAE -> #FF9DBC, #F8E6C4 -> #FFF0D2."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Orientação corrigida, mas o perfil côncavo e a haste fina leem como funil/corneta de gramofone. Peça Cone: cone de laterais retas (sem alargar na boca), comprimento ~1.0, raio da boca 0.55, ponta fina curta enterrada 0.15 no prato, inclinação ~35°; waffle mais claro (#E7A84E / #F2C275) e anel de borda mais grosso (0.12); opcional bola creme #FFF0D2 na boca para matar a leitura de funil."
+   ],
+   "melhorou": "Boca para cima e inclinada; balanço ±3° limpo.",
+   "aprovado": false
+  }
+ ],
+ "O08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Falta a vitrine (doc: vitrine com comida + região de brilho da cura). Adicionar peça 'Window' baixa no balcão frontal: moldura #D8D5CC e vidro #AEE3EC 1.6x0.35, na frente da comida.",
+    "Colunas finas demais para o jogo: raio >= 0.07.",
+    "Balanço do toldo seguro até ±5°."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Vitrine opaca tampa metade dos hambúrgueres e copos e lê como placa/bandeja. Deixar só a moldura (4 barras 0.06, centro vazio) ou baixar o vidro para altura 0.18 e subir Food 0.12.",
+    "Uma ilha de Food flutua 0.034 (x=0.96, z=0.19): baixar."
+   ],
+   "melhorou": "Vitrine adicionada, colunas mais grossas; toldo ±5° limpo.",
+   "aprovado": false
+  }
+ ],
+ "O09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 7.5,
+    "proporcao": 8,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Asas são duas ripas finas. Refazer asa em prisma: corda 1.0 na raiz e 0.65 na ponta, espessura 0.16, enflechamento ~15°, raiz a meia altura; branca com faixa coral larga na ponta, em vez de listras repetidas.",
+    "Estabilizadores traseiros 40% maiores; cauda da fuselagem deve afinar mais (raio final ~0.25) e subir.",
+    "Falta bocal traseiro (anel #8F97A3 r=0.22 + centro #33333B). Canopy precisa de moldura coral #EF604A contínua."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Asas muito melhores, mas ainda lâminas finas de frente/lado: espessura 0.16 -> 0.26, corda na raiz +20%, raiz mais encostada no terço médio.",
+    "Acrescentar a faixa azul #27498C/coral na raiz-meio da asa como na prancha."
+   ],
+   "melhorou": "Asas enflechadas, bocal, moldura do canopy.",
+   "aprovado": false
+  }
+ ],
+ "O10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Faixa âmbar não é peça separada; o doc pede material controlável para o pulso. Criar peça 'Stripe'.",
+    "Some em fundo escuro: corpo #4E5662 -> #66707F, pés #3A3F49 -> #596270, aros #8A929E -> #A9B2BF.",
+    "Pés são duas pernas finas; prancha tem berço: sapatas largas (1.0 x 0.55 x 0.2) unidas por sela sob o tanque. Tampas laterais mais abauladas (mais um anel)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Opcional: pés trapezoidais (topo mais largo)."
+   ],
+   "melhorou": "Stripe separada, mais claro, sapatas, tampas abauladas.",
+   "aprovado": true
+  }
+ ],
+ "O11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 7,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 7,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Estreita e fina (largura 1.73 para comprimento 4): escalar X em 1.3 (esteiras em x=±0.8, largura 0.6), carroceria mais larga; lança e braço com seção +60% (≈0.42x0.34); caçamba 25% maior. Encurtar o alcance da lança ~15% para a máquina ocupar mais do envelope.",
+    "Cabine pequena: +25% em largura/altura, vidro #3E6488 com moldura #23242B.",
+    "Amarelo apagado: #C9861C -> #E59A1F, #F2B02A -> #FFC22E.",
+    "Pistão é parte fixa do Boom: em Boom -25° a haste fica solta no ar. Separar cilindro (preso à carroceria) e haste, ou encurtar e prender dentro da lança. Dentes #F4F2EC maiores (0.16x0.3)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Caçamba é um prisma maciço: sem concha/interior visível (o doc pede scoop interior com brilho de Scrap). Abrir a face superior/traseira e rebaixar um interior #8A5E17; dentes mais grossos (0.16 x 0.12).",
+    "Lança no repouso não passa do teto da cabine; na prancha passa bem acima: subir o cotovelo ~0.3.",
+    "Colisão com TrackL confirmada: Stick +25° (32 pares); +12° limpo sozinho, mas Boom +20° com Stick +12° também colide (15 pares). Limite para o animador: Boom+Stick somados <= +12°; ou mover a cadeia do braço de x=-0.35 para fora da esteira."
+   ],
+   "melhorou": "Mais larga, braço grosso, cabine maior, pistão preso.",
+   "aprovado": false
+  }
+ ],
+ "O12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Accent superior 0.031 fora da casca (não visível). Opcional: juntar Base/Ladder/Pipe/Rim em uma peça."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Opcional: tela #3BE3D6 como região emissiva no Roblox."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 7.5,
+    "desempenho": 8.5
+   },
+   "problemas": [
+    "Muito escuro; vidros, rodas e chassi se fundem (pior em fundo escuro): carroceria #67788C -> #7F92AA, teto #8595A8 -> #A3B3C7, calotas #B9C2CE.",
+    "Faróis quase invisíveis: 0.28 #FFF2B8 com moldura #C9CFD6; grade com moldura clara, como na prancha.",
+    "Faltam para-lamas salientes (#4A586B, 0.14) sobre as 4 rodas.",
+    "12 peças: juntar Chassis/Grille/Bumper/Stripe/Fender em Body (menos draw calls)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Portas: abertura correta é DoorL +Z e DoorR -Z (render limpo; só contato de dobradiça). A sobreposição a ±90° relatada vem do sentido invertido. Pelo doc ficam fechadas de qualquer forma."
+   ],
+   "melhorou": "Paleta clara, faróis, para-lamas, 12->7 peças.",
+   "aprovado": true
+  }
+ ],
+ "O15": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Ouro sai cáqui: #A89345 -> #C9A445, #7C6B2E -> #94782C; moldura azul-cinza #5F7488 -> #718AA3 para separar do grafite.",
+    "Porta a +60° cruza o Frame (18->46 pares): mover pivô de Door para x=1.36, y=-1.50.",
+    "Laterais/traseira lisas: 4-6 rebites grandes (cubo 0.14, #8F97A3) por face ou uma cinta vertical."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Porta abre com Z positivo, Wheel junto no pivô de Door; 60° e 90° sem interseção nova, usar <=60°."
+   ],
+   "melhorou": "Ouro vivo, rebites, pivô da porta.",
+   "aprovado": true
+  }
+ ],
+ "O16": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Sem bloqueio. Opcional: 3 nervuras horizontais nas portas como na prancha."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O17": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Amarelo sai ocre/marrom: E8A21C -> ~F5B52A, escuro C9820F -> D9941A.",
+    "Cabo (0.063) some em tamanho de jogo: engrossar para 0.12; gancho e carga 1.3x.",
+    "Opcional: anel de giro na base mais claro."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O18": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Propeller é um '+' dourado chapado (0.05) solto atrás da popa: 3 pás largas e grossas, grafite, sob o casco; hoje cruza o Hull (30 tris).",
+    "Casco azul-marinho funde no fundo escuro: clarear o azul e engrossar a faixa creme ou a borda do convés."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O19": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Flutuador emenda no cone: fazer anel toroidal abaulado com estrangulamento antes do cone, como na prancha.",
+    "Coral sai tijolo: clarear para ~F0714F; lâmpada creme quente mais clara.",
+    "Opcional: rebites gastam tris (1460/1500)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: anel mais arredondado. 1484/1500 tris."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O20": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Clarear casco para amarelo vivo (~FFC928) e o tom escuro junto.",
+    "Periscópio sem lente escura na frente (prancha tem)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O21": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Retângulos turquesa isolados no costado e perto da proa leem como erro: remover ou virar banda contínua no convés de popa.",
+    "Branco cinzento, baixo contraste em fundo claro: branco creme (~F7F2E6)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O22": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Teto arqueado da prancha virou caixa: arquear o teto (3 segmentos) e chanfrar cantos ~0.15.",
+    "Sem arco de roda: rodas atravessam a lateral (até 37 tris em repouso). Criar caixas/para-lamas.",
+    "Amarelo ocre: clarear (~FFC72E). Para-choque dianteiro solto 0.031."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: em 3/4 baixo as rodas do outro lado aparecem sob o casco."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O23": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: cubo das rodas com 1 marca para o giro aparecer; chassi um tom mais claro. 1488/1500 tris: não acrescentar."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O24": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Opcional: reflexo diagonal nas faixas de vidro."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O25": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7,
+    "movimento": 9,
+    "legibilidade": 7.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Frente da fuselagem pintada em quadrantes (azul/oliva/cinza), lê como bola de retalhos: casco todo oliva, barriga cinza, canopy azul-escuro em 2 vidros recortados com moldura oliva e janela lateral.",
+    "Oliva escuro: clarear um tom. Patins e braço de cauda 1.3x mais grossos."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Janela lateral é um quadradinho tipo adesivo e o para-brisa é curto: janela da porta grande e trapezoidal; canopy envolvendo mais o nariz, como na prancha."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O26": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 8,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Asas e derivas parecem papel: espessura 2x, fuselagem ~1.3x mais alta (prancha é gordinha).",
+    "Canopy é bloco preto baixo: bolha elevada azul-escura; faltam entradas de ar laterais.",
+    "Cinza-azulado apagado: prata mais clara; faixas ciano mais largas."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Opcional: asas um pouco mais grossas."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O27": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Aletas finas: 2.5x espessura, curvas; a frontal deve ser vermelha com detalhe azul (hoje só a borda azul aparece)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9.5,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O28": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: painéis mais grossos (somem de topo); Dish encosta no Core ao girar (~10 tris)."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O29": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 8,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": 8.5,
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Cauda é folhas planas cruzadas (explosão de papel): 3 gotas/cones volumétricos facetados (núcleo creme, laranja, borda translúcida).",
+    "Crateras viram porcas hexagonais salientes: afundar; rocha com cristas grandes irregulares, não icosfera.",
+    "Veios são fitas em ziguezague sobressaindo: fendas embutidas mais largas. Rocha castanho mais claro para fundo escuro."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Cauda: cones separados parecem cristais; unir em 3 gotas envolventes (núcleo creme, laranja, borda).",
+    "Uma faixa laranja equatorial deixa a rocha como 'partida ao meio': 3-4 fendas ramificadas. Crateras leem como faces faltando: dar borda em anel."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O30": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7,
+    "movimento": 8.5,
+    "legibilidade": 8,
+    "desempenho": 8.5
+   },
+   "problemas": [
+    "Disco são aros opacos duros (contra a regra de gás/energia): faixas mais largas, pontas afiladas, emissivas/Neon com transparência em camadas e halo de lente em volta do núcleo.",
+    "Core mostra facetas cinza (bola de discoteca): preto fosco sem especular, contorno lavanda.",
+    "DiskA x DiskB se cruzam em repouso (117 tris): risco de z-fighting. Girar os discos na normal inclinada, não em Z do mundo."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Disco segue com fitas duras e finas, some de perfil: camadas largas com pontas afiladas, volume/espessura de gás, halo de lente claro em volta do núcleo e transparência/Neon (se só no motor, entregar prévia que mostre)."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Fitas continuam com borda dura, leem como aros; o branco-acinzentado parece porcelana: trocar por lavanda e esmaecer as bordas/pontas (transparência em degraus), com halo suave em volta do núcleo.",
+    "Materiais avaliados também pela prévia _neon.png, que é SIMULAÇÃO de Neon/transparência, não o motor: confirmar no Studio."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 8.5
+   },
+   "problemas": [
+    "Fundo claro: braços lavanda quase somem em 96 px; escurecer/saturar a camada externa (roxo médio) sem mexer no miolo.",
+    "Desempenho (estimativa): 9 malhas com alfa < 1 sobrepostas e concêntricas, x3 equipamentos = 27; risco de overdraw e de ordenação no Roblox. Reduzir para <= 4 (1 halo, 2 camadas de disco) ou fazer versão Low para celular fraco.",
+    "Nota de materiais baseada em render EEVEE que SIMULA o motor: confirmar no Studio."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: camada externa opaca deixa a borda um pouco dura; alfa ~0.9 se o Studio permitir sem perder o fundo claro.",
+    "Render EEVEE SIMULA o motor e desempenho é estimativa: conferir Neon, ordenação das 3 peças transparentes e celular fraco no Studio."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O31": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Prancha: cabeça maior, mais baixa e à frente, arredondada, com pescoço.",
+    "Orelhas são placas brancas horizontais: folha curvada caída com miolo rosa.",
+    "Olhos saltados como óculos: embutir, com mancha preta em um. Cauda palito: engrossar."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Cabeça 1.25x, mais baixa e à frente, com pescoço.",
+    "Orelha de perfil lê como risco rosa: mais larga e horizontal-caída. Cauda ainda palito."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Orelhas viraram pás longas (de cima parecem antenas, em 3/4 cobrem o pescoço): ~60% do comprimento, mais largas na base e caídas para o lado.",
+    "Opcional: cauda menos palito."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: olhos ainda saltam um pouco do perfil; cauda menos palito."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O32": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 8,
+    "materiais": 9,
+    "movimento": 7,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Mandíbula é placa separada com vão vermelho enorme; fechada atravessa o Body (80 tris). Refazer boca: sorriso menor, mandíbula com volume encaixada no ventre.",
+    "10 ilhas soltas (dentes/detalhes a 0.02-0.08 do Body): encostar.",
+    "Tail1 abre fresta no Body a ±25°: sobrepor com calota na junta.",
+    "Cabeça mais redonda/larga; nadadeiras mais grossas."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Mandíbula é faixa fina com corte vertical visível atrás: mais volume, sorriso branco maior com dentes legíveis de frente.",
+    "Junta Tail1 ainda mostra degrau a ±25°: calota arredondada sobreposta."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Opcional: degrau pequeno na junta da cauda a ±25°."
+   ],
+   "aprovado": true
+  }
+ ],
+ "O33": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": 8,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "2 espinhos dorsais flutuam (0.12 e 0.24).",
+    "WingL/WingR não tocam o Body (vão 0.055): estender a raiz para dentro.",
+    "Pernas dianteiras são canos colados e corpo é cone fino: barriga mais gorda, pernas curtas fundidas, cauda mais grossa.",
+    "Roxo escuro some no fundo escuro: clarear um tom. 1500/1500 tris: realocar, não somar."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Barriga/quadril mais gordos; pernas dianteiras curtas e fundidas ao peito (hoje dois canos).",
+    "1500/1500 tris: realocar."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "1500/1500 tris: não acrescentar."
+   ],
+   "aprovado": true
+  }
+ ]
+}

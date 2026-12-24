@@ -1,0 +1,53 @@
+00:02.312  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O25_Helicopter\O25_Helicopter.blend"
+00:03.140  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\th_O25_Helicopter.png'
+00:03.171  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O25_Helicopter_a.png'
+00:03.187  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O25_Helicopter_b.png'
+00:03.218  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O25_0rest.png'
+00:03.265  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O25_r45.png'
+00:03.265  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O29_Meteor\O29_Meteor.blend"
+00:03.500  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\th_O29_Meteor.png'
+00:03.531  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O29_Meteor_a.png'
+00:03.546  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O29_Meteor_b.png'
+00:03.562  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O30_MiniBlackHole\O30_MiniBlackHole.blend"
+00:03.656  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\th_O30_MiniBlackHole.png'
+00:03.687  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O30_MiniBlackHole_a.png'
+00:03.718  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O30_MiniBlackHole_b.png'
+00:03.750  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O30_0rest.png'
+00:03.812  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O30_spin.png'
+00:03.812  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O31_Cow\O31_Cow.blend"
+00:03.906  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\th_O31_Cow.png'
+00:03.921  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O31_Cow_a.png'
+00:03.953  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O31_Cow_b.png'
+00:03.984  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_0rest.png'
+00:04.046  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_legs+.png'
+00:04.109  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_legs-.png'
+00:04.187  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_head+.png'
+00:04.265  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_head-.png'
+00:04.312  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_jaw.png'
+00:04.375  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_tail.png'
+00:04.421  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O31_ears.png'
+00:04.421  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O32_Shark\O32_Shark.blend"
+00:04.484  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\th_O32_Shark.png'
+00:04.515  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O32_Shark_a.png'
+00:04.546  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O32_Shark_b.png'
+00:04.562  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32_0rest.png'
+00:04.609  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32_jaw+.png'
+00:04.640  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32_jaw-.png'
+00:04.671  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32b_0rest.png'
+00:04.718  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32b_swimL.png'
+00:04.765  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32b_swimR.png'
+00:04.796  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O32b_fins.png'
+00:04.796  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O33_BabyDragon\O33_BabyDragon.blend"
+00:04.890  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\th_O33_BabyDragon.png'
+00:04.921  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O33_BabyDragon_a.png'
+00:04.953  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\close_O33_BabyDragon_b.png'
+00:04.984  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_0rest.png'
+00:05.031  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_flapU.png'
+00:05.093  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_flapD.png'
+00:05.156  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_head+.png'
+00:05.234  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_head-.png'
+00:05.281  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_jaw.png'
+00:05.343  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r3\pose_O33_tail.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="OP Crate">
+ <defs>
+  <linearGradient id="front" x2="0" y2="1"><stop stop-color="#B95BFF"/><stop offset="1" stop-color="#6415B2"/></linearGradient>
+  <linearGradient id="side" x2="0" y2="1"><stop stop-color="#8224DA"/><stop offset="1" stop-color="#421078"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#FFF388"/><stop offset=".45" stop-color="#FFD342"/><stop offset="1" stop-color="#E99018"/></linearGradient>
+ </defs>
+ <g stroke="#20132F" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Solid isometric crate -->
+  <path d="M45 149 L151 79 H459 L355 149Z" fill="#DB8BFF" stroke-width="16"/>
+  <path d="M45 149 H355 V411 H45Z" fill="url(#front)" stroke-width="16"/>
+  <path d="M355 149 L459 79 V337 L355 411Z" fill="url(#side)" stroke-width="16"/>
+  <!-- Recessed panels -->
+  <path d="M80 181 H320 V380 H80Z" fill="#7926C5" stroke-width="8"/>
+  <path d="M381 167 L431 132 V318 L381 353Z" fill="#57138A" stroke-width="7"/>
+  <path d="M95 169 L183 109 H407 L319 169Z" fill="#9A45DC" stroke-width="6" opacity=".9"/>
+  <!-- Lid plating -->
+  <path d="M45 149 L151 79 H459 L355 149Z" fill="none" stroke="url(#gold)" stroke-width="22"/>
+  <path d="M45 149 H355 V192 H45Z" fill="url(#gold)" stroke-width="10"/>
+  <path d="M355 149 L459 79 V120 L355 192Z" fill="#F5AC27" stroke-width="10"/>
+  <!-- Beam along base -->
+  <path d="M45 378 H355 V411 H45Z" fill="url(#gold)" stroke-width="10"/>
+  <path d="M355 378 L459 304 V337 L355 411Z" fill="#D78116" stroke-width="10"/>
+  <!-- Wide bands and corner protectors -->
+  <path d="M45 149 H81 V411 H45Z" fill="url(#gold)" stroke-width="9"/>
+  <path d="M319 149 H355 V411 H319Z" fill="url(#gold)" stroke-width="9"/>
+  <path d="M355 149 L385 128 V390 L355 411Z" fill="#EAA321" stroke-width="8"/>
+  <path d="M429 99 L459 79 V337 L429 358Z" fill="#DB8C1D" stroke-width="8"/>
+  <path d="M45 149 L151 79 H187 L81 149Z M319 149 L425 79 H459 L355 149Z" fill="#FFE769" stroke-width="8"/>
+  <!-- Inset accent frame -->
+  <path d="M100 211 H299 V359 H100Z" fill="#55158D" stroke="#E59AFF" stroke-width="5"/>
+  <!-- Central premium badge -->
+  <path d="M200 205 L273 243 V310 L200 350 L127 310 V243Z" fill="url(#gold)" stroke-width="11"/>
+  <path d="M200 220 L257 250 V302 L200 334 L143 302 V250Z" fill="#8F21D4" stroke-width="6"/>
+  <circle cx="200" cy="277" r="41" fill="#C372FF" stroke="#291141" stroke-width="5"/>
+  <circle cx="200" cy="277" r="32" fill="#100B22" stroke="#F1C2FF" stroke-width="4"/>
+  <g transform="rotate(-23 200 277)">
+    <path d="M151 277 C151 264 173 255 200 255 C227 255 249 264 249 277 C249 290 227 299 200 299 C173 299 151 290 151 277Z" fill="none" stroke="#42146D" stroke-width="10"/>
+    <path d="M151 277 C151 264 173 255 200 255 C227 255 249 264 249 277 C249 290 227 299 200 299 C173 299 151 290 151 277Z" fill="none" stroke="#DC8CFF" stroke-width="5"/>
+  </g>
+  <path d="M179 255 C185 248 193 245 200 245" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <!-- Gold studs -->
+  <g fill="#FFF1A1" stroke-width="3">
+   <circle cx="63" cy="169" r="7"/><circle cx="337" cy="169" r="7"/>
+   <circle cx="63" cy="397" r="7"/><circle cx="337" cy="397" r="7"/>
+   <path d="M394 162 l8 -5 v9 l-8 5Z"/><path d="M443 127 l8 -5 v9 l-8 5Z"/>
+   <path d="M394 365 l8 -5 v9 l-8 5Z"/><path d="M443 330 l8 -5 v9 l-8 5Z"/>
+  </g>
+ </g>
+ <!-- Crisp highlights -->
+ <path d="M101 159 H299 M168 91 H410 M92 391 H312" fill="none" stroke="#FFF7B9" stroke-width="6" stroke-linecap="round"/>
+ <path d="M92 225 V349 M283 219 H294" fill="none" stroke="#E3A0FF" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+</svg>

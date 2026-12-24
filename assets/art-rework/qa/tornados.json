@@ -1,0 +1,606 @@
+{
+ "T01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "fios e cauda somem a 96 px; engrossar um pouco as 2 lâminas e clarear com branco-gelo; núcleo cônico liso demais, perfil perto do T03"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "aprovado; lâminas e branco-gelo resolveram a 96 px"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "perfil perto de T03/T09 (mesma receita de blocos); escuro some no fundo escuro: clarear bordas e recortar a coroa"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "coroa virou poucos gomos lisos e grossos; facetar e abrir recortes de nuvem"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; coroa facetada com recortes"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9.5,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "coroa lê como disco chato sobre coluna fina; dar volume/níveis à coroa e engrossar a ligação"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; coroa com níveis e coluna mais grossa"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "crista é uma lâmina única lisa (parece concha/tubo); quebrar em 2-3 cristas afiladas com espuma maior"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "2 cristas ainda são lâminas largas e lisas (concha); afilar e somar espuma"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; cristas em camadas com espuma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "chamas são placas chatas (leem como folhas/penas); línguas curvas com volume subindo pela coluna"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "melhorou; línguas ainda chatas, leem como folhas: dar volume/torção"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "línguas viraram agulhas finas sobre massa laranja chapada: menos línguas, mais largas e torcidas, com volume"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; línguas largas e torcidas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 7.5,
+    "proporcao": 8.5,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "fitas grossas tipo tubo (proibido no doc) formam silhueta de coração/cesta; afinar, variar espessura e curvar para dentro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "coração resolvido; 1 fita ainda grossa e núcleo escuro some no fundo escuro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; fitas finas curvando para dentro"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "plumas leem como pedras; aglomerados mais pulverizados, silhueta distinta do T04"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "plumas viraram pedregulhos soltos: lê como entulho, não cinza; aglomerar e suavizar"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "plumas viraram tubos lisos grossos/meia-lua (doc proíbe tubo): largura variável, pontas rasgadas, vãos e volutas facetadas"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; plumas rasgadas com vãos"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "silhueta perto de T03/T11; boca mais larga/borda de redemoinho recortada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; borda aberta diferencia"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "coral e calcário invisíveis a 96 px: só a cor distingue; 4-6 corais 2x maiores na silhueta"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; corais visíveis a 96 px"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "dupla fica pequena a 96 px e ponte fina; engrossar funis (mais altura no menor) e ponte"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "ponte virou viga branca dobrada; trocar por 2-3 fitas finas de vento"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; ponte em fitas finas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 7,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "quase preto some no fundo escuro; clarear faces (#6E32AA/#9A6BC6) e mais lascas na coluna"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "clareou; faces ainda fracas no fundo escuro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; legível no escuro"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como balde/caldeirão: aro regular e interior laranja chapado; placas assimétricas e fendas de lava"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "placas assimétricas ok; aro de rocha escura some no fundo escuro: borda mais clara/lava no topo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; aro com lava visível no escuro"
+   ],
+   "aprovado": true
+  }
+ ]
+}

@@ -1,0 +1,238 @@
+{
+ "skill": "Q09_Ashfall",
+ "nome": "Ashfall",
+ "contrato_SkillConfig": {
+  "Cooldown": 16.0,
+  "Duration": 3.9,
+  "Size": 3.0,
+  "CityRate": 1.7,
+  "Name": "Ashfall",
+  "Move": "Self",
+  "Burst": {
+   "Size": 3.0,
+   "City": 2.7,
+   "Cap": 60.0,
+   "PerItem": 0.03
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 3.9
+ },
+ "duracao": 3.9,
+ "fim_visual": 4.5,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 7,
+  "tris_unicos": 1700,
+  "instancias": 9,
+  "pico_partes": 8,
+  "pico_tris": 1748,
+  "pico_t": 0.7,
+  "low_pico_partes": 5,
+  "low_pico_tris": 1400
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 0,
+  "alcance_ativo": 0.95,
+  "alcance_burst": 0.98
+ },
+ "material_neon": [ "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 40,
+  "low": 10,
+  "o_que": "poeira cinza semitransparente na parede (nada bege); Atmosphere/ColorCorrection so dentro da zona, opcional"
+ },
+ "notas": [ "O caster e o Ash Twister inteiro do inicio ao fim; o centro fica livre.", "Codigo TEM burst de dano no fim (3R): mostrado como sopro, sem anel de choque." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Parede": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0383, -0.0564, 0.311 ],
+   "size": [ 5.3701, 5.0184, 1.1231 ],
+   "tris": 540
+  },
+  "ParedeAlta": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0863, 0.0451, 0.2909 ],
+   "size": [ 4.8112, 4.813, 0.8711 ],
+   "tris": 460
+  },
+  "Vento": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0589, -0.0393, 1.7563 ],
+   "size": [ 5.1178, 5.3417, 1.5127 ],
+   "tris": 96
+  },
+  "Cinza": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0262, -0.0092, 1.7239 ],
+   "size": [ 5.2825, 5.2988, 2.3173 ],
+   "tris": 192
+  },
+  "Detritos": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.1711, -0.0127, 1.1493 ],
+   "size": [ 3.8582, 5.229, 1.9077 ],
+   "tris": 60
+  },
+  "Sopro": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0187, 0.0203, 0.2149 ],
+   "size": [ 1.715, 1.6543, 0.3297 ],
+   "tris": 240
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 6.0, 6.0, 0.02 ],
+   "tris": 112
+  }
+ },
+ "cores": [ "7E858E", "9AA1AA", "8C939D", "B4BAC3", "CDD2D9", "A8AFB8", "70757C", "C3C8D0", "A0A6AE", "F2F4F7", "D4D9E0", "454B55", "8A9098", "FFFFFF", "E4E8EE", "4A505A", "5A6068", "140F1C", "3FA8FF" ],
+ "partes": [
+  {
+   "name": "Limite",
+   "mesh": "Zona",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [3.75, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [3.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Parede",
+   "mesh": "Parede",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.35, 0.35, 0.3 ], 0],
+    [0.18, [ 0.0, 0.0, 0.0 ], [ 0, 0, -20 ], [ 0.75, 0.75, 0.9 ], 0],
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, -36 ], [ 1, 1, 1.15 ], 0.5],
+    [1.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -72 ], [ 1, 1, 0.95 ], 0.5],
+    [2.1, [ 0.0, 0.0, 0.0 ], [ 0, 0, -110 ], [ 1, 1, 1.15 ], 0.5],
+    [3.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -148 ], [ 1, 1, 0.95 ], 0.5],
+    [3.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, -186 ], [ 1, 1, 1.2 ], 0.5],
+    [4.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -196 ], [ 1, 1, 0.8 ], 0.7],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -204 ], [ 1, 1, 0.25 ], 1]
+   ]
+  },
+  {
+   "name": "ParedeAlta",
+   "mesh": "ParedeAlta",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.12, [ 0.0, 0.0, 0.1 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.3 ], 0],
+    [0.5, [ 0.0, 0.0, 0.7 ], [ 0, 0, -40 ], [ 1, 1, 1 ], 0.5],
+    [1.5, [ 0.0, 0.0, 0.95 ], [ 0, 0, -120 ], [ 1.05, 1.05, 1.1 ], 0.5],
+    [2.6, [ 0.0, 0.0, 0.72 ], [ 0, 0, -205 ], [ 0.98, 0.98, 1 ], 0.5],
+    [3.9, [ 0.0, 0.0, 0.95 ], [ 0, 0, -300 ], [ 1.05, 1.05, 1.1 ], 0.5],
+    [4.3, [ 0.0, 0.0, 0.3 ], [ 0, 0, -325 ], [ 1.08, 1.08, 0.3 ], 1]
+   ]
+  },
+  {
+   "name": "Vento1",
+   "mesh": "Vento",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.1, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.3 ], 0.8],
+    [0.45, [ 0.0, 0.0, 0.0 ], [ 0, 0, -45 ], [ 1, 1, 0.9 ], 0.35],
+    [3.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -480 ], [ 1, 1, 1 ], 0.35],
+    [4.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -530 ], [ 1, 1, 0.7 ], 1]
+   ]
+  },
+  {
+   "name": "Vento2",
+   "mesh": "Vento",
+   "anchor": "caster",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, 90 ], [ 0.5, 0.5, 0.3 ], 0.8],
+    [0.7, [ 0.0, 0.0, 0.0 ], [ 0, 0, 60 ], [ 0.86, 0.86, 0.72 ], 0.5],
+    [3.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, -240 ], [ 0.86, 0.86, 0.72 ], 0.5],
+    [3.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, -280 ], [ 0.86, 0.86, 0.4 ], 1]
+   ]
+  },
+  {
+   "name": "Cinza1",
+   "mesh": "Cinza",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.3, [ 0.0, 0.0, 0.3 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [1.08, [ 0.0, 0.0, -0.5 ], [ 0, 0, -20 ], [ 1, 1, 1 ], 0],
+    [1.1, [ 0.0, 0.0, 0.3 ], [ 0, 0, 60 ], [ 1, 1, 1 ], 0],
+    [1.88, [ 0.0, 0.0, -0.5 ], [ 0, 0, 40 ], [ 1, 1, 1 ], 0],
+    [1.9, [ 0.0, 0.0, 0.3 ], [ 0, 0, 120 ], [ 1, 1, 1 ], 0],
+    [2.68, [ 0.0, 0.0, -0.5 ], [ 0, 0, 100 ], [ 1, 1, 1 ], 0],
+    [2.7, [ 0.0, 0.0, 0.3 ], [ 0, 0, 180 ], [ 1, 1, 1 ], 0],
+    [3.48, [ 0.0, 0.0, -0.5 ], [ 0, 0, 160 ], [ 1, 1, 1 ], 0],
+    [3.5, [ 0.0, 0.0, 0.3 ], [ 0, 0, 240 ], [ 1, 1, 1 ], 0]
+   ]
+  },
+  {
+   "name": "Cinza2",
+   "mesh": "Cinza",
+   "anchor": "caster",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.7, [ 0.0, 0.0, 0.3 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [1.48, [ 0.0, 0.0, -0.5 ], [ 0, 0, -20 ], [ 1, 1, 1 ], 0],
+    [1.5, [ 0.0, 0.0, 0.3 ], [ 0, 0, 60 ], [ 1, 1, 1 ], 0],
+    [2.28, [ 0.0, 0.0, -0.5 ], [ 0, 0, 40 ], [ 1, 1, 1 ], 0],
+    [2.3, [ 0.0, 0.0, 0.3 ], [ 0, 0, 120 ], [ 1, 1, 1 ], 0],
+    [3.08, [ 0.0, 0.0, -0.5 ], [ 0, 0, 100 ], [ 1, 1, 1 ], 0],
+    [3.1, [ 0.0, 0.0, 0.3 ], [ 0, 0, 180 ], [ 1, 1, 1 ], 0],
+    [3.88, [ 0.0, 0.0, -0.5 ], [ 0, 0, 160 ], [ 1, 1, 1 ], 0],
+    [3.9, [ 0.0, 0.0, 0.3 ], [ 0, 0, 240 ], [ 1, 1, 1 ], 0]
+   ]
+  },
+  {
+   "name": "Detritos",
+   "mesh": "Detritos",
+   "anchor": "caster",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.2 ], 0],
+    [0.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -60 ], [ 1, 1, 1 ], 0],
+    [3.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, -400 ], [ 1, 1, 1.15 ], 0],
+    [4.1, [ 0.0, 0.0, 0.0 ], [ 0, 0, -470 ], [ 1.05, 1.05, 0.1 ], 0]
+   ]
+  },
+  {
+   "name": "Sopro",
+   "mesh": "Sopro",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [3.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.6, 1.6, 1 ], 0],
+    [4.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, -14 ], [ 2.85, 2.85, 1.8 ], 0],
+    [4.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, -22 ], [ 3, 3, 0.3 ], 1]
+   ]
+  }
+ ]
+}

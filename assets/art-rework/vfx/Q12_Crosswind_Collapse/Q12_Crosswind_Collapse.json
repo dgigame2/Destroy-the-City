@@ -1,0 +1,194 @@
+{
+ "skill": "Q12_Crosswind_Collapse",
+ "nome": "Crosswind Collapse",
+ "contrato_SkillConfig": {
+  "Cooldown": 18.0,
+  "Duration": 4.5,
+  "Count": 2.0,
+  "Orbit": 4.0,
+  "Spin": 2.6,
+  "Return": 1.5,
+  "Size": 1.4,
+  "CityRate": 4.5,
+  "Name": "Crosswind Collapse",
+  "Move": "Orbit",
+  "Burst": {
+   "Size": 3.5,
+   "City": 6.2,
+   "Cap": 60.0,
+   "PerItem": 0.03
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 4.5
+ },
+ "duracao": 4.5,
+ "fim_visual": 5.0,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "mundo (-X do mundo = +x aqui; ignorar dir)",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 5,
+  "tris_unicos": 1328,
+  "instancias": 7,
+  "pico_partes": 6,
+  "pico_tris": 1120,
+  "pico_t": 4.5,
+  "low_pico_partes": 4,
+  "low_pico_tris": 1120
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 1.336,
+  "alcance_ativo": 1.05,
+  "alcance_burst": 1.0
+ },
+ "material_neon": [ "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 14,
+  "low": 0,
+  "o_que": "poeira clara no pe de cada funil"
+ },
+ "notas": [ "Cada funil segue a sua zona; o vao entre eles e vazio de proposito.", "Angulos no MUNDO (Skills.zones nao usa dir em Orbit)." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "FunilA": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0111, -0.0291, 1.0 ],
+   "size": [ 1.9546, 1.997, 2.0 ],
+   "tris": 320
+  },
+  "FunilB": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0111, -0.0291, 1.0 ],
+   "size": [ 1.9546, 1.997, 2.0 ],
+   "tris": 320
+  },
+  "Rastro": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.2294, 1.2856, 0.11 ],
+   "size": [ 1.6049, 2.5712, 0.1199 ],
+   "tris": 144
+  },
+  "Cruzado": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.2892 ],
+   "size": [ 2.0, 1.989, 0.5784 ],
+   "tris": 480
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 2.8, 2.8, 0.02 ],
+   "tris": 64
+  }
+ },
+ "cores": [ "3ED2CA", "1CA49C", "20B2AA", "2CC4BC", "A6F5EC", "5CE0D6", "0F6E6C", "0B5254", "052226", "8EE0DA", "D6FAF6", "FFFFFF", "C8FFF8", "46CFC6", "7CEBE0", "3CCADA", "1E9BAC", "22AABC", "2CB8C8", "0B8F8A", "5CF0E0", "14C8BC", "158F8C", "32C8C0", "140F1C", "00D9B8" ],
+ "partes": [
+  {
+   "name": "LimiteA",
+   "mesh": "Zona",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [4.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "FunilA",
+   "mesh": "FunilA",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.4, 0.4, 0.1 ], 0],
+    [0.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, -110 ], [ 1, 1, 1.08 ], 0],
+    [0.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -185 ], [ 1, 1, 1 ], 0],
+    [3.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1100 ], [ 1, 1, 1 ], 0],
+    [4.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1680 ], [ 0.88, 0.88, 1.12 ], 0],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1850 ], [ 1.0, 1.0, 0.8 ], 0],
+    [4.62, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1850 ], [ 1.1, 1.1, 0.1 ], 0.8]
+   ]
+  },
+  {
+   "name": "RastroA",
+   "mesh": "Rastro",
+   "anchor": "zone1",
+   "low": false,
+   "decor": true,
+   "keys": [
+    [0.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, 142.76 ], [ 1, 1, 1 ], 1],
+    [0.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 105.52 ], [ 1, 1, 1 ], 0.2],
+    [3.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -266.91 ], [ 1, 1, 1 ], 0.2],
+    [4.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, -460.57 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "LimiteB",
+   "mesh": "Zona",
+   "anchor": "zone2",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [4.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "FunilB",
+   "mesh": "FunilB",
+   "anchor": "zone2",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 180 ], [ 0.4, 0.4, 0.1 ], 0],
+    [0.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, 70 ], [ 1, 1, 1.08 ], 0],
+    [0.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -5 ], [ 1, 1, 1 ], 0],
+    [3.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -920 ], [ 1, 1, 1 ], 0],
+    [4.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1500 ], [ 0.88, 0.88, 1.12 ], 0],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1670 ], [ 1.0, 1.0, 0.8 ], 0],
+    [4.62, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1670 ], [ 1.1, 1.1, 0.1 ], 0.8]
+   ]
+  },
+  {
+   "name": "RastroB",
+   "mesh": "Rastro",
+   "anchor": "zone2",
+   "low": false,
+   "decor": true,
+   "keys": [
+    [0.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, -37.24 ], [ 1, 1, 1 ], 1],
+    [0.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -74.48 ], [ 1, 1, 1 ], 0.2],
+    [3.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -446.91 ], [ 1, 1, 1 ], 0.2],
+    [4.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, -640.57 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Cruzado",
+   "mesh": "Cruzado",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.4, 0.4, 1 ], 0],
+    [4.64, [ 0.0, 0.0, 0.0 ], [ 0, 0, -25 ], [ 2.5, 2.5, 2.2 ], 0],
+    [4.77, [ 0.0, 0.0, 0.0 ], [ 0, 0, -40 ], [ 3.45, 3.45, 1.5 ], 0],
+    [5.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -52 ], [ 3.5, 3.5, 0.15 ], 1]
+   ]
+  }
+ ]
+}

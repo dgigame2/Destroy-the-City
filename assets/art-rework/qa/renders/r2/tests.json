@@ -1,0 +1,383 @@
+{
+ "O01_Car": {
+  "tris": 1152,
+  "parts": 5,
+  "floating": [],
+  "poses": {}
+ },
+ "O02_Cone": {
+  "tris": 408,
+  "parts": 3,
+  "floating": [],
+  "poses": {}
+ },
+ "O03_Mailbox": {
+  "tris": 672,
+  "parts": 4,
+  "floating": [],
+  "poses": {
+   "door-70": {
+    "floating": []
+   },
+   "door-100": {
+    "floating": []
+   },
+   "flag+90": {
+    "floating": []
+   },
+   "flag-90": {
+    "floating": []
+   }
+  }
+ },
+ "O06_Truck": {
+  "tris": 1284,
+  "parts": 6,
+  "floating": [],
+  "poses": {}
+ },
+ "O07_IceCreamStand": {
+  "tris": 1188,
+  "parts": 9,
+  "floating": [],
+  "poses": {
+   "canopy+3": {
+    "CanopyxBody": [
+     16,
+     14
+    ],
+    "floating": []
+   },
+   "canopy-3": {
+    "CanopyxBody": [
+     16,
+     14
+    ],
+    "floating": []
+   },
+   "canopy6": {
+    "CanopyxBody": [
+     16,
+     20
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O08_FoodCart": {
+  "tris": 1452,
+  "parts": 9,
+  "floating": [],
+  "poses": {
+   "awning+5": {
+    "AwningxFrame": [
+     20,
+     18
+    ],
+    "floating": []
+   },
+   "awning-5": {
+    "AwningxFrame": [
+     20,
+     12
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O09_Plane": {
+  "tris": 1328,
+  "parts": 6,
+  "floating": [],
+  "poses": {
+   "prop45": {
+    "floating": []
+   }
+  }
+ },
+ "O10_OilTank": {
+  "tris": 1072,
+  "parts": 8,
+  "floating": [],
+  "poses": {
+   "needle": {
+    "floating": []
+   }
+  }
+ },
+ "O11_Excavator": {
+  "tris": 1388,
+  "parts": 8,
+  "floating": [],
+  "poses": {
+   "stick+12": {
+    "floating": []
+   },
+   "stick+25": {
+    "BucketxTrackL": [
+     0,
+     29
+    ],
+    "floating": []
+   },
+   "stick-25": {
+    "floating": []
+   },
+   "boom+20": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     51,
+     36
+    ],
+    "floating": []
+   },
+   "boom-25": {
+    "BoomxBody": [
+     30,
+     18
+    ],
+    "BoomxCab": [
+     51,
+     94
+    ],
+    "floating": []
+   },
+   "boom20stick12": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     51,
+     36
+    ],
+    "BucketxTrackL": [
+     0,
+     21
+    ],
+    "floating": []
+   },
+   "curl-45": {
+    "floating": []
+   },
+   "curl45": {
+    "floating": []
+   }
+  }
+ },
+ "O14_ArmoredTruck": {
+  "tris": 1312,
+  "parts": 7,
+  "floating": [
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     -1.02,
+     -0.91,
+     0.66
+    ],
+    0.025
+   ],
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     -0.94,
+     -0.56,
+     -0.04
+    ],
+    0.02
+   ],
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     1.02,
+     -0.91,
+     0.66
+    ],
+    0.025
+   ],
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     0.94,
+     -0.56,
+     -0.04
+    ],
+    0.02
+   ]
+  ],
+  "poses": {
+   "doors45": {
+    "DoorLxBody": [
+     6,
+     33
+    ],
+    "DoorRxBody": [
+     6,
+     33
+    ],
+    "floating": [
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       -1.02,
+       -0.91,
+       0.66
+      ],
+      0.025
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       -0.94,
+       -0.56,
+       -0.04
+      ],
+      0.02
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       1.02,
+       -0.91,
+       0.66
+      ],
+      0.025
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       0.94,
+       -0.56,
+       -0.04
+      ],
+      0.02
+     ]
+    ]
+   },
+   "doors90": {
+    "DoorLxBody": [
+     6,
+     51
+    ],
+    "DoorLxWheelBL": [
+     0,
+     6
+    ],
+    "DoorRxBody": [
+     6,
+     51
+    ],
+    "DoorRxWheelBR": [
+     0,
+     6
+    ],
+    "floating": [
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       -1.02,
+       -0.91,
+       0.66
+      ],
+      0.025
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       -0.94,
+       -0.56,
+       -0.04
+      ],
+      0.02
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       1.02,
+       -0.91,
+       0.66
+      ],
+      0.025
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       0.94,
+       -0.56,
+       -0.04
+      ],
+      0.02
+     ]
+    ]
+   },
+   "doors_inv": {
+    "DoorLxBody": [
+     6,
+     18
+    ],
+    "DoorRxBody": [
+     6,
+     18
+    ],
+    "floating": [
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       -1.02,
+       -0.91,
+       0.66
+      ],
+      0.025
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       -0.94,
+       -0.56,
+       -0.04
+      ],
+      0.02
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       1.02,
+       -0.91,
+       0.66
+      ],
+      0.025
+     ],
+     [
+      "O14_ArmoredTruck_Body",
+      [
+       0.94,
+       -0.56,
+       -0.04
+      ],
+      0.02
+     ]
+    ]
+   }
+  }
+ },
+ "O15_BankVault": {
+  "tris": 1240,
+  "parts": 6,
+  "floating": [],
+  "poses": {
+   "open60": {
+    "floating": []
+   },
+   "open90": {
+    "floating": []
+   },
+   "wheel": {
+    "floating": []
+   }
+  }
+ }
+}

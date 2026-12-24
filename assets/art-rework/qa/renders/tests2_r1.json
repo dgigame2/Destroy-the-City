@@ -1,0 +1,1706 @@
+{
+ "O17_Crane": {
+  "tris": 1224,
+  "parts": 4,
+  "mats": 1,
+  "floating": [],
+  "poses": {
+   "slew+": {
+    "floating": []
+   },
+   "slew-": {
+    "floating": []
+   },
+   "hookup": {
+    "Crane_HookxCrane_Cable": [
+     4,
+     42
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O18_CargoShip": {
+  "tris": 1176,
+  "parts": 6,
+  "mats": 1,
+  "floating": [],
+  "poses": {
+   "prop45": {
+    "CargoShip_PropellerxCargoShip_Hull": [
+     30,
+     32
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O19_Buoy": {
+  "tris": 1460,
+  "parts": 2,
+  "mats": 1,
+  "floating": [],
+  "poses": {}
+ },
+ "O20_Submarine": {
+  "tris": 1238,
+  "parts": 3,
+  "mats": 1,
+  "floating": [],
+  "poses": {
+   "prop45": {
+    "floating": []
+   }
+  }
+ },
+ "O21_CruiseShip": {
+  "tris": 776,
+  "parts": 2,
+  "mats": 1,
+  "floating": [],
+  "poses": {}
+ },
+ "O22_Bus": {
+  "tris": 1100,
+  "parts": 5,
+  "mats": 1,
+  "floating": [
+   [
+    "O22_Bus_Body",
+    [
+     -0.0,
+     -1.92,
+     -0.42
+    ],
+    0.031
+   ]
+  ],
+  "poses": {
+   "spin45": {
+    "Bus_Wheel_RLxBus_Body": [
+     12,
+     14
+    ],
+    "Bus_Wheel_FLxBus_Body": [
+     37,
+     43
+    ],
+    "Bus_Wheel_FRxBus_Body": [
+     18,
+     21
+    ],
+    "Bus_Wheel_RRxBus_Body": [
+     12,
+     14
+    ],
+    "floating": [
+     [
+      "O22_Bus_Body",
+      [
+       -0.0,
+       -1.92,
+       -0.42
+      ],
+      0.031
+     ]
+    ]
+   }
+  }
+ },
+ "O23_Train": {
+  "tris": 1488,
+  "parts": 4,
+  "mats": 1,
+  "floating": [],
+  "poses": {
+   "spin30": {
+    "Train_Axle1xTrain_Body": [
+     48,
+     40
+    ],
+    "Train_Axle2xTrain_Body": [
+     28,
+     24
+    ],
+    "Train_Axle3xTrain_Body": [
+     28,
+     24
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O24_Skyscraper": {
+  "tris": 804,
+  "parts": 4,
+  "mats": 1,
+  "floating": [],
+  "poses": {}
+ },
+ "O25_Helicopter": {
+  "tris": 748,
+  "parts": 3,
+  "mats": 1,
+  "floating": [],
+  "poses": {
+   "r45": {
+    "Helicopter_TailRotorxHelicopter_Body": [
+     8,
+     10
+    ],
+    "floating": []
+   },
+   "r20": {
+    "floating": []
+   }
+  }
+ },
+ "O26_Jet": {
+  "tris": 618,
+  "parts": 2,
+  "mats": 1,
+  "floating": [],
+  "poses": {}
+ },
+ "O27_Rocket": {
+  "tris": 614,
+  "parts": 2,
+  "mats": 1,
+  "floating": [],
+  "poses": {}
+ },
+ "O28_Satellite": {
+  "tris": 1056,
+  "parts": 4,
+  "mats": 1,
+  "floating": [],
+  "poses": {
+   "panel+": {
+    "floating": []
+   },
+   "panel90": {
+    "floating": []
+   },
+   "dish+": {
+    "Satellite_DishxSatellite_Core": [
+     0,
+     11
+    ],
+    "floating": []
+   },
+   "dishX": {
+    "Satellite_DishxSatellite_Core": [
+     0,
+     10
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O29_Meteor": {
+  "tris": 760,
+  "parts": 4,
+  "mats": 1,
+  "floating": [
+   [
+    "O29_Meteor_Tail_Outer",
+    [
+     0.38,
+     1.45,
+     1.33
+    ],
+    0.496
+   ],
+   [
+    "O29_Meteor_Tail_Outer",
+    [
+     -0.47,
+     1.12,
+     0.12
+    ],
+    0.251
+   ],
+   [
+    "O29_Meteor_Tail_Outer",
+    [
+     0.1,
+     1.93,
+     0.6
+    ],
+    0.172
+   ]
+  ],
+  "poses": {}
+ },
+ "O30_MiniBlackHole": {
+  "tris": 1464,
+  "parts": 5,
+  "mats": 1,
+  "floating": [
+   [
+    "O30_MiniBlackHole_Core",
+    [
+     0.03,
+     -0.12,
+     -0.03
+    ],
+    0.032
+   ],
+   [
+    "O30_MiniBlackHole_Lens",
+    [
+     0.2,
+     -0.49,
+     -0.59
+    ],
+    0.05
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -0.7,
+     1.09,
+     0.17
+    ],
+    0.08
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     0.88,
+     0.78,
+     0.8
+    ],
+    0.05
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.29,
+     0.91,
+     0.7
+    ],
+    0.035
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.95,
+     0.32,
+     -0.51
+    ],
+    0.146
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     0.05,
+     -1.48,
+     -0.78
+    ],
+    0.057
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     0.41,
+     -1.73,
+     -0.72
+    ],
+    0.075
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.3,
+     -1.08,
+     -0.77
+    ],
+    0.032
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.78,
+     0.13,
+     -0.4
+    ],
+    0.067
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.63,
+     0.14,
+     0.46
+    ],
+    0.077
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.31,
+     0.58,
+     0.82
+    ],
+    0.062
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.41,
+     -0.43,
+     0.16
+    ],
+    0.048
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.94,
+     0.04,
+     0.56
+    ],
+    0.046
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.45,
+     0.54,
+     -0.02
+    ],
+    0.076
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.79,
+     -0.64,
+     0.25
+    ],
+    0.045
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     0.57,
+     1.74,
+     0.87
+    ],
+    0.294
+   ]
+  ],
+  "poses": {
+   "spin": {
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskB": [
+     117,
+     14
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_Particles": [
+     22,
+     0
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskA": [
+     117,
+     14
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_Particles": [
+     40,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskA": [
+     22,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskB": [
+     40,
+     0
+    ],
+    "floating": [
+     [
+      "O30_MiniBlackHole_Core",
+      [
+       0.03,
+       -0.12,
+       -0.03
+      ],
+      0.032
+     ],
+     [
+      "O30_MiniBlackHole_DiskA",
+      [
+       -1.02,
+       0.35,
+       0.6
+      ],
+      0.059
+     ],
+     [
+      "O30_MiniBlackHole_DiskB",
+      [
+       0.4,
+       -0.79,
+       0.35
+      ],
+      0.021
+     ],
+     [
+      "O30_MiniBlackHole_Lens",
+      [
+       0.39,
+       0.05,
+       -0.59
+      ],
+      0.05
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.35,
+       0.22,
+       0.17
+      ],
+      0.247
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       0.3,
+       1.49,
+       0.72
+      ],
+      0.035
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.22,
+       -0.64,
+       -0.2
+      ],
+      0.161
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.0,
+       1.12,
+       0.8
+      ],
+      0.345
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.25,
+       -1.3,
+       -0.62
+      ],
+      0.263
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.22,
+       0.44,
+       0.36
+      ],
+      0.247
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       0.19,
+       1.5,
+       0.7
+      ],
+      0.035
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.58,
+       -1.67,
+       -0.79
+      ],
+      0.276
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.68,
+       -1.21,
+       -0.51
+      ],
+      0.228
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       0.75,
+       -1.25,
+       -0.72
+      ],
+      0.164
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.0,
+       -1.06,
+       -0.78
+      ],
+      0.201
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.43,
+       1.2,
+       0.72
+      ],
+      0.168
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.43,
+       -0.99,
+       -0.72
+      ],
+      0.343
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.24,
+       -1.74,
+       -0.77
+      ],
+      0.276
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.43,
+       -1.23,
+       -0.4
+      ],
+      0.092
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.44,
+       1.2,
+       0.49
+      ],
+      0.164
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       0.97,
+       1.2,
+       0.46
+      ],
+      0.272
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.87,
+       0.95,
+       0.62
+      ],
+      0.148
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       0.44,
+       1.28,
+       0.82
+      ],
+      0.168
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.55,
+       -0.07,
+       -0.22
+      ],
+      0.505
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.22,
+       0.64,
+       0.16
+      ],
+      0.089
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.26,
+       1.35,
+       0.56
+      ],
+      0.164
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.49,
+       -0.7,
+       -0.02
+      ],
+      0.212
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       1.64,
+       0.76,
+       0.25
+      ],
+      0.226
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -1.58,
+       -0.43,
+       0.03
+      ],
+      0.212
+     ],
+     [
+      "O30_MiniBlackHole_Particles",
+      [
+       -0.91,
+       1.58,
+       0.87
+      ],
+      0.155
+     ]
+    ]
+   }
+  }
+ },
+ "O31_Cow": {
+  "tris": 1428,
+  "parts": 10,
+  "mats": 1,
+  "floating": [
+   [
+    "O31_Cow_Head",
+    [
+     -0.23,
+     -1.77,
+     0.83
+    ],
+    0.021
+   ],
+   [
+    "O31_Cow_Head",
+    [
+     0.3,
+     -1.77,
+     0.83
+    ],
+    0.021
+   ]
+  ],
+  "poses": {
+   "legs+": {
+    "Cow_Leg_BLxCow_Body": [
+     13,
+     23
+    ],
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ]
+    ]
+   },
+   "legs-": {
+    "Cow_Leg_FLxCow_Body": [
+     15,
+     13
+    ],
+    "Cow_Leg_BRxCow_Body": [
+     13,
+     23
+    ],
+    "Cow_Leg_FRxCow_Body": [
+     19,
+     21
+    ],
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ]
+    ]
+   },
+   "head+": {
+    "Cow_HeadxCow_Body": [
+     23,
+     21
+    ],
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.87,
+       0.55
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.87,
+       0.55
+      ],
+      0.021
+     ]
+    ]
+   },
+   "head-": {
+    "Cow_HeadxCow_Body": [
+     23,
+     21
+    ],
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.61,
+       1.07
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.61,
+       1.07
+      ],
+      0.021
+     ]
+    ]
+   },
+   "jaw": {
+    "Cow_JawxCow_Head": [
+     73,
+     52
+    ],
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ]
+    ]
+   },
+   "tail": {
+    "Cow_TailxCow_Body": [
+     10,
+     9
+    ],
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ]
+    ]
+   },
+   "ears": {
+    "floating": [
+     [
+      "O31_Cow_Head",
+      [
+       -0.23,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ],
+     [
+      "O31_Cow_Head",
+      [
+       0.3,
+       -1.77,
+       0.83
+      ],
+      0.021
+     ]
+    ]
+   }
+  }
+ },
+ "O32_Shark": {
+  "tris": 980,
+  "parts": 6,
+  "mats": 1,
+  "floating": [
+   [
+    "O32_Shark_Body",
+    [
+     0.36,
+     -1.76,
+     -0.59
+    ],
+    0.034
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     0.51,
+     -1.55,
+     -0.61
+    ],
+    0.083
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     0.61,
+     -1.32,
+     -0.63
+    ],
+    0.077
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     -0.36,
+     -1.76,
+     -0.59
+    ],
+    0.034
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     -0.51,
+     -1.55,
+     -0.61
+    ],
+    0.083
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     -0.61,
+     -1.32,
+     -0.63
+    ],
+    0.077
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     -0.12,
+     -1.92,
+     -0.23
+    ],
+    0.029
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     -0.76,
+     -0.44,
+     -0.21
+    ],
+    0.032
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     0.12,
+     -1.92,
+     -0.23
+    ],
+    0.024
+   ],
+   [
+    "O32_Shark_Body",
+    [
+     0.76,
+     -0.44,
+     -0.21
+    ],
+    0.032
+   ]
+  ],
+  "poses": {
+   "jaw+": {
+    "Shark_JawxShark_Body": [
+     23,
+     28
+    ],
+    "Shark_JawxShark_FinL": [
+     0,
+     6
+    ],
+    "Shark_JawxShark_FinR": [
+     0,
+     6
+    ],
+    "floating": [
+     [
+      "O32_Shark_Body",
+      [
+       0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.51,
+       -1.55,
+       -0.61
+      ],
+      0.096
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.51,
+       -1.55,
+       -0.61
+      ],
+      0.097
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.12,
+       -1.92,
+       -0.23
+      ],
+      0.029
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.12,
+       -1.92,
+       -0.23
+      ],
+      0.024
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ]
+    ]
+   },
+   "jaw-": {
+    "Shark_JawxShark_Body": [
+     23,
+     80
+    ],
+    "floating": [
+     [
+      "O32_Shark_Body",
+      [
+       0.61,
+       -1.32,
+       -0.63
+      ],
+      0.045
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.61,
+       -1.32,
+       -0.63
+      ],
+      0.045
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.12,
+       -1.92,
+       -0.23
+      ],
+      0.029
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.12,
+       -1.92,
+       -0.23
+      ],
+      0.024
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ]
+    ]
+   },
+   "swimL": {
+    "Shark_Tail1xShark_Tail2": [
+     14,
+     26
+    ],
+    "Shark_Tail2xShark_Tail1": [
+     14,
+     26
+    ],
+    "floating": [
+     [
+      "O32_Shark_Body",
+      [
+       0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.51,
+       -1.55,
+       -0.61
+      ],
+      0.083
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.51,
+       -1.55,
+       -0.61
+      ],
+      0.083
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.12,
+       -1.92,
+       -0.23
+      ],
+      0.029
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.12,
+       -1.92,
+       -0.23
+      ],
+      0.024
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ]
+    ]
+   },
+   "swimR": {
+    "Shark_Tail1xShark_Tail2": [
+     14,
+     26
+    ],
+    "Shark_Tail2xShark_Tail1": [
+     14,
+     26
+    ],
+    "floating": [
+     [
+      "O32_Shark_Body",
+      [
+       0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.51,
+       -1.55,
+       -0.61
+      ],
+      0.083
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.51,
+       -1.55,
+       -0.61
+      ],
+      0.083
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.12,
+       -1.92,
+       -0.23
+      ],
+      0.029
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.12,
+       -1.92,
+       -0.23
+      ],
+      0.024
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ]
+    ]
+   },
+   "fins": {
+    "Shark_FinLxShark_Body": [
+     11,
+     9
+    ],
+    "Shark_FinRxShark_Body": [
+     11,
+     9
+    ],
+    "floating": [
+     [
+      "O32_Shark_Body",
+      [
+       0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.51,
+       -1.55,
+       -0.61
+      ],
+      0.083
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.36,
+       -1.76,
+       -0.59
+      ],
+      0.034
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.51,
+       -1.55,
+       -0.61
+      ],
+      0.083
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.61,
+       -1.32,
+       -0.63
+      ],
+      0.077
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.12,
+       -1.92,
+       -0.23
+      ],
+      0.029
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       -0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.12,
+       -1.92,
+       -0.23
+      ],
+      0.024
+     ],
+     [
+      "O32_Shark_Body",
+      [
+       0.76,
+       -0.44,
+       -0.21
+      ],
+      0.032
+     ]
+    ]
+   }
+  }
+ },
+ "O33_BabyDragon": {
+  "tris": 1500,
+  "parts": 11,
+  "mats": 1,
+  "floating": [
+   [
+    "O33_BabyDragon_Body",
+    [
+     -0.07,
+     0.35,
+     -0.19
+    ],
+    0.243
+   ],
+   [
+    "O33_BabyDragon_Body",
+    [
+     -0.07,
+     0.43,
+     -0.64
+    ],
+    0.122
+   ]
+  ],
+  "poses": {
+   "flapU": {
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.218
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   },
+   "flapD": {
+    "BabyDragon_WingLxBabyDragon_Body": [
+     0,
+     6
+    ],
+    "BabyDragon_WingRxBabyDragon_Body": [
+     0,
+     6
+    ],
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.243
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   },
+   "head+": {
+    "BabyDragon_HeadxBabyDragon_Body": [
+     18,
+     20
+    ],
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.243
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   },
+   "head-": {
+    "BabyDragon_HeadxBabyDragon_Body": [
+     18,
+     20
+    ],
+    "BabyDragon_HeadxBabyDragon_WingL": [
+     0,
+     10
+    ],
+    "BabyDragon_HeadxBabyDragon_WingR": [
+     0,
+     10
+    ],
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.174
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   },
+   "jaw": {
+    "BabyDragon_JawxBabyDragon_Head": [
+     30,
+     20
+    ],
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.243
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   },
+   "jaw-": {
+    "BabyDragon_JawxBabyDragon_Body": [
+     10,
+     8
+    ],
+    "BabyDragon_JawxBabyDragon_Head": [
+     30,
+     40
+    ],
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.243
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   },
+   "tail": {
+    "BabyDragon_Tail1xBabyDragon_Tail2": [
+     10,
+     11
+    ],
+    "BabyDragon_Tail2xBabyDragon_Tail1": [
+     10,
+     11
+    ],
+    "floating": [
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.35,
+       -0.19
+      ],
+      0.243
+     ],
+     [
+      "O33_BabyDragon_Body",
+      [
+       -0.07,
+       0.43,
+       -0.64
+      ],
+      0.122
+     ]
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Placa amarela de atenção">
+  <path d="M229 57 Q256 11 283 57 L472 390 Q497 434 446 434 H66 Q15 434 40 390 Z" fill="#FFD530" stroke="#171717" stroke-width="23" stroke-linejoin="round"/>
+  <path d="M229 57 Q256 11 283 57 L472 390 Q497 434 446 434 H66 Q15 434 40 390 Z" fill="none" stroke="#171717" stroke-width="23" stroke-linejoin="round"/>
+  <path d="M238 79 Q256 50 274 79 L449 387 Q460 407 437 407 H75 Q52 407 63 387 Z" fill="none" stroke="#FFF39A" stroke-width="9" stroke-linejoin="round" opacity=".92"/>
+  <path d="M231 165 Q229 149 245 149 H267 Q283 149 281 165 L272 285 Q271 300 256 300 Q241 300 240 285 Z" fill="#171717"/>
+  <circle cx="256" cy="343" r="24" fill="#171717"/>
+</svg>

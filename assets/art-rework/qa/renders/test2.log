@@ -1,0 +1,58 @@
+00:02.343  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O01_Car\O01_Car.blend"
+00:03.203  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O01_Car.png'
+00:03.203  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O02_Cone\O02_Cone.blend"
+00:03.437  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O02_Cone.png'
+00:03.437  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O03_Mailbox\O03_Mailbox.blend"
+00:03.500  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O03_Mailbox.png'
+00:03.531  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O03_0rest.png'
+00:03.562  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O03_door-70.png'
+00:03.593  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O03_door-100.png'
+00:03.625  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O03_flag+90.png'
+00:03.656  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O03_flag-90.png'
+00:03.656  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O06_Truck\O06_Truck.blend"
+00:03.750  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O06_Truck.png'
+00:03.750  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O07_IceCreamStand\O07_IceCreamStand.blend"
+00:03.812  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O07_IceCreamStand.png'
+00:03.843  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O07_0rest.png'
+00:03.890  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O07_canopy+3.png'
+00:03.922  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O07_canopy-3.png'
+00:03.968  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O07_canopy6.png'
+00:03.968  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O08_FoodCart\O08_FoodCart.blend"
+00:04.047  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O08_FoodCart.png'
+00:04.078  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O08_0rest.png'
+00:04.140  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O08_awning+5.png'
+00:04.203  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O08_awning-5.png'
+00:04.203  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O09_Plane\O09_Plane.blend"
+00:04.281  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O09_Plane.png'
+00:04.297  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O09_0rest.png'
+00:04.343  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O09_prop45.png'
+00:04.343  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O10_OilTank\O10_OilTank.blend"
+00:04.437  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O10_OilTank.png'
+00:04.453  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O10_0rest.png'
+00:04.500  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O10_needle.png'
+00:04.500  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O11_Excavator\O11_Excavator.blend"
+00:04.593  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O11_Excavator.png'
+00:04.625  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_0rest.png'
+00:04.687  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_stick+12.png'
+00:04.734  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_stick+25.png'
+00:04.797  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_stick-25.png'
+00:04.875  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_boom+20.png'
+00:04.953  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_boom-25.png'
+00:05.000  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_boom20stick12.png'
+00:05.062  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_curl-45.png'
+00:05.125  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O11_curl45.png'
+00:05.125  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O14_ArmoredTruck\O14_ArmoredTruck.blend"
+00:05.203  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O14_ArmoredTruck.png'
+00:05.234  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O14_0rest.png'
+00:05.265  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O14_doors45.png'
+00:05.312  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O14_doors90.png'
+00:05.359  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O14_doors_inv.png'
+00:05.359  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O15_BankVault\O15_BankVault.blend"
+00:05.453  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\th_O15_BankVault.png'
+00:05.468  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O15_0rest.png'
+00:05.531  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O15_open60.png'
+00:05.578  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O15_open90.png'
+00:05.609  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\r2\pose_O15_wheel.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

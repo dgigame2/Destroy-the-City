@@ -1,0 +1,111 @@
+{
+ "O30_MiniBlackHole": {
+  "tris": 1164,
+  "floating": [
+   [
+    "O30_MiniBlackHole_Core",
+    [
+     -0.03,
+     -0.11,
+     0.05
+    ],
+    0.091
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -0.77,
+     1.23,
+     0.15
+    ],
+    0.117
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.0,
+     0.99,
+     -0.05
+    ],
+    0.063
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.36,
+     0.7,
+     -0.28
+    ],
+    0.067
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.39,
+     0.41,
+     0.48
+    ],
+    0.082
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.28,
+     0.98,
+     0.68
+    ],
+    0.152
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.96,
+     0.35,
+     -0.5
+    ],
+    0.23
+   ]
+  ],
+  "poses": {
+   "spin": {
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskA1": [
+     8,
+     13
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskB": [
+     5,
+     3
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskB1": [
+     23,
+     7
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskA1": [
+     6,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskB": [
+     8,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskB1": [
+     2,
+     0
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskA": [
+     5,
+     3
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskA1": [
+     15,
+     10
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_Particles": [
+     8,
+     0
+    ],
+    "nfloat": 11
+   }
+  }
+ }
+}

@@ -1,0 +1,13 @@
+00:02.093  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O30_MiniBlackHole\O30_MiniBlackHole.blend"
+00:03.046  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n0_light.png'
+00:03.187  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n1_light.png'
+00:03.328  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n2_light.png'
+00:03.453  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n3_light.png'
+00:03.484  blend            | Read blend: "C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\objects\O30_MiniBlackHole\O30_MiniBlackHole.blend"
+00:03.812  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n0_dark.png'
+00:03.953  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n1_dark.png'
+00:04.078  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n2_dark.png'
+00:04.218  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\art-rework\qa\renders\objB_r4\_n3_dark.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

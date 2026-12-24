@@ -1,0 +1,287 @@
+{
+ "skill": "Q06_Tidal_Surge",
+ "nome": "Tidal Surge",
+ "contrato_SkillConfig": {
+  "Cooldown": 14.0,
+  "Speed": 4.0,
+  "Travel": 5.5,
+  "Size": 1.2,
+  "CityRate": 18.0,
+  "Drag": 40.0,
+  "Name": "Tidal Surge",
+  "Move": "Line",
+  "Burst": {
+   "Size": 1.5,
+   "City": 12.0,
+   "Cap": 40.0,
+   "PerItem": 0.03
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 1.375
+ },
+ "duracao": 1.375,
+ "fim_visual": 2.175,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 12,
+  "tris_unicos": 2890,
+  "instancias": 12,
+  "pico_partes": 3,
+  "pico_tris": 974,
+  "pico_t": 1.4,
+  "low_pico_partes": 2,
+  "low_pico_tris": 920
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 0,
+  "alcance_ativo": 0.96,
+  "alcance_burst": 0.97
+ },
+ "material_neon": [ "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 18,
+  "low": 5,
+  "o_que": "spray na crista, vida 0,3 s"
+ },
+ "notas": [ "A zona do servidor nasce CENTRADA no tornado; a onda e desenhada na metade da frente dela, entao nunca passa pelo caster.", "Onda1..7 sao poses: so uma visivel por vez (troca de Transparency, sem fade)." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Onda1": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.3668, 0.1663 ],
+   "size": [ 1.6, 0.9663, 0.3325 ],
+   "tris": 252
+  },
+  "Onda2": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.345, 0.4067 ],
+   "size": [ 1.84, 1.0101, 0.8133 ],
+   "tris": 252
+  },
+  "Onda3": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.4134, 0.6203 ],
+   "size": [ 2.0, 1.2928, 1.2407 ],
+   "tris": 252
+  },
+  "Onda4": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.4064, 0.6738 ],
+   "size": [ 2.0, 1.3081, 1.3475 ],
+   "tris": 252
+  },
+  "Onda5": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.3222, 0.583 ],
+   "size": [ 2.0, 1.1395, 1.1659 ],
+   "tris": 252
+  },
+  "Onda6": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.3712, 0.3586 ],
+   "size": [ 2.0, 1.2376, 0.7172 ],
+   "tris": 252
+  },
+  "Onda7": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.3812, 0.1556 ],
+   "size": [ 2.0, 1.2576, 0.3112 ],
+   "tris": 252
+  },
+  "Esteira": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0637, 0.44, 0.0496 ],
+   "size": [ 1.3703, 0.98, 0.0392 ],
+   "tris": 96
+  },
+  "Splash": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0099, -0.0059, 0.4022 ],
+   "size": [ 1.7741, 1.8015, 0.8442 ],
+   "tris": 500
+  },
+  "Espuma": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0176, 0.009, 0.0948 ],
+   "size": [ 1.8427, 1.8034, 0.1896 ],
+   "tris": 420
+  },
+  "Gotas": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0234, -0.0453, 0.1985 ],
+   "size": [ 1.4482, 1.5461, 0.5005 ],
+   "tris": 54
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 2.4, 2.3965, 0.02 ],
+   "tris": 56
+  }
+ },
+ "cores": [ "2A93AC", "1A7C98", "5CCAD2", "38A8B8", "A4F0EA", "FFFFFF", "62D0D2", "2A9DB2", "13708E", "DDF6FA", "A9DCE6", "140F1C", "00CFE6" ],
+ "partes": [
+  {
+   "name": "Limite",
+   "mesh": "Zona",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [1.225, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [1.375, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Onda1",
+   "mesh": "Onda1",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ -0.0, -0.3, 0.0 ], [ 0, 0, 0 ], [ 0.7, 1, 0.3 ], 0],
+    [0.08, [ -0.0, -0.24, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.158, [ -0.0, -0.2, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1.75 ], 0]
+   ]
+  },
+  {
+   "name": "Onda2",
+   "mesh": "Onda2",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.16, [ -0.0, -0.2, 0.0 ], [ 0, 0, 0 ], [ 1.0, 1, 0.7 ], 0],
+    [0.24, [ -0.0, -0.13, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.318, [ -0.0, -0.06, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1.2667 ], 0]
+   ]
+  },
+  {
+   "name": "Onda3",
+   "mesh": "Onda3",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.32, [ -0.0, -0.06, 0.0 ], [ 0, 0, 0 ], [ 1.0, 1, 0.8261 ], 0],
+    [0.41, [ -0.0, -0.03, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.498, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1.0435 ], 0]
+   ]
+  },
+  {
+   "name": "Onda4",
+   "mesh": "Onda4",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.5, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.02, 1, 0.96 ], 0],
+    [0.61, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.718, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.932 ], 0]
+   ]
+  },
+  {
+   "name": "Onda5",
+   "mesh": "Onda5",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.72, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.0, 1, 1.0787 ], 0],
+    [0.835, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [0.948, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.8056 ], 0]
+   ]
+  },
+  {
+   "name": "Onda6",
+   "mesh": "Onda6",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.95, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.0, 1, 1.3182 ], 0],
+    [1.05, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [1.148, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.7121 ], 0]
+   ]
+  },
+  {
+   "name": "Onda7",
+   "mesh": "Onda7",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [1.15, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.0, 1, 1.6786 ], 0],
+    [1.2625, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [1.373, [ -0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.55 ], 0]
+   ]
+  },
+  {
+   "name": "Esteira",
+   "mesh": "Esteira",
+   "anchor": "zone1",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.36, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 0.4, 1 ], 0.6],
+    [0.6, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0],
+    [1.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.05, 1, 1 ], 0],
+    [1.375, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.05, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Splash",
+   "mesh": "Splash",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [1.375, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.6, 0.45, 0.5 ], 0],
+    [1.475, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.15, 1.15, 1.15 ], 0],
+    [1.595, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.45, 1.45, 1.0 ], 0],
+    [1.795, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.5, 1.5, 0.25 ], 0],
+    [1.875, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.5, 1.5, 0.05 ], 1]
+   ]
+  },
+  {
+   "name": "Espuma",
+   "mesh": "Espuma",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [1.375, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.6, 0.6, 1 ], 0],
+    [1.595, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.5, 1.5, 1.2 ], 0],
+    [1.875, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.5, 1.5, 0.8 ], 0],
+    [2.175, [ 0.0, 0.12, 0.0 ], [ 0, 0, 0 ], [ 1.36, 1.36, 0.2 ], 1]
+   ]
+  },
+  {
+   "name": "Gotas",
+   "mesh": "Gotas",
+   "anchor": "burst",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [1.375, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.4, 0.4, 1 ], 0],
+    [1.555, [ 0.0, 0.0, 0.85 ], [ 0, 0, 20 ], [ 1.1, 1.1, 1.1 ], 0],
+    [1.695, [ 0.0, 0.0, 0.75 ], [ 0, 0, 20 ], [ 1.35, 1.35, 1.35 ], 0],
+    [1.955, [ 0.0, 0.0, -0.1 ], [ 0, 0, 40 ], [ 1.6, 1.6, 1 ], 0]
+   ]
+  }
+ ]
+}

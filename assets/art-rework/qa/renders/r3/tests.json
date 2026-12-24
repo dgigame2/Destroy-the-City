@@ -1,0 +1,164 @@
+{
+ "O01_Car": {
+  "tris": 1152,
+  "parts": 5,
+  "floating": [],
+  "poses": {}
+ },
+ "O07_IceCreamStand": {
+  "tris": 1188,
+  "parts": 9,
+  "floating": [],
+  "poses": {
+   "canopy+3": {
+    "CanopyxBody": [
+     16,
+     14
+    ],
+    "floating": []
+   },
+   "canopy-3": {
+    "CanopyxBody": [
+     16,
+     14
+    ],
+    "floating": []
+   },
+   "canopy6": {
+    "CanopyxBody": [
+     16,
+     20
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O08_FoodCart": {
+  "tris": 1452,
+  "parts": 9,
+  "floating": [],
+  "poses": {
+   "awning+5": {
+    "AwningxFrame": [
+     20,
+     18
+    ],
+    "floating": []
+   },
+   "awning-5": {
+    "AwningxFrame": [
+     20,
+     12
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O09_Plane": {
+  "tris": 1328,
+  "parts": 6,
+  "floating": [],
+  "poses": {
+   "prop45": {
+    "floating": []
+   }
+  }
+ },
+ "O11_Excavator": {
+  "tris": 1388,
+  "parts": 8,
+  "floating": [],
+  "poses": {
+   "stick+12": {
+    "floating": []
+   },
+   "stick+25": {
+    "floating": []
+   },
+   "boom12stick25": {
+    "BucketxChassis": [
+     0,
+     16
+    ],
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     23
+    ],
+    "floating": []
+   },
+   "boom20": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     13
+    ],
+    "floating": []
+   },
+   "boom12": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     23
+    ],
+    "floating": []
+   },
+   "boom6stick6": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     24
+    ],
+    "floating": []
+   },
+   "boom20stick-8": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     13
+    ],
+    "BoomxStick": [
+     22,
+     20
+    ],
+    "StickxBoom": [
+     22,
+     20
+    ],
+    "floating": []
+   },
+   "boom-25": {
+    "BoomxBody": [
+     30,
+     18
+    ],
+    "BoomxCab": [
+     25,
+     64
+    ],
+    "floating": []
+   },
+   "curl-45": {
+    "floating": []
+   },
+   "curl45": {
+    "floating": []
+   }
+  }
+ }
+}

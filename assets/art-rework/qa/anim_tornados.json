@@ -1,0 +1,364 @@
+{
+ "T01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Inner x1.5 engole as fitas Outer 0->15% dos vertices periodicamente. Fix: Inner x1 (Wind entao XY 1.05). 42 RPM preguicoso vs 66 do jogo.",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado (clip base); 55 RPM; Outer engolido 0%, Wind max 3%"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Inner x1.25 engole Outer 0->21% e Wind 0->35%. Fix: Inner x1 e Wind XY 1.08 (Wind a medir).",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado (clip base); Outer 0%, Wind max 7%; skins C/P: Wind 22% engolido"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Inner x1.25 engole Wind 0->15%. Fix: Inner XY 0.94 (medido: 5%).",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado (clip base); Wind 0%; Crown 18-24% (36% estatico)"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; Outer some ate 10% por instantes",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Inner x1.5 engole Outer 1->25% e fura o labio. Fix: Inner x1 e Wind XY 1.08.",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado (clip base); Outer 0%, Wind max 10%; skins C/P: Wind 22% engolido"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": "-",
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "so movimento (geometria em retrabalho): Outer engolido varia 13-29%. Fix: Inner x1 (max 20%), conferir apos nova geometria.",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": "-",
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado (clip base); so movimento; Outer 12% (16% estatico)"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": "-",
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "so movimento: Outer engolido 4->23%, Crown 1->16%. Fix: Inner x1 (max 7%), rodar o gerador apos nova geometria.",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": "-",
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado (clip base); so movimento; Outer 5-6% (6% estatico)"
+   ],
+   "aprovado": true
+  }
+ ],
+ "T10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; movimento mais discreto dos 14",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; cristais rigidos (Debris x1.5) entram um pouco na parede",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ],
+ "T14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado",
+    "Emenda do loop ok (JSON e video); pe fixo; sway dentro da faixa do doc."
+   ],
+   "aprovado": true
+  }
+ ]
+}

@@ -1,0 +1,181 @@
+{
+ "O30_MiniBlackHole": {
+  "tris": 1356,
+  "floating": [
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -0.77,
+     1.23,
+     0.15
+    ],
+    0.117
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.0,
+     0.99,
+     -0.05
+    ],
+    0.063
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.36,
+     0.7,
+     -0.28
+    ],
+    0.067
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.39,
+     0.41,
+     0.48
+    ],
+    0.082
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     1.28,
+     0.98,
+     0.68
+    ],
+    0.152
+   ],
+   [
+    "O30_MiniBlackHole_Particles",
+    [
+     -1.96,
+     0.35,
+     -0.5
+    ],
+    0.23
+   ]
+  ],
+  "poses": {
+   "spin": {
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskA": [
+     1,
+     3
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskA1": [
+     9,
+     8
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskA2": [
+     5,
+     2
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_DiskB1": [
+     4,
+     6
+    ],
+    "MiniBlackHole_DiskBxMiniBlackHole_Particles": [
+     8,
+     0
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskA1": [
+     3,
+     9
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskA2": [
+     0,
+     3
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskB": [
+     1,
+     3
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskB1": [
+     16,
+     7
+    ],
+    "MiniBlackHole_DiskAxMiniBlackHole_DiskB2": [
+     8,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskA1": [
+     6,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskB": [
+     8,
+     0
+    ],
+    "MiniBlackHole_ParticlesxMiniBlackHole_DiskB1": [
+     2,
+     0
+    ],
+    "nfloat": 10
+   }
+  }
+ },
+ "O31_Cow": {
+  "tris": 1468,
+  "floating": [],
+  "poses": {
+   "legs+": {
+    "Cow_Leg_FLxCow_Body": [
+     20,
+     19
+    ],
+    "Cow_Leg_FRxCow_Body": [
+     24,
+     26
+    ],
+    "Cow_Leg_BLxCow_Body": [
+     13,
+     23
+    ],
+    "nfloat": 0
+   },
+   "legs-": {
+    "Cow_Leg_BRxCow_Body": [
+     13,
+     23
+    ],
+    "Cow_Leg_FRxCow_Body": [
+     24,
+     25
+    ],
+    "nfloat": 0
+   },
+   "head+": {
+    "nfloat": 0
+   },
+   "head-": {
+    "Cow_HeadxCow_Body": [
+     24,
+     37
+    ],
+    "nfloat": 0
+   },
+   "jaw": {
+    "Cow_JawxCow_Head": [
+     75,
+     51
+    ],
+    "nfloat": 0
+   },
+   "tail": {
+    "nfloat": 0
+   },
+   "ears": {
+    "Cow_EarRxCow_Head": [
+     14,
+     8
+    ],
+    "Cow_EarLxCow_Head": [
+     14,
+     8
+    ],
+    "nfloat": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,216 @@
+{
+ "skill": "Q02_Dust_Dash",
+ "nome": "Dust Dash",
+ "contrato_SkillConfig": {
+  "Cooldown": 8.0,
+  "Duration": 1.4,
+  "SpeedBoost": 2.6,
+  "Size": 0.9,
+  "CityRate": 4.8,
+  "Pull": 15.0,
+  "Name": "Dust Dash",
+  "Move": "Self",
+  "Burst": {
+   "Size": 1.5,
+   "City": 2.9,
+   "Cap": 20.0,
+   "PerItem": 0.05
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 1.4
+ },
+ "duracao": 1.4,
+ "fim_visual": 1.9,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 6,
+  "tris_unicos": 1906,
+  "instancias": 8,
+  "pico_partes": 6,
+  "pico_tris": 1316,
+  "pico_t": 0.53,
+  "low_pico_partes": 4,
+  "low_pico_tris": 1076
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 1.107,
+  "alcance_ativo": 1.0,
+  "alcance_burst": 1.0
+ },
+ "material_neon": [ "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 20,
+  "low": 6,
+  "o_que": "poeira solta no mundo atras do pe, vida 0,4 s, cor DEC496"
+ },
+ "notas": [ "O tornado e quem corre (SpeedBoost 2,6); o caminho da previa (3R) e so ilustracao, a peca segue o caster.", "O bonus por destruidos nao muda o raio: variar so a altura da Coroa." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Saia": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0162, -0.0068, 0.1711 ],
+   "size": [ 1.557, 1.5886, 0.6564 ],
+   "tris": 740
+  },
+  "Arrasto": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.17, 0.425 ],
+   "size": [ 1.4812, 1.34, 0.65 ],
+   "tris": 168
+  },
+  "Nuvem": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0227, 0.0147, 0.0056 ],
+   "size": [ 0.9574, 0.9969, 0.5019 ],
+   "tris": 120
+  },
+  "Coroa": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0063, -0.0227, 0.2392 ],
+   "size": [ 1.8749, 1.7838, 0.6682 ],
+   "tris": 776
+  },
+  "Torroes": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0359, 0.0497, 0.1241 ],
+   "size": [ 1.7623, 1.8062, 0.168 ],
+   "tris": 54
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 1.8, 1.8, 0.02 ],
+   "tris": 48
+  }
+ },
+ "cores": [ "EBD3A2", "D0B07A", "DEC38F", "8E6A3C", "644826", "B58A58", "140F1C", "FFA31A" ],
+ "partes": [
+  {
+   "name": "Limite",
+   "mesh": "Zona",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [1.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [1.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Saia",
+   "mesh": "Saia",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.1, 1.1, 0.3 ], 0.15],
+    [0.14, [ 0.0, 0.0, 0.0 ], [ 0, 0, -50 ], [ 0.72, 0.72, 1.25 ], 0.15],
+    [0.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, -110 ], [ 1, 1.04, 0.9 ], 0.15],
+    [1.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, -520 ], [ 1, 1, 1 ], 0.15],
+    [1.39, [ 0.0, 0.0, 0.0 ], [ 0, 0, -580 ], [ 0.8, 0.8, 1.3 ], 0.15]
+   ]
+  },
+  {
+   "name": "Arrasto",
+   "mesh": "Arrasto",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.1, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.6, 0.3, 0.6 ], 0.6],
+    [0.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.25],
+    [0.7, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.04, 0.95, 1.15 ], 0.25],
+    [1.05, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.25],
+    [1.28, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.95, 1, 0.8 ], 0.25],
+    [1.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.7, 0.6, 0.5 ], 1]
+   ]
+  },
+  {
+   "name": "Nuvem1",
+   "mesh": "Nuvem",
+   "anchor": "caster",
+   "low": true,
+   "decor": true,
+   "keys": [
+    [0.2, [ -0.1412, 0.35, 0.2 ], [ 0, 0, -12 ], [ 0.5, 0.5, 0.5 ], 0.1],
+    [0.4, [ -0.1694, 0.85, 0.35 ], [ 0, 0, -12 ], [ 1.1, 1.1, 1.1 ], 0.2],
+    [0.64, [ -0.1835, 1.3, 0.62 ], [ 0, 0, -12 ], [ 1.15, 1.15, 1.15 ], 0.95],
+    [0.655, [ -0.1412, 0.35, 0.2 ], [ 0, 0, -12 ], [ 0.05, 0.05, 0.05 ], 0.95],
+    [0.68, [ -0.223, 0.35, 0.2 ], [ 0, 0, -12 ], [ 0.5, 0.5, 0.5 ], 0.1],
+    [0.88, [ -0.2676, 0.85, 0.35 ], [ 0, 0, -12 ], [ 1.1, 1.1, 1.1 ], 0.2],
+    [1.12, [ -0.2899, 1.3, 0.62 ], [ 0, 0, -12 ], [ 1.15, 1.15, 1.15 ], 0.95],
+    [1.135, [ -0.223, 0.35, 0.2 ], [ 0, 0, -12 ], [ 0.05, 0.05, 0.05 ], 0.95]
+   ]
+  },
+  {
+   "name": "Nuvem2",
+   "mesh": "Nuvem",
+   "anchor": "caster",
+   "low": false,
+   "decor": true,
+   "keys": [
+    [0.36, [ -0.0154, 0.35, 0.2 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.5 ], 0.1],
+    [0.56, [ -0.0185, 0.85, 0.35 ], [ 0, 0, 0 ], [ 1.1, 1.1, 1.1 ], 0.2],
+    [0.8, [ -0.02, 1.3, 0.62 ], [ 0, 0, 0 ], [ 1.15, 1.15, 1.15 ], 0.95],
+    [0.815, [ -0.0154, 0.35, 0.2 ], [ 0, 0, 0 ], [ 0.05, 0.05, 0.05 ], 0.95],
+    [0.84, [ 0.2454, 0.35, 0.2 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.5 ], 0.1],
+    [1.04, [ 0.2945, 0.85, 0.35 ], [ 0, 0, 0 ], [ 1.1, 1.1, 1.1 ], 0.2],
+    [1.28, [ 0.319, 1.3, 0.62 ], [ 0, 0, 0 ], [ 1.15, 1.15, 1.15 ], 0.95],
+    [1.295, [ 0.2454, 0.35, 0.2 ], [ 0, 0, 0 ], [ 0.05, 0.05, 0.05 ], 0.95]
+   ]
+  },
+  {
+   "name": "Nuvem3",
+   "mesh": "Nuvem",
+   "anchor": "caster",
+   "low": false,
+   "decor": true,
+   "keys": [
+    [0.52, [ 0.1654, 0.35, 0.2 ], [ 0, 0, 12 ], [ 0.5, 0.5, 0.5 ], 0.1],
+    [0.72, [ 0.1985, 0.85, 0.35 ], [ 0, 0, 12 ], [ 1.1, 1.1, 1.1 ], 0.2],
+    [0.96, [ 0.2151, 1.3, 0.62 ], [ 0, 0, 12 ], [ 1.15, 1.15, 1.15 ], 0.95],
+    [0.975, [ 0.1654, 0.35, 0.2 ], [ 0, 0, 12 ], [ 0.05, 0.05, 0.05 ], 0.95]
+   ]
+  },
+  {
+   "name": "Coroa",
+   "mesh": "Coroa",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [1.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 0.6 ], 0.1],
+    [1.52, [ 0.0, 0.0, 0.0 ], [ 0, 0, -14 ], [ 1.25, 1.25, 1.5 ], 0.1],
+    [1.65, [ 0.0, 0.0, 0.0 ], [ 0, 0, -20 ], [ 1.5, 1.5, 1.1 ], 0.1],
+    [1.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, -26 ], [ 1.5, 1.5, 0.25 ], 1]
+   ]
+  },
+  {
+   "name": "Torroes",
+   "mesh": "Torroes",
+   "anchor": "burst",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [1.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 1 ], 0],
+    [1.54, [ 0.0, 0.0, 0.45 ], [ 0, 0, -20 ], [ 1.1, 1.1, 1.4 ], 0],
+    [1.68, [ 0.0, 0.0, 0.42 ], [ 0, 0, -20 ], [ 1.4, 1.4, 1.4 ], 0],
+    [1.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, -40 ], [ 1.55, 1.55, 0.6 ], 0]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "O11_Excavator": {
+  "tris": 1388,
+  "parts": 8,
+  "floating": [],
+  "poses": {
+   "b20s12": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     13
+    ],
+    "floating": []
+   },
+   "b12s12": {
+    "BoomxBody": [
+     30,
+     28
+    ],
+    "BoomxCab": [
+     25,
+     23
+    ],
+    "floating": []
+   },
+   "b-10": {
+    "BoomxBody": [
+     30,
+     26
+    ],
+    "BoomxCab": [
+     25,
+     27
+    ],
+    "floating": []
+   },
+   "b-15": {
+    "BoomxBody": [
+     30,
+     22
+    ],
+    "BoomxCab": [
+     25,
+     35
+    ],
+    "floating": []
+   },
+   "b-25v": {
+    "BoomxBody": [
+     30,
+     18
+    ],
+    "BoomxCab": [
+     25,
+     64
+    ],
+    "floating": []
+   }
+  }
+ }
+}

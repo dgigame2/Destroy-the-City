@@ -1,0 +1,161 @@
+{
+ "skill": "Q01_Wind_Burst",
+ "nome": "Wind Burst",
+ "contrato_SkillConfig": {
+  "Cooldown": 4.0,
+  "Speed": 5.0,
+  "Travel": 7.0,
+  "Size": 0.9,
+  "CityRate": 4.2,
+  "Pull": -40.0,
+  "Name": "Wind Burst",
+  "Move": "Line",
+  "Hit": {
+   "From": 0.3,
+   "To": 4.0,
+   "Size": 1.15
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 1.4
+ },
+ "duracao": 1.4,
+ "fim_visual": 1.4,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 3,
+  "tris_unicos": 318,
+  "instancias": 5,
+  "pico_partes": 5,
+  "pico_tris": 474,
+  "pico_t": 0.03,
+  "low_pico_partes": 4,
+  "low_pico_tris": 396
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.021,
+  "decor_passa_R": 0,
+  "alcance_ativo": 1.02,
+  "alcance_burst": null
+ },
+ "material_neon": [ "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 12,
+  "low": 0,
+  "o_que": "riscos finos atras da cauda, vida 0,25 s"
+ },
+ "notas": [ "Sem explosao final (NoEndFx).", "A malha segue o centro do dano (Hit: 0,3R a 4R na frente do ponto do desenho antigo), nao Skills.drawn." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Foice": {
+   "pivot": [ 0.0, 0.0, 0.6 ],
+   "center": [ 0.0, -0.4041, 0.5999 ],
+   "size": [ 1.6759, 1.2844, 0.5128 ],
+   "tris": 78
+  },
+  "Cauda": {
+   "pivot": [ 0.0, 0.0, 0.6 ],
+   "center": [ -0.0056, 0.25, 0.6381 ],
+   "size": [ 1.0093, 1.4, 0.6543 ],
+   "tris": 192
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 2.3, 2.3, 0.02 ],
+   "tris": 48
+  }
+ },
+ "cores": [ "DCF0FF", "A9CFE8", "FFFFFF", "76ADD2", "CFE8F8", "9FCDEC", "140F1C", "1FA2FF" ],
+ "partes": [
+  {
+   "name": "Limite",
+   "mesh": "Zona",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [1.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [1.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Foice1",
+   "mesh": "Foice",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.33, 0.6 ], [ 0, 0, 0 ], [ 0.35, 0.35, 0.5 ], 0.6],
+    [0.1, [ 0.0, 0.28, 0.6 ], [ 0, 0, 0 ], [ 0.75, 0.5, 0.9 ], 0],
+    [0.28, [ 0.0, -0.02, 0.6 ], [ 0, 0.0, 0 ], [ 1.0, 1.0, 1.0 ], 0],
+    [0.6, [ 0.0, -0.08, 0.6 ], [ 0, 6.0, 0 ], [ 1.0, 1.0, 1.0 ], 0],
+    [0.95, [ 0.0, 0.02, 0.6 ], [ 0, -5.0, 0 ], [ 0.96, 1.05, 0.9 ], 0],
+    [1.18, [ 0.0, -0.02, 0.6 ], [ 0, -5.0, 0 ], [ 0.92, 1.08, 0.85 ], 0],
+    [1.31, [ 0.0, -0.02, 0.6 ], [ 0, -5.0, 0 ], [ 0.85, 1.1, 0.75 ], 0.05],
+    [1.4, [ 0.0, -0.02, 0.6 ], [ 0, -5.0, 0 ], [ 0.6, 1.1, 0.3 ], 1]
+   ]
+  },
+  {
+   "name": "Foice2",
+   "mesh": "Foice",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.47, 0.6 ], [ 0, 32, 0 ], [ 0.35, 0.35, 0.5 ], 0.6],
+    [0.1, [ 0.0, 0.42, 0.6 ], [ 0, 32, 0 ], [ 0.555, 0.37, 0.666 ], 0],
+    [0.28, [ 0.0, 0.12, 0.6 ], [ 0, 19.2, 0 ], [ 0.74, 0.74, 0.74 ], 0],
+    [0.6, [ 0.0, 0.06, 0.6 ], [ 0, -13.2, 0 ], [ 0.74, 0.74, 0.74 ], 0],
+    [0.95, [ 0.0, 0.16, 0.6 ], [ 0, 20.6, 0 ], [ 0.7104, 0.777, 0.666 ], 0],
+    [1.18, [ 0.0, 0.12, 0.6 ], [ 0, 20.6, 0 ], [ 0.6808, 0.7992, 0.629 ], 0],
+    [1.31, [ 0.0, 0.12, 0.6 ], [ 0, 20.6, 0 ], [ 0.629, 0.814, 0.555 ], 0.05],
+    [1.4, [ 0.0, 0.12, 0.6 ], [ 0, 20.6, 0 ], [ 0.444, 0.814, 0.222 ], 1]
+   ]
+  },
+  {
+   "name": "Foice3",
+   "mesh": "Foice",
+   "anchor": "zone1",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.67, 0.6 ], [ 0, -38, 0 ], [ 0.35, 0.35, 0.5 ], 0.6],
+    [0.1, [ 0.0, 0.62, 0.6 ], [ 0, -38, 0 ], [ 0.375, 0.25, 0.45 ], 0],
+    [0.28, [ 0.0, 0.32, 0.6 ], [ 0, -22.8, 0 ], [ 0.5, 0.5, 0.5 ], 0],
+    [0.6, [ 0.0, 0.26, 0.6 ], [ 0, 28.8, 0 ], [ 0.5, 0.5, 0.5 ], 0.1],
+    [0.95, [ 0.0, 0.36, 0.6 ], [ 0, -35.4, 0 ], [ 0.48, 0.525, 0.45 ], 0.1],
+    [1.18, [ 0.0, 0.32, 0.6 ], [ 0, -35.4, 0 ], [ 0.46, 0.54, 0.425 ], 0.1],
+    [1.31, [ 0.0, 0.32, 0.6 ], [ 0, -35.4, 0 ], [ 0.425, 0.55, 0.375 ], 0.15],
+    [1.4, [ 0.0, 0.32, 0.6 ], [ 0, -35.4, 0 ], [ 0.3, 0.55, 0.15 ], 1]
+   ]
+  },
+  {
+   "name": "Cauda",
+   "mesh": "Cauda",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, -0.1, 0.6 ], [ 0, 0, 0 ], [ 0.4, 0.2, 0.5 ], 1],
+    [0.14, [ 0.0, -0.1, 0.6 ], [ 0, 0, 0 ], [ 0.7, 0.5, 0.8 ], 0.1],
+    [0.4, [ 0.0, 0.0, 0.6 ], [ 0, 14, 0 ], [ 1, 1, 1 ], 0.1],
+    [0.85, [ 0.0, 0.0, 0.6 ], [ 0, -16, 0 ], [ 1, 1, 1 ], 0.1],
+    [1.31, [ 0.0, 0.0, 0.6 ], [ 0, 8, 0 ], [ 1, 1, 1 ], 0.15],
+    [1.4, [ 0.0, 0.0, 0.6 ], [ 0, 8, 0 ], [ 1, 0.95, 0.5 ], 1]
+   ]
+  }
+ ]
+}

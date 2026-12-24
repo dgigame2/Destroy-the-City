@@ -1,0 +1,954 @@
+{
+ "O01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "inclinação de 5° e rodas quase imperceptíveis: subir para 8-10° e marcar o cubo da roda"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "idle gira 360° em 4 s; spec pede rotação muito discreta: 12-16 s ou balanço +-20°"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "chaves de 0,05 s (1,5 frame) viram tremor: espaçar >=0,1 s",
+    "flash apaga o padrão diagonal da faixa"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "antecipação invisível até 0,5 s (giro da válvula e 6° não leem): inclinar/virar o corpo >=12° e comprimir antes do jato",
+    "spec pede orientar a boca ao ponto"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "flash troca o material da parte inteira e apaga a identidade; usar brilho parcial (tint ~40% ou faixa/Part própria) (caminhão inteiro vira menta, parece congelado)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "flash troca o material da parte inteira e apaga a identidade; usar brilho parcial (tint ~40% ou faixa/Part própria) (cone vira cinza-gelo)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "flash da janela não aparece; bob de 0,06 não lê: brilho visível na vitrine e bob >=0,15"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "arco curto e baixo (~meio avião), não 'amplo e alto': aim não pode anular a altura; subir root z e x",
+    "roll de 24-28° deixa o avião de perfil e as asas somem 1,8-2,4 s",
+    "chaves lineares: trajetória em segmentos retos, usar ease/spline"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "passagem ainda pequena: lateral ±2,8 (~0,7 envergadura) e x parado em 2,8 de 1,85 a 2,4 s (paira de frente): x ±4,5, sem platô"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "conchada lê pouco: Boom ~18°, Bucket -25 a +45"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "inclinação de 4° imperceptível: 8-10°"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O15": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 7.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "pictograma de Scrap e luz quente não aparecem (fx em y=-1,0 fica dentro da porta): mover para y<=-2,3 e abrir a porta 55-60°"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O16": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O17": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "balanço do gancho é torção no próprio eixo, invisível: pendular a partir da ponta da lança",
+    "yaw da lança e içamento pequenos para tela de celular"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O18": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O19": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O20": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O21": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O22": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 7,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "flash troca o material da parte inteira e apaga a identidade; usar brilho parcial (tint ~40% ou faixa/Part própria) (ônibus inteiro vira bege, janelas somem)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O23": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O24": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "flash troca o material da parte inteira e apaga a identidade; usar brilho parcial (tint ~40% ou faixa/Part própria) (torre-base fica branca 2 vezes)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O25": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "avanço e atitude tímidos: passagem mais longa, tilt -15/+20 e cauda com atraso"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O26": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "rasante quase não se desloca e fica parado de perfil 1,3-2,2 s: arco 1,5x maior, retorno contínuo com ease"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "rasante pequeno e quase parado 1,2-1,55 s: x ±4,5, curva contínua sem platô"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O27": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "antecipação fraca (só z -0,18): squash do corpo 1,08/0,9 em 0,3-0,45 s"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O28": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 7.5,
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "prato (20°) e painéis (14°) imperceptíveis, corpo quase parado: virar o corpo+prato ao alvo 30-40°, painéis 30°, recuo no pulso"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "prato se solta do corpo (vão visível 0,45-1,8 s): Dish pos y de -0,15/-0,2 para no máximo -0,04, ou girar no ponto de fixação"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O29": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 7,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "flash troca o material da parte inteira e apaga a identidade; usar brilho parcial (tint ~40% ou faixa/Part própria) (rocha vira bege liso, fissuras somem: deveriam acender)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O30": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8.5,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "no pulso (1,15-1,3 s) a Lens a 1,2 aparece como casca cinza ao redor do núcleo: limitar a 1,05 ou garantir transparência",
+    "convergência (0,85) e partículas fracas: 0,75",
+    "interpenetração discos/núcleo medida (até +1,4) mas lê como energia; sem corte visível que reprove"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O31": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "salto não aparece: aim puxa para baixo e anula root z (sobe pouco e desce): aim=0 até 0,4 s, pico z~1,8, avançar só na descida"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O32": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 7.5,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "salto em arco não existe: aim (-2,5 z) cancela root z=1,7, tubarão só mergulha: z~3 ou aim só depois de 0,85 s",
+    "antecipação e cauda fracas vistas de 3/4"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "O33": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 8,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "criatura quase estática: asas 28-42° escondidas atrás do corpo, cabeça 7°: asas 50° abertas, cabeça recua 15° e projeta no sopro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": "-",
+    "proporcao": "-",
+    "materiais": "-",
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ]
+}

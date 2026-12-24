@@ -1,0 +1,175 @@
+{
+ "skill": "Q10_Spiral_Devastation",
+ "nome": "Spiral Devastation",
+ "contrato_SkillConfig": {
+  "Cooldown": 11.0,
+  "Ahead": 2.0,
+  "Duration": 5.0,
+  "Size": 3.2,
+  "CityRate": 1.3,
+  "Pull": 60.0,
+  "Name": "Spiral Devastation",
+  "Move": "Fixed",
+  "Aim": {
+   "Range": 6.0,
+   "TapSeconds": 4.0
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 5.0
+ },
+ "duracao": 5.0,
+ "fim_visual": 5.0,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 5,
+  "tris_unicos": 1172,
+  "instancias": 6,
+  "pico_partes": 6,
+  "pico_tris": 1352,
+  "pico_t": 1.5,
+  "low_pico_partes": 3,
+  "low_pico_tris": 800
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 0,
+  "alcance_ativo": 0.99,
+  "alcance_burst": null
+ },
+ "particulas_sugeridas": {
+  "max_vivas": 16,
+  "low": 0,
+  "o_que": "gotas na borda; rastro curto so de orb realmente coletada"
+ },
+ "notas": [ "O chao nao tem buraco: a borda sobe 0,45R e o centro fica rente ao solo, dando fundo sem furar o piso.", "Sem mira a zona (2R a frente, raio 3,2R) cobre o proprio caster." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Agua": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.2033 ],
+   "size": [ 6.36, 6.36, 0.3722 ],
+   "tris": 312
+  },
+  "Espuma": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.1984, 0.0, 0.2475 ],
+   "size": [ 5.7033, 5.8014, 0.3151 ],
+   "tris": 360
+  },
+  "Correntes": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.266 ],
+   "size": [ 4.9029, 4.9029, 0.2121 ],
+   "tris": 192
+  },
+  "Grumos": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0777, -0.0181, 0.3033 ],
+   "size": [ 5.9034, 5.9798, 0.2773 ],
+   "tris": 180
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.03 ],
+   "size": [ 6.4, 6.4, 0.0 ],
+   "tris": 128
+  }
+ },
+ "cores": [ "3CCBB8", "1FA79B", "00A896", "0B8480", "8CEBDD", "0B7F7C", "07565C", "031C28", "A9DCE6", "DDF6FA", "FFFFFF", "D8FFF6" ],
+ "partes": [
+  {
+   "name": "Limite",
+   "mesh": "Zona",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.05],
+    [4.7, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.05],
+    [5.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Agua",
+   "mesh": "Agua",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.35, 0.35, 0.1 ], 0],
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, -30 ], [ 1, 1, 0.6 ], 0],
+    [1.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -110 ], [ 1, 1, 1.1 ], 0],
+    [3.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -480 ], [ 1, 1, 1.35 ], 0],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -560 ], [ 1, 1, 0.6 ], 0],
+    [5.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -590 ], [ 0.8, 0.8, 0.05 ], 1]
+   ]
+  },
+  {
+   "name": "Espuma",
+   "mesh": "Espuma",
+   "anchor": "zone1",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.15, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.6, 0.6, 0.3 ], 1],
+    [0.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -45 ], [ 1, 1, 0.7 ], 0],
+    [1.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -150 ], [ 1, 1, 1.15 ], 0],
+    [3.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -720 ], [ 1, 1, 1.4 ], 0],
+    [4.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -840 ], [ 0.85, 0.85, 0.7 ], 0],
+    [5.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -900 ], [ 0.3, 0.3, 0.1 ], 0.6]
+   ]
+  },
+  {
+   "name": "Correntes",
+   "mesh": "Correntes",
+   "anchor": "zone1",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.7 ], 1],
+    [0.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -100 ], [ 1, 1, 0.7 ], 0],
+    [3.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -980 ], [ 1, 1, 1.4 ], 0],
+    [4.7, [ 0.0, 0.0, 0.0 ], [ 0, 0, -1180 ], [ 0.5, 0.5, 0.4 ], 1]
+   ]
+  },
+  {
+   "name": "Grumos1",
+   "mesh": "Grumos",
+   "anchor": "zone1",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [0.6, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.4 ], 0],
+    [1.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -130 ], [ 0.8, 0.8, 1.2 ], 0],
+    [2.34, [ 0.0, 0.0, -0.02 ], [ 0, 0, -420 ], [ 0.14, 0.14, 0.4 ], 0],
+    [2.4, [ 0.0, 0.0, -0.02 ], [ 0, 0, 37 ], [ 1, 1, 0.4 ], 0],
+    [3.3, [ 0.0, 0.0, -0.02 ], [ 0, 0, -93 ], [ 0.8, 0.8, 1.2 ], 0],
+    [4.14, [ 0.0, 0.0, -0.02 ], [ 0, 0, -383 ], [ 0.14, 0.14, 0.4 ], 0]
+   ]
+  },
+  {
+   "name": "Grumos2",
+   "mesh": "Grumos",
+   "anchor": "zone1",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [1.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.4 ], 0],
+    [2.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, -130 ], [ 0.8, 0.8, 1.2 ], 0],
+    [3.24, [ 0.0, 0.0, -0.02 ], [ 0, 0, -420 ], [ 0.14, 0.14, 0.4 ], 0]
+   ]
+  }
+ ]
+}

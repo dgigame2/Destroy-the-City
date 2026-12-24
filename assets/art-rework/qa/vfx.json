@@ -1,0 +1,644 @@
+{
+ "Q01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro (transparência 0,45): traço >=0,1R, contorno escuro, transparência <=0,15",
+    "depois de 1,15 s a rajada quase some com a zona ainda ativa: manter opacidade até ~1,3 s"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": 8.5,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Saia e Coroa leem como rosca/anéis lisos empilhados (o documento pede volumes irregulares): quebrar com gomos de alturas e raios diferentes",
+    "arrasto lê pouco na câmera de jogo (só 4 fitas finas): rastro de poeira inclinado para trás mais largo/alto"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": 9,
+    "legibilidade": 7.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "aviso de 0,35 s quase invisível em chão claro: anel azul saturado >=0,12R com contorno escuro",
+    "raio fica cinza e fino (tronco em caixas): branco/azul sem sombreado por face, tronco ~1,5x",
+    "nuvem tapa o impacto em câmera alta: reduzir ~30% ou subir"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "na descida e no contato o raio lê como poste/seta apontando para cima: amplitude do zigue-zague 2x, tronco ~30% mais fino com borda azul, ponta afilada no chão"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 8.5,
+    "materiais": 8.5,
+    "movimento": 8.5,
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "coroa de icosferas opacas lê como anel de pedras e tapa a área em vista alta: achatar, variar tamanhos, abrir vãos",
+    "chuva (r 0,034) some em chão claro: riscos ~2x, tom mais contrastante",
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "chuva lê como espinhos subindo do chão (cones grossos e verticais): riscos ~metade da largura, 2x mais longos, inclinados 15-20 graus, ponta afilada em cima"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": 8.5,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "face com listras verticais alternadas lê como concha/guarda-sol: degradê horizontal (base escura, topo claro, espuma só na crista)",
+    "Splash em agulhas lê como cristal de gelo: línguas curtas arredondadas e gotas",
+    "no início a onda nasce dentro do tornado: deslocar a arte para a metade dianteira",
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Splash lê como velas/dedos em coluna: 40% mais baixo, línguas curvadas para fora em parábola, alturas variadas, pontas afiladas e gotas soltas"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "impacto ainda lê como colunas/presas curtas dentro de uma boia branca: línguas 50% mais finas curvando para fora (o topo desce), anel de espuma quebrado em pedaços como no Q11",
+    "lábio branco da onda é uma cúpula lisa (lê concha/casco): borda serrilhada com 3-5 dentes de espuma e teal aparecendo entre eles"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "rastro lê como ladrilhos pentagonais soltos: faixa irregular contínua de brasa com chamas",
+    "topo do mini funil é disco amarelo fechado e se confunde com o caster: abrir o centro, base/núcleo mais escuros"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mini funil ficou escuro demais, lê como pote/rocha: escuro só no terço de baixo, parede superior laranja/amarela (Neon), manter o miolo aberto"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro (a borda 1R->3R é a única leitura do alcance, a arte fica em ~78%)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9.5
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": 8.5,
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Parede/ParedeAlta leem como pneus/anéis sólidos, não poeira: substituir por nuvens facetadas irregulares (puffs) semitransparentes com vãos",
+    "cinza (tetraedros 0,06) some no celular: menos peças, 2x maiores",
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "anéis Vento sólidos dominam e leem como aros: arcos <120 graus, mais finos e transparentes",
+    "puffs lisos leem como seixos: sobrepor em 2-3 alturas com mais jitter; cinza em riscos diagonais caindo, 2x a quantidade"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "puffs da base lisos leem como pedras: cada puff = 3-5 bolas sobrepostas de tamanhos diferentes (como a nuvem do Q04), alpha ~0.5, em 2 alturas"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro",
+    "menor: Splash final lê como flor de pétalas; coral ocupa só o miolo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "estouro final virou boia branca lisa: anel de espuma quebrado em 8-10 pedaços com vãos, mais fino, com gotas subindo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pedaços de espuma lisos e iguais leem como pétalas/comprimidos: cada pedaço = 2-3 bolhas irregulares de tamanhos diferentes, giro variado"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": 9,
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "funis leem como cones/petecas com tampa lisa: boca aberta escura e faixas espirais torcidas como na prancha",
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro",
+    "rastro orbital quase invisível"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 9,
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "funis leem como copos pretos: corpo turquesa (#20B2AA), escuro só dentro da boca; 3 faixas 2x mais largas saindo ~15% do cone (dentro da zona), com vãos"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 7,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "as 5 zonas reais (roxo fino, transparência 0,25) são invisíveis e os anéis decorativos 'Vento' brilham mais: lê como anel de dano contínuo. Marcadores fortes; Vento mais transparente, curto e interrompido",
+    "presas pretas somem em chão escuro: aresta violeta clara"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ],
+ "Q14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": 8,
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "1,5-2,6 s fica parado (pressão não lê): pulsar escala/cor da lava e jatos 2x",
+    "placas pentagonais regulares leem como porcas soltas: placas irregulares encostadas nas fissuras",
+    "Limite da zona (traços 'Zona') some em chão claro e é fraco no escuro (4R)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 8.5,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "jatos são pirâmides vermelhas chapadas (lê cristal) e a pressão quase não se mexe na câmera de jogo: línguas curvas com miolo amarelo, altura pulsando em ciclo, e pulso de luz do centro à borda entre 2,2 e 3 s"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": 9,
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [],
+   "aprovado": true
+  }
+ ]
+}

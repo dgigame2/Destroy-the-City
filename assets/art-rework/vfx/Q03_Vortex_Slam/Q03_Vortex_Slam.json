@@ -1,0 +1,193 @@
+{
+ "skill": "Q03_Vortex_Slam",
+ "nome": "Vortex Slam",
+ "contrato_SkillConfig": {
+  "Cooldown": 10.0,
+  "Duration": 2.5,
+  "Size": 2.2,
+  "CityRate": 1.2,
+  "Pull": 35.0,
+  "Name": "Vortex Slam",
+  "Move": "Self",
+  "Burst": {
+   "Size": 2.5,
+   "City": 2.5,
+   "Cap": 30.0,
+   "PerItem": 0.04
+  },
+  "Trail": false,
+  "TrailHidden": false,
+  "T": 2.5
+ },
+ "duracao": 2.5,
+ "fim_visual": 3.0,
+ "unidade": "R = raio do tornado de quem usa; posicao e tamanho x R",
+ "eixos": "Blender: Z cima, direcao do Q = -Y, direita do caster = -X, solo z=0. Angulos em graus, Euler XYZ (R = Rz*Ry*Rx)",
+ "para_Roblox": "posicao = Vector3.new(-x, z, y) no frame CFrame.lookAt(ancora, ancora + dir); rotacao = CFrame.Angles(0,rz,0)*CFrame.Angles(0,0,ry)*CFrame.Angles(-rx,0,0); tamanho = Vector3.new(size.x*sx, size.z*sz, size.y*sy)*R; o MeshPart e recentrado na caixa: somar (center - pivot) escalado e girado",
+ "ancoras": {
+  "caster": "posicao atual do tornado",
+  "origin": "onde o Q foi usado (ou ponto mirado, se Move=Fixed com mira)",
+  "zoneN": "centro da zona N de Skills.zones no instante t",
+  "burst": "Skills.burstAt"
+ },
+ "frame": "dir do Q",
+ "chaves": "[t, posicao, rotacao, escala, transparencia 0-1]; interpolacao linear; fora do intervalo a parte nao existe",
+ "custo": {
+  "malhas_unicas": 6,
+  "tris_unicos": 1504,
+  "instancias": 7,
+  "pico_partes": 5,
+  "pico_tris": 1356,
+  "pico_t": 2.5,
+  "low_pico_partes": 4,
+  "low_pico_tris": 1356
+ },
+ "pegada": {
+  "passa_da_zona_R": 0.0,
+  "decor_passa_R": 0,
+  "alcance_ativo": 0.99,
+  "alcance_burst": 1.0
+ },
+ "material_neon": [ "Zona" ],
+ "particulas_sugeridas": {
+  "max_vivas": 16,
+  "low": 5,
+  "o_que": "poeira clara indo para o centro; mais emissao conforme destruidos (nunca mais raio)"
+ },
+ "notas": [ "O funil original fica inteiro no centro; Funil e um segundo anel baixo em volta." ],
+ "rastro_de_fogo": [],
+ "malhas": {
+  "Bracos": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, -0.0084, 0.1877 ],
+   "size": [ 4.24, 3.8699, 0.2554 ],
+   "tris": 360
+  },
+  "Funil": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0548, 0.0243, 0.665 ],
+   "size": [ 2.3509, 2.4133, 1.17 ],
+   "tris": 216
+  },
+  "Detritos": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.1402, 0.0109, 0.4199 ],
+   "size": [ 4.0298, 4.085, 0.7634 ],
+   "tris": 60
+  },
+  "Coroa": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0434, -0.0332, 0.3147 ],
+   "size": [ 1.6795, 1.8539, 0.5293 ],
+   "tris": 468
+  },
+  "Onda": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ -0.0048, 0.0153, 0.0976 ],
+   "size": [ 1.9655, 1.9409, 0.1951 ],
+   "tris": 312
+  },
+  "Zona": {
+   "pivot": [ 0.0, 0.0, 0.0 ],
+   "center": [ 0.0, 0.0, 0.04 ],
+   "size": [ 4.4, 4.3965, 0.02 ],
+   "tris": 88
+  }
+ },
+ "cores": [ "566480", "7D8DAA", "A9B7D0", "8C9BB8", "F2F5FB", "C8D2E6", "4E453D", "9A8A78", "74675A", "140F1C", "3F86FF" ],
+ "partes": [
+  {
+   "name": "Limite",
+   "mesh": "Zona",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1],
+    [0.12, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [2.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 0.0],
+    [2.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 1 ], 1]
+   ]
+  },
+  {
+   "name": "Bracos",
+   "mesh": "Bracos",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.3 ], 1],
+    [0.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, -22.5 ], [ 1, 1, 1 ], 0],
+    [1.2, [ 0.0, 0.0, 0.0 ], [ 0, 0, -200 ], [ 1, 1, 1 ], 0],
+    [1.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -370 ], [ 0.86, 0.86, 1.3 ], 0],
+    [2.3, [ 0.0, 0.0, 0.0 ], [ 0, 0, -560 ], [ 0.55, 0.55, 1.6 ], 0],
+    [2.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -640 ], [ 0.35, 0.35, 0.5 ], 0]
+   ]
+  },
+  {
+   "name": "Funil",
+   "mesh": "Funil",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.35, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.5, 1.5, 0.1 ], 1],
+    [0.8, [ 0.0, 0.0, 0.0 ], [ 0, 0, -170 ], [ 1.4, 1.4, 0.55 ], 0],
+    [1.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -450 ], [ 1.05, 1.05, 1 ], 0],
+    [2.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, -800 ], [ 0.75, 0.75, 1.35 ], 0],
+    [2.4, [ 0.0, 0.0, 0.0 ], [ 0, 0, -880 ], [ 0.8, 0.8, 1.4 ], 0],
+    [2.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, -940 ], [ 1.1, 1.1, 0.1 ], 0]
+   ]
+  },
+  {
+   "name": "Detritos1",
+   "mesh": "Detritos",
+   "anchor": "caster",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [0.25, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.3 ], 0],
+    [0.85, [ 0.0, 0.0, 0.15 ], [ 0, 0, -130 ], [ 0.75, 0.75, 1 ], 0],
+    [1.45, [ 0.0, 0.0, 0.5 ], [ 0, 0, -330 ], [ 0.2, 0.2, 1.2 ], 0]
+   ]
+  },
+  {
+   "name": "Detritos2",
+   "mesh": "Detritos",
+   "anchor": "caster",
+   "low": false,
+   "decor": false,
+   "keys": [
+    [1.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1, 1, 0.3 ], 0],
+    [1.725, [ 0.0, 0.0, 0.15 ], [ 0, 0, -130 ], [ 0.75, 0.75, 1 ], 0],
+    [2.45, [ 0.0, 0.0, 0.5 ], [ 0, 0, -330 ], [ 0.2, 0.2, 1.2 ], 0]
+   ]
+  },
+  {
+   "name": "Onda",
+   "mesh": "Onda",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [2.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 1 ], 0],
+    [2.62, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 1.9, 1.9, 1.6 ], 0],
+    [2.74, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 2.45, 2.45, 0.9 ], 0],
+    [2.9, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 2.5, 2.5, 0.1 ], 1]
+   ]
+  },
+  {
+   "name": "Coroa",
+   "mesh": "Coroa",
+   "anchor": "burst",
+   "low": true,
+   "decor": false,
+   "keys": [
+    [2.5, [ 0.0, 0.0, 0.0 ], [ 0, 0, 0 ], [ 0.5, 0.5, 1 ], 0],
+    [2.64, [ 0.0, 0.0, 0.0 ], [ 0, 0, -12 ], [ 1.8, 1.8, 1.8 ], 0],
+    [2.78, [ 0.0, 0.0, 0.0 ], [ 0, 0, -18 ], [ 2.4, 2.4, 1.3 ], 0],
+    [3.0, [ 0.0, 0.0, 0.0 ], [ 0, 0, -24 ], [ 2.45, 2.45, 0.3 ], 1]
+   ]
+  }
+ ]
+}

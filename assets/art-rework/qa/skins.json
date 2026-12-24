@@ -1,0 +1,3227 @@
+{
+ "C01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9.5,
+    "proporcao": 8.5,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 7.5,
+    "proporcao": 8.5,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada",
+    "herda fitas grossas do T08"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude",
+    "herda o tubo liso do T09"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada",
+    "sobras cinza da base nas pontas; recolorir para creme/menta"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo",
+    "pingos poucos e sutis"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada",
+    "sobras cinza da base nas pontas; recolorir para creme/menta"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "C14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "lê como recolor: faltam volumes de glacê/bala enrolada; confeitos somem; boca rosa chapada",
+    "vinho/dourado lê como magma, não doce; clarear para creme/rosa/menta"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "confeitos viraram cachos de hexágonos laranja/verde soltos, iguais em todas (leem como porcas); trocar por balas/granulado presos ao fluxo; falta volume de glacê"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos da borda invisíveis (aro é um toro liso) e confeitos num cinto único numa só latitude"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "pingos leem como pinos/balaústres (base alargada em sino), não glacê escorrendo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; pingos em gota com bulbo"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo, cabeça legível, sem cruzamento"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo, cabeça legível, sem cruzamento"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo, cabeça legível, sem cruzamento"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "serpente deitada na tampa da coroa, 305 faces cruzando (proibido)",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 7.5,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito",
+    "herda o tubo liso do T09"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo, cabeça legível, sem cruzamento"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente lê como mais uma ponte entre os funis; dar volta visível em cada coluna"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "trecho reto grosso cruza os dois funis como cinto e fecha o vão entre eles"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; passagem baixa em S, vão entre as colunas livre"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "serpente só cruza o Wind; cabeça em caixa e tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "G14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "serpente atravessa o corpo (checar.py); mesma serpente genérica em todas: cabeça em caixa, tubo uniforme",
+    "voltas da serpente escondem a silhueta da forma a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "voltas quase horizontais empilhadas (bambolê); fazer hélice subindo com 1,5-2 voltas e adaptada à forma",
+    "corpo do dragão de espessura uniforme, lê como aros; afilar e variar; sem cruzamento (checar.py)"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8.5,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "mesma serpente achatada (voltas de passo baixo) sem adaptar à forma; corpo de seção uniforme, cauda em palito"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; hélice subindo adaptada à forma"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P01": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P02": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P03": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P04": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P05": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 9.5,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9.5,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo",
+    "coroa salpicada de amarelo/ciano/azul: vira mosaico a 96 px"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "coroa quase toda magenta com manchas só verdes: falta cor alternada nos braços"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 6,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; braços da coroa alternam magenta/ciano/azul, 3 manchas âmbar com satélites"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P06": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P07": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P08": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 5,
+    "silhueta": 7.5,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva",
+    "herda fitas grossas do T08"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P09": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor",
+    "herda o tubo liso do T09"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P10": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P11": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P12": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 9,
+    "proporcao": 8.5,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P13": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6.5,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 8.5,
+    "desempenho": 9.5
+   },
+   "problemas": [
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ],
+ "P14": [
+  {
+   "rodada": 1,
+   "notas": {
+    "fidelidade": 6,
+    "silhueta": 8.5,
+    "proporcao": 9,
+    "materiais": 7.5,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "sem respingos reais (mancha+gotas+trilhas): só faixas/retalhos e confete; sombras de laranja/lima viram marrom/oliva",
+    "interior ciano chapado, perde identidade do magma"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 2,
+   "notas": {
+    "fidelidade": 7,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 8,
+    "movimento": "-",
+    "legibilidade": 7.5,
+    "desempenho": 9
+   },
+   "problemas": [
+    "placas cinza-escuras sem tinta e somem no fundo escuro; pintar e clarear o aro",
+    "respingos são estrelas/espetos 3D radiais, poucos; fazer manchas chatas assimétricas com gotas e trilha inclinada"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 3,
+   "notas": {
+    "fidelidade": 8,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 8,
+    "desempenho": 9
+   },
+   "problemas": [
+    "poluído: placas, lava e tinta competem; 1 cor grande por placa e respingo só nas fendas",
+    "a 96 px vira mosaico: faixas, fitas e respingos com o mesmo peso de cor"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 4,
+   "notas": {
+    "fidelidade": 8.5,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "manchas grandes sem gotas satélites nem trilha inclinada: leem como remendo de faixa, não respingo"
+   ],
+   "aprovado": false
+  },
+  {
+   "rodada": 5,
+   "notas": {
+    "fidelidade": 9,
+    "silhueta": 9,
+    "proporcao": 9,
+    "materiais": 9,
+    "movimento": "-",
+    "legibilidade": 9,
+    "desempenho": 9
+   },
+   "problemas": [
+    "aprovado; manchas com satélites sobre faixas largas"
+   ],
+   "aprovado": true
+  }
+ ]
+}

@@ -1,0 +1,276 @@
+{
+ "O01_Car": {
+  "tris": 1156,
+  "parts": 5,
+  "floating": [],
+  "poses": {}
+ },
+ "O02_Cone": {
+  "tris": 356,
+  "parts": 2,
+  "floating": [],
+  "poses": {}
+ },
+ "O03_Mailbox": {
+  "tris": 644,
+  "parts": 4,
+  "floating": [],
+  "poses": {
+   "door+": {
+    "DoorxBody": [
+     0,
+     40
+    ],
+    "floating": []
+   },
+   "door-": {
+    "DoorxBody": [
+     0,
+     8
+    ],
+    "floating": []
+   },
+   "flagX+": {
+    "FlagxBody": [
+     8,
+     22
+    ],
+    "floating": []
+   },
+   "flagX-": {
+    "FlagxBody": [
+     8,
+     25
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O04_Barrel": {
+  "tris": 976,
+  "parts": 4,
+  "floating": [
+   [
+    "O04_Barrel_Stripe",
+    [
+     0.0,
+     0.0,
+     -0.15
+    ],
+    0.025
+   ]
+  ],
+  "poses": {}
+ },
+ "O05_Hydrant": {
+  "tris": 960,
+  "parts": 5,
+  "floating": [],
+  "poses": {
+   "valve": {
+    "floating": []
+   }
+  }
+ },
+ "O06_Truck": {
+  "tris": 1464,
+  "parts": 6,
+  "floating": [],
+  "poses": {}
+ },
+ "O07_IceCreamStand": {
+  "tris": 1056,
+  "parts": 9,
+  "floating": [],
+  "poses": {
+   "canopy": {
+    "CanopyxBody": [
+     16,
+     22
+    ],
+    "CanopyxWindow": [
+     0,
+     8
+    ],
+    "floating": []
+   }
+  }
+ },
+ "O08_FoodCart": {
+  "tris": 1392,
+  "parts": 8,
+  "floating": [],
+  "poses": {
+   "awning+": {
+    "AwningxFrame": [
+     0,
+     14
+    ],
+    "floating": []
+   },
+   "awning-": {
+    "floating": []
+   }
+  }
+ },
+ "O09_Plane": {
+  "tris": 1192,
+  "parts": 6,
+  "floating": [],
+  "poses": {
+   "prop45": {
+    "floating": []
+   },
+   "prop90": {
+    "floating": []
+   }
+  }
+ },
+ "O10_OilTank": {
+  "tris": 984,
+  "parts": 7,
+  "floating": [],
+  "poses": {
+   "needle": {
+    "floating": []
+   }
+  }
+ },
+ "O11_Excavator": {
+  "tris": 1256,
+  "parts": 8,
+  "floating": [],
+  "poses": {
+   "down": {
+    "BoomxBody": [
+     12,
+     22
+    ],
+    "floating": []
+   },
+   "curl": {
+    "BucketxStick": [
+     22,
+     18
+    ],
+    "floating": []
+   },
+   "curl2": {
+    "BucketxStick": [
+     22,
+     20
+    ],
+    "floating": []
+   },
+   "stickin": {
+    "floating": []
+   },
+   "up": {
+    "floating": []
+   }
+  }
+ },
+ "O12_CoolingTower": {
+  "tris": 1272,
+  "parts": 6,
+  "floating": [
+   [
+    "O12_CoolingTower_Accent",
+    [
+     -0.02,
+     0.0,
+     1.32
+    ],
+    0.031
+   ]
+  ],
+  "poses": {}
+ },
+ "O13_ATM": {
+  "tris": 520,
+  "parts": 6,
+  "floating": [],
+  "poses": {}
+ },
+ "O14_ArmoredTruck": {
+  "tris": 1356,
+  "parts": 12,
+  "floating": [
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     -1.02,
+     -0.91,
+     0.67
+    ],
+    0.025
+   ],
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     -0.94,
+     -0.56,
+     -0.02
+    ],
+    0.02
+   ],
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     1.02,
+     -0.91,
+     0.67
+    ],
+    0.025
+   ],
+   [
+    "O14_ArmoredTruck_Body",
+    [
+     0.94,
+     -0.56,
+     -0.02
+    ],
+    0.02
+   ]
+  ],
+  "poses": {}
+ },
+ "O15_BankVault": {
+  "tris": 1096,
+  "parts": 6,
+  "floating": [],
+  "poses": {
+   "open-": {
+    "DoorxBody": [
+     0,
+     68
+    ],
+    "DoorxInterior": [
+     0,
+     24
+    ],
+    "DoorxFrame": [
+     18,
+     0
+    ],
+    "floating": []
+   },
+   "open+": {
+    "DoorxFrame": [
+     18,
+     46
+    ],
+    "floating": []
+   },
+   "wheel": {
+    "floating": []
+   }
+  }
+ },
+ "O16_Container": {
+  "tris": 1276,
+  "parts": 6,
+  "floating": [],
+  "poses": {}
+ }
+}
