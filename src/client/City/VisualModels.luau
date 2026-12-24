@@ -268,6 +268,28 @@ function VisualModels.tornadoSizing(model: Model, baseName: string): (number, nu
 	return perHeight, math.max(size.X, size.Z) / size.Y
 end
 
+-- Fator horizontal para a forma baseName ter a largura vista do modelo shapeName na mesma altura (TornadoConfig.Shape).
+function VisualModels.formWidth(baseName: string, shapeName: string?): number
+	local own, shape = modelTemplate(baseName), if shapeName then modelTemplate(shapeName) else nil
+	if not own or not shape then
+		return 1
+	end
+	local a, b = own:GetExtentsSize(), shape:GetExtentsSize()
+	return (math.max(b.X, b.Z) / b.Y) / (math.max(a.X, a.Z) / a.Y)
+end
+
+-- Estica só na horizontal as peças em pé (X e Z iguais, então o giro em Y não deforma); o ScaleTo mantém a proporção.
+function VisualModels.stretch(model: Model, wide: number)
+	if wide == 1 then
+		return
+	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and math.abs(part.CFrame.UpVector.Y) > 0.99 then
+			part.Size *= Vector3.new(wide, 1, wide)
+		end
+	end
+end
+
 -- Maior lado do modelo sem skin da mesma forma: enquadra todas as skins igual no preview.
 function VisualModels.previewSize(name: string): number?
 	local normal = modelTemplate(skinBaseNames[name] or name)

@@ -37,6 +37,7 @@ return function(t)
 			if badge.Attribute == "FormBest" then
 				local form = Tornado.Forms[badge.Min]
 				t.truthy(string.find(badge.Description, `(Level {form.From})`, 1, true))
+				t.truthy(string.find(badge.Name, form.Name, 1, true)) -- pega troca de ordem das formas
 			end
 		end
 		t.equal(Tornado.Forms[14].Name, "Magma Titan")

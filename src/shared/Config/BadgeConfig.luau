@@ -65,9 +65,9 @@ local badges: { Badge } = {
 		Key = "VoidStorm",
 		BadgeId = 0,
 		Attribute = "FormBest",
-		Min = 8,
+		Min = 12,
 		Name = "Void Storm",
-		Description = "Evolve into the Void Storm (Level 18).",
+		Description = "Evolve into the Void Storm (Level 22).",
 	},
 	{
 		Key = "Rebirth5",

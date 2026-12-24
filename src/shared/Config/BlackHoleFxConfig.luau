@@ -144,6 +144,7 @@ return table.freeze({
 		Speed = 1.3, -- animação final x1,3 (dura Seconds / Speed); o golpe final é instantâneo no servidor
 		SizeScale = 1.3, -- TAMANHO da explosão final x1,3 (clarão, halo, raios, casca, detritos, anel, poça, luz); só ela
 		Scale = 2.6, -- multiplica as medidas fixas do código (grossura, placas, detritos, espiral, relâmpagos)
+		RefRadius = 31.3, -- raio do tornado (nível 18) em que as medidas abaixo foram feitas; escala junto com o raio
 		Lift = 14, -- o núcleo já fechou rente ao chão: sobe esta altura para não ficar dentro do chão
 		Void = rgb(16, 5, 32),
 		DarkPurple = rgb(57, 0, 128),
