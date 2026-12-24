@@ -56,11 +56,13 @@ return function(t)
 			end
 		end
 		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 1)].Name, "Hurricane")
-		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 4)].Name, "Void Storm")
-		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 5)].Name, "Ash Twister")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 3)].Name, "Ash Twister")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 4)].Name, "Firenado")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 5)].Name, "Reefbreaker")
 		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 6)].Name, "Maelstrom")
-		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 7)].Name, "Reefbreaker")
-		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 8)].Name, "Twin Vortex")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 7)].Name, "Twin Vortex")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 8)].Name, "Void Storm")
+		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 8)].Shape, "Twin Vortex") -- porte do lugar, identidade da forma
 		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 9)].Name, "Obsidian Fang")
 		t.equal(cfg.Forms[Tornado.form(cfg, BASE + 10)].Name, "Magma Titan")
 	end)

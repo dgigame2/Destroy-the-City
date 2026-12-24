@@ -3,7 +3,7 @@
 -- Calibragem do ritmo: `lune run xprate` (Garden Village).
 --   Nível 1: raio 6, 30 de dano/s. Vida das construções: MatchConfig.Resistance (~5 s na forma em que abrem).
 -- Nível máximo: MaxLevels[rebirths + 1] = 14 + rebirths (04/12: cada rebirth libera só +1 nível, antes +4 e x3 de XP).
--- Cada nível novo tem uma forma nova (15 Hurricane, 16 Typhoon, 17 Firenado, 18 Void Storm, 19 Ash Twister, 20 Maelstrom, 21 Reefbreaker, 22 Twin Vortex, 23 Obsidian Fang, 24 Magma Titan); depois disso o Magma Titan
+-- Cada nível novo tem uma forma nova (15 Hurricane, 16 Typhoon, 17 Ash Twister, 18 Firenado, 19 Reefbreaker, 20 Maelstrom, 21 Twin Vortex, 22 Void Storm, 23 Obsidian Fang, 24 Magma Titan); depois disso o Magma Titan
 -- se repete até a gente fazer mais formas (é só somar entradas em Forms com From = 25, 26...).
 -- Subir de nível é na mão: a barra enche, o XP continua juntando e o jogador aperta EVOLVE (R), que sobe todos os níveis pagos.
 
@@ -195,6 +195,7 @@ return table.freeze({
 	Rebirth = table.freeze({ XpFactor = 1.6, DamageBonus = 0.1, WalkSpeedStep = 0.5, WalkSpeedMax = 2 }),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
+	-- Height/Base/Top/Bend/Crown são do NÍVEL (porte). Shape = modelo cuja largura vista a forma mantém (24/12).
 	-- Height calibrado para o tamanho visto (altura x largura do modelo) subir ~1,4x a cada forma, sem saltos.
 	Forms = table.freeze({
 		table.freeze({
@@ -283,43 +284,46 @@ return table.freeze({
 		}),
 		table.freeze({
 			From = 17,
-			Name = "Firenado",
-			Color = { 247, 114, 39 },
+			Name = "Ash Twister",
+			Shape = "Firenado",
+			Color = { 142, 145, 148 },
 			Height = 2.14,
 			Base = 0.36,
 			Top = 0.67,
 			Bend = 0.14,
 			Crown = 1,
+			Density = 1,
+			Spin = 1.1,
+			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 18,
+			Name = "Firenado",
+			Shape = "Void Storm",
+			Color = { 247, 114, 39 },
+			Height = 2.6,
+			Base = 0.62,
+			Top = 1,
+			Bend = 0.05,
+			Crown = 2.2,
 			Density = 0.85,
 			Spin = 1.95,
 			Twist = 3.75,
 			Bands = 3,
 		}),
 		table.freeze({
-			From = 18,
-			Name = "Void Storm",
-			Color = { 144, 74, 207 },
-			Height = 2.6,
-			Base = 0.62,
-			Top = 1,
-			Bend = 0.05,
-			Crown = 2.2,
-			Density = 1,
-			Spin = 1.25,
-			Twist = 3.2,
-			Bands = 3,
-		}),
-		table.freeze({
 			From = 19,
-			Name = "Ash Twister",
-			Color = { 142, 145, 148 },
+			Name = "Reefbreaker",
+			Shape = "Ash Twister",
+			Color = { 42, 163, 138 },
 			Height = 2.75,
 			Base = 0.55,
 			Top = 1,
 			Bend = 0.12,
 			Crown = 2.2,
 			Density = 1,
-			Spin = 1.1,
+			Spin = 1,
 			Twist = 3,
 			Bands = 3,
 		}),
@@ -339,21 +343,8 @@ return table.freeze({
 		}),
 		table.freeze({
 			From = 21,
-			Name = "Reefbreaker",
-			Color = { 42, 163, 138 },
-			Height = 2.8,
-			Base = 0.55,
-			Top = 1.1,
-			Bend = 0.1,
-			Crown = 2.4,
-			Density = 1,
-			Spin = 1,
-			Twist = 3,
-			Bands = 3,
-		}),
-		table.freeze({
-			From = 22,
 			Name = "Twin Vortex",
+			Shape = "Reefbreaker",
 			Color = { 118, 138, 164 },
 			Height = 2.8,
 			Base = 0.55,
@@ -363,6 +354,21 @@ return table.freeze({
 			Density = 1,
 			Spin = 1.1,
 			Twist = 3,
+			Bands = 3,
+		}),
+		table.freeze({
+			From = 22,
+			Name = "Void Storm",
+			Shape = "Twin Vortex",
+			Color = { 144, 74, 207 },
+			Height = 2.8,
+			Base = 0.55,
+			Top = 1.1,
+			Bend = 0.1,
+			Crown = 2.4,
+			Density = 1,
+			Spin = 1.25,
+			Twist = 3.2,
 			Bands = 3,
 		}),
 		table.freeze({

@@ -8,7 +8,7 @@
 -- BUFFS: algumas orbs dos grupinhos são de buff (OrbConfig.Buff) e, a cada StormEvery s, nasce a STORM ORB perto do
 -- jogador (aviso + setas pelo remote OrbAlert). Pegar dá o buff: atributos BuffXp/BuffBuild (multiplicador) e
 -- BuffXpUntil/BuffBuildUntil (fim, em workspace:GetServerTimeNow()), lidos pelo TornadoService e pelo HUD.
--- A 1ª orb de buff e a 1ª Storm Orb da sessão são grátis; depois pegar só dá o XP e oferece a compra (OrbOffer).
+-- Orbs de buff e Storm Orb sempre dão o buff de graça (pedido do usuário, 24/12).
 -- Orb PAGA (tier.Paid): sem amostra, só oferece a compra; só nasce com ProductId no ProductConfig.
 -- Compra (sessão monetizacao): Grants.give(player, { Kind = "OrbBuff", Id = "<nome do tipo>" }) ou
 -- OrbService.grantBuff(player, "<nome do tipo>").
@@ -36,7 +36,7 @@ local bcfg = OrbConfig.Buff
 -- estado de buff por jogador (só na sessão: não salva)
 type BuffState = {
 	Buffs: Orbs.Buffs,
-	Given: { [string]: boolean }, -- amostra grátis já usada ("Buff" / "Storm"); "Paid" nasce usada: nunca tem amostra
+	Given: { [string]: boolean }, -- grupos que só vendem; só "Paid" (nasce marcado)
 	LastOffer: number,
 	NextStorm: number,
 	Storm: number?, -- id da Storm Orb no campo
@@ -187,12 +187,10 @@ local function rollPaid(field: Orbs.Field, st: BuffState): boolean
 		and groupOnField(field, "Paid") < bcfg.PaidMaxOnField
 end
 
--- Pegou uma orb de buff: amostra grátis, ou (depois) oferta de compra sem spam.
+-- Pegou uma orb de buff: a grátis sempre dá o buff; a paga só oferece a compra (sem spam).
 local function takeBuff(player: Player, st: BuffState, t: number)
 	local tier = OrbConfig.Tiers[t]
-	local g = group(tier)
-	if Orbs.freeSample(st.Given, g) then
-		st.Given[g] = true
+	if Orbs.freeSample(st.Given, group(tier)) then
 		applyBuff(player, t, bcfg.MaxSeconds)
 		return
 	end

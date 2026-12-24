@@ -11,7 +11,7 @@ return table.freeze({
 	Prefix = "M_Coral_",
 	Texture = "rbxassetid://130110148495328", -- Coral_Palette.png (Image)
 	Material = "SmoothPlastic",
-	ModelRadius = 20, -- raio da base da malha em escala 1: escala = raio da zona / isto (nível 21: R ~84 => x4,2)
+	ModelRadius = 20, -- raio da base da malha em escala 1: escala = raio da zona / isto (nível 19: R ~69 => x3,4)
 	Height = 0, -- sobe/desce o coral inteiro (studs em escala 1): se ficar afundado, aumente; flutuando, diminua
 	Yaw = 0, -- graus extras em volta do Y (0 = frente virada para quem soltou)
 	Overshoot = 1.2, -- "back" do crescimento (0 = sem passar do tamanho)

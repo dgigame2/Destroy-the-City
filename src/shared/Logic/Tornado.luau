@@ -15,6 +15,7 @@ export type Form = {
 	Top: number,
 	Bend: number,
 	Crown: number,
+	Shape: string?,
 	Density: number,
 	Spin: number,
 	Twist: number,

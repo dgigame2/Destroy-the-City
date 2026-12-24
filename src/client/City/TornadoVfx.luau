@@ -32,6 +32,7 @@ export type Vfx = {
 	Time: number,
 	Sway: TornadoSway.State,
 	Unit: number,
+	Wide: number, -- fator horizontal (VisualModels.formWidth)
 	Enabled: boolean,
 	Own: boolean,
 	Frame: number,
@@ -128,6 +129,7 @@ function TornadoVfx.new(
 		Time = 0,
 		Sway = TornadoSway.new(),
 		Unit = 1,
+		Wide = 1,
 		Enabled = true,
 		Frame = 0,
 		Own = own,
@@ -225,6 +227,7 @@ function TornadoVfx.update(
 )
 	TornadoSway.step(sway, vfx.Sway, dt, mx, mz)
 	local unit, height = vfx.Unit, vfx.Def.Height
+	local wide = unit * vfx.Wide -- studs por unidade na horizontal
 	local camera = Workspace.CurrentCamera
 	local toBase = if camera then base.Position - camera.CFrame.Position else Vector3.zero
 	local far = camera ~= nil and toBase.Magnitude > SpinModelConfig.MaxDistance + unit * 10
@@ -241,10 +244,10 @@ function TornadoVfx.update(
 				x, z, tilt = stand(vfx)
 			end
 			part.CFrame = base
-				* CFrame.new((o[1] + x) * unit, o[2] * unit, (o[3] + z) * unit)
+				* CFrame.new((o[1] + x) * wide, o[2] * unit, (o[3] + z) * wide)
 				* (if piece.Flat then CFrame.identity else tilt)
 				* CFrame.Angles(0, angle * piece.Speed, 0)
-				* CFrame.new(c[1] * unit, c[2] * unit, c[3] * unit)
+				* CFrame.new(c[1] * wide, c[2] * unit, c[3] * wide)
 		end
 	end
 	if moveBody and vfx.Attachments then
@@ -252,11 +255,13 @@ function TornadoVfx.update(
 		for _, attached in vfx.Attachments do
 			if attached.Paired and pairBase == nil then
 				local x, z, tilt = stand(vfx)
-				pairBase = base * CFrame.new(x * unit, 0, z * unit) * tilt
+				pairBase = base * CFrame.new(x * wide, 0, z * wide) * tilt
 			end
 			local anchor = attached.Anchor
 			local basis = if anchor then anchor.CFrame else (if attached.Paired then pairBase or base else base)
-			attached.Part.CFrame = SkinMotion.pose(basis, attached.Relative, unit)
+			local r = attached.Relative
+			local offset = CFrame.new(r.Position * Vector3.new(vfx.Wide, 1, vfx.Wide)) * r.Rotation
+			attached.Part.CFrame = SkinMotion.pose(basis, offset, unit)
 		end
 	end
 	setEnabled(vfx, not hidden and not far)
@@ -270,7 +275,7 @@ function TornadoVfx.update(
 		local x, z, tilt = bend(vfx, d.T)
 		local a = j.Phase + vfx.Time * d.Turns * 2 * math.pi
 		local out = Vector3.new(math.cos(a), 0, -math.sin(a))
-		local at = (Vector3.new(x, d.T * height, z) + out * d.Radius) * unit
+		local at = (Vector3.new(x, d.T * height, z) + out * d.Radius) * Vector3.new(wide, unit, wide)
 		-- vento reto em volta do corpo, deitado junto com a onda
 		local along = tilt * (Vector3.new(-math.sin(a), d.Up, -math.cos(a)) + out * d.Out)
 		j.At.CFrame = CFrame.lookAt(at, at + along)
@@ -287,7 +292,7 @@ function TornadoVfx.update(
 		local r = profile(vfx.Def.Profile, t) * ribbonCfg.Reach + ribbonCfg.Gap
 		-- mesmo sentido do giro do corpo (sentido anti-horário visto de cima, -Z = frente da partícula)
 		local a = i * 2 * math.pi / 3 + math.floor((i - 1) / 3) * 2 * math.pi / 9 + t * ribbonCfg.Turns * 2 * math.pi
-		local at = Vector3.new(x + math.cos(a) * r, t * height, z - math.sin(a) * r) * unit
+		local at = Vector3.new(x + math.cos(a) * r, t * height, z - math.sin(a) * r) * Vector3.new(wide, unit, wide)
 		local out = Vector3.new(math.cos(a), 0, -math.sin(a))
 		local along = tilt * Vector3.new(-math.sin(a), 0, -math.cos(a))
 		local half = tilt.YVector * (ribbonCfg.Size * (0.4 + 0.6 * t) * unit / 2)

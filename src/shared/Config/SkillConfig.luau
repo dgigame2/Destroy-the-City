@@ -117,7 +117,20 @@ return table.freeze({
 		Drag = 40,
 		Burst = { Size = 1.5, City = 12.0, Cap = 40, PerItem = 0.03 },
 	}),
-	-- 7. Firenado — Inferno Spiral: tornado de fogo que zigue-zagueia, deixa fogo no chão e explode
+	-- 7. Ash Twister — Ashfall: nuvem de cinza grande que acompanha o tornado e vai corroendo a cidade
+	skill({
+		Name = "Ashfall",
+		Look = "Ashfall", -- visual em Parts (client/City/SkillLooks)
+		VisualModel = table.freeze({ Name = "Vortex_Slam", Impact = "Vortex_Slam_Impact", Spin = 1 }),
+		Color = { 90, 90, 100 },
+		Cooldown = 16,
+		Move = "Self",
+		Duration = 5.9, -- 24/12: +2 s (era 3,9)
+		Size = 3,
+		CityRate = 1.7,
+		Burst = { Size = 3, City = 2.7, Cap = 60, PerItem = 0.03 },
+	}),
+	-- 8. Firenado — Inferno Spiral: tornado de fogo que zigue-zagueia, deixa fogo no chão e explode
 	skill({
 		Name = "Inferno Spiral",
 		Look = "Inferno", -- explosão do fim (e visual de reserva sem o modelo)
@@ -141,36 +154,22 @@ return table.freeze({
 		TrailRate = 0.8,
 		Burst = { Size = 1.8, City = 15.0, Cap = 30, PerItem = 0.03 },
 	}),
-	-- 8. Void Storm — Black Hole: singularidade à frente que cresce, puxa tudo e implode
+	-- 9. Reefbreaker — Coral Crush: o chão racha à frente e o recife sobe, jogando tudo para longe
 	skill({
-		Name = "Black Hole",
-		Look = "Hole",
-		Fx = "BlackHole", -- buraco negro de malha: client/City/BlackHoleFx (sem a malha no place, usa o Look)
-		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Black_Hole_Impact", Spin = 3 }),
-		Color = { 120, 60, 170 },
-		Cooldown = 11, -- 24/12: era 18
+		Name = "Coral Crush",
+		Look = "Reef", -- explosão do fim em client/City/SkillLooks (e visual antigo se tirar o Fx)
+		Fx = "ReefCoral", -- coral que brota do chão: client/City/ReefCoralFx (tire esta linha para voltar ao antigo)
+		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Inferno_Spiral_Impact", Spin = 0 }),
+		Color = { 231, 84, 54 },
+		Cooldown = 10, -- 17/12: era 14
 		Move = "Fixed",
 		Ahead = 3,
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada como a do Magma Titan (24/12); sem ponto vale o Ahead
-		Duration = 5,
-		Size = 1,
-		Grow = 2,
-		CityRate = 3.5,
-		Pull = 50,
-		Burst = { Size = 3.5, City = 6.9, Cap = 60, PerItem = 0.03 },
-	}),
-	-- 9. Ash Twister — Ashfall: nuvem de cinza grande que acompanha o tornado e vai corroendo a cidade
-	skill({
-		Name = "Ashfall",
-		Look = "Ashfall", -- visual em Parts (client/City/SkillLooks)
-		VisualModel = table.freeze({ Name = "Vortex_Slam", Impact = "Vortex_Slam_Impact", Spin = 1 }),
-		Color = { 90, 90, 100 },
-		Cooldown = 16,
-		Move = "Self",
-		Duration = 5.9, -- 24/12: +2 s (era 3,9)
-		Size = 3,
-		CityRate = 1.7,
-		Burst = { Size = 3, City = 2.7, Cap = 60, PerItem = 0.03 },
+		Duration = 1.5,
+		Size = 2.2,
+		CityRate = 6.5,
+		Pull = -80,
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 3 de antes
+		Burst = { Size = 3, City = 6.5, Cap = 40, PerItem = 0.04 },
 	}),
 	-- 10. Maelstrom — Spiral Devastation: redemoinho de água à frente que puxa tudo em espiral antes de escoar
 	skill({
@@ -189,24 +188,7 @@ return table.freeze({
 		CityRate = 1.3,
 		Pull = 60,
 	}),
-	-- 11. Reefbreaker — Coral Crush: o chão racha à frente e o recife sobe, jogando tudo para longe
-	skill({
-		Name = "Coral Crush",
-		Look = "Reef", -- explosão do fim em client/City/SkillLooks (e visual antigo se tirar o Fx)
-		Fx = "ReefCoral", -- coral que brota do chão: client/City/ReefCoralFx (tire esta linha para voltar ao antigo)
-		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Inferno_Spiral_Impact", Spin = 0 }),
-		Color = { 231, 84, 54 },
-		Cooldown = 10, -- 17/12: era 14
-		Move = "Fixed",
-		Ahead = 3,
-		Duration = 1.5,
-		Size = 2.2,
-		CityRate = 6.5,
-		Pull = -80,
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 3 de antes
-		Burst = { Size = 3, City = 6.5, Cap = 40, PerItem = 0.04 },
-	}),
-	-- 12. Twin Vortex — Crosswind Collapse: dois funis abrem para os lados e voltam fechando em pinça
+	-- 11. Twin Vortex — Crosswind Collapse: dois funis abrem para os lados e voltam fechando em pinça
 	skill({
 		Name = "Crosswind Collapse",
 		Look = "Crosswind", -- visual em Parts (client/City/SkillLooks)
@@ -226,6 +208,24 @@ return table.freeze({
 		Size = 1.4,
 		CityRate = 4.5,
 		Burst = { Size = 3.5, City = 6.2, Cap = 60, PerItem = 0.03 },
+	}),
+	-- 12. Void Storm — Black Hole: singularidade à frente que cresce, puxa tudo e implode
+	skill({
+		Name = "Black Hole",
+		Look = "Hole",
+		Fx = "BlackHole", -- buraco negro de malha: client/City/BlackHoleFx (sem a malha no place, usa o Look)
+		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Black_Hole_Impact", Spin = 3 }),
+		Color = { 120, 60, 170 },
+		Cooldown = 11, -- 24/12: era 18
+		Move = "Fixed",
+		Ahead = 3,
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada como a do Magma Titan (24/12); sem ponto vale o Ahead
+		Duration = 5,
+		Size = 1,
+		Grow = 2,
+		CityRate = 3.5,
+		Pull = 50,
+		Burst = { Size = 3.5, City = 6.9, Cap = 60, PerItem = 0.03 },
 	}),
 	-- 13. Obsidian Fang — Fang Storm: cinco presas de obsidiana giram em volta e cortam o que está perto
 	skill({

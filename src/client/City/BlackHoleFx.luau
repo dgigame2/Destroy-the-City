@@ -510,18 +510,20 @@ end
 -- sólida): núcleo branco pequeno + brilho violeta, raios irregulares, riscos em espiral, casca de fragmentos, onda de
 -- choque no chão (anel com interior transparente), relâmpagos, detritos escuros com rastro neon, faíscas, escurecida
 -- local, borrão curto e tremida. Tudo se desenha em um só laço (Heartbeat) e some sozinho.
-function BlackHoleFx.explode(parent: Instance, pos: Vector3)
+-- radius: raio do tornado de quem usou (as medidas em studs do Explosion valem no RefRadius).
+function BlackHoleFx.explode(parent: Instance, pos: Vector3, radius: number)
 	local e = Config.Explosion
-	pos += Vector3.new(0, e.Lift, 0)
+	local ratio = radius / e.RefRadius
+	pos += Vector3.new(0, e.Lift * ratio, 0)
 	local reduced = GuiService.ReducedMotionEnabled
 	local tier = QualityTier.current().Name
 	local low = tier == "Low"
 	local rng = Random.new()
 	local life = e.Seconds
-	local big = e.SizeScale -- explosão do fim x SizeScale em tudo que é tamanho/alcance (só ela; o buraco durante a skill não muda)
+	local big = e.SizeScale * ratio -- tudo que é tamanho/alcance da explosão (o buraco durante a skill já segue o raio)
 	local sc = e.Scale * big
 	local ringR = e.RingRadius * big
-	local groundY = pos.Y - e.Lift + 0.3
+	local groundY = pos.Y - e.Lift * ratio + 0.3
 	local folder = Instance.new("Folder")
 	folder.Name = "BlackHoleBlast"
 	folder.Parent = parent

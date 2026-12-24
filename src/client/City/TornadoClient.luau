@@ -110,6 +110,7 @@ type Visual = {
 	SkinAssetRevision: number?,
 	ModelScalePerHeight: number?,
 	ModelWidthPerHeight: number, -- largura / altura do modelo sem skin (aura do rebirth)
+	Wide: number, -- esticamento horizontal da forma (TornadoConfig.Shape)
 	Vfx: TornadoVfx.Vfx?, -- vento próprio do modelo em peças
 	Ground: GroundFx.Fx?, -- área de contato, rajadas e material subindo (um por forma)
 	Strands: { Ribbon },
@@ -305,6 +306,7 @@ local function newVisual(own: boolean): Visual
 		Form = cfg.Forms[1],
 		Radius = 0,
 		ModelWidthPerHeight = 1,
+		Wide = 1,
 		Own = own,
 	}
 end
@@ -415,6 +417,9 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 		v.ModelScalePerHeight = nil
 		if v.Model then
 			v.ModelScalePerHeight, v.ModelWidthPerHeight = VisualModels.tornadoSizing(v.Model, baseModel)
+			local wide = VisualModels.formWidth(baseModel, form.Shape and (form.Shape:gsub(" ", "_")))
+			v.ModelWidthPerHeight *= wide
+			v.Wide = wide
 			v.Model.Parent = v.Root
 			local baseSpin = SpinModelConfig.Models[baseModel]
 			if baseSpin then
@@ -425,8 +430,10 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 					then VisualModels.skinAttachments(activeVariant, dressed)
 					else nil
 				v.Vfx = TornadoVfx.new(v.Root, spin, v.Own, attachments)
+				v.Vfx.Wide = wide
 				v.Ground = GroundFx.new(v.Root, baseModel, spin, v.Own)
 			end
+			VisualModels.stretch(v.Model, wide) -- depois do skinAttachments, que lê o modelo original
 		end
 	end
 	v.Level, v.Form, v.Radius = level, form, r
@@ -445,7 +452,7 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 	if v.Vfx and v.Model then
 		TornadoVfx.resize(v.Vfx, v.Model:GetScale(), quality * (if v.Own then 1 else OTHERS))
 		if v.Ground then
-			GroundFx.resize(v.Ground, v.Model:GetScale(), quality * (if v.Own then 1 else OTHERS))
+			GroundFx.resize(v.Ground, v.Model:GetScale() * v.Wide, quality * (if v.Own then 1 else OTHERS))
 		end
 	end
 	v.WindBands = math.max(1, math.round(wind.Bands * quality))

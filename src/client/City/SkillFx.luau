@@ -340,7 +340,7 @@ local function step()
 			if entry then
 				-- fim: o núcleo sumiu, a sucção acaba na hora (get devolve nil) e a explosão fecha a skill
 				BlackHoleTargets.finish(entry)
-				BlackHoleFx.explode(container(), entry.Pos)
+				BlackHoleFx.explode(container(), entry.Pos, r.Radius)
 				BlackHoleTargets.sweep()
 			end
 			if r.Suction then

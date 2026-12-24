@@ -235,10 +235,8 @@ return table.freeze({
 		StormMin = 80,
 		StormMax = 120,
 		StormLife = 120, -- some se ninguém pegar em tantos segundos
-		-- MONETIZAÇÃO: a 1ª orb de buff e a 1ª Storm Orb de cada sessão são GRÁTIS (amostra). Depois, pegar uma
-		-- só dá o XP pequeno e OFERECE a compra (remote OrbOffer), no máximo 1 oferta por OfferCooldown s.
-		-- Produto de cada tipo: Config/ProductConfig, Key = nome do tipo (uma fonte só para o Id). ProductId 0 = ainda
-		-- não criado: sem oferta e, depois da amostra, as orbs daquele tipo deixam de nascer (não ficam orbs inúteis).
+		-- As orbs de buff e a Storm são sempre grátis; só a paga (PaidTier) oferece a compra (remote OrbOffer), no
+		-- máximo 1 oferta por OfferCooldown s. Produto: Config/ProductConfig, Key = nome do tipo (ProductId 0 = não nasce).
 		-- Buff COMPRADO soma até RewardMaxSeconds (não MaxSeconds): duas compras seguidas não perdem tempo pago.
 		-- VIP (atributos do PerkService): PerkOrbReach soma no alcance de coleta (ímã); PerkBuffTime multiplica a
 		-- duração dos buffs e o teto MaxSeconds.
