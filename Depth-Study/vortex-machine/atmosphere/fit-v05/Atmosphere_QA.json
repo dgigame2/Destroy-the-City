@@ -1,0 +1,15 @@
+{
+  "source": "r04d / atmosphere/refine",
+  "tip_min_Z": 5.184000015258789,
+  "tip_center_XY": [
+    3.4924596548080444e-10,
+    0.0
+  ],
+  "lip_Z_before": 8.084729194641113,
+  "lip_Z_after": 8.084729194641113,
+  "lip_radius_before": 1.1488623071637905,
+  "lip_radius_after": 1.3292336410604886,
+  "nozzle_changed": false,
+  "triangles": 2480,
+  "meshes": 19
+}

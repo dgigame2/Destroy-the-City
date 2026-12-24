@@ -1,0 +1,287 @@
+{
+  "modules": {
+    "12 | Plataforma modular": {
+      "objects": 149,
+      "triangles": 4320,
+      "open_surfaces": [],
+      "editable_materials": [
+        "DE12 Amber edge",
+        "DE12 Bright beveled steel",
+        "DE12 Copper recess",
+        "DE12 Cyan warning",
+        "DE12 Deck steel blue gray",
+        "DE12 Foundation blue",
+        "DE12 Gold orange insert",
+        "DE12 Gunmetal bevel",
+        "DE12 Inset blue black",
+        "DE12 Joint graphite",
+        "DE12 Raised hardware silver",
+        "DE12 Slate steel"
+      ],
+      "bounds": [
+        [
+          -3.853604793548584,
+          -3.853604793548584,
+          0.0
+        ],
+        [
+          3.853604793548584,
+          3.853604793548584,
+          1.9008715152740479
+        ]
+      ]
+    },
+    "05-10 | Núcleo e colar": {
+      "objects": 82,
+      "triangles": 4280,
+      "open_surfaces": [],
+      "editable_materials": [
+        "VM | Aresta cobre",
+        "VM | Azul estrutural",
+        "VM | Azul intermediário",
+        "VM | Aço sombreado",
+        "VM | Chanfro cinza",
+        "VM | Ciano do colar",
+        "VM | Cinza claro",
+        "VM | Cinza médio",
+        "VM | Cobre sombra",
+        "VM | Cúpula ciano A",
+        "VM | Cúpula ciano B",
+        "VM | Cúpula ciano C",
+        "VM | Cúpula ciano D",
+        "VM | Labio ciano da cúpula",
+        "VM | Painel cobre",
+        "VM | Plasma face azul",
+        "VM | Plasma face clara",
+        "VM | Plasma face fria",
+        "VM | Plasma face viva",
+        "VM | Pátina do assento ciano",
+        "VM | Rebaixo azul escuro"
+      ],
+      "bounds": [
+        [
+          -1.868740200996399,
+          -1.868740200996399,
+          1.832015872001648
+        ],
+        [
+          1.868740200996399,
+          1.868740200996399,
+          5.058792591094971
+        ]
+      ]
+    },
+    "04,11 | Emissores e dutos": {
+      "objects": 132,
+      "triangles": 4880,
+      "open_surfaces": [],
+      "editable_materials": [
+        "04 Azul aço | 4B6380",
+        "04 Cavidades e juntas",
+        "04 Ciano base | 60DAE9",
+        "04 Ciano borda",
+        "04 Naval escuro | 233752",
+        "04 Papel azul frio",
+        "04 Vidro ciano | A1F8F4",
+        "04,11 Borda laranja | E8A457",
+        "04,11 Interior cobre",
+        "04,11 Laranja | C3732F",
+        "11 Chanfro prata | BCC8CB",
+        "11 Face azul do duto",
+        "11 Prata luz | 92A3AE",
+        "11 Prata médio | 667989"
+      ],
+      "bounds": [
+        [
+          -3.254030704498291,
+          -3.254030704498291,
+          1.7928394079208374
+        ],
+        [
+          3.254030704498291,
+          3.254030704498291,
+          6.04182767868042
+        ]
+      ]
+    },
+    "01-03 | Vórtice e bocal": {
+      "objects": 19,
+      "triangles": 2480,
+      "open_surfaces": [],
+      "editable_materials": [
+        "Atmosfera | Azul ardósia",
+        "Atmosfera | Azul naval",
+        "Atmosfera | Chanfro do bocal",
+        "Atmosfera | Interior do bocal",
+        "Atmosfera | Metal azulado",
+        "Atmosfera | Ranhura sombreada",
+        "Correntes | borda",
+        "Correntes | fita distante",
+        "Correntes | fita passante",
+        "Vórtice | ardósia clara",
+        "Vórtice | camada profunda",
+        "Vórtice | faixa fria",
+        "Vórtice | pérola rarefeita",
+        "Vórtice | sombra semitransparente",
+        "Íons | magenta",
+        "Íons | rosa suave",
+        "Íons | violeta"
+      ],
+      "bounds": [
+        [
+          -1.538947582244873,
+          -1.4668465852737427,
+          5.020259380340576
+        ],
+        [
+          1.8524705171585083,
+          1.504974126815796,
+          8.340255737304688
+        ]
+      ]
+    },
+    "02b | Ecos dos quatro emissores": {
+      "objects": 12,
+      "triangles": 384,
+      "open_surfaces": [
+        [
+          "Echo 01.01",
+          32
+        ],
+        [
+          "Echo 01.02",
+          32
+        ],
+        [
+          "Echo 01.03",
+          32
+        ],
+        [
+          "Echo 02.01",
+          32
+        ],
+        [
+          "Echo 02.02",
+          32
+        ],
+        [
+          "Echo 02.03",
+          32
+        ],
+        [
+          "Echo 03.01",
+          32
+        ],
+        [
+          "Echo 03.02",
+          32
+        ],
+        [
+          "Echo 03.03",
+          32
+        ],
+        [
+          "Echo 04.01",
+          32
+        ],
+        [
+          "Echo 04.02",
+          32
+        ],
+        [
+          "Echo 04.03",
+          32
+        ]
+      ],
+      "editable_materials": [
+        "Echo mist cyan 1",
+        "Echo mist cyan 2",
+        "Echo mist cyan 3"
+      ],
+      "bounds": [
+        [
+          -2.8649747371673584,
+          -2.864975690841675,
+          5.695889472961426
+        ],
+        [
+          2.864974021911621,
+          2.8649747371673584,
+          6.572360992431641
+        ]
+      ]
+    }
+  },
+  "bounds": [
+    [
+      -3.853604793548584,
+      -3.853604793548584,
+      0.0
+    ],
+    [
+      3.853604793548584,
+      3.853604793548584,
+      8.340255737304688
+    ]
+  ],
+  "part_count": 394,
+  "triangle_count": 16344,
+  "outlet_axes": [
+    {
+      "center": [
+        1.8031220436096191,
+        1.8031224012374878,
+        5.489999771118164
+      ],
+      "direction": [
+        0.5337451100349426,
+        0.5337451696395874,
+        0.6559208631515503
+      ]
+    },
+    {
+      "center": [
+        -1.803122639656067,
+        1.80312180519104,
+        5.489999771118164
+      ],
+      "direction": [
+        -0.533745288848877,
+        0.5337449908256531,
+        0.6559208631515503
+      ]
+    },
+    {
+      "center": [
+        -1.803122639656067,
+        -1.80312180519104,
+        5.489999771118164
+      ],
+      "direction": [
+        -0.533745288848877,
+        -0.5337449908256531,
+        0.6559208631515503
+      ]
+    },
+    {
+      "center": [
+        1.8031213283538818,
+        -1.8031232357025146,
+        5.489999771118164
+      ],
+      "direction": [
+        0.5337448716163635,
+        -0.5337454676628113,
+        0.6559208631515503
+      ]
+    }
+  ],
+  "camera_shots": [
+    "assembled-front",
+    "assembled-oblique",
+    "assembled-emitter-front",
+    "rear",
+    "side",
+    "top"
+  ]
+}

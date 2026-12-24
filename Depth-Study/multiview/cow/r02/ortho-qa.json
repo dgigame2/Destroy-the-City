@@ -1,0 +1,65 @@
+{
+  "method": "Hand-traced silhouette in each source panel, constant 100 pixels per Blender unit, no row-specific scaling or morphing. Per-view reference floor/origin translation only. Source panels differ slightly in upper muzzle z.",
+  "views": {
+    "front": {
+      "iou": 0.9612851795369471,
+      "reference_bounds_px": [
+        142,
+        59,
+        434,
+        403
+      ],
+      "model_bounds_px": [
+        142,
+        58,
+        433,
+        401
+      ]
+    },
+    "side": {
+      "iou": 0.9509818029591449,
+      "reference_bounds_px": [
+        35,
+        58,
+        501,
+        403
+      ],
+      "model_bounds_px": [
+        35,
+        58,
+        500,
+        401
+      ]
+    },
+    "rear": {
+      "iou": 0.9590739616751929,
+      "reference_bounds_px": [
+        142,
+        51,
+        434,
+        394
+      ],
+      "model_bounds_px": [
+        142,
+        50,
+        433,
+        393
+      ]
+    },
+    "top": {
+      "iou": 0.9367743283660063,
+      "reference_bounds_px": [
+        35,
+        73,
+        501,
+        361
+      ],
+      "model_bounds_px": [
+        34,
+        70,
+        500,
+        361
+      ]
+    }
+  }
+}

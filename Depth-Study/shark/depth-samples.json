@@ -1,0 +1,145 @@
+{
+  "convention": "larger values predict nearer surfaces",
+  "regions": [
+    {
+      "part": "mouth",
+      "box_px": [
+        285,
+        584,
+        298,
+        594
+      ],
+      "pixels": 130,
+      "relative_depth_median": 4.7863075733184814,
+      "relative_depth_middle_50_percent": [
+        4.765584826469421,
+        4.802247524261475
+      ],
+      "median_rgb": [
+        196,
+        193,
+        186
+      ]
+    },
+    {
+      "part": "near-face",
+      "box_px": [
+        549,
+        450,
+        615,
+        508
+      ],
+      "pixels": 3828,
+      "relative_depth_median": 3.874079704284668,
+      "relative_depth_middle_50_percent": [
+        3.791094183921814,
+        3.9601624608039856
+      ],
+      "median_rgb": [
+        85,
+        134,
+        168
+      ]
+    },
+    {
+      "part": "dorsal",
+      "box_px": [
+        554,
+        290,
+        593,
+        337
+      ],
+      "pixels": 1833,
+      "relative_depth_median": 3.600437641143799,
+      "relative_depth_middle_50_percent": [
+        3.512991428375244,
+        3.6780343055725098
+      ],
+      "median_rgb": [
+        91,
+        144,
+        178
+      ]
+    },
+    {
+      "part": "snout",
+      "box_px": [
+        219,
+        468,
+        278,
+        484
+      ],
+      "pixels": 944,
+      "relative_depth_median": 4.835536241531372,
+      "relative_depth_middle_50_percent": [
+        4.782709121704102,
+        4.885180354118347
+      ],
+      "median_rgb": [
+        152,
+        193,
+        216
+      ]
+    },
+    {
+      "part": "near-fin",
+      "box_px": [
+        615,
+        581,
+        646,
+        601
+      ],
+      "pixels": 620,
+      "relative_depth_median": 4.083073616027832,
+      "relative_depth_middle_50_percent": [
+        4.0260926485061646,
+        4.145000696182251
+      ],
+      "median_rgb": [
+        129,
+        181,
+        206
+      ]
+    },
+    {
+      "part": "tail",
+      "box_px": [
+        930,
+        301,
+        950,
+        331
+      ],
+      "pixels": 600,
+      "relative_depth_median": 2.1915565729141235,
+      "relative_depth_middle_50_percent": [
+        2.160926580429077,
+        2.222403049468994
+      ],
+      "median_rgb": [
+        87,
+        133,
+        165
+      ]
+    },
+    {
+      "part": "pelvic-fin",
+      "box_px": [
+        754,
+        522,
+        777,
+        531
+      ],
+      "pixels": 207,
+      "relative_depth_median": 2.8667962551116943,
+      "relative_depth_middle_50_percent": [
+        2.854254364967346,
+        2.878280282020569
+      ],
+      "median_rgb": [
+        223,
+        221,
+        213
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "count": 19,
+  "triangles": 2480,
+  "bounds_min": [
+    -1.380221962928772,
+    -1.3155572414398193,
+    4.619999885559082
+  ],
+  "bounds_max": [
+    1.6614084243774414,
+    1.3497525453567505,
+    8.314353942871094
+  ],
+  "reference_fit": {
+    "lip_radius": 1.245,
+    "external_wind_radius": 1.432,
+    "nozzle_mouth_radius": 0.52,
+    "nozzle_bottom": 4.62,
+    "nozzle_top": 5.2,
+    "tip": 5.241
+  },
+  "objects": [
+    {
+      "object": "03.1 | Bocal octogonal - flange e garganta",
+      "tris": 240,
+      "watertight": true
+    },
+    {
+      "object": "03.2 | Aro de acabamento da abertura",
+      "tris": 80,
+      "watertight": true
+    },
+    {
+      "object": "01.1 | Funil aberto, facetas em rotação visual",
+      "tris": 896,
+      "watertight": true
+    },
+    {
+      "object": "02.1 | Vento externo superior",
+      "tris": 308,
+      "watertight": true
+    },
+    {
+      "object": "02.2 | Vento externo médio",
+      "tris": 292,
+      "watertight": true
+    },
+    {
+      "object": "02.3 | Vento curto inferior",
+      "tris": 228,
+      "watertight": true
+    },
+    {
+      "object": "02.4 | Filete em torno do pescoço",
+      "tris": 196,
+      "watertight": true
+    },
+    {
+      "object": "02.05 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.06 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.07 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.08 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.09 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.10 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.11 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.12 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.13 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.14 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.15 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    },
+    {
+      "object": "02.16 | Fragmento ionizado",
+      "tris": 20,
+      "watertight": true
+    }
+  ],
+  "scope": "Fictional decorative geometry only. No export, Roblox Studio or gameplay changes."
+}

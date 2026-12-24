@@ -1,0 +1,187 @@
+[
+  {
+    "name": "Arcada inferior 01",
+    "visible_cells": 0,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 02",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 03",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 04",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 05",
+    "visible_cells": 5,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 06",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 07",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 08",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 09",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 10",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 11",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 12",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 13",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 14",
+    "visible_cells": 5,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 15",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 16",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 17",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada inferior 18",
+    "visible_cells": 0,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 01",
+    "visible_cells": 14,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 02",
+    "visible_cells": 14,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 03",
+    "visible_cells": 14,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 04",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 05",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 06",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 07",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 08",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 09",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 10",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 11",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 12",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 13",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 14",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 15",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 16",
+    "visible_cells": 16,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 17",
+    "visible_cells": 14,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 18",
+    "visible_cells": 14,
+    "tested_cells": 56
+  },
+  {
+    "name": "Arcada superior 19",
+    "visible_cells": 14,
+    "tested_cells": 56
+  }
+]

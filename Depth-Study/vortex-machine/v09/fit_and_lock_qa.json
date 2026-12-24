@@ -1,0 +1,32 @@
+{
+  "body_cross_section_width_increase": 0.39,
+  "body_cross_section_height_increase": 0.31,
+  "axial_scale": 0.755,
+  "emitter_angle": 45,
+  "mount_drop": 0.12,
+  "locked_meshes": 221,
+  "locked_hash": "3f24caa0cd4299bbb85cb891e777f9b7e17b7e75ee659bd9835db9f78756b687",
+  "loop_error": 5.960464477539062e-07,
+  "bezel_centers": [
+    [
+      0,
+      1.7743935585021973,
+      1.339668482542038
+    ],
+    [
+      1,
+      1.7743933200836182,
+      1.3396688997745514
+    ],
+    [
+      2,
+      1.7743935585021973,
+      1.339668720960617
+    ],
+    [
+      3,
+      1.7743938565254211,
+      1.339669018983841
+    ]
+  ]
+}

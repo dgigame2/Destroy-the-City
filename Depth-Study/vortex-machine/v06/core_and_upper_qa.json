@@ -1,0 +1,42 @@
+{
+  "base_before": {
+    "mesh_count": 149,
+    "sha256": "ed8b0d259b38ae75d259a63ef3e58b4672fb9ea04327459a1c34652c7d83f219"
+  },
+  "parts": {
+    "core": {
+      "previous": 4,
+      "new": 4,
+      "source": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\core\\fit-v05\\Core_Color.blend"
+    },
+    "emitters_pipes": {
+      "previous": 132,
+      "new": 124,
+      "source": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\emitters\\fit-v06\\Emitters_Pipes.blend"
+    },
+    "vortex": {
+      "previous": 17,
+      "new": 17,
+      "source": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\atmosphere\\fit-v05\\Atmosphere.blend"
+    }
+  },
+  "base_after": {
+    "mesh_count": 149,
+    "sha256": "ed8b0d259b38ae75d259a63ef3e58b4672fb9ea04327459a1c34652c7d83f219"
+  },
+  "lens_rings": {
+    "count": 12,
+    "distance_from_lens_pre_lattice": [
+      0.43,
+      0.85,
+      1.25
+    ],
+    "radial_width_pre_lattice": [
+      0.088,
+      0.065,
+      0.05
+    ]
+  },
+  "triangles": 16344,
+  "exported_to_studio": false
+}

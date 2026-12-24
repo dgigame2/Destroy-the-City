@@ -1,0 +1,9 @@
+{
+  "locked_meshes": 365,
+  "locked_hash": "02096d7916a8f308e6e66935f83ff4d90a859cbccf9aaa6514aed721d0df664f",
+  "base_and_core": {
+    "12 |": "8f64df55d8a8bfb146b8efcf4ef837a51b8863adc450f62cc3e39a69b6822c22",
+    "05-10 |": "722542e13510c430c2d71cf73c0cd4e386be8f5f53b14341afc1d0ad96c95b9d"
+  },
+  "loop_error": 6.07850493620966e-07
+}

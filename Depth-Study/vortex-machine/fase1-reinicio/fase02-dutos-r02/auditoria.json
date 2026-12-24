@@ -1,0 +1,20 @@
+{
+  "base_unchanged_sha256": "83e120ed96f8cae8b120f78f2b042b12801496a327100c4064fde4c15e94663f",
+  "base_meshes": 68,
+  "flanges": 4,
+  "recesses_per_flange": 4,
+  "vertical_tubes": 4,
+  "elbows": 4,
+  "facets_per_elbow": 3,
+  "horizontal_tubes": 4,
+  "couplers": 4,
+  "endpoint_plane_radius": 1.1599999858293317,
+  "old_endpoint_plane_radius": 1.3299999858293317,
+  "ends_z": 3.1931028366088867,
+  "central_clear_square_width": 2.3199999716586635,
+  "outer_tube_diameter": 0.43757999999999997,
+  "diameter_increase_pct": 43,
+  "anchor_flange_increase_pct": 30.075187969924787,
+  "coupler_increase_pct": 40.865384615384606,
+  "max_duct_top_delta": -0.0052179676949999365
+}

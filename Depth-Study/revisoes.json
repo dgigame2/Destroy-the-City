@@ -1,0 +1,14 @@
+{
+  "shark": {
+    "match": "shark/r6/aligned.png",
+    "overlay": "shark/r6/review/overlay.png",
+    "other": "shark/r6/side.png",
+    "nota": "Mandíbula, abertura e dentes revistos pela referência, com a câmera mantida."
+  },
+  "cow": {
+    "match": "cow/v08/match.png",
+    "overlay": "cow/review-v08/overlay.png",
+    "other": "cow/v08/rear-square.png",
+    "nota": "Cabeça ajustada; orelhas espelhadas e cauda no centro, como dá pra ver de trás."
+  }
+}

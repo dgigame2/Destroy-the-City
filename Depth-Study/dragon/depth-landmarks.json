@@ -1,0 +1,165 @@
+{
+  "convention": "larger values predict nearer surfaces",
+  "regions": [
+    {
+      "part": "muzzle",
+      "box_px": [
+        354,
+        466,
+        389,
+        488
+      ],
+      "pixels": 770,
+      "relative_depth_median": 4.525794506072998,
+      "relative_depth_middle_50_percent": [
+        4.470123648643494,
+        4.582288146018982
+      ],
+      "median_rgb": [
+        162,
+        119,
+        184
+      ]
+    },
+    {
+      "part": "cheek-front",
+      "box_px": [
+        420,
+        380,
+        445,
+        403
+      ],
+      "pixels": 575,
+      "relative_depth_median": 4.4980597496032715,
+      "relative_depth_middle_50_percent": [
+        4.465800523757935,
+        4.529364824295044
+      ],
+      "median_rgb": [
+        171,
+        121,
+        195
+      ]
+    },
+    {
+      "part": "cheek-side",
+      "box_px": [
+        550,
+        424,
+        575,
+        454
+      ],
+      "pixels": 750,
+      "relative_depth_median": 4.432060718536377,
+      "relative_depth_middle_50_percent": [
+        4.371566891670227,
+        4.492999792098999
+      ],
+      "median_rgb": [
+        126,
+        85,
+        151
+      ]
+    },
+    {
+      "part": "inner-wing",
+      "box_px": [
+        749,
+        396,
+        772,
+        420
+      ],
+      "pixels": 552,
+      "relative_depth_median": 3.2377454042434692,
+      "relative_depth_middle_50_percent": [
+        3.2165563702583313,
+        3.261069655418396
+      ],
+      "median_rgb": [
+        143,
+        100,
+        170
+      ]
+    },
+    {
+      "part": "tail",
+      "box_px": [
+        844,
+        475,
+        869,
+        497
+      ],
+      "pixels": 550,
+      "relative_depth_median": 2.5996360778808594,
+      "relative_depth_middle_50_percent": [
+        2.5536601543426514,
+        2.636100172996521
+      ],
+      "median_rgb": [
+        122,
+        84,
+        150
+      ]
+    },
+    {
+      "part": "near-foot",
+      "box_px": [
+        568,
+        680,
+        593,
+        705
+      ],
+      "pixels": 625,
+      "relative_depth_median": 3.7171807289123535,
+      "relative_depth_middle_50_percent": [
+        3.6800310611724854,
+        3.7586028575897217
+      ],
+      "median_rgb": [
+        140,
+        95,
+        167
+      ]
+    },
+    {
+      "part": "front-horn",
+      "box_px": [
+        559,
+        273,
+        579,
+        285
+      ],
+      "pixels": 240,
+      "relative_depth_median": 4.403595209121704,
+      "relative_depth_middle_50_percent": [
+        4.397205352783203,
+        4.408017635345459
+      ],
+      "median_rgb": [
+        242,
+        203,
+        115
+      ]
+    },
+    {
+      "part": "far-horn",
+      "box_px": [
+        420,
+        228,
+        436,
+        241
+      ],
+      "pixels": 208,
+      "relative_depth_median": 3.8979676961898804,
+      "relative_depth_middle_50_percent": [
+        3.8891102075576782,
+        3.905683934688568
+      ],
+      "median_rgb": [
+        242,
+        202,
+        112
+      ]
+    }
+  ]
+}

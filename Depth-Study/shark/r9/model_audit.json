@@ -1,0 +1,507 @@
+{
+  "triangle_count": 4442,
+  "mesh_objects": 54,
+  "cutter_count": 2,
+  "tooth_count": 31,
+  "tooth_root_margin": {
+    "Dente triangular D 1 root1": -0.035,
+    "Dente triangular D 1 root2": -0.035,
+    "Dente triangular E 1 root1": -0.035,
+    "Dente triangular E 1 root2": -0.035,
+    "Dente triangular D 2 root1": -0.035,
+    "Dente triangular D 2 root2": -0.035,
+    "Dente triangular E 2 root1": -0.035,
+    "Dente triangular E 2 root2": -0.035,
+    "Dente triangular D 3 root1": -0.03135,
+    "Dente triangular D 3 root2": -0.035,
+    "Dente triangular E 3 root1": -0.035,
+    "Dente triangular E 3 root2": -0.035,
+    "Dente triangular D 4 root1": -0.10319,
+    "Dente triangular D 4 root2": -0.04847,
+    "Dente triangular E 4 root1": -0.10319,
+    "Dente triangular E 4 root2": -0.04847,
+    "Dente triangular D 5 root1": -0.06041,
+    "Dente triangular D 5 root2": -0.06693,
+    "Dente triangular E 5 root1": -0.06041,
+    "Dente triangular E 5 root2": -0.06693,
+    "Dente triangular D 6 root1": -0.04616,
+    "Dente triangular D 6 root2": -0.06095,
+    "Dente triangular E 6 root1": -0.04616,
+    "Dente triangular E 6 root2": -0.06095,
+    "Dente frontal superior 01 root1": -0.03585,
+    "Dente frontal superior 01 root2": -0.03585,
+    "Dente frontal superior 02 root1": -0.03585,
+    "Dente frontal superior 02 root2": -0.03585,
+    "Dente frontal superior 03 root1": -0.03585,
+    "Dente frontal superior 03 root2": -0.03585,
+    "Dente frontal superior 04 root1": -0.03585,
+    "Dente frontal superior 04 root2": -0.03585,
+    "Dente frontal superior 05 root1": -0.03585,
+    "Dente frontal superior 05 root2": -0.03585,
+    "Dente frontal superior 06 root1": -0.03585,
+    "Dente frontal superior 06 root2": -0.03585,
+    "Dente frontal superior 07 root1": -0.03585,
+    "Dente frontal superior 07 root2": -0.03585,
+    "Dente frontal superior 08 root1": -0.03585,
+    "Dente frontal superior 08 root2": -0.03585,
+    "Dente frontal superior 09 root1": -0.03585,
+    "Dente frontal superior 09 root2": -0.03585,
+    "Dente frontal inferior 01 root1": -0.03325,
+    "Dente frontal inferior 01 root2": -0.03325,
+    "Dente frontal inferior 02 root1": -0.03325,
+    "Dente frontal inferior 02 root2": -0.03193,
+    "Dente frontal inferior 03 root1": -0.02966,
+    "Dente frontal inferior 03 root2": -0.00876,
+    "Dente frontal inferior 04 root1": 0.00649,
+    "Dente frontal inferior 04 root2": -0.03412,
+    "Dente frontal inferior 05 root1": -0.03412,
+    "Dente frontal inferior 05 root2": -0.03412,
+    "Dente frontal inferior 06 root1": -0.03412,
+    "Dente frontal inferior 06 root2": -0.03412,
+    "Dente frontal inferior 07 root1": -0.03412,
+    "Dente frontal inferior 07 root2": 0.00649,
+    "Dente frontal inferior 08 root1": -0.00876,
+    "Dente frontal inferior 08 root2": -0.02966,
+    "Dente frontal inferior 09 root1": -0.03193,
+    "Dente frontal inferior 09 root2": -0.03325,
+    "Dente frontal inferior 10 root1": -0.03325,
+    "Dente frontal inferior 10 root2": -0.03325
+  },
+  "tip_pixels": {
+    "Dente triangular D 1": [
+      267.0,
+      597.0
+    ],
+    "Dente triangular E 1": [
+      208.69,
+      575.79
+    ],
+    "Dente triangular D 2": [
+      290.0,
+      603.0
+    ],
+    "Dente triangular E 2": [
+      223.44,
+      578.79
+    ],
+    "Dente triangular D 3": [
+      314.0,
+      600.0
+    ],
+    "Dente triangular E 3": [
+      238.02,
+      572.36
+    ],
+    "Dente triangular D 4": [
+      335.5,
+      592.0
+    ],
+    "Dente triangular E 4": [
+      251.07,
+      561.29
+    ],
+    "Dente triangular D 5": [
+      323.0,
+      599.0
+    ],
+    "Dente triangular E 5": [
+      243.48,
+      570.07
+    ],
+    "Dente triangular D 6": [
+      344.8,
+      590.0
+    ],
+    "Dente triangular E 6": [
+      256.72,
+      557.96
+    ],
+    "Dente frontal superior 01": [
+      258.53,
+      577.26
+    ],
+    "Dente frontal superior 02": [
+      247.04,
+      574.57
+    ],
+    "Dente frontal superior 03": [
+      236.49,
+      571.97
+    ],
+    "Dente frontal superior 04": [
+      226.76,
+      569.43
+    ],
+    "Dente frontal superior 05": [
+      217.99,
+      566.97
+    ],
+    "Dente frontal superior 06": [
+      210.18,
+      563.4
+    ],
+    "Dente frontal superior 07": [
+      203.34,
+      559.91
+    ],
+    "Dente frontal superior 08": [
+      197.51,
+      556.55
+    ],
+    "Dente frontal superior 09": [
+      192.62,
+      553.28
+    ],
+    "Dente frontal inferior 01": [
+      301.92,
+      568.99
+    ],
+    "Dente frontal inferior 02": [
+      290.2,
+      572.77
+    ],
+    "Dente frontal inferior 03": [
+      272.96,
+      579.62
+    ],
+    "Dente frontal inferior 04": [
+      255.57,
+      580.56
+    ],
+    "Dente frontal inferior 05": [
+      247.32,
+      577.53
+    ],
+    "Dente frontal inferior 06": [
+      239.42,
+      574.66
+    ],
+    "Dente frontal inferior 07": [
+      232.08,
+      572.02
+    ],
+    "Dente frontal inferior 08": [
+      233.89,
+      565.4
+    ],
+    "Dente frontal inferior 09": [
+      234.95,
+      552.67
+    ],
+    "Dente frontal inferior 10": [
+      230.09,
+      542.86
+    ]
+  },
+  "front_row": [
+    {
+      "row": "Upper",
+      "index": 1,
+      "cap_xyz": [
+        -3.07863712310791,
+        -0.33399999141693115,
+        -0.23081618547439575
+      ],
+      "tip_xyz": [
+        -3.0656371116638184,
+        -0.33399999141693115,
+        -0.2671161890029907
+      ],
+      "width": 0.065,
+      "crown_height": 0.0363
+    },
+    {
+      "row": "Upper",
+      "index": 2,
+      "cap_xyz": [
+        -3.1075217723846436,
+        -0.25099998712539673,
+        -0.22247463464736938
+      ],
+      "tip_xyz": [
+        -3.0945217609405518,
+        -0.25099998712539673,
+        -0.2629246413707733
+      ],
+      "width": 0.072,
+      "crown_height": 0.04045
+    },
+    {
+      "row": "Upper",
+      "index": 3,
+      "cap_xyz": [
+        -3.1282100677490234,
+        -0.1679999977350235,
+        -0.21650028228759766
+      ],
+      "tip_xyz": [
+        -3.1152100563049316,
+        -0.1679999977350235,
+        -0.26110029220581055
+      ],
+      "width": 0.072,
+      "crown_height": 0.0446
+    },
+    {
+      "row": "Upper",
+      "index": 4,
+      "cap_xyz": [
+        -3.1408023834228516,
+        -0.08399999886751175,
+        -0.21286386251449585
+      ],
+      "tip_xyz": [
+        -3.1278023719787598,
+        -0.08399999886751175,
+        -0.26166385412216187
+      ],
+      "width": 0.072,
+      "crown_height": 0.048799999999999996
+    },
+    {
+      "row": "Upper",
+      "index": 5,
+      "cap_xyz": [
+        -3.1449999809265137,
+        0.0,
+        -0.21165162324905396
+      ],
+      "tip_xyz": [
+        -3.131999969482422,
+        0.0,
+        -0.2646516263484955
+      ],
+      "width": 0.072,
+      "crown_height": 0.053
+    },
+    {
+      "row": "Upper",
+      "index": 6,
+      "cap_xyz": [
+        -3.1408023834228516,
+        0.08399999886751175,
+        -0.21286392211914062
+      ],
+      "tip_xyz": [
+        -3.1278023719787598,
+        0.08399999886751175,
+        -0.26166391372680664
+      ],
+      "width": 0.072,
+      "crown_height": 0.048799999999999996
+    },
+    {
+      "row": "Upper",
+      "index": 7,
+      "cap_xyz": [
+        -3.1282100677490234,
+        0.1679999977350235,
+        -0.21650034189224243
+      ],
+      "tip_xyz": [
+        -3.1152100563049316,
+        0.1679999977350235,
+        -0.2611003518104553
+      ],
+      "width": 0.072,
+      "crown_height": 0.0446
+    },
+    {
+      "row": "Upper",
+      "index": 8,
+      "cap_xyz": [
+        -3.1075217723846436,
+        0.25099998712539673,
+        -0.2224748134613037
+      ],
+      "tip_xyz": [
+        -3.0945217609405518,
+        0.25099998712539673,
+        -0.26292482018470764
+      ],
+      "width": 0.072,
+      "crown_height": 0.04045
+    },
+    {
+      "row": "Upper",
+      "index": 9,
+      "cap_xyz": [
+        -3.07863712310791,
+        0.33399999141693115,
+        -0.23081618547439575
+      ],
+      "tip_xyz": [
+        -3.0656371116638184,
+        0.33399999141693115,
+        -0.2671161890029907
+      ],
+      "width": 0.065,
+      "crown_height": 0.0363
+    },
+    {
+      "row": "Lower",
+      "index": 1,
+      "cap_xyz": [
+        -2.7249999046325684,
+        -0.36399999260902405,
+        -0.3125569522380829
+      ],
+      "tip_xyz": [
+        -2.7119998931884766,
+        -0.36399999260902405,
+        -0.27834615111351013
+      ],
+      "width": 0.056,
+      "crown_height": 0.034210810810810816
+    },
+    {
+      "row": "Lower",
+      "index": 2,
+      "cap_xyz": [
+        -2.755000114440918,
+        -0.2800000011920929,
+        -0.3564312160015106
+      ],
+      "tip_xyz": [
+        -2.742000102996826,
+        -0.2800000011920929,
+        -0.319269061088562
+      ],
+      "width": 0.066,
+      "crown_height": 0.037162162162162164
+    },
+    {
+      "row": "Lower",
+      "index": 3,
+      "cap_xyz": [
+        -2.8350000381469727,
+        -0.1979999989271164,
+        -0.4103080928325653
+      ],
+      "tip_xyz": [
+        -2.822000026702881,
+        -0.1979999989271164,
+        -0.37026485800743103
+      ],
+      "width": 0.066,
+      "crown_height": 0.040043243243243244
+    },
+    {
+      "row": "Lower",
+      "index": 4,
+      "cap_xyz": [
+        -2.9189999103546143,
+        -0.11900000274181366,
+        -0.42129960656166077
+      ],
+      "tip_xyz": [
+        -2.9059998989105225,
+        -0.11900000274181366,
+        -0.3784806728363037
+      ],
+      "width": 0.066,
+      "crown_height": 0.04281891891891892
+    },
+    {
+      "row": "Lower",
+      "index": 5,
+      "cap_xyz": [
+        -2.9230000972747803,
+        -0.03999999910593033,
+        -0.42182305455207825
+      ],
+      "tip_xyz": [
+        -2.9100000858306885,
+        -0.03999999910593033,
+        -0.3762284517288208
+      ],
+      "width": 0.066,
+      "crown_height": 0.0455945945945946
+    },
+    {
+      "row": "Lower",
+      "index": 6,
+      "cap_xyz": [
+        -2.9230000972747803,
+        0.03999999910593033,
+        -0.42182305455207825
+      ],
+      "tip_xyz": [
+        -2.9100000858306885,
+        0.03999999910593033,
+        -0.3762284517288208
+      ],
+      "width": 0.066,
+      "crown_height": 0.0455945945945946
+    },
+    {
+      "row": "Lower",
+      "index": 7,
+      "cap_xyz": [
+        -2.9189999103546143,
+        0.11900000274181366,
+        -0.42129960656166077
+      ],
+      "tip_xyz": [
+        -2.9059998989105225,
+        0.11900000274181366,
+        -0.3784806728363037
+      ],
+      "width": 0.066,
+      "crown_height": 0.04281891891891892
+    },
+    {
+      "row": "Lower",
+      "index": 8,
+      "cap_xyz": [
+        -2.8350000381469727,
+        0.1979999989271164,
+        -0.41030803322792053
+      ],
+      "tip_xyz": [
+        -2.822000026702881,
+        0.1979999989271164,
+        -0.37026479840278625
+      ],
+      "width": 0.066,
+      "crown_height": 0.040043243243243244
+    },
+    {
+      "row": "Lower",
+      "index": 9,
+      "cap_xyz": [
+        -2.755000114440918,
+        0.2800000011920929,
+        -0.3564312160015106
+      ],
+      "tip_xyz": [
+        -2.742000102996826,
+        0.2800000011920929,
+        -0.319269061088562
+      ],
+      "width": 0.066,
+      "crown_height": 0.037162162162162164
+    },
+    {
+      "row": "Lower",
+      "index": 10,
+      "cap_xyz": [
+        -2.7249999046325684,
+        0.36399999260902405,
+        -0.3125569522380829
+      ],
+      "tip_xyz": [
+        -2.7119998931884766,
+        0.36399999260902405,
+        -0.27834615111351013
+      ],
+      "width": 0.056,
+      "crown_height": 0.034210810810810816
+    }
+  ],
+  "projection": {
+    "yaw": 40.8,
+    "elevation": 18.3,
+    "pixels_per_unit": 151
+  }
+}

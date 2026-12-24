@@ -1,0 +1,16 @@
+{
+  "cow-A": {
+    "muzzle_front": 4.4083,
+    "head_cheek": 4.2168,
+    "torso_front_flank": 3.8764,
+    "tail_kink": 3.2415,
+    "head_side_ear": 3.9997
+  },
+  "cow-B": {
+    "torso_front_of_camera": 4.0312,
+    "head_behind_body": 3.4015,
+    "tail_flared_tip": 4.7411,
+    "muzzle_front": 3.6216
+  },
+  "note": "Values are relative within each exploded view. Use polarity and layered order only. The mounted positions and dimensions derive from the assembled four-view sheet, not the exploded gap depths."
+}

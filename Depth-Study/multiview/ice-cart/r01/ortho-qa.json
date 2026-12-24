@@ -1,0 +1,18 @@
+{
+  "unitRegistration": "100 px / unit, full four ortho views; center/ground translation only and common scale",
+  "silhouetteIOU": {
+    "front": 0.9371619365609349,
+    "side": 0.9561488741498035,
+    "rear": 0.9338531103501014,
+    "top": 0.9711097383052273
+  },
+  "geometry": "Hand traced opaque assembled references. Shadows excluded.",
+  "relativeDepthOneExplodedView": {
+    "scoop": 3.5959,
+    "cone": 3.1631,
+    "turquoise_lid": 3.1896,
+    "cart_body": 2.9592,
+    "near_wheel": 2.6772
+  },
+  "depthNote": "Relative depth for piece cues only. Ignored artificial exploded separation when assembling."
+}

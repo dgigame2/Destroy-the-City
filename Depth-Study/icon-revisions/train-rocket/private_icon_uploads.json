@@ -1,0 +1,16 @@
+{
+  "Train": {
+    "sha256": "7f1cc9014a4d72011b2cbc820834248ad930c1579f1274fd8c102cd9c99c0f24",
+    "op": "operations/02d3dc64-e239-48a8-9000-a20fbc6a7fa2",
+    "assetId": "134145494816010",
+    "uri": "rbxassetid://94044265632968",
+    "loaded": true
+  },
+  "Rocket": {
+    "sha256": "4fd4b60792c6417d9c96fb9a04a8d28c0a64b977897c83980705e1b4a9d21afe",
+    "op": "operations/bd56cb98-01b1-47f3-bda8-35136f1df6ce",
+    "assetId": "128983470331801",
+    "uri": "rbxassetid://92628508820161",
+    "loaded": true
+  }
+}

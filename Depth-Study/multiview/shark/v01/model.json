@@ -1,0 +1,316 @@
+{
+  "triangles": 4094,
+  "pieces": [
+    {
+      "name": "01 | Cabeca chanfrada e focinho",
+      "triangles": 136,
+      "nonmanifold": 0
+    },
+    {
+      "name": "02 | Tronco largo com barriga",
+      "triangles": 304,
+      "nonmanifold": 0
+    },
+    {
+      "name": "03 | Pedunculo de cauda",
+      "triangles": 136,
+      "nonmanifold": 0
+    },
+    {
+      "name": "04 | Dorsal principal",
+      "triangles": 16,
+      "nonmanifold": 0
+    },
+    {
+      "name": "05 | Segunda dorsal",
+      "triangles": 12,
+      "nonmanifold": 0
+    },
+    {
+      "name": "06 | Cauda assimetrica",
+      "triangles": 44,
+      "nonmanifold": 0
+    },
+    {
+      "name": "07 | Peitoral D",
+      "triangles": 24,
+      "nonmanifold": 0
+    },
+    {
+      "name": "08 | Pelvica D",
+      "triangles": 20,
+      "nonmanifold": 0
+    },
+    {
+      "name": "07 | Peitoral E",
+      "triangles": 24,
+      "nonmanifold": 0
+    },
+    {
+      "name": "08 | Pelvica E",
+      "triangles": 20,
+      "nonmanifold": 0
+    },
+    {
+      "name": "09 | Pequena nadadeira inferior",
+      "triangles": 12,
+      "nonmanifold": 0
+    },
+    {
+      "name": "10 | Mandibula inteira e piso rosa",
+      "triangles": 192,
+      "nonmanifold": 0
+    },
+    {
+      "name": "11 | Palato recuado",
+      "triangles": 104,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 01",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 02",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 03",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 04",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 05",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 06",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 07",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 08",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "12 | Dente superior 09",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 01",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 02",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 03",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 04",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 05",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 06",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 07",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "13 | Dente inferior 08",
+      "triangles": 10,
+      "nonmanifold": 0
+    },
+    {
+      "name": "14 | Anel do olho D",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "15 | Olho D",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "16 | Brilho D",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "17 | Narina D",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "14 | Anel do olho E",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "15 | Olho E",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "16 | Brilho E",
+      "triangles": 360,
+      "nonmanifold": 0
+    },
+    {
+      "name": "17 | Narina E",
+      "triangles": 360,
+      "nonmanifold": 0
+    }
+  ],
+  "teeth": [
+    {
+      "tooth": "12 | Dente superior 01",
+      "root_margins": [
+        -0.02135,
+        -0.02135
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 02",
+      "root_margins": [
+        -0.02135,
+        -0.02135
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 03",
+      "root_margins": [
+        -0.02247,
+        -0.02247
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 04",
+      "root_margins": [
+        -0.02247,
+        -0.02247
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 05",
+      "root_margins": [
+        -0.02247,
+        -0.02247
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 06",
+      "root_margins": [
+        -0.02247,
+        -0.02247
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 07",
+      "root_margins": [
+        -0.02247,
+        -0.02247
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 08",
+      "root_margins": [
+        -0.02135,
+        -0.02135
+      ]
+    },
+    {
+      "tooth": "12 | Dente superior 09",
+      "root_margins": [
+        -0.02135,
+        -0.02135
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 01",
+      "root_margins": [
+        -0.02122,
+        -0.01603
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 02",
+      "root_margins": [
+        -0.01697,
+        -0.02216
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 03",
+      "root_margins": [
+        -0.02216,
+        -0.02216
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 04",
+      "root_margins": [
+        -0.02216,
+        -0.02216
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 05",
+      "root_margins": [
+        -0.02216,
+        -0.02216
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 06",
+      "root_margins": [
+        -0.02216,
+        -0.02216
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 07",
+      "root_margins": [
+        -0.02216,
+        -0.01613
+      ]
+    },
+    {
+      "tooth": "13 | Dente inferior 08",
+      "root_margins": [
+        -0.01749,
+        -0.02035
+      ]
+    }
+  ]
+}

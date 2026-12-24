@@ -1,0 +1,25 @@
+{
+  "head_iou": 0.8739393199438373,
+  "target_area": 15735,
+  "model_area": 14962,
+  "muzzle_iou": 0.6922876498176134,
+  "muzzle_reference_bbox_px": [
+    203,
+    86,
+    281,
+    152
+  ],
+  "muzzle_model_bbox_px": [
+    209,
+    89,
+    279,
+    150
+  ],
+  "relative_depth_samples": {
+    "focinho rosa": 5.3169,
+    "bochecha creme": 5.0445,
+    "chifre longe": 4.2052,
+    "flanco": 4.0895
+  },
+  "method": "Original ref3 284x235 manual head silhouette, new head only alpha. Muzzle is a color threshold restricted to snout ROI; score sensitive to lighting. Body excluded."
+}

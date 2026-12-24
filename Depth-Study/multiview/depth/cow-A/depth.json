@@ -1,0 +1,15 @@
+{
+  "model": "depth-anything/Depth-Anything-V2-Small-hf",
+  "revision": "5426e4f0f36572d16453bbda7a8389317b1bef99",
+  "size_px": [
+    1152,
+    864
+  ],
+  "convention": "larger raw values and lighter PNG shades indicate nearer predictions",
+  "units": "relative, uncalibrated, specific to this view",
+  "display_mapping": {
+    "black_at_or_below": 0.2512503182888031,
+    "white_at_or_above": 4.543038339614867
+  },
+  "display_range_source": "pixels with alpha >= 128 (whole image if opaque)"
+}

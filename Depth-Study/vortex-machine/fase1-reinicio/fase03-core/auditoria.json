@@ -1,0 +1,19 @@
+{
+  "locked_meshes": 88,
+  "geometry_hash": "88874578decd80b9083540f2c5e211bd3edae4664373ea191243a1cd8b4de6fb",
+  "sphere_diameter": 2.3199999716586635,
+  "core_origin": [
+    0.0,
+    0.0,
+    3.1931028366088867
+  ],
+  "seam_pairs": 16,
+  "seam_gap": 0,
+  "claws": 4,
+  "pipe_face_gap": 0,
+  "symmetric_crystal_tips": [
+    2.4131028366088865,
+    3.973102836608887
+  ],
+  "triangles_per_outer_hemisphere": 112
+}

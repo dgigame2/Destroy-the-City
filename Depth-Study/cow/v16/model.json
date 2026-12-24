@@ -1,0 +1,10 @@
+{
+  "triangles": 6440,
+  "mesh_objects": 30,
+  "match_resolution": [
+    284,
+    235
+  ],
+  "source": "source/ref3.png",
+  "projection": "orthographic approximately elevation 22 degrees; no automatic interpretation of hidden dimensions"
+}

@@ -1,0 +1,79 @@
+{
+  "collection": "04,11 | Emissores e dutos",
+  "mesh_objects": 124,
+  "unique_meshes": 31,
+  "emitters": 4,
+  "ducts": 4,
+  "decorative_outlets": [
+    {
+      "position": [
+        1.6051322221755981,
+        1.6051324605941772,
+        5.369999885559082
+      ],
+      "axis": [
+        0.517734169960022,
+        0.5177342891693115,
+        0.6811038851737976
+      ],
+      "rim_outer_radius": 0.482,
+      "lens_front_plane_offset": 0.001
+    },
+    {
+      "position": [
+        -1.6051326990127563,
+        1.605131983757019,
+        5.369999885559082
+      ],
+      "axis": [
+        -0.5177343487739563,
+        0.5177341103553772,
+        0.6811038851737976
+      ],
+      "rim_outer_radius": 0.482,
+      "lens_front_plane_offset": 0.001
+    },
+    {
+      "position": [
+        -1.6051326990127563,
+        -1.605131983757019,
+        5.369999885559082
+      ],
+      "axis": [
+        -0.5177343487739563,
+        -0.5177341103553772,
+        0.6811038851737976
+      ],
+      "rim_outer_radius": 0.482,
+      "lens_front_plane_offset": 0.001
+    },
+    {
+      "position": [
+        1.6051315069198608,
+        -1.605133295059204,
+        5.369999885559082
+      ],
+      "axis": [
+        0.5177339911460876,
+        -0.5177345275878906,
+        0.6811038851737976
+      ],
+      "rim_outer_radius": 0.482,
+      "lens_front_plane_offset": 0.001
+    }
+  ],
+  "mount_radius": 0.98,
+  "mount_z": 4.17,
+  "pipe_tube_radius": 0.244,
+  "continuous_duct_meshes": 4,
+  "body_cross_section_scale": 1.25,
+  "pipe_deck_radius": 2.62,
+  "pipe_deck_z": 1.43,
+  "refs": {
+    "parts": "../../source/parts.png",
+    "assembly": "../../source/assembled.png",
+    "exploded": "../../source/exploded.png"
+  },
+  "triangles": 4784,
+  "quartet_identical": true
+}

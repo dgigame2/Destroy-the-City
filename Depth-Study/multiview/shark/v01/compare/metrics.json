@@ -1,0 +1,74 @@
+{
+  "front": {
+    "iou": 0.8540428938608688,
+    "shared": 20269,
+    "ref_only": 3003,
+    "model_only": 461,
+    "reference_bounds": [
+      127,
+      131,
+      449,
+      340
+    ],
+    "model_bounds": [
+      134,
+      132,
+      440,
+      347
+    ]
+  },
+  "side": {
+    "iou": 0.9549370007411677,
+    "shared": 57979,
+    "ref_only": 1961,
+    "model_only": 775,
+    "reference_bounds": [
+      27,
+      132,
+      570,
+      348
+    ],
+    "model_bounds": [
+      28,
+      132,
+      569,
+      347
+    ]
+  },
+  "rear": {
+    "iou": 0.8353039832285115,
+    "shared": 19922,
+    "ref_only": 3124,
+    "model_only": 804,
+    "reference_bounds": [
+      127,
+      90,
+      448,
+      300
+    ],
+    "model_bounds": [
+      134,
+      91,
+      439,
+      306
+    ]
+  },
+  "top": {
+    "iou": 0.9588110678072999,
+    "shared": 59290,
+    "ref_only": 1466,
+    "model_only": 1081,
+    "reference_bounds": [
+      27,
+      52,
+      571,
+      356
+    ],
+    "model_bounds": [
+      28,
+      51,
+      569,
+      355
+    ]
+  }
+}

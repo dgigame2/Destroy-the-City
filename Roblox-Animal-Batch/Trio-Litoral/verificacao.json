@@ -1,0 +1,37 @@
+{
+  "expected": 3,
+  "verified": 3,
+  "missing_files": [],
+  "assets": [
+    {
+      "id": "a001",
+      "species": "Cow",
+      "folder": "a001/v03",
+      "triangles": 6628,
+      "missing_files": [],
+      "seam_delta": 0.0,
+      "icon_px": 96,
+      "idle": "Acena com a cabeça, mexe as orelhas e balança a cauda."
+    },
+    {
+      "id": "a002",
+      "species": "Shark",
+      "folder": "a002/v02",
+      "triangles": 4208,
+      "missing_files": [],
+      "seam_delta": 0.0,
+      "icon_px": 96,
+      "idle": "Inclina as nadadeiras e faz uma curva com a cauda."
+    },
+    {
+      "id": "a003",
+      "species": "BabyDragon",
+      "folder": "a003/v02",
+      "triangles": 7140,
+      "missing_files": [],
+      "seam_delta": 0.0,
+      "icon_px": 96,
+      "idle": "Se encolhe, bate as asas e levanta por um instante."
+    }
+  ]
+}

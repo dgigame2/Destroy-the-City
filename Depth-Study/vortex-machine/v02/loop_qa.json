@@ -1,0 +1,10 @@
+{
+  "duration_s": 6,
+  "fps": 24,
+  "frame_range": [
+    1,
+    144
+  ],
+  "mesh_count": 17,
+  "max_join_error": 6.743495761743046e-07
+}

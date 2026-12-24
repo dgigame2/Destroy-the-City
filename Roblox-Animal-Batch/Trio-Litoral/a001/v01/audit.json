@@ -1,0 +1,240 @@
+{
+  "passed": true,
+  "triangles": 5132,
+  "budget": 12000,
+  "meshes": 43,
+  "materials": 11,
+  "invalid_parts": [],
+  "loop_matrix_error": 0.0,
+  "max_motion": 0.8997740894556046,
+  "largest_frame_step": 0.4100588262081146,
+  "rigid_bounds": [
+    [
+      -1.236106514930725,
+      -1.5381903648376465,
+      2.9802322387695312e-08
+    ],
+    [
+      1.227539300918579,
+      1.6035690307617188,
+      2.210639476776123
+    ]
+  ],
+  "parts": [
+    {
+      "name": "SM_Horn-1",
+      "triangles": 44,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Horn1",
+      "triangles": 44,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LittleSmile",
+      "triangles": 44,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Tail",
+      "triangles": 68,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LowStockyTorso",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LeftFlankPatch",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RightRumpPatch",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_SaddlePatch",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_BackPatch",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Udder",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_StockyLeg-1_0",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_ClovenHoof-1_0",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_HoofNotch-1_0",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_StockyLeg-1_1",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_ClovenHoof-1_1",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_HoofNotch-1_1",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_StockyLeg1_0",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_ClovenHoof1_0",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_HoofNotch1_0",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_StockyLeg1_1",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_ClovenHoof1_1",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_HoofNotch1_1",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_BigSoftHead",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_EyePatch",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Forelock",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_PinkMuzzle",
+      "triangles": 108,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RSocket",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RIris",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RPupil",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RGlint",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RDot",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Nostril-1",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LopEar-1",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_EarLining-1",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LSocket",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LIris",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LPupil",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LGlint",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LDot",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Nostril1",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LopEar1",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_EarLining1",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_PaintbrushTuft",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    }
+  ]
+}

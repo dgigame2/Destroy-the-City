@@ -1,0 +1,85 @@
+{
+  "convention": "larger values predict nearer surfaces",
+  "regions": [
+    {
+      "part": "near ring",
+      "box_px": [
+        167,
+        304,
+        215,
+        313
+      ],
+      "pixels": 432,
+      "relative_depth_median": 5.802388906478882,
+      "relative_depth_middle_50_percent": [
+        5.775116801261902,
+        5.821692109107971
+      ],
+      "median_rgb": [
+        55,
+        14,
+        144
+      ]
+    },
+    {
+      "part": "core front",
+      "box_px": [
+        224,
+        181,
+        277,
+        199
+      ],
+      "pixels": 954,
+      "relative_depth_median": 4.8175647258758545,
+      "relative_depth_middle_50_percent": [
+        4.795862674713135,
+        4.837414264678955
+      ],
+      "median_rgb": [
+        28,
+        22,
+        40
+      ]
+    },
+    {
+      "part": "core cap",
+      "box_px": [
+        242,
+        42,
+        280,
+        50
+      ],
+      "pixels": 304,
+      "relative_depth_median": 4.403325319290161,
+      "relative_depth_middle_50_percent": [
+        4.3535250425338745,
+        4.448728322982788
+      ],
+      "median_rgb": [
+        102,
+        97,
+        140
+      ]
+    },
+    {
+      "part": "far ring",
+      "box_px": [
+        408,
+        81,
+        447,
+        89
+      ],
+      "pixels": 312,
+      "relative_depth_median": 1.9397220611572266,
+      "relative_depth_middle_50_percent": [
+        1.9035813808441162,
+        1.9795914888381958
+      ],
+      "median_rgb": [
+        83,
+        20,
+        204
+      ]
+    }
+  ]
+}

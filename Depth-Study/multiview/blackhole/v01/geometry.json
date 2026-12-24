@@ -1,0 +1,37 @@
+{
+  "ring_segments": 16,
+  "sphere_azimuth_segments": 8,
+  "ring_tilt_deg": 22.4,
+  "visible_continuous_rings": 1,
+  "analytical_min_gap": 0.15258284592964877,
+  "mesh_bounds_min": [
+    -2.5118727684020996,
+    -2.6896681785583496,
+    -1.534999966621399
+  ],
+  "mesh_bounds_max": [
+    2.5095863342285156,
+    2.6896681785583496,
+    1.5199999809265137
+  ],
+  "meshes": [
+    {
+      "name": "01 Orbital annulus \u00b7 unified closed mesh",
+      "triangles": 448,
+      "vertices": 224,
+      "watertight": true
+    },
+    {
+      "name": "02 Rounded obsidian core \u00b7 eight large facets",
+      "triangles": 124,
+      "vertices": 64,
+      "watertight": true
+    }
+  ],
+  "reference_images": {
+    "blackhole-ortho.png": "d569df2750e8735239f5b9cc8caea9784c795252ece07754424e9d0052651466",
+    "blackhole-A.png": "79ea22b1cd7648cac7cb261a056f64a103df4b2a75e2c2183a10639171b160ec",
+    "blackhole-B.png": "89cc3dc7c3c797b1321a96068aa119e4d4d391a54057dc2595f5af579bab356c"
+  },
+  "scope": "No Roblox upload or Studio changes."
+}

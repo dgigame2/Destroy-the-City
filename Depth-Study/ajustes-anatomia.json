@@ -1,0 +1,34 @@
+{
+  "shark": {
+    "reference": "source/ref1.png",
+    "before": "shark/r6/aligned.png",
+    "after": "shark/r7/aligned.png",
+    "detail": "shark/r7/mouth-underside.png",
+    "crop": [
+      153,
+      472,
+      447,
+      654
+    ],
+    "detail_label": "Fileiras vistas por baixo"
+  },
+  "cow": {
+    "reference": "source/ref3.png",
+    "before": "cow/v08/match.png",
+    "after": "cow/v10/match.png",
+    "detail": "cow/v10/side.png",
+    "crop": [
+      117,
+      6,
+      284,
+      164
+    ],
+    "detail_crop": [
+      325,
+      93,
+      541,
+      306
+    ],
+    "detail_label": "Descida do focinho · perfil"
+  }
+}

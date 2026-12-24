@@ -1,0 +1,125 @@
+{
+  "convention": "larger values predict nearer surfaces",
+  "regions": [
+    {
+      "part": "muzzle",
+      "box_px": [
+        238,
+        111,
+        263,
+        123
+      ],
+      "pixels": 300,
+      "relative_depth_median": 5.316893815994263,
+      "relative_depth_middle_50_percent": [
+        5.206313252449036,
+        5.514478087425232
+      ],
+      "median_rgb": [
+        211,
+        96,
+        130
+      ]
+    },
+    {
+      "part": "face",
+      "box_px": [
+        170,
+        87,
+        180,
+        101
+      ],
+      "pixels": 140,
+      "relative_depth_median": 5.0444722175598145,
+      "relative_depth_middle_50_percent": [
+        5.006519317626953,
+        5.081483960151672
+      ],
+      "median_rgb": [
+        237,
+        203,
+        172
+      ]
+    },
+    {
+      "part": "flank",
+      "box_px": [
+        103,
+        102,
+        121,
+        121
+      ],
+      "pixels": 342,
+      "relative_depth_median": 4.089532375335693,
+      "relative_depth_middle_50_percent": [
+        4.02947199344635,
+        4.143421292304993
+      ],
+      "median_rgb": [
+        233,
+        199,
+        168
+      ]
+    },
+    {
+      "part": "tail",
+      "box_px": [
+        12,
+        91,
+        18,
+        102
+      ],
+      "pixels": 66,
+      "relative_depth_median": 2.9335871934890747,
+      "relative_depth_middle_50_percent": [
+        2.919318735599518,
+        2.9481360912323
+      ],
+      "median_rgb": [
+        78,
+        58,
+        69
+      ]
+    },
+    {
+      "part": "near_hoof",
+      "box_px": [
+        129,
+        204,
+        144,
+        214
+      ],
+      "pixels": 150,
+      "relative_depth_median": 3.5753936767578125,
+      "relative_depth_middle_50_percent": [
+        3.534339964389801,
+        3.604877293109894
+      ],
+      "median_rgb": [
+        66,
+        64,
+        82
+      ]
+    },
+    {
+      "part": "rear_horn",
+      "box_px": [
+        217,
+        15,
+        225,
+        27
+      ],
+      "pixels": 96,
+      "relative_depth_median": 4.2051780223846436,
+      "relative_depth_middle_50_percent": [
+        4.16275155544281,
+        4.2275553941726685
+      ],
+      "median_rgb": [
+        254,
+        192,
+        101
+      ]
+    }
+  ]
+}

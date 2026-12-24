@@ -1,0 +1,14 @@
+{
+  "variant": "r04b",
+  "settings": {
+    "radial": 0.85,
+    "vertical": 0.84,
+    "vortex_shift": 0.18,
+    "arc_span": 1.29,
+    "arc_tint": 1.48,
+    "core": 1.11,
+    "oblique": 38,
+    "echo_haze": 0.51
+  },
+  "static": false
+}

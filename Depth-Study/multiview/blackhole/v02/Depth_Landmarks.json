@@ -1,0 +1,65 @@
+{
+  "convention": "larger values predict nearer surfaces",
+  "regions": [
+    {
+      "part": "core_face",
+      "box_px": [
+        248,
+        213,
+        278,
+        240
+      ],
+      "pixels": 810,
+      "relative_depth_median": 4.771270513534546,
+      "relative_depth_middle_50_percent": [
+        4.760294437408447,
+        4.781474709510803
+      ],
+      "median_rgb": [
+        29,
+        22,
+        38
+      ]
+    },
+    {
+      "part": "ring_foreground",
+      "box_px": [
+        214,
+        307,
+        246,
+        318
+      ],
+      "pixels": 352,
+      "relative_depth_median": 4.990755558013916,
+      "relative_depth_middle_50_percent": [
+        4.933140397071838,
+        5.046934127807617
+      ],
+      "median_rgb": [
+        116,
+        35,
+        243
+      ]
+    },
+    {
+      "part": "ring_background",
+      "box_px": [
+        444,
+        154,
+        469,
+        170
+      ],
+      "pixels": 400,
+      "relative_depth_median": 2.3724372386932373,
+      "relative_depth_middle_50_percent": [
+        2.2898327112197876,
+        2.459382176399231
+      ],
+      "median_rgb": [
+        100,
+        27,
+        231
+      ]
+    }
+  ]
+}

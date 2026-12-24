@@ -1,0 +1,33 @@
+{
+  "roi_px": [
+    170,
+    515,
+    450,
+    655
+  ],
+  "r3": {
+    "IoU": 0.9277817956400455,
+    "reference_only": 952,
+    "render_only": 1145
+  },
+  "current": {
+    "IoU": 0.9178596811859072,
+    "reference_only": 772,
+    "render_only": 1655
+  },
+  "red_mouth_roi_px": [
+    230,
+    570,
+    386,
+    620
+  ],
+  "red_ref_pixels": 1517,
+  "red_r3": {
+    "IoU": 0.36701728024042074,
+    "red_pixels": 2122
+  },
+  "red_current": {
+    "IoU": 0.08577194752774975,
+    "red_pixels": 1711
+  }
+}

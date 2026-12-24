@@ -1,0 +1,29 @@
+[
+  {
+    "view": "assembled-front",
+    "ref_area_px": 50095,
+    "model_area_px": 51013,
+    "intersection": 43811,
+    "union": 57297,
+    "iou": 0.764629910815575,
+    "scale": 0.4504792332268371
+  },
+  {
+    "view": "assembled-oblique",
+    "ref_area_px": 48286,
+    "model_area_px": 50714,
+    "intersection": 42037,
+    "union": 56963,
+    "iou": 0.7379702613977495,
+    "scale": 0.44254658385093165
+  },
+  {
+    "view": "assembled-emitter-front",
+    "ref_area_px": 48382,
+    "model_area_px": 50197,
+    "intersection": 43886,
+    "union": 54693,
+    "iou": 0.8024061580092516,
+    "scale": 0.4504792332268371
+  }
+]

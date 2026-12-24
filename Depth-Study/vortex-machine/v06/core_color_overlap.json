@@ -1,0 +1,56 @@
+[
+  {
+    "view": "assembled-front",
+    "v04": {
+      "ref_cyan_pixels": 4835,
+      "model_cyan_pixels": 4347,
+      "core_overlap": 0.6390574794716173
+    },
+    "v05": {
+      "ref_cyan_pixels": 4835,
+      "model_cyan_pixels": 4972,
+      "core_overlap": 0.7214323328067404
+    },
+    "v06": {
+      "ref_cyan_pixels": 4835,
+      "model_cyan_pixels": 4961,
+      "core_overlap": 0.7185964912280701
+    }
+  },
+  {
+    "view": "assembled-oblique",
+    "v04": {
+      "ref_cyan_pixels": 4895,
+      "model_cyan_pixels": 4628,
+      "core_overlap": 0.695992876224399
+    },
+    "v05": {
+      "ref_cyan_pixels": 4895,
+      "model_cyan_pixels": 5349,
+      "core_overlap": 0.7211021505376344
+    },
+    "v06": {
+      "ref_cyan_pixels": 4895,
+      "model_cyan_pixels": 5278,
+      "core_overlap": 0.7236529989833954
+    }
+  },
+  {
+    "view": "assembled-emitter-front",
+    "v04": {
+      "ref_cyan_pixels": 4866,
+      "model_cyan_pixels": 4516,
+      "core_overlap": 0.6575971731448763
+    },
+    "v05": {
+      "ref_cyan_pixels": 4866,
+      "model_cyan_pixels": 5181,
+      "core_overlap": 0.690560323069157
+    },
+    "v06": {
+      "ref_cyan_pixels": 4866,
+      "model_cyan_pixels": 5102,
+      "core_overlap": 0.6929347826086957
+    }
+  }
+]

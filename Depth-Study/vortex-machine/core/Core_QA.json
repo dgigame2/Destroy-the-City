@@ -1,0 +1,51 @@
+{
+  "bounds": {
+    "min": [
+      -1.6759999990463257,
+      -1.6759999990463257,
+      1.4220000505447388
+    ],
+    "max": [
+      1.6759999990463257,
+      1.6759999990463257,
+      4.663000106811523
+    ]
+  },
+  "triangles": 4176,
+  "groups": {
+    "05 | Colar de contenção": {
+      "meshes": 26,
+      "triangles": 928
+    },
+    "06 | Bucha estriada": {
+      "meshes": 23,
+      "triangles": 1328
+    },
+    "07 | Cúpula superior ciano": {
+      "meshes": 1,
+      "triangles": 240
+    },
+    "08 | Cristal flutuante": {
+      "meshes": 1,
+      "triangles": 48
+    },
+    "09 | Cúpula inferior ciano": {
+      "meshes": 2,
+      "triangles": 432
+    },
+    "10 | Ancoragem e garras": {
+      "meshes": 27,
+      "triangles": 1200
+    }
+  },
+  "all_meshes_manifold": true,
+  "mounting": {
+    "base_deck_z": 1.43,
+    "pipe_cardinal_target_z": 2.76,
+    "pipe_cardinal_target_radius": 1.01,
+    "upper_nozzle_seat_z": 4.656,
+    "upper_arm_mount_radius": 1.1
+  },
+  "core_center_z": 2.89,
+  "main_collection": "05-10 | Núcleo e colar"
+}

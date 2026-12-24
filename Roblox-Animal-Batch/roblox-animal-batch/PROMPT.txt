@@ -1,0 +1,7 @@
+Read roblox-animal-batch/SKILL.md. Use Blender to make 24 original animals for a seaside town in Roblox. Plan the lineup, then build three with very different body shapes. Count them toward the total.
+
+Use chunky, softly faceted shapes, big glossy eyes, bold color patches and raised square studs. Keep the eyes, mouth and tiny details smooth. Give each animal a distinct silhouette and a looping idle that shows off its best feature.
+
+Compare the first three at 96 px with effects off. Fix anything that looks out of place. Reuse the eye design, materials, stud spacing and lighting for the rest. Change the anatomy and movement for every species. No recolors.
+
+Build the rest in small batches. Save progress by ID so I can resume. Deliver editable .blend files, scripts, textures, icons and a labeled contact sheet. Check every ID and flag missing files. Keep everything local.

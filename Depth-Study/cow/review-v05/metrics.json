@@ -1,0 +1,14 @@
+{
+  "image_size_px": [
+    284,
+    235
+  ],
+  "silhouette_iou": 0.8967014907853035,
+  "reference_only_pixels": 3283,
+  "render_only_pixels": 1117,
+  "silhouette_legend": {
+    "red": "reference only",
+    "blue": "render only",
+    "grey": "overlap"
+  }
+}

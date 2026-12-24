@@ -1,0 +1,105 @@
+{
+  "convention": "larger values predict nearer surfaces",
+  "regions": [
+    {
+      "part": "upper lip",
+      "box_px": [
+        257,
+        557,
+        270,
+        566
+      ],
+      "pixels": 117,
+      "relative_depth_median": 4.863572597503662,
+      "relative_depth_middle_50_percent": [
+        4.8329758644104,
+        4.898495674133301
+      ],
+      "median_rgb": [
+        158,
+        156,
+        150
+      ]
+    },
+    {
+      "part": "incisor",
+      "box_px": [
+        282,
+        587,
+        287,
+        594
+      ],
+      "pixels": 35,
+      "relative_depth_median": 4.790835380554199,
+      "relative_depth_middle_50_percent": [
+        4.754200458526611,
+        4.804478645324707
+      ],
+      "median_rgb": [
+        158,
+        154,
+        149
+      ]
+    },
+    {
+      "part": "inner red lining",
+      "box_px": [
+        311,
+        594,
+        316,
+        598
+      ],
+      "pixels": 20,
+      "relative_depth_median": 4.278330564498901,
+      "relative_depth_middle_50_percent": [
+        4.273429989814758,
+        4.289177656173706
+      ],
+      "median_rgb": [
+        75,
+        34,
+        36
+      ]
+    },
+    {
+      "part": "lower ivory jaw",
+      "box_px": [
+        277,
+        614,
+        289,
+        621
+      ],
+      "pixels": 84,
+      "relative_depth_median": 4.287110805511475,
+      "relative_depth_middle_50_percent": [
+        4.256686210632324,
+        4.314957976341248
+      ],
+      "median_rgb": [
+        134,
+        130,
+        126
+      ]
+    },
+    {
+      "part": "mouth corner rim",
+      "box_px": [
+        364,
+        575,
+        373,
+        579
+      ],
+      "pixels": 36,
+      "relative_depth_median": 4.253704071044922,
+      "relative_depth_middle_50_percent": [
+        4.249567747116089,
+        4.26163375377655
+      ],
+      "median_rgb": [
+        90,
+        43,
+        46
+      ]
+    }
+  ]
+}

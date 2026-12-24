@@ -1,0 +1,24 @@
+{
+  "locked_meshes": 100,
+  "geometry_hash": "ca37d6188f6aded78daba581e7cfe68724a60695132ec01309b2e09c74312f34",
+  "source_sha256": "04aa08e3a1a9437695f0f1e99cab4f61f0648c2283c2cb3b51f9ed4846b0e000",
+  "stages": [
+    "F04_01_Hub_Interno.blend",
+    "F04_02_Colar_Central.blend",
+    "F04_03_Carcacas_Emissoras.blend",
+    "F04_04_Aneis_e_Lentes.blend",
+    "F04_05_Conjunto_Superior_Completo.blend"
+  ],
+  "emitters": 4,
+  "azimuths": [
+    45,
+    135,
+    225,
+    315
+  ],
+  "pitch": 44,
+  "wind_rings": 12,
+  "mesh_objects_added": 88,
+  "triangles_added": 4480,
+  "no_studio": true
+}

@@ -1,0 +1,15 @@
+{
+  "locked_meshes": 185,
+  "locked_geometry_sha": "a09c95726c1f2bed989bdec231b690df3a594bb0d68ec24633e39d09be649ea1",
+  "locked_material_sha": "8fb7d3c998a8378c2e3b33551d24bbacb9215abf7bfc955dc7063008615d76b6",
+  "source_sha": "bf96e44186a5ad9f878f800c0798154e797f6d35126f5ea9b8be089bc36ae5e9",
+  "particles": 12,
+  "particle_scale": 1.29,
+  "ring_thickness": 1.3,
+  "wind_rings": 12,
+  "groups": 4,
+  "max_center_error": 1.475139697881291e-07,
+  "max_angle_error_degrees": 0.013988227454926254,
+  "target_triangles_same": 1136,
+  "animation_unchanged": true
+}

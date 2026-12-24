@@ -1,0 +1,9 @@
+{
+  "intersection_over_union": 0.967077322874433,
+  "reference": "contorno manual sem sombra",
+  "model": "alpha Blender",
+  "size_px": [
+    714,
+    414
+  ]
+}

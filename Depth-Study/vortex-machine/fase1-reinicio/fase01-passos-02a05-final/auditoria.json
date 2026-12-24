@@ -1,0 +1,11 @@
+{
+  "base_sha256": "f325e50d1fb5fffc6f3f4f10dc8f5bcd4d9e50c9599252065f8ed2ac39cd58f9",
+  "pillars": 8,
+  "armor_array": 8,
+  "wedge_array": 8,
+  "max_seam_endpoint_error": 1.9258850123171223e-06,
+  "locks": 4,
+  "cardinal_sockets": 4,
+  "central_clear_diameter": 2.66,
+  "no_pipes": true
+}

@@ -1,0 +1,11 @@
+{
+  "triangles": 3672,
+  "editable_parts": 33,
+  "non_manifold_edges": [],
+  "scale": "100 px per Blender unit on the four registered orthos",
+  "ground_plane": 0,
+  "width_body": 1.844,
+  "length_body": 2.266,
+  "height_body": 1.676,
+  "source_variation": "Muzzle/chin have about 8px vertical disagreement between front and side; balanced in solid geometry."
+}

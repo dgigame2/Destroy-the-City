@@ -1,0 +1,52 @@
+[
+  {
+    "label": "V03 \u00b7 anterior",
+    "path": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\v03",
+    "score": [
+      0.764629910815575,
+      0.7379702613977495,
+      0.8024061580092516
+    ],
+    "mean": 0.7683354434075254
+  },
+  {
+    "label": "Teste A \u00b7 ajuste leve",
+    "path": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\trials\\r04a",
+    "score": [
+      0.7771739130434783,
+      0.7610982349794972,
+      0.8155119501534456
+    ],
+    "mean": 0.7845946993921403
+  },
+  {
+    "label": "Teste B \u00b7 ajuste mais curto",
+    "path": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\trials\\r04b",
+    "score": [
+      0.7758357312870795,
+      0.7875942880690878,
+      0.8193572566288766
+    ],
+    "mean": 0.7942624253283479
+  },
+  {
+    "label": "Teste C \u00b7 funil refeito",
+    "path": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\trials\\r04c",
+    "score": [
+      0.7806072302936078,
+      0.7716947536914803,
+      0.7470975486242661
+    ],
+    "mean": 0.7664665108697847
+  },
+  {
+    "label": "Teste D \u00b7 refinamento combinado",
+    "path": "C:\\Users\\Win11-User\\Documents\\DisasterEvolution\\Depth-Study\\vortex-machine\\trials\\r04d",
+    "score": [
+      0.7807539151086588,
+      0.792772211329172,
+      0.8174192095484742
+    ],
+    "mean": 0.7969817786621016
+  }
+]

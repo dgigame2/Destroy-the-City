@@ -1,0 +1,30 @@
+{
+  "locked_meshes": 188,
+  "geometry_hash": "d96ff60defcc9915a14ce281f04a5bcd8d060920d4895005891cdf8b7a954df7",
+  "source_sha256": "2ade07ffc25ea02614ccc1600292b572d458d27578ffc449c8b0bcc6a107d8e9",
+  "stages": [
+    "F05_01_Bocal_Central.blend",
+    "F05_02_Funil_Interno.blend",
+    "F05_03_Faixas_Espirais.blend",
+    "F05_04_Vortice_Completo.blend"
+  ],
+  "nozzle_center": [
+    0,
+    0,
+    4.958102806091309
+  ],
+  "funnel_axis": [
+    0,
+    0,
+    1
+  ],
+  "funnel_height": 1.83,
+  "funnel_top_diameter": 1.652,
+  "ribbons": 3,
+  "particles": 12,
+  "triangles_added": 2436,
+  "loop_frames": 144,
+  "loop_seconds": 6,
+  "loop_matrix_error": 2.980232238769531e-07,
+  "no_studio": true
+}

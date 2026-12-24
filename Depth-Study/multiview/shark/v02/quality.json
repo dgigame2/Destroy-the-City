@@ -1,0 +1,14 @@
+{
+  "triangles": 3394,
+  "pieces": 36,
+  "components_closed": true,
+  "teeth": 17,
+  "tooth_root_points_buried": 34,
+  "asset_no_background": true,
+  "view_iou": {
+    "front": 0.8870864461045891,
+    "side": 0.9514924145193668,
+    "rear": 0.8942245574744822,
+    "top": 0.9636369502790952
+  }
+}

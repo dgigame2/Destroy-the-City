@@ -1,0 +1,36 @@
+{
+  "shark": {
+    "title": "TUBARÃO · ARCADA COMPLETA",
+    "ref": "source/ref1.png",
+    "before": "shark/r7/aligned.png",
+    "after": "shark/r9/aligned.png",
+    "detail": "shark/r9/mouth-front.png",
+    "detail_label": "De frente · duas fileiras",
+    "crop": [
+      153,
+      475,
+      420,
+      635
+    ]
+  },
+  "cow": {
+    "title": "VACA · TRANSIÇÃO ATÉ O FOCINHO",
+    "ref": "source/ref3.png",
+    "before": "cow/v10/match.png",
+    "after": "cow/v11/match.png",
+    "detail": "cow/v11/side.png",
+    "detail_label": "De perfil · curva da cabeça",
+    "crop": [
+      117,
+      6,
+      284,
+      164
+    ],
+    "detail_crop": [
+      327,
+      91,
+      542,
+      310
+    ]
+  }
+}

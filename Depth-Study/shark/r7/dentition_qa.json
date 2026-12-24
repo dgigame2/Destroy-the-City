@@ -1,0 +1,66 @@
+{
+  "triangle_count": 4120,
+  "mesh_objects": 31,
+  "cutter_count": 2,
+  "tooth_count": 8,
+  "tooth_root_margin": {
+    "Dente triangular D 1 root1": -0.00971,
+    "Dente triangular D 1 root2": -0.035,
+    "Dente triangular D 2 root1": -0.035,
+    "Dente triangular D 2 root2": -0.035,
+    "Dente triangular D 3 root1": -0.035,
+    "Dente triangular D 3 root2": -0.035,
+    "Dente triangular E 3 root1": -0.035,
+    "Dente triangular E 3 root2": -0.035,
+    "Dente triangular D 4 root1": -0.04166,
+    "Dente triangular D 4 root2": -0.0375,
+    "Dente triangular E 4 root1": -0.04881,
+    "Dente triangular E 4 root2": -0.03979,
+    "Dente triangular D 5 root1": -0.035,
+    "Dente triangular D 5 root2": -0.03225,
+    "Dente triangular E 5 root1": -0.05594,
+    "Dente triangular E 5 root2": -0.0602
+  },
+  "tip_pixels": {
+    "Dente triangular D 1": [
+      248.5,
+      592.0
+    ],
+    "Dente triangular D 2": [
+      272.0,
+      603.0
+    ],
+    "Dente triangular D 3": [
+      295.0,
+      610.0
+    ],
+    "Dente triangular E 3": [
+      233.57,
+      585.25
+    ],
+    "Dente triangular D 4": [
+      328.5,
+      600.0
+    ],
+    "Dente triangular E 4": [
+      253.91,
+      571.11
+    ],
+    "Dente triangular D 5": [
+      309.1,
+      598.0
+    ],
+    "Dente triangular E 5": [
+      242.13,
+      575.4
+    ]
+  },
+  "projection": {
+    "yaw": 40.8,
+    "elevation": 18.3,
+    "pixels_per_unit": 151
+  },
+  "only_mouth_alpha_changed": true,
+  "changed_alpha_pixels": 0,
+  "closed_wedges": 8
+}

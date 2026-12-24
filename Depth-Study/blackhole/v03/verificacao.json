@@ -1,0 +1,10 @@
+{
+  "esferas": 1,
+  "aneis": 1,
+  "raio_esfera": 1.4,
+  "erro_de_raio": 1.7212979874781098e-06,
+  "triangulos": {
+    "01 | Esfera": 960,
+    "02 | Anel \u00fanico": 1152
+  }
+}

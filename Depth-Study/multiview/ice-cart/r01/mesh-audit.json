@@ -1,0 +1,9 @@
+{
+  "key": "IceCreamStand",
+  "facesForward": "+X",
+  "editableParts": 39,
+  "triangles": 3348,
+  "nonManifoldEdges": [],
+  "wheelCount": 4,
+  "pivotContract": "Ground centered; re-centered when exporting to Roblox."
+}

@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "triangles": 3280,
+  "budget": 12000,
+  "meshes": 29,
+  "materials": 11,
+  "invalid_parts": [],
+  "loop_matrix_error": 0.0,
+  "max_motion": 1.0187019407749176,
+  "largest_frame_step": 0.40777894854545593,
+  "rigid_bounds": [
+    [
+      -1.562815546989441,
+      -1.469580888748169,
+      0.14489522576332092
+    ],
+    [
+      1.549884557723999,
+      2.2145111560821533,
+      2.8527145385742188
+    ]
+  ],
+  "parts": [
+    {
+      "name": "SM_RoundedWedgeBody",
+      "triangles": 284,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_SweepingCreamBelly",
+      "triangles": 252,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_TallSweptDorsal",
+      "triangles": 144,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_TailRoot",
+      "triangles": 56,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_TallForkedTail",
+      "triangles": 224,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_BanksideFlipper-1",
+      "triangles": 144,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Gill-1_0",
+      "triangles": 38,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Gill-1_1",
+      "triangles": 38,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Gill-1_2",
+      "triangles": 38,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_BanksideFlipper1",
+      "triangles": 144,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Gill1_0",
+      "triangles": 38,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Gill1_1",
+      "triangles": 38,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Gill1_2",
+      "triangles": 38,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_FriendlyGrin",
+      "triangles": 116,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Tooth0",
+      "triangles": 80,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Tooth1",
+      "triangles": 80,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Tooth2",
+      "triangles": 80,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_Tooth3",
+      "triangles": 80,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RSocket",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RIris",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RPupil",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RGlint",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_RDot",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LSocket",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LIris",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LPupil",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LGlint",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_LDot",
+      "triangles": 120,
+      "open_or_nonmanifold": 0
+    },
+    {
+      "name": "SM_SmileAccent",
+      "triangles": 168,
+      "open_or_nonmanifold": 0
+    }
+  ]
+}

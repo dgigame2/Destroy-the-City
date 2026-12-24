@@ -1,0 +1,38 @@
+[
+  {
+    "nome": "Tubarão",
+    "modelo": "shark/r3/Tubarão.blend",
+    "vistas": "shark/r3",
+    "compare": "shark/r3/review",
+    "match": "aligned.png",
+    "nota": "Ventre claro, três guelras e nadadeiras com espessura própria.",
+    "prancha": "02_Tubarao"
+  },
+  {
+    "nome": "Dragão bebê roxo",
+    "modelo": "dragon/v03/BabyDragon_Depth.blend",
+    "vistas": "dragon/v03",
+    "compare": "dragon/review-v03",
+    "match": "match.png",
+    "nota": "Chifres dourados, asas com nervuras e cauda curvada.",
+    "prancha": "03_Dragao_bebe"
+  },
+  {
+    "nome": "Vaca",
+    "modelo": "cow/v04/Cow_Depth.blend",
+    "vistas": "cow/v04",
+    "compare": "cow/review-v04",
+    "match": "match.png",
+    "nota": "Manchas geométricas, cascos escuros e focinho rosa.",
+    "prancha": "04_Vaca"
+  },
+  {
+    "nome": "Mini buraco negro",
+    "modelo": "blackhole/v02/Mini_Buraco_Negro.blend",
+    "vistas": "blackhole/v02",
+    "compare": "blackhole/v02/review",
+    "match": "match.png",
+    "nota": "Núcleo facetado e anel fechado com borda interna violeta.",
+    "prancha": "05_Mini_Buraco_Negro"
+  }
+]
