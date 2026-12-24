@@ -221,6 +221,7 @@ local function onSkill(player: Player, dx: any, dz: any, ax: any, az: any): stri
 	local pos = root.Position
 	local radius = Tornado.radius(tcfg, level)
 	local tx, tz = Skills.aimPoint(def, pos.X, pos.Z, radius, ax, az)
+	tx, tz = Skills.aimFront(def, pos.X, pos.Z, radius, tx, tz, x :: number, z :: number)
 	local aimed = tx ~= nil
 	if aimed then
 		def = Skills.aimed(def)

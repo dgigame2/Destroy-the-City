@@ -12,6 +12,7 @@ local ProductConfig = require(Shared.Config.ProductConfig)
 local Pvp = require(Shared.Logic.Pvp)
 local PvpConfig = require(Shared.Config.PvpConfig)
 local Tornado = require(Shared.Logic.Tornado)
+local Prices = require(Shared.Logic.Prices)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -165,13 +166,7 @@ local function build()
 		end
 	)
 	local reviveText = Menu.label(revive, 220, 22, "REVIVE HERE", 16)
-	local reviveCost = Menu.label(
-		revive,
-		220,
-		47,
-		`{if product and reviveAvailable then `{Style.Robux} {product.PriceLabel}` else "SOON"} · GET YOUR LEVEL BACK`,
-		UiConfig.DeathOffer.Price
-	)
+	local reviveCost = Menu.label(revive, 220, 47, "SOON · GET YOUR LEVEL BACK", UiConfig.DeathOffer.Price)
 	Style.shopCaption(reviveText, reviveAvailable)
 	Style.shopCaption(reviveCost, reviveAvailable)
 	for button, available in { [evolve] = evolveAvailable, [revive] = reviveAvailable } do
@@ -190,7 +185,23 @@ local function build()
 	tip.ZIndex = 5
 	tip.Parent = holder
 	refit()
-	evolvePriceText = if evolveProduct and evolveAvailable then `{Style.Robux} {evolveProduct.PriceLabel}` else "SOON"
+	-- o preço da região chega depois de a tela existir: os dois textos se atualizam
+	local function showPrices()
+		if evolveProduct and evolveAvailable then
+			local price = ReplicatedStorage:GetAttribute(Prices.attr(evolveProduct.Key))
+			evolvePriceText = `{Style.Robux} {Prices.label(price, evolveProduct.PriceLabel)}`
+		else
+			evolvePriceText = "SOON"
+		end
+		if product and reviveAvailable then
+			local price = ReplicatedStorage:GetAttribute(Prices.attr(product.Key))
+			reviveCost.Text = `{Style.Robux} {Prices.label(price, product.PriceLabel)} · GET YOUR LEVEL BACK`
+		end
+	end
+	showPrices()
+	for _, offer in { evolveProduct, product } do
+		ReplicatedStorage:GetAttributeChangedSignal(Prices.attr(offer.Key)):Connect(showPrices)
+	end
 end
 
 -- Caveira + REVENGE em cima de quem te matou, até você acertar de volta, ele morrer/sair ou passar REVENGE_SECONDS.

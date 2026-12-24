@@ -10,7 +10,9 @@ return table.freeze({
 		CityCause = "CityCause",
 		Loaded = "Loaded", -- cliente -> servidor: (aparelho) cidade montada, controle liberado: começa o escudo da 1ª entrada
 		TutorialHint = "TutorialHint", -- cliente -> servidor: () a dica de "parado" apareceu (só métrica, 1 vez)
+		Track = "Track", -- cliente -> servidor: (evento, detalhe) só métrica (Menu/Offer/Prompt)
 		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon)
+		SocialBuy = "SocialBuy", -- servidor -> outros: (userId, nome, chave) banner "fulano comprou"
 		Notice = "Notice", -- servidor -> cliente: (texto) aviso na tela
 		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) solta o PULL (clique); recarga, carga e alvo no servidor
 		PullCharge = "PullCharge", -- cliente -> servidor: () apertou o PULL; o servidor marca a hora (carga ao segurar)

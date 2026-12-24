@@ -289,12 +289,13 @@ local function addHalo(core: BasePart, tier: OrbConfig.Tier, color: { number })
 end
 
 -- ORB RARA: brilho dourado que pulsa e aparece de longe, por cima dos prédios (é a "marca no mapa" dela).
-local function beacon(core: BasePart, color: Color3)
+local function beacon(core: BasePart, color: Color3, label: string)
+	local look = vis.Rare
 	local board = Instance.new("BillboardGui")
 	board.Name = "Beacon"
 	board.AlwaysOnTop = true
 	board.LightInfluence = 0
-	board.Size = UDim2.fromOffset(150, 150)
+	board.Size = UDim2.fromOffset(look.Glow, look.Glow)
 	local glow = Instance.new("ImageLabel")
 	glow.BackgroundTransparency = 1
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -310,7 +311,45 @@ local function beacon(core: BasePart, color: Color3)
 			Size = UDim2.fromScale(1, 1),
 		}):Play()
 	end
+	local text = Instance.new("TextLabel") -- o que é, em letra grande: ninguém pisa sem saber
+	text.BackgroundTransparency = 1
+	text.AnchorPoint = Vector2.new(0.5, 0.5)
+	text.Position = UDim2.fromScale(0.5, 0.16)
+	text.Size = UDim2.fromScale(0.95, 0.24)
+	text.Font = Enum.Font.GothamBlack
+	text.TextScaled = true
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.Text = label
+	text.ZIndex = 2
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Parent = text
+	local cap = Instance.new("UITextSizeConstraint") -- o farol é em px: longe, o texto grande tampava a tela
+	cap.MaxTextSize = look.TextMax
+	cap.Parent = text
+	text.Parent = board
 	board.Parent = core
+	-- pilar de luz até o céu + disco no chão: some junto com a orb (filhos dela)
+	local function neon(size: Vector3, at: Vector3, alpha: number, shape: Enum.PartType)
+		local p = Instance.new("Part")
+		p.Shape = shape
+		p.Material = Enum.Material.Neon
+		p.Color = color
+		p.Transparency = alpha
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Size = size
+		p.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2) -- cilindro em pé (eixo X)
+		p.Parent = core
+	end
+	local floor = core.Position.Y - core.Size.Y / 2
+	local column = Vector3.new(look.Pillar, look.PillarWidth, look.PillarWidth)
+	neon(column, Vector3.new(core.Position.X, floor + look.Pillar / 2, core.Position.Z), 0.6, Enum.PartType.Cylinder)
+	neon(
+		Vector3.new(0.6, look.Ring, look.Ring),
+		Vector3.new(core.Position.X, floor, core.Position.Z),
+		0.45,
+		Enum.PartType.Cylinder
+	)
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = 40
@@ -344,7 +383,11 @@ local function add(id: number, x: number, y: number, z: number, t: number)
 		buffBadge(core, tier)
 	end
 	if tier.Paid then
-		beacon(core, rgb(if tier.Kind == "Build" then tier.Color else vis.BuffBadge.PaidColor))
+		beacon(
+			core,
+			rgb(if tier.Kind == "Build" then tier.Color else vis.BuffBadge.PaidColor),
+			`{tier.Mult}x {if tier.Kind == "Build" then "DAMAGE" else "XP"}`
+		)
 	end
 	orbs[id] = {
 		Core = core,

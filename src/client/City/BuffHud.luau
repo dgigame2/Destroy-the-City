@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
@@ -23,7 +24,11 @@ local Style = require(script.Parent.Parent.Ui.Style)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 
 local look = UiConfig.BuffHud
-local KINDS = { "Xp", "Build" }
+local KINDS = { "Xp", "Build", "AdminXp", "AdminScrap" }
+local EVENTS: { [string]: any } = {} -- eventos ADMIN do servidor (fim em ReplicatedStorage "<Key>Until")
+for _, def in MonetizationConfig.Admin do
+	EVENTS[def.Key] = def
+end
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
 local BuffHud = {}
@@ -147,8 +152,11 @@ function BuffHud.init()
 	local function refresh()
 		local now = Workspace:GetServerTimeNow()
 		for _, kind in KINDS do
-			local mult = localPlayer:GetAttribute("Buff" .. kind)
-			local untilAt = localPlayer:GetAttribute("Buff" .. kind .. "Until")
+			local event = EVENTS[kind]
+			local mult = if event then event.Mult else localPlayer:GetAttribute("Buff" .. kind)
+			local untilAt = if event
+				then ReplicatedStorage:GetAttribute(kind .. "Until")
+				else localPlayer:GetAttribute("Buff" .. kind .. "Until")
 			local left = if type(untilAt) == "number" then untilAt - now else 0
 			local active = type(mult) == "number" and mult > 1 and left > 0
 			local chip = chips[kind]

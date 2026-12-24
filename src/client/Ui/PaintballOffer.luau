@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local RewardConfig = require(Shared.Config.FreeSkinRewardConfig).Paintball
 local Forms = require(Shared.Config.TornadoConfig).Forms
 local Ui = require(Shared.Config.UiConfig)
@@ -17,6 +18,7 @@ local ProgressBar = require(script.Parent.ProgressBar)
 local Hud = require(script.Parent.HudStyle)
 local OfferMedallion = require(script.Parent.OfferMedallion)
 local Preview = require(script.Parent.PaintballPreview)
+local BigNotice = require(script.Parent.Parent.City.BigNotice)
 
 local Offer = {}
 local player = Players.LocalPlayer
@@ -298,6 +300,28 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 	local timePill, state, timeBeat = caption("RewardTimer", 98, 46, 132, "")
 	OfferFx.twinkle(button, { Vector2.new(0.2, 0.2), Vector2.new(0.84, 0.25), Vector2.new(0.84, 0.62) }, 12)
 	local gleam = Motion.gleam(header)
+	-- contagem numa placa cheia, para ler de longe; liberada: placa verde "CLAIM!" e aro dourado pulsando
+	local back = Menu.frame(timePill, 8, 5, 116, 36)
+	back.BackgroundTransparency = 0.1
+	back.ZIndex = 10
+	local backRound = Instance.new("UICorner")
+	backRound.CornerRadius = UDim.new(0.5, 0)
+	backRound.Parent = back
+	local ring = Menu.frame(button, -3, -3, Diameter + 6, Diameter + 6)
+	ring.Name = "ReadyRing"
+	ring.ZIndex = 6
+	local ringRound = backRound:Clone()
+	ringRound.Parent = ring
+	local ringLine = Instance.new("UIStroke")
+	ringLine.Color = Color3.fromRGB(255, 226, 60)
+	ringLine.Thickness = 7
+	ringLine.Parent = ring
+	TweenService:Create(
+		ringLine,
+		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Transparency = if GuiService.ReducedMotionEnabled then 0 else 0.7 }
+	):Play()
+	local announced: { [boolean]: boolean } = {} -- avisos grandes: um ao entrar e um quando libera
 	OfferMedallion.move(modelHost, nil, timePill) -- o título já pulsa (headBeat)
 	local beatInfo = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	local beats = {
@@ -341,9 +365,22 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 		button.Visible = hasRoom and not owned and seconds ~= nil and not GuiService.MenuIsOpen -- já pegou: o botão some (a skin fica no INDEX)
 		state.Text = if owned
 			then ""
-			elseif seconds == 0 then "CLAIM NOW"
-			elseif seconds then Offer.timer(seconds)
+			elseif seconds == 0 then "CLAIM!"
+			elseif seconds then `IN {Offer.timer(seconds)}`
 			else ""
+		local ready = seconds == 0
+		ring.Visible = ready
+		back.BackgroundColor3 = if ready then Color3.fromRGB(46, 190, 72) else Color3.fromRGB(20, 22, 38)
+		state.TextColor3 = if ready then Color3.new(1, 1, 1) else Color3.fromRGB(255, 232, 90)
+		if button.Visible and seconds and not announced[ready] then
+			announced[ready] = true
+			BigNotice.show(
+				MonetizationConfig.Icons.Gift,
+				if ready then "FREE SKIN READY!" else "FREE SKIN!",
+				if ready then "Open FREE SKIN and claim it!" else `Claim it in {math.ceil(seconds / 60)} min!`,
+				{ 255, 226, 60 }
+			)
+		end
 		loadModel()
 	end
 	player:GetAttributeChangedSignal(secondsAttribute):Connect(refresh)

@@ -1,0 +1,54 @@
+15:16:18 | INFO: Data are loaded, start creating Blender stuff
+15:16:18 | INFO: Blender create Mesh node Hurricane_Base
+15:16:18 | INFO: Blender create Mesh node Hurricane_Debris
+15:16:18 | INFO: Blender create Mesh node Hurricane_Inner
+15:16:18 | INFO: Blender create Mesh node Hurricane_Outer
+15:16:18 | INFO: Blender create Mesh node Hurricane_Rain
+15:16:18 | INFO: Blender create Mesh node Hurricane_Sparks
+15:16:18 | INFO: Blender create Mesh node Hurricane_Wind
+15:16:18 | INFO: glTF import finished in 0.08s
+00:06.188  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Handle1_diff.png'
+00:06.188  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Handle1_diff.png'
+00:06.188  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Handle1_diff.png'
+15:16:18 | INFO: Data are loaded, start creating Blender stuff
+15:16:18 | INFO: Blender create Mesh node M_Cottage_FenceWood
+15:16:18 | INFO: Blender create Mesh node M_Cottage_HouseTrim
+15:16:18 | INFO: Blender create Mesh node M_Cottage_HouseWall
+15:16:18 | INFO: Blender create Mesh node M_Cottage_Leaves
+15:16:18 | INFO: Blender create Mesh node M_Cottage_Light
+15:16:18 | INFO: Blender create Mesh node M_Cottage_PlaneBody
+15:16:18 | INFO: Blender create Mesh node M_Cottage_Steel
+15:16:18 | INFO: Blender create Mesh node M_Cottage_ToyDark
+15:16:18 | INFO: Blender create Mesh node M_Cottage_ToyLeg
+15:16:18 | INFO: Blender create Mesh node M_Cottage_ToyRed
+15:16:18 | INFO: Blender create Mesh node M_Cottage_TruckCab
+15:16:18 | INFO: glTF import finished in 0.07s
+15:16:18 | INFO: Data are loaded, start creating Blender stuff
+15:16:18 | INFO: Blender create Mesh node M_House_FenceWood
+15:16:18 | INFO: Blender create Mesh node M_House_HouseTrim
+15:16:18 | INFO: Blender create Mesh node M_House_HouseWall
+15:16:18 | INFO: Blender create Mesh node M_House_Leaves
+15:16:18 | INFO: Blender create Mesh node M_House_Steel
+15:16:18 | INFO: Blender create Mesh node M_House_TowerBlue
+15:16:18 | INFO: Blender create Mesh node M_House_ToyLeg
+15:16:19 | INFO: Blender create Mesh node M_House_TruckCab
+15:16:19 | INFO: glTF import finished in 0.05s
+15:16:19 | INFO: Data are loaded, start creating Blender stuff
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_FenceWood
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_HouseTrim
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_HouseWall
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_Leaves
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_PlaneBody
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_RoofOrange
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_Steel
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_ToyDark
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_ToyLeg
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_ToyRed
+15:16:19 | INFO: Blender create Mesh node M_Bungalow_TruckCab
+15:16:19 | INFO: glTF import finished in 0.07s
+00:06.875  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:21.485  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\final\swallow_sem_texto.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+OBJ import of 'bacon.obj' took 160.82 ms
+
+Blender quit

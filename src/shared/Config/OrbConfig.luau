@@ -29,7 +29,7 @@ end
 
 return table.freeze({
 	-- 10/12 (teste do usuário): antes 22 orbs até 110 studs, só apareciam já perto. Agora carregam bem mais longe.
-	Count = 64, -- orbs em volta de cada jogador (10/12: 40 -> 64 a pedido do usuário, XP por orb caiu ~25%)
+	Count = 48, -- orbs em volta de cada jogador (24/12: 64 -> 48, usuário pediu menos orbs)
 	-- anel onde nascem, a partir da borda do tornado (studs)
 	SpawnMin = 14,
 	SpawnMax = 240,
@@ -210,20 +210,22 @@ return table.freeze({
 	Buff = table.freeze({
 		MaxSeconds = 90,
 		RewardMaxSeconds = 1800, -- teto da soma dos buffs de prêmio de mesma força (Daily e Free Gifts)
-		Chance = 0.04, -- chance de cada orb de um grupinho novo ser de buff (raras), sorteada entre os BuffTiers
+		Chance = 0.02, -- chance de cada orb de um grupinho novo ser de buff (raras), sorteada entre os BuffTiers
 		BuffTiers = table.freeze({ 4, 5, 6 }), -- índices em Tiers, com peso (mesma ordem)
 		BuffWeights = table.freeze({ 40, 30, 20 }),
-		MaxOnField = 2, -- no máximo tantas orbs de buff ao mesmo tempo em volta do jogador
-		-- ORBS RARAS (pagas): UMA por vez para o servidor inteiro, no mesmo lugar para todos, com aviso grande,
-		-- alternando os tipos. Quem encosta leva a janela de compra e a orb some do chão; sem compra, ela volta
+		MaxOnField = 1, -- no máximo tantas orbs de buff ao mesmo tempo em volta do jogador
+		-- ORBS RARAS (pagas): RareCount ao mesmo tempo, espalhadas pelo mapa, iguais para o servidor todo, com aviso
+		-- grande, alternando os tipos. São as ÚNICAS que custam Robux (24/12). Quem encosta leva a janela de compra e a orb some do chão; sem compra, ela volta
 		-- ali para o próximo. Some de vez quando alguém compra ou depois de RareLife.
 		RareTiers = table.freeze({ 9, 7 }), -- 3x XP e 2x dano em construções
-		RareFirst = 150, -- segundos depois de o servidor ligar
-		RareEvery = 150, -- segundos entre uma sumir de vez e a próxima nascer
+		RareCount = 3,
+		RareTries = 60, -- pontos sorteados no mapa por tentativa de nascer
+		RareFirst = 60, -- segundos depois de o servidor ligar
+		RareStagger = 15, -- entre um nascimento e outro (os avisos não se atropelam)
+		RareEvery = 30, -- segundos entre uma sumir de vez e a próxima nascer
+		RareApart = 300, -- studs: distância mínima entre duas raras
 		RareLife = 300, -- some depois disso, se ninguém comprar
 		RareHold = 120, -- janela sem resposta por tanto tempo: a orb volta ao chão
-		RareMin = 80, -- nasce a esta distância de um jogador sorteado
-		RareMax = 200,
 		-- Storm Orb: nasce sozinha a esta distância do jogador, de tempos em tempos
 		StormTier = 8,
 		StormEvery = 180, -- segundos entre uma e outra (por jogador, só com o jogador em partida)
@@ -233,10 +235,8 @@ return table.freeze({
 		StormMin = 80,
 		StormMax = 120,
 		StormLife = 120, -- some se ninguém pegar em tantos segundos
-		-- MONETIZAÇÃO: a 1ª orb de buff e a 1ª Storm Orb de cada sessão são GRÁTIS (amostra). Depois, pegar uma
-		-- só dá o XP pequeno e OFERECE a compra (remote OrbOffer), no máximo 1 oferta por OfferCooldown s.
-		-- Produto de cada tipo: Config/ProductConfig, Key = nome do tipo (uma fonte só para o Id). ProductId 0 = ainda
-		-- não criado: sem oferta e, depois da amostra, as orbs daquele tipo deixam de nascer (não ficam orbs inúteis).
+		-- As orbs de buff do chão e a Storm são GRÁTIS; só as raras (tier.Paid) oferecem compra (remote OrbOffer),
+		-- recomprada a cada orb. Produto: Config/ProductConfig, Key = nome do tipo. ProductId 0 = a orb não nasce.
 		-- Buff COMPRADO soma até RewardMaxSeconds (não MaxSeconds): duas compras seguidas não perdem tempo pago.
 		-- VIP (atributos do PerkService): PerkOrbReach soma no alcance de coleta (ímã); PerkBuffTime multiplica a
 		-- duração dos buffs e o teto MaxSeconds.
@@ -245,6 +245,8 @@ return table.freeze({
 
 	-- visual (cliente)
 	Visual = table.freeze({
+		-- orb RARA (paga): farol que se vê de tornado grande (px na tela; studs do pilar de luz)
+		Rare = table.freeze({ Glow = 260, TextMax = 38, Pillar = 600, PillarWidth = 14, Ring = 60 }),
 		-- plaquinha das orbs de buff, logo acima da esfera (o modelo já tem o número dentro): ícone + "2x" + duração. Width x Height (pixels) é o TAMANHO
 		-- MÁXIMO; além de FullDist studs da câmera encolhe junto com a distância, até MinScale. Range conta
 		-- da câmera, que fica centenas de studs atrás com o tornado grande (78 escondia a plaquinha).

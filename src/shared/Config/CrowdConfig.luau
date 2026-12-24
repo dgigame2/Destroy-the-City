@@ -2,7 +2,7 @@
 -- Pessoas da cidade (NPCs cosméticos, só no cliente). Distâncias em studs, tempos em segundos.
 return table.freeze({
 	-- quantas pessoas existem por qualidade (QualityTier: Low = celular)
-	Count = table.freeze({ Low = 11, Medium = 22, High = 34 }), -- antes 18/35/55 (-38%)
+	Count = table.freeze({ Low = 20, Medium = 36, High = 55 }), -- 24/12: voltou a 20/36/55 (cidade vazia; jogador quer comer gente)
 	-- só existem pessoas até esta distância da câmera; quem passa disso reaparece mais perto
 	ActiveRadius = 260,
 	-- quem ficou longe reaparece numa calçada a esta distância da câmera (não "brota" na cara)
@@ -13,7 +13,7 @@ return table.freeze({
 	FarDist = 90,
 	FarEvery = 4,
 	-- dentro da tela só pode aparecer a partir desta distância (perto: só fora do campo de visão)
-	SpawnVisibleDist = 220,
+	SpawnVisibleDist = 110, -- 24/12: era 220 (quase todo respawn era recusado e a cidade ficava vazia)
 	-- avatares diferentes (amigos do jogador); sem amigos = Bacon Hair
 	MaxFriendAvatars = 8,
 	-- células onde dá pra andar (CityGen grid.Kind)

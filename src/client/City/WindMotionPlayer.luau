@@ -465,7 +465,16 @@ local function play(
 				local rootSample = clip.root[math.min(#clip.root, 1 + math.floor(frame / 2))]
 				local along = if node.actor then rootSample[1] + 2.05 else base.X
 				local delta = target - Vector3.new(5.2, -0.07, 0) * unit
-				local offset = delta * math.clamp(along / 5.2, 0, 1)
+				-- Optional clip fields: `mouth` keeps a jet glued to the emitter, `lunge` lets a diving actor reach the target.
+				local from0 = if clip.mouth and not node.actor
+					then math.clamp(rootSample[1] + 2.05 + clip.mouth, 0, 4.5)
+					else 0
+				local reach = clip.lunge or 5.2
+				-- Offset of the actor itself; a glued effect starts there and ends on the target.
+				local carried = if from0 > 0 then delta * math.clamp((rootSample[1] + 2.05) / reach, 0, 1) else Vector3.zero
+				local offset = if node.actor
+					then delta * math.clamp(along / reach, 0, 1)
+					else carried + (delta - carried) * math.clamp((along - from0) / (5.2 - from0), 0, 1)
 				local rotation = cf.Rotation
 				-- Stretch individual stream spans between their transformed endpoints.
 				if
@@ -475,7 +484,7 @@ local function play(
 					or string.find(node.name, "Pulso")
 					or string.find(node.name, "Foco")
 				then
-					local v = rotation.XVector * unit + delta * (rotation.XVector.X / 5.2)
+					local v = rotation.XVector * unit + (delta - carried) * (rotation.XVector.X / (5.2 - from0))
 					if v.Magnitude > 0.001 then
 						scale *= Vector3.new(v.Magnitude / unit, 1, 1)
 						rotation = CFrame.fromRotationBetweenVectors(rotation.XVector, v.Unit) * rotation

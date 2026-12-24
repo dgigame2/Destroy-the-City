@@ -36,7 +36,7 @@ export type Pass = {
 }
 
 local icons = {
-	Skin = "rbxassetid://109739443222651",
+	Skin = "rbxassetid://103745248634320",
 	Xp = "rbxassetid://83365346865503", -- mesmo ícone do buff de XP (UiConfig.BuffHud.Icons.Xp)
 	Damage = "rbxassetid://103887223858225",
 	Scrap = "rbxassetid://80162327673981", -- mesmo que ScrapSmall
@@ -87,7 +87,7 @@ local icons = {
 	Gift7 = "rbxassetid://131697666766841",
 	ScrapSmall = "rbxassetid://80162327673981",
 	ScrapBig = "rbxassetid://134264592322823",
-	AirportCrate2 = "rbxassetid://95974613906981",
+	AirportCrate2 = "rbxassetid://72639385370073",
 	TurboWind = "rbxassetid://87919929212946",
 	QuickSkill = "rbxassetid://89341785145516",
 	LuckyDrops = "rbxassetid://85411128212639",
@@ -122,7 +122,7 @@ local bundles: { Bundle } = {
 		Limit = 1000,
 		PassMode = true,
 		GamePassId = 2132972440,
-		PassLaunchEnabled = false,
+		PassLaunchEnabled = true,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+25% XP FOREVER" },
@@ -146,7 +146,7 @@ local bundles: { Bundle } = {
 		Limit = 200,
 		PassMode = true,
 		GamePassId = 2130013887,
-		PassLaunchEnabled = false,
+		PassLaunchEnabled = true,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
 			{ Icon = icons.Xp, Text = "+100% XP FOREVER" },
@@ -289,7 +289,7 @@ return table.freeze({
 			Price = "199",
 			Name = "x5 XP FOR EVERYONE",
 			Icon = icons.Xp,
-			Text = "2.5 minutes of x5 XP for every tornado here, with YOUR name on the banner!",
+			Text = "2:30 minutes of x5 XP for every tornado here, with YOUR name on the banner!",
 		}),
 		table.freeze({
 			Key = "AdminScrap",
@@ -299,7 +299,7 @@ return table.freeze({
 			Price = "149",
 			Name = "x5 SCRAP FOR EVERYONE",
 			Icon = icons.Scrap,
-			Text = "2.5 minutes of x5 Scrap from every building for the whole server.",
+			Text = "2:30 minutes of x5 Scrap from every building for the whole server.",
 		}),
 		table.freeze({
 			Key = "AdminCow",

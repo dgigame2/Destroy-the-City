@@ -73,7 +73,9 @@ local PRICE_SIZE = 17 -- todos os preços e botões do Shop com o mesmo tamanho 
 local CONFIRM_SECONDS = 3
 local CLICK_SLOP = 12 -- px: mexeu mais que isso, era arrastar a rolagem, não clique
 local HINT_OUT = 0.14 -- contorno apagando
-local pending: { Button: GuiButton, Label: TextLabel, Text: string, Ring: Frame }? = nil
+-- mão apontando no canto do cartão armado (arte do usuário, assets/ui/guia/MaoAmarela.svg)
+local HAND = { Image = "rbxassetid://95816286707116", Size = 46, Tilt = -28, Tap = 9, Time = 0.35 }
+local pending: { Button: GuiButton, Label: TextLabel, Text: string, Ring: Frame, Hand: GuiObject }? = nil
 local function cancelConfirm(animated: boolean?)
 	local current = pending
 	pending = nil
@@ -81,6 +83,7 @@ local function cancelConfirm(animated: boolean?)
 		return
 	end
 	current.Label.Text = current.Text
+	current.Hand:Destroy()
 	local ring = current.Ring
 	local line = ring:FindFirstChildOfClass("UIStroke")
 	if not animated or GuiService.ReducedMotionEnabled or not line then
@@ -279,6 +282,8 @@ local function priceButton(
 	local theme = if buyable then "shopBuy" elseif owned then "shopOwned" else "shopBlocked"
 	local button = Menu.button(parent, theme, x, y, w, h, 11, nil, true)
 	ShopFx.button(button)
+	local attribute = Prices.attr(sellKey(key))
+	price = Prices.label(ReplicatedStorage:GetAttribute(attribute), price)
 	local label: TextLabel
 	if not owned then
 		-- compra: direto no botão, ou o 2º clique no cartão
@@ -321,9 +326,26 @@ local function priceButton(
 			ringLine.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			ringLine.Parent = ring
 			ring.Parent = parent
+			local hand = Instance.new("ImageLabel")
+			hand.Name = "ArmedHand"
+			hand.BackgroundTransparency = 1
+			hand.Image = HAND.Image
+			hand.AnchorPoint = Vector2.new(0.5, 0.5)
+			hand.Position = UDim2.new(1, -HAND.Size / 2 + 14, 0, HAND.Size / 2 - 14) -- passa um pouco do canto
+			hand.Size = UDim2.fromOffset(HAND.Size, HAND.Size)
+			hand.Rotation = HAND.Tilt
+			hand.ZIndex = 60
+			hand.Parent = parent
+			if not GuiService.ReducedMotionEnabled then -- toquinho: vai e volta na direção do dedo
+				TweenService:Create(
+					hand,
+					TweenInfo.new(HAND.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Position = hand.Position + UDim2.fromOffset(-HAND.Tap / 2, -HAND.Tap), Rotation = HAND.Tilt - 6 }
+				):Play()
+			end
 			Feedback.play("LevelUpRow", { NoNumber = true, Pitch = 1 })
 			-- o aviso troca o texto do próprio botão (mantém o preço): nada cobre o ícone nem a quantidade
-			local current = { Button = button, Label = label, Text = label.Text, Ring = ring }
+			local current = { Button = button, Label = label, Text = label.Text, Ring = ring, Hand = hand }
 			label.Text = `CLICK AGAIN  {Style.Robux} {price}`
 			pending = current
 			task.delay(CONFIRM_SECONDS, function()
@@ -378,6 +400,18 @@ local function priceButton(
 		Style.ownedCaption(label)
 	else
 		Style.shopCaption(label, buyable)
+	end
+	if buyable then -- o preço da região chega depois de o cartão existir
+		local shown = label
+		local watch = ReplicatedStorage:GetAttributeChangedSignal(attribute):Connect(function()
+			price = Prices.label(ReplicatedStorage:GetAttribute(attribute), price)
+			if not (pending and pending.Button == button) then
+				shown.Text = `{verb or "BUY"}  {Style.Robux} {price}`
+			end
+		end)
+		button.Destroying:Once(function()
+			watch:Disconnect()
+		end)
 	end
 	return button, label
 end

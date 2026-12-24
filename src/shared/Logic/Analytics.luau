@@ -54,4 +54,68 @@ function Analytics.take(wallet: Wallet): (number, number)
 	return earned, spent
 end
 
+-- Contadores soltos (quantas vezes o jogador fez cada coisa): somam e saem juntos, para caber no limite de eventos.
+export type Bag = { [string]: number }
+
+-- `name` e `detail` vêm também do cliente: só letras, números, espaço, _ e - (até 40); fora disso é ignorado.
+function Analytics.count(bag: Bag, name: unknown, detail: unknown, amount: number?): boolean
+	local function clean(value: unknown): boolean
+		return type(value) == "string" and #value <= 40 and string.match(value, "^[%w _%-]*$") ~= nil
+	end
+	if not clean(name) or name == "" or not clean(detail or "") then
+		return false
+	end
+	local key = `{name}|{detail or ""}`
+	bag[key] = (bag[key] or 0) + (amount or 1)
+	return true
+end
+
+-- Tira até `max` contadores (o resto fica para a próxima vez).
+function Analytics.drain(bag: Bag, max: number): { { Name: string, Detail: string, Count: number } }
+	local out = {}
+	for key, total in bag do
+		if #out >= max then
+			break
+		end
+		local name, detail = table.unpack(string.split(key, "|"))
+		table.insert(out, { Name = name, Detail = detail, Count = total })
+	end
+	for _, item in out do
+		bag[`{item.Name}|{item.Detail}`] = nil
+	end
+	return out
+end
+
+-- Passos do Progress que o estado atual já cumpriu. `ratio` = XP da barra / XP do nível.
+function Analytics.reached(level: number, ratio: number, rebirths: number): { string }
+	local out = {}
+	if rebirths > 0 then
+		for n = 1, rebirths do
+			table.insert(out, "Rebirth" .. n)
+		end
+		if level >= 2 then
+			table.insert(out, `R{rebirths} Level{level}`)
+		end
+		return out
+	end
+	if level <= 1 then
+		for _, mark in { 25, 50, 75 } do
+			if ratio >= mark / 100 then
+				table.insert(out, "Xp" .. mark)
+			end
+		end
+		if ratio >= 1 then
+			table.insert(out, "BarFull")
+		end
+		return out
+	end
+	for n = 2, level do
+		table.insert(out, "Level" .. n)
+	end
+	if level <= 5 and ratio >= 0.5 then
+		table.insert(out, `Level{level} Half`)
+	end
+	return out
+end
+
 return Analytics

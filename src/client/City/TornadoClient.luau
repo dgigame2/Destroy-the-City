@@ -1669,10 +1669,28 @@ local function buildHud()
 		end
 		formText.Text = string.upper(form)
 		NativeText.set(levelText, "hud_level", { level = level }, `LVL {level}`)
-		-- rebirths x buff de XP das orbs (atributo BuffXp do OrbService, some quando acaba)
-		local buff = localPlayer:GetAttribute("BuffXp")
-		local mult = Tornado.xpBonus(cfg, rebirths) * (if type(buff) == "number" and buff > 1 then buff else 1)
-		-- selo "XP Nx" = rebirth x buff (o BoostIcon ao lado é o ícone do buff); a janela de REBIRTH mostra só o rebirth
+		-- selo "XP Nx" = o mesmo total que o servidor aplica na destruição (TornadoService): rebirth x compras x amigos
+		-- x objetos x orb x evento ADMIN. A janela de REBIRTH mostra só o rebirth.
+		local function num(name: string): number
+			return (localPlayer:GetAttribute(name) :: number?) or 1
+		end
+		local event = 1
+		if ((ReplicatedStorage:GetAttribute("AdminXpUntil") :: number?) or 0) > Workspace:GetServerTimeNow() then
+			for _, def in MonetizationConfig.Admin do
+				if def.Key == "AdminXp" then
+					event = def.Mult :: number
+				end
+			end
+		end
+		local mult = Tornado.xpMult(
+			cfg,
+			rebirths,
+			(localPlayer:GetAttribute("WindXp") :: number?) or 0,
+			num("PerkXp"),
+			num("FriendXp"),
+			num("BuffXp"),
+			event
+		)
 		bonusText.Text = if mult >= 10
 			then `XP {math.floor(mult + 0.5)}x`
 			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
@@ -1703,10 +1721,14 @@ local function buildHud()
 			task.wait(5)
 			local level, _, rebirths = progress()
 			updateSkip(level, rebirths, window.Visible)
+			refresh() -- o evento ADMIN acaba sem avisar
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(refresh)
-	localPlayer:GetAttributeChangedSignal("BuffXp"):Connect(refresh)
+	for _, name in { "BuffXp", "PerkXp", "FriendXp", "WindXp" } do
+		localPlayer:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("AdminXpUntil"):Connect(refresh)
 
 	local lastLevel = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local loaded = localPlayer:GetAttribute("TornadoLevel") ~= nil -- o 1º valor (save carregando) não é subir de nível

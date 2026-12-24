@@ -335,6 +335,7 @@ end
 
 -- Seta do FOCO (centro ax, ay; rotação do "▼": 0 aponta para baixo, 180 para cima, 90 para a esquerda, -90 para a
 -- direita) e legenda (centro cx, cy) do lado do buraco com mais espaço: embaixo ou em cima; se não couber, do lado.
+-- `beside`: sempre do lado (o que está em cima do botão precisa ficar à vista).
 function Tutorial.focusArrow(
 	vw: number,
 	vh: number,
@@ -342,7 +343,8 @@ function Tutorial.focusArrow(
 	size: number,
 	capW: number,
 	capH: number,
-	gap: number
+	gap: number,
+	beside: boolean?
 ): (number, number, number, number, number)
 	local midX, midY = hole.X + hole.W / 2, hole.Y + hole.H / 2
 	local function clampX(x: number, half: number): number
@@ -350,7 +352,7 @@ function Tutorial.focusArrow(
 	end
 	local need = gap * 3 + size + capH
 	local below, above = vh - (hole.Y + hole.H), hole.Y
-	if math.max(below, above) >= need then
+	if not beside and math.max(below, above) >= need then
 		if below >= above then
 			local ay = hole.Y + hole.H + gap + size / 2
 			return clampX(midX, size / 2), ay, 180, clampX(midX, capW / 2), ay + size / 2 + gap + capH / 2

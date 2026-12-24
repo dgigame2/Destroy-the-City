@@ -228,7 +228,7 @@ local function pay(
 				PlayerData.markOnboarding(who, "FirstDestroy")
 			end
 			local rebirths = (who:GetAttribute("Rebirths") :: number?) or 0
-			local wind = 1 + ((who:GetAttribute("WindXp") :: number?) or 0)
+			local wind = (who:GetAttribute("WindXp") :: number?) or 0
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
 			perk *= (who:GetAttribute("FriendXp") :: number?) or 1 -- amigos no servidor (FriendBoost)
 			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
@@ -236,7 +236,8 @@ local function pay(
 			-- bônus de XP de destruição por derrubar um tornado (PvP): só nesta fonte, nunca em Scrap/Gears/outras
 			local boostUntil = (who:GetAttribute("DestroyBoostUntil") :: number?) or 0
 			event *= PvpReward.multiplier(PvpConfig, boostUntil, Workspace:GetServerTimeNow())
-			gains[who] = (gains[who] or 0) + Tornado.xpFor(cfg, info.Xp * share, rebirths) * wind * perk * event
+			local mult = Tornado.xpMult(cfg, rebirths, wind, perk, event)
+			gains[who] = (gains[who] or 0) + info.Xp * share * mult
 			for _, listener in killListeners do
 				task.spawn(listener, who, id, info, share, fromObject)
 			end

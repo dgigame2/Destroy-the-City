@@ -26,6 +26,9 @@ CameraController.init()
 MovementController.init()
 
 -- a cidade é montada AQUI pela semente; do servidor só chegam dados (ids + vida)
+require(script.Track).purchases()
+require(script.Track).clicks()
+require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").PriceService).start() -- preço da região
 require(script.City.CityClient).init()
 require(script.City.TornadoClient).init() -- o jogador é o tornado (visual, colisão e barra de XP)
 require(script.City.PvpClient).init() -- PULL (clique), Q, vida e escudo (o servidor decide)
@@ -45,6 +48,7 @@ require(script.Controllers.RewardsController).init() -- botão REWARDS no HUD, j
 require(script.City.NameTags).init()
 require(script.City.AmbientClient).init() -- vento, fundo da cidade, tornados dos outros, região
 require(script.City.SfxEvents).init() -- sons de rajada, empurrão, morte e troca de forma
+require(script.Ui.SocialBanner).init() -- "fulano just bought" com botão de comprar
 require(script.City.CrowdClient).init() -- pessoas da cidade (só visual; amigos do Roblox ou Bacon Hair)
 require(script.City.HorizonClient).init() -- névoa por tier + horizonte falso (mapa vasto)
 require(script.City.RegionClient).init() -- detecta troca de região do mapa (só informa; banner é da UI)

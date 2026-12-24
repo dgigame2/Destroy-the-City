@@ -242,9 +242,9 @@ function MenuController.init()
 		avoid("WindObjects", "Currencies")
 		local limit = math.min(area.Y * 0.56, area.Y - 100)
 		local leftEdge = math.max(4, area.X * 0.48)
-		local preferred = math.clamp(math.min(area.X, area.Y) / 650, 0.52, 0.72)
+		local preferred = math.clamp(math.min(area.X, area.Y) / 560, 0.62, 0.85)
 		local floor = UiConfig.MinHudTouch / diameter
-		for _, full in { preferred, math.min(preferred, 0.48), 0.40 } do
+		for _, full in { preferred, math.min(preferred, 0.55), 0.40 } do
 			local k = UiLayout.shrink(full, UiConfig.Shrink.Shop, floor)
 			local size = diameter * k
 			local right = area.X - size - 8

@@ -465,6 +465,41 @@ local function rebirthsOf(player: Player): number
 	return (player:GetAttribute("Rebirths") :: number?) or 0
 end
 
+-- Um lote por vez (1 ou BuyMany) de cada jogador com o AUTO ligado; sem Scrap para o lote, espera juntar. Sem save aqui: o autosave (30 s) grava Scrap e objeto juntos.
+local function autoOpen(player: Player, id: string)
+	local w = PlayerData.wind(player)
+	if w == nil then
+		return
+	end
+	local rebirths = rebirthsOf(player)
+	local state = if PerkService.hasPass(player, "AutoCrate") then Wind.autoCrateState(cfg, w, id, rebirths) else "stop"
+	if state == "open" then
+		local rolls = {}
+		for i = 1, cfg.BuyMany do
+			rolls[i] = math.random()
+		end
+		local ok, result = Wind.openCrates(cfg, w, id, autoAmounts[player] or 1, rolls, rebirths)
+		if ok then
+			PlayerData.publishWind(player)
+			Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, id, result)
+		else
+			state = "wait" -- não dá para pagar o lote (BUY 3): é falta de Scrap
+		end
+	end
+	if state ~= "open" then -- sem Scrap também desliga: não fica ligado parado na tela
+		setAutoCrate(player, nil)
+		if state == "wait" then
+			say(player, "AUTO OPEN OFF: not enough Scrap")
+		end
+	end
+end
+
+local function autoCrateTick()
+	for player, id in autoCrates do
+		autoOpen(player, id)
+	end
+end
+
 local function autoCrate(player: Player, id: unknown, amount: unknown): (boolean, string)
 	if not allowed(player) then
 		return false, "Try again"
@@ -486,42 +521,11 @@ local function autoCrate(player: Player, id: unknown, amount: unknown): (boolean
 	local state = Wind.autoCrateState(cfg, w, id, rebirthsOf(player))
 	if state == "stop" then
 		return false, "Crate locked"
-	elseif state == "done" then
-		return false, "All objects maxed"
 	end
 	autoAmounts[player] = if amount == cfg.BuyMany then cfg.BuyMany else 1
 	setAutoCrate(player, id)
+	task.defer(autoOpen, player, id) -- a 1ª caixa já, sem esperar o ciclo
 	return true, "OK"
-end
-
--- Um lote por vez (1 ou BuyMany) de cada jogador com o AUTO ligado; sem Scrap para o lote, espera juntar. Sem save aqui: o autosave (30 s) grava Scrap e objeto juntos.
-local function autoCrateTick()
-	for player, id in autoCrates do
-		local w = PlayerData.wind(player)
-		if w == nil then
-			continue
-		end
-		local rebirths = rebirthsOf(player)
-		local state = if PerkService.hasPass(player, "AutoCrate")
-			then Wind.autoCrateState(cfg, w, id, rebirths)
-			else "stop"
-		if state == "open" then
-			local rolls = {}
-			for i = 1, cfg.BuyMany do
-				rolls[i] = math.random()
-			end
-			local ok, result = Wind.openCrates(cfg, w, id, autoAmounts[player] or 1, rolls, rebirths)
-			if ok then
-				PlayerData.publishWind(player)
-				Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, id, result)
-			end
-		elseif state ~= "wait" then
-			setAutoCrate(player, nil)
-			if state == "done" then
-				say(player, "AUTO OPEN OFF: all objects in this crate are maxed")
-			end
-		end
-	end
 end
 
 local function equip(player: Player, id: unknown): (boolean, string)

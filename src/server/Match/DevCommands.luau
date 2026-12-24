@@ -266,8 +266,7 @@ local function everything(player: Player): string
 	for _, object in WindConfig.Objects do
 		w.Owned[object.Id] = { Stars = WindConfig.MaxStars, Pieces = 0 }
 	end
-	-- AUTO OPEN para de abrir quando todos os objetos da caixa estão no máximo ("All objects maxed"): deixa o último de cada
-	-- caixa 1 estrela abaixo, para o passe (que o /max também dá) ter o que abrir
+	-- deixa o último de cada caixa 1 estrela abaixo: a abertura ainda tem o que dar de novo para testar
 	for _, crate in WindConfig.Crates do
 		local last = crate.Items[#crate.Items]
 		if last and w.Owned[last.Id] then
@@ -299,6 +298,12 @@ add("max", everything)
 add("all", everything)
 
 -- Compras do Shop sem Robux: /perk BundleDragon, /perk Starter, /perk Forever5, /perk VIP (pass liga/desliga)
+-- ver o banner social sozinho: /social VIP, /social Starter, /social SkipEvolve2
+add("social", function(player, arg)
+	Remotes.event(Remotes.Names.Events.SocialBuy):FireClient(player, player.UserId, player.DisplayName, arg or "VIP")
+	return "sent"
+end)
+
 add("perk", function(player, arg)
 	for _, pass in MonetizationConfig.Passes do
 		if pass.Key == arg then

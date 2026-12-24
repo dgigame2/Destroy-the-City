@@ -225,11 +225,6 @@ function Orbs.buffMult(buffs: Buffs, kind: string, now: number): number
 	return if b then b.Mult else 1
 end
 
--- A orb de buff pode ser pega de graça? A 1ª de cada grupo ("Buff" / "Storm") é amostra; depois só com compra.
-function Orbs.freeSample(given: { [string]: boolean }, group: string): boolean
-	return given[group] ~= true
-end
-
 -- Uma orb de buff pode NASCER? Antes da amostra sempre; depois só se houver produto para vender (id ~= 0).
 function Orbs.canSpawnBuff(given: { [string]: boolean }, group: string, productId: number): boolean
 	return given[group] ~= true or productId ~= 0

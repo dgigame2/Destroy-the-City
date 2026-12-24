@@ -23,6 +23,7 @@ local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
 
 local GiftStore = require(script.Parent.GiftStore)
+local Grants = require(script.Parent.Grants)
 local PlayerData = require(script.Parent.PlayerData)
 
 local PerkService = {}
@@ -156,6 +157,7 @@ local function checkGifts(player: Player)
 		if gifts then
 			for key in gifts do
 				PerkService.grantPass(player, key, true)
+				task.spawn(Grants.social, player, key)
 			end
 			return
 		end
@@ -215,10 +217,11 @@ local function confirmPass(player: Player, key: string, passId: number)
 				entry.NoPasses = false -- comprou de verdade: os passes voltam a valer
 			end
 			PerkService.grantPass(player, key, true)
+			task.spawn(Grants.social, player, key) -- banner "just bought" para os outros
 			-- cartão de prêmio + som (o cliente toca `Reward`), igual aos dev products
 			for _, pass in MonetizationConfig.Passes do
 				if pass.Key == key then
-					Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, pass.Name, "★")
+					Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, pass.Name, "★", true)
 				end
 			end
 			return

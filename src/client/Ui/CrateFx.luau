@@ -54,6 +54,7 @@ export type Rig = {
 	Outer: Frame,
 	Rays: Frame,
 	Motes: { Frame },
+	IconY: UDim, -- centro da arte no palco (sobe quando o AUTO OPEN ocupa a parte de baixo)
 }
 
 local function layer(
@@ -123,7 +124,7 @@ function CrateFx.build(stage: GuiObject, themeConfig: Theme, z: number): Rig
 		f.Rotation = if soft == 999 or shape == "window" then 0 elseif w == 17 then -27 else 45
 		table.insert(motes, f)
 	end
-	return { Theme = themeConfig, Outer = outer, Rays = rays, Motes = motes }
+	return { Theme = themeConfig, Outer = outer, Rays = rays, Motes = motes, IconY = UDim.new(0.46, 0) }
 end
 
 function CrateFx.pose(rig: Rig, icon: ImageLabel?, seconds: number, still: boolean)
@@ -141,7 +142,7 @@ function CrateFx.pose(rig: Rig, icon: ImageLabel?, seconds: number, still: boole
 		)
 	end
 	if icon then
-		icon.Position = UDim2.new(0.5, 0, 0.46, wave * (rig.Theme.Float + 2))
+		icon.Position = UDim2.new(0.5, 0, rig.IconY.Scale, rig.IconY.Offset + wave * (rig.Theme.Float + 2))
 		icon.Rotation = wave * rig.Theme.Tilt
 	end
 end

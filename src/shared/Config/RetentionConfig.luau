@@ -9,7 +9,7 @@ local RetentionConfig = {
 	-- reentrando: 800 Scrap/h (ciclos de 15 min) ou 600 Scrap + 3 Neighborhood + 15 Gears/h (ciclos de 20 min).
 	-- Buff: 1.5x e 2x correm um depois do outro (Orbs.addBuff); teto de cada um: OrbConfig.Buff.RewardMaxSeconds.
 	Gifts = table.freeze({
-		table.freeze({ Minutes = 1, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 180 }) }),
+		table.freeze({ Minutes = 0, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 180 }) }),
 		table.freeze({ Minutes = 3, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 300 }) }),
 		table.freeze({ Minutes = 6, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 300 }) }),
 		table.freeze({ Minutes = 10, XpBar = 0, Scrap = 0, Buff = table.freeze({ Mult = 1.5, Seconds = 600 }) }),

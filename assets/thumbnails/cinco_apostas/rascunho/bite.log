@@ -1,0 +1,54 @@
+15:10:56 | INFO: Data are loaded, start creating Blender stuff
+15:10:56 | INFO: Blender create Mesh node Breeze_Seg1_x
+15:10:56 | INFO: Blender create Mesh node Breeze_Seg2_x
+15:10:56 | INFO: Blender create Mesh node Breeze_Seg3_x
+15:10:56 | INFO: Blender create Mesh node Breeze_Seg4_x
+15:10:57 | INFO: Blender create Mesh node Breeze_Seg5_x
+15:10:57 | INFO: Blender create Mesh node Breeze_Seg6_x
+15:10:57 | INFO: Blender create Mesh node Breeze_Wind1_x
+15:10:57 | INFO: Blender create Mesh node Breeze_Wind2_x
+15:10:57 | INFO: Blender create Mesh node Breeze_Wind3_x
+15:10:57 | INFO: glTF import finished in 0.05s
+C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\cenas.py:28: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new("Breeze_branco"); m.use_nodes = True
+15:10:57 | INFO: Data are loaded, start creating Blender stuff
+15:10:57 | INFO: Blender create Mesh node M_Cottage_FenceWood
+15:10:57 | INFO: Blender create Mesh node M_Cottage_HouseTrim
+15:10:57 | INFO: Blender create Mesh node M_Cottage_HouseWall
+15:10:57 | INFO: Blender create Mesh node M_Cottage_Leaves
+15:10:57 | INFO: Blender create Mesh node M_Cottage_Light
+15:10:57 | INFO: Blender create Mesh node M_Cottage_PlaneBody
+15:10:57 | INFO: Blender create Mesh node M_Cottage_Steel
+15:10:57 | INFO: Blender create Mesh node M_Cottage_ToyDark
+15:10:57 | INFO: Blender create Mesh node M_Cottage_ToyLeg
+15:10:57 | INFO: Blender create Mesh node M_Cottage_ToyRed
+15:10:57 | INFO: Blender create Mesh node M_Cottage_TruckCab
+15:10:57 | INFO: glTF import finished in 0.05s
+15:10:57 | INFO: Data are loaded, start creating Blender stuff
+15:10:57 | INFO: Blender create Mesh node M_House_FenceWood
+15:10:57 | INFO: Blender create Mesh node M_House_HouseTrim
+15:10:57 | INFO: Blender create Mesh node M_House_HouseWall
+15:10:57 | INFO: Blender create Mesh node M_House_Leaves
+15:10:57 | INFO: Blender create Mesh node M_House_Steel
+15:10:57 | INFO: Blender create Mesh node M_House_TowerBlue
+15:10:57 | INFO: Blender create Mesh node M_House_ToyLeg
+15:10:57 | INFO: Blender create Mesh node M_House_TruckCab
+15:10:57 | INFO: glTF import finished in 0.05s
+15:10:57 | INFO: Data are loaded, start creating Blender stuff
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_FenceWood
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_HouseTrim
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_HouseWall
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_Leaves
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_PlaneBody
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_RoofOrange
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_Steel
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_ToyDark
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_ToyLeg
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_ToyRed
+15:10:57 | INFO: Blender create Mesh node M_Bungalow_TruckCab
+15:10:57 | INFO: glTF import finished in 0.06s
+00:05.266  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:39.375  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\final\bite_sem_texto.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

@@ -1,8 +1,9 @@
 local Wind = require("../src/shared/Logic/Wind")
 local cfg = require("../src/shared/Config/WindConfig") :: any
+local products = require("../src/shared/Config/ProductConfig")
 
 return function(t)
-	t.test("OP crate is separate with fixed per-crate 5/5/90 odds and two planned prices", function()
+	t.test("OP crate is separate with fixed per-crate 5/5/90 odds and three planned prices", function()
 		local odds = Wind.crateOdds(cfg.OpCrate)
 		t.equal(odds[1].Id, "Shark")
 		t.equal(odds[2].Id, "Cow")
@@ -12,6 +13,17 @@ return function(t)
 		t.equal(odds[3].Percent, 90)
 		t.equal(cfg.OpCratePrices[1], 19)
 		t.equal(cfg.OpCratePrices[3], 50)
+		t.equal(cfg.OpCratePrices[10], 139)
+		for _, amount in cfg.OpCrateAmounts do -- cada botão BUY tem produto, com a mesma quantidade e preço
+			local found: any = nil
+			for _, product in products do
+				if product.Key == "OpCrate" .. amount then
+					found = product
+				end
+			end
+			t.equal(found.Grant.Amount, amount)
+			t.equal(found.PriceLabel, tostring(cfg.OpCratePrices[amount]))
+		end
 	end)
 	t.test("OP crate cannot enter Scrap, free or AUTO OPEN paths", function()
 		local d = Wind.new(cfg)

@@ -106,6 +106,15 @@ function Tornado.xpFor(cfg: Config, xp: number, rebirths: number): number
 	return xp * Tornado.xpBonus(cfg, rebirths)
 end
 
+-- Multiplicador total do XP de destruição. O servidor aplica e o selo "XP Nx" mostra: a mesma conta nos dois.
+function Tornado.xpMult(cfg: Config, rebirths: number, wind: number, ...: number): number
+	local mult = Tornado.xpBonus(cfg, rebirths) * (1 + wind)
+	for i = 1, select("#", ...) do
+		mult *= (select(i, ...)) :: number
+	end
+	return mult
+end
+
 -- Bônus de amigo: cada amigo no mesmo servidor soma XpPerFriend de XP, até MaxFriends amigos (multiplicador).
 function Tornado.friendXp(cfg: Config, friends: number): number
 	return 1 + cfg.Friend.XpPerFriend * math.clamp(friends, 0, cfg.Friend.MaxFriends)

@@ -238,6 +238,17 @@ return function(t)
 		end
 	end)
 
+	t.test("focusArrow: beside deixa a seta do lado do botão OK, dentro da tela", function()
+		local f = TutorialConfig.Focus
+		for _, c in { { 1463, 706, 566, 500, 330, 66 }, { 667, 375, 200, 300, 260, 50 } } do
+			local s = f.Arrow * 0.6
+			local hole = Tutorial.focusRects(c[1], c[2], c[3], c[4], c[5], c[6], f.Pad)
+			local ax, ay = Tutorial.focusArrow(c[1], c[2], hole, s, 10, 10, f.Gap, true)
+			t.truthy(ax - s / 2 >= hole.X + hole.W or ax + s / 2 <= hole.X)
+			t.truthy(ax + s / 2 <= c[1] and ax - s / 2 >= 0 and ay + s / 2 <= c[2])
+		end
+	end)
+
 	t.test("dica da skill: 2 linhas com o botão inteiro, dentro de 667x375, e acaba antes do foco expirar", function()
 		local f = TutorialConfig.Focus
 		local k = f.MinScale

@@ -1,0 +1,65 @@
+15:11:40 | INFO: Data are loaded, start creating Blender stuff
+15:11:40 | INFO: Blender create Mesh node Breeze_Seg1_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Seg2_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Seg3_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Seg4_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Seg5_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Seg6_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Wind1_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Wind2_x
+15:11:40 | INFO: Blender create Mesh node Breeze_Wind3_x
+15:11:40 | INFO: glTF import finished in 0.07s
+C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\cenas.py:28: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new("Breeze_branco"); m.use_nodes = True
+15:11:40 | INFO: Data are loaded, start creating Blender stuff
+15:11:40 | INFO: Blender create Mesh node SandTornado_Base
+15:11:40 | INFO: Blender create Mesh node SandTornado_Debris
+15:11:40 | INFO: Blender create Mesh node SandTornado_Inner
+15:11:40 | INFO: Blender create Mesh node SandTornado_Outer
+15:11:40 | INFO: Blender create Mesh node SandTornado_Sparks
+15:11:40 | INFO: Blender create Mesh node SandTornado_Wind
+15:11:40 | INFO: glTF import finished in 0.06s
+15:11:40 | INFO: Data are loaded, start creating Blender stuff
+15:11:40 | INFO: Blender create Mesh node Firenado_Base
+15:11:40 | INFO: Blender create Mesh node Firenado_Debris
+15:11:40 | INFO: Blender create Mesh node Firenado_Inner
+15:11:40 | INFO: Blender create Mesh node Firenado_Outer
+15:11:40 | INFO: Blender create Mesh node Firenado_Smoke
+15:11:40 | INFO: Blender create Mesh node Firenado_Sparks
+15:11:40 | INFO: glTF import finished in 0.05s
+15:11:40 | INFO: Data are loaded, start creating Blender stuff
+15:11:40 | INFO: Blender create Mesh node VoidStorm_Base
+15:11:40 | INFO: Blender create Mesh node VoidStorm_Debris
+15:11:40 | INFO: Blender create Mesh node VoidStorm_Inner
+15:11:40 | INFO: Blender create Mesh node VoidStorm_Outer
+15:11:40 | INFO: Blender create Mesh node VoidStorm_Sparks
+15:11:40 | INFO: Blender create Mesh node VoidStorm_Wisps
+15:11:40 | INFO: glTF import finished in 0.05s
+15:11:40 | INFO: Data are loaded, start creating Blender stuff
+15:11:40 | INFO: Blender create Mesh node M_Cottage_FenceWood
+15:11:40 | INFO: Blender create Mesh node M_Cottage_HouseTrim
+15:11:40 | INFO: Blender create Mesh node M_Cottage_HouseWall
+15:11:40 | INFO: Blender create Mesh node M_Cottage_Leaves
+15:11:40 | INFO: Blender create Mesh node M_Cottage_Light
+15:11:40 | INFO: Blender create Mesh node M_Cottage_PlaneBody
+15:11:40 | INFO: Blender create Mesh node M_Cottage_Steel
+15:11:40 | INFO: Blender create Mesh node M_Cottage_ToyDark
+15:11:40 | INFO: Blender create Mesh node M_Cottage_ToyLeg
+15:11:40 | INFO: Blender create Mesh node M_Cottage_ToyRed
+15:11:40 | INFO: Blender create Mesh node M_Cottage_TruckCab
+15:11:40 | INFO: glTF import finished in 0.05s
+15:11:40 | INFO: Data are loaded, start creating Blender stuff
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_ContainerYellow
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_Leaves
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_PlaneFlap
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_ToyCyan
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_ToyDark
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_ToyRed
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_TruckCab
+15:11:40 | INFO: Blender create Mesh node M_GlassTower_WallWhite
+15:11:40 | INFO: glTF import finished in 0.04s
+00:07.422  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:28.829  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\final\grow_sem_texto.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

@@ -1,0 +1,21 @@
+15:11:42 | INFO: Data are loaded, start creating Blender stuff
+15:11:42 | INFO: Blender create Mesh node VoidStorm_Base
+15:11:42 | INFO: Blender create Mesh node VoidStorm_Debris
+15:11:42 | INFO: Blender create Mesh node VoidStorm_Inner
+15:11:42 | INFO: Blender create Mesh node VoidStorm_Outer
+15:11:42 | INFO: Blender create Mesh node VoidStorm_Sparks
+15:11:42 | INFO: Blender create Mesh node VoidStorm_Wisps
+15:11:42 | INFO: glTF import finished in 0.08s
+15:11:42 | INFO: Data are loaded, start creating Blender stuff
+15:11:42 | INFO: Blender create Mesh node Firenado_Base
+15:11:42 | INFO: Blender create Mesh node Firenado_Debris
+15:11:42 | INFO: Blender create Mesh node Firenado_Inner
+15:11:42 | INFO: Blender create Mesh node Firenado_Outer
+15:11:42 | INFO: Blender create Mesh node Firenado_Smoke
+15:11:42 | INFO: Blender create Mesh node Firenado_Sparks
+15:11:42 | INFO: glTF import finished in 0.07s
+00:05.859  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:27.015  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\final\clash_sem_texto.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

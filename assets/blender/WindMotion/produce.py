@@ -120,7 +120,7 @@ def swing(o,keys):
  for t,r in keys:at(o,t,r=r)
 def solid(n,color,shape='chip',parent=None):
  # Chamfered and tapered cross-sections, longitudinal axis X.
- profile={'chip':[(0,.55),(.17,1),(.79,.86),(1,.38)],'dart':[(0,.22),(.12,.9),(.65,1),(1,.04)],'ribbon':[(0,.35),(.14,.95),(.6,.72),(1,.045)],'puff':[(0,.08),(.19,.76),(.55,1),(.82,.70),(1,.1)],'box':[(0,.84),(.06,1),(.94,1),(1,.84)]}[shape]
+ profile={'chip':[(0,.55),(.17,1),(.79,.86),(1,.38)],'dart':[(0,.22),(.12,.9),(.65,1),(1,.04)],'tube':[(0,1),(.5,1.02),(1,1)],'ribbon':[(0,.35),(.14,.95),(.6,.72),(1,.045)],'puff':[(0,.08),(.19,.76),(.55,1),(.82,.70),(1,.1)],'box':[(0,.84),(.06,1),(.94,1),(1,.84)]}[shape]
  N=4 if shape=='box' else 7
  rings=[[V((x-.5,r*cos((j+.5)*2*pi/N),r*sin((j+.5)*2*pi/N))) for j in range(N)] for x,r in profile]
  polys=[rings[0][::-1],rings[-1]]
@@ -167,6 +167,68 @@ def burst(t,c,kind='chip',spot=None,count=12):
   o['contact_layer']=True
 def camera(n,eye,look,scale):
  d=bpy.data.cameras.new(n);o=obj(n,d);o.location=eye;o.rotation_euler=(V(look)-o.location).to_track_quat('-Z','Y').to_euler();d.type='ORTHO';d.ortho_scale=scale;return o
+# Hydrant layers: core (jet), secondary (spray), contact (splash), dissipation (drips).
+water=(.02,.36,.86);light=(.16,.72,.98);white=(.80,1,1)
+def hydrant(parts,duration):
+ cap=parts['Cap'];pts=[cap.location+v.co for v in cap.data.vertices]
+ lo,hi=[V([fn(p[i] for p in pts) for i in range(3)]) for fn in (min,max)]
+ c=(lo+hi)/2;rad=(hi.z-lo.z)/2
+ # mouth revealed behind the cap (hidden inside the body while closed)
+ mouth=solid('Boca',(.015,.05,.13),'box',root);x=lo.x+.015
+ at(mouth,0,p=(x-.03,c.y,c.z),s=(.02,rad*.5,rad*.5));at(mouth,.05,p=(x-.03,c.y,c.z),s=(.02,rad*.5,rad*.5));at(mouth,.10,p=(x+.02,c.y,c.z),s=(.07,rad*.82,rad*.82))
+ at(mouth,.82,p=(x+.02,c.y,c.z),s=(.07,rad*.82,rad*.82));at(mouth,.94,p=(x-.03,c.y,c.z),s=(.02,rad*.5,rad*.5))
+ src=socket('Bocal',root,V((x+.06,c.y,c.z)))
+ # pressure bead building in the mouth
+ bead=solid('Pressão',light,'puff',root)
+ for t,z in [(0,0),(.07,0),(.11,.20),(.135,.13),(.16,.30),(.20,0)]:at(bead,t,p=(x+.11,c.y,c.z),s=(z,z,z))
+ jet(src,.16,.74)
+ # secondary: spray peeling off the jet edges
+ for i in range(10):
+  t=.18+i*.052;a=world(src,t);u=.25+(i%4)*.18;a=a.lerp(hit,u);side=(-1)**i
+  chip('Gota solta',white if i%3==0 else light,a,a+V((.55,side*(.30+.05*(i%3)),-.28-.06*(i%4))),t,t+.24,(.30,.13,.13),.22,30,'puff')
+ # contact: foam mass that swells on the facade, then crown of water
+ h=hit
+ for i,(dy,dz,size,t0,t1) in enumerate([(0,0,.92,.30,.80),(.34,.22,.46,.31,.72),(-.36,.18,.50,.32,.76),(.10,.42,.40,.34,.68),(-.14,-.30,.38,.33,.70)]):
+  o=solid('Espuma '+str(i),white,'puff');q=h+V((-.45,dy*1.6,dz*1.6))
+  at(o,0,s=0);at(o,t0-.017,s=0);at(o,t0,p=q,s=size*.35);at(o,t0+.07,p=q+V((-.08,dy*.35,dz*.35)),s=size*1.18,r=(0,0,30*i))
+  at(o,(t0+t1)/2,p=q+V((-.10,dy*.45,dz*.30)),s=size*.86,r=(25,0,30*i+40));at(o,t1,p=q+V((-.06,dy*.6,dz*.1-.30)),s=size*.45);at(o,t1+.09,p=q+V((0,dy*.65,dz*.1-.55)),s=0)
+  o['contact_layer']=True
+ for wave,(t,count,reach,size) in enumerate([(.30,14,2.5,1.8),(.46,9,1.9,1.4),(.60,6,1.5,1.1)]):
+  for i in range(count):
+   a=2*pi*(i+.35*wave)/count;r=reach*(.82+.3*rnd.random())
+   end=h+V((-.45-.3*rnd.random(),cos(a)*r,sin(a)*r*.82-.18))
+   o=chip('Respingo · '+str(wave)+'·'+str(i),white if i%3==0 else (water if i%3==1 else light),h+V((-.30,cos(a)*.25,sin(a)*.25)),end+V((0,0,.25)),t,t+.32,(.62*size,.19*size,.19*size),.85,0,'ribbon')
+   o.rotation_euler=(0,0,0)
+   v=(end-h).normalized().to_track_quat('X','Z').to_euler()
+   for tt in (t,t+.15,t+.30):at(o,tt,r=[math.degrees(q) for q in v])
+   o['contact_layer']=True
+ # dissipation: drips down the wall, last drops from the nozzle
+ for i in range(5):
+  t=.62+i*.055;q=h+V((-.14,-.42+i*.21,.05-.07*(i%2)))
+  o=chip('Escorre · '+str(i),light if i%2 else white,q,q+V((0,0,-1.05)),t,t+.30,(.18,.18,.34),0,0,'puff');o['contact_layer']=True
+ for i in range(3):
+  t=.76+i*.085;a=world(src,t)
+  chip('Pingo',light,a,a+V((.10,0,-.85)),t,t+.20,(.10,.10,.16),0,0,'puff')
+ return src
+def jet(src,start,end):
+ # Eight linked spans on one wavy centreline; thickness pulses travel toward the target.
+ N=8;target=V(hit)+V((-.12,0,0))
+ for layer,(color,w,lift) in enumerate([(water,.20,0),(white,.05,.37)]):
+  for j in range(N):
+   o=solid('Água ondulada '+str(layer)+'·'+str(j),color,'tube')
+   at(o,0,s=0);at(o,max(0,start-.017),s=0)
+   for fr in range(round(start*60),round(end*60)+1,2):
+    t=fr/60;s=world(src,t);head=norm((t-start)/(contact-start));tail=norm((t-.62)/(end-.62))
+    def point(q):
+     u=tail+(head-tail)*q;p=s.lerp(target,u);bend=sin(pi*u)
+     p.z+=(.16+.06*sin(u*15-t*30))*bend+lift*(.72+.95*u*u);p.y+=.085*sin(u*11-t*26+1.3*layer)*bend;return p
+    a,b=point(j/N),point((j+1)/N);v=b-a;q=(j+.5)/N;u=tail+(head-tail)*q
+    pulse=1+.10*sin(u*24-t*42+layer*2)
+    r=w*(.72+.95*u*u)*pulse*(1-.55*tail)
+    o.location=(a+b)/2;o.rotation_euler=(v if v.length>.001 else V((1,0,0))).to_track_quat('X','Z').to_euler()
+    o.scale=(max(.001,v.length*(1.16 if layer==0 else 1.04 if j%3!=2 else 0)),r*2 if v.length>.03 else 0,r*2 if v.length>.03 else 0)
+    for path in ('location','rotation_euler','scale'):mark(o,path,t)
+   at(o,end+.017,s=0)
 def build(key):
  global ID,root,scene,mats,rnd,hit,contact
  ID=key;batch,contact,release,decay,duration,em,file,collection,yaw=clips[key];base=read_base(file,collection,yaw)
@@ -175,12 +237,12 @@ def build(key):
  for g,tr in base.items():
   pts=[p for ps,_ in tr for p in ps];lo,hi=[V([fn(p[i] for p in pts) for i in range(3)]) for fn in (min,max)];mid=(lo+hi)/2
   if g in ('Jaw','Tail'):mid.x=lo.x if g=='Jaw' else hi.x
-  if g=='Cap':mid.z=hi.z
+  if g=='Cap':mid.y=lo.y;mid.x=lo.x
   if g.startswith(('Wing','Panel','Fin')):mid.y=lo.y if mid.y>0 else hi.y
   parts[g]=surface(g,tr,root,mid)
  hit=V((3.15,0,1.55));zero=(0,0,0);start=V((-2.05,0,1.62))
  home=(start,zero)
- poses={'Hydrant':[(.16,(-2.03,0,1.62),(0,-5,4)),(.31,(-2.27,0,1.65),(0,-10,0)),(.68,(-2.12,0,1.60),(0,-3,0))],
+ poses={'Hydrant':[(.06,(-1.98,0,1.54),(0,14,0)),(.13,(-1.90,0,1.66),(0,22,0)),(.19,(-2.45,0,1.74),(0,-20,0)),(.26,(-2.30,0,1.68),(0,-9,3)),(.31,(-2.42,0,1.70),(0,-15,-3)),(.38,(-2.30,0,1.66),(0,-10,3)),(.45,(-2.40,0,1.68),(0,-13,-3)),(.52,(-2.30,0,1.66),(0,-10,2)),(.59,(-2.37,0,1.67),(0,-12,-2)),(.68,(-2.25,0,1.64),(0,-7,0)),(.82,(-2.02,0,1.58),(0,9,0)),(.95,(-2.07,0,1.66),(0,-4,0))],
  'Shark':[(.17,(-2.33,.16,1.52),(-18,-13,-19)),(.38,(-.30,.12,2.52),(-16,-10,-7)),(.57,(1.84,0,1.57),(0,9,0)),(.66,(1.50,0,1.69),(17,-8,12)),(.93,(-.18,.42,2.12),(25,-12,108))],
  'BabyDragon':[(.25,(-1.88,0,2.60),(0,-13,4)),(.42,(-1.66,0,2.48),(0,8,0)),(.58,(-1.92,0,2.56),(0,12,0)),(.91,(-1.99,0,2.44),(0,7,0))],
  'Plane':[(.30,(-.62,-.05,3.40),(-16,-6,7)),(.66,(1.47,0,3.67),(-4,-4,0)),(1.04,(3.48,.48,3.85),(22,-16,22)),(1.40,(1.68,1.2,4.18),(38,-8,149))],
@@ -194,7 +256,7 @@ def build(key):
  'MiniBlackHole':[(.22,(-1.99,0,1.76),(14,0,13)),(.52,(2.83,0,1.61),(24,0,-7)),(1.04,(2.88,0,1.60),(17,0,5))]}
  at(root,0,*home);at(root,duration,*home)
  for t,p,r in poses[key]:at(root,t,p,r)
- for g,axis,seq in [('Cap',1,[(0,0),(.16,-86),(.68,-93),(1.04,0)]),('Tail',2,[(0,0),(.1,28),(.19,-32),(.38,12),(.64,-12),(1.25,0)]),('Jaw',1,[(0,0),(.45,3),(.52,32),(.57,-4),(.68,7),(duration,0)] if key=='Shark' else [(0,0),(.22,4),(.42,32),(.91,23),(1.12,0)]),('Rotor',2,[(0,0),(.2,180),(.78,2040),(duration,3410)]),('Dish',1,[(0,0),(.24,23),(.55,15),(duration,0)]),('Boom',2,[(0,-15),(.26,9),(.47,0),(duration,-15)]),('Hook',1,[(0,0),(.26,9),(.47,-17),(.53,-28),(.68,9),(duration,0)]),('Ring',2,[(0,0),(.22,110),(.52,290),(1.04,700),(duration,870)])]:
+ for g,axis,seq in [('Cap',2,[(0,0),(.04,6),(.12,-132),(.19,-100),(.25,-118),(.33,-112),(.82,-115),(.95,8),(1.01,-4),(1.10,0)]),('Tail',2,[(0,0),(.1,28),(.19,-32),(.38,12),(.64,-12),(1.25,0)]),('Jaw',1,[(0,0),(.45,3),(.52,32),(.57,-4),(.68,7),(duration,0)] if key=='Shark' else [(0,0),(.22,4),(.42,32),(.91,23),(1.12,0)]),('Rotor',2,[(0,0),(.2,180),(.78,2040),(duration,3410)]),('Dish',1,[(0,0),(.24,23),(.55,15),(duration,0)]),('Boom',2,[(0,-15),(.26,9),(.47,0),(duration,-15)]),('Hook',1,[(0,0),(.26,9),(.47,-17),(.53,-28),(.68,9),(duration,0)]),('Ring',2,[(0,0),(.22,110),(.52,290),(1.04,700),(duration,870)])]:
   if g in parts:
    for t,deg in seq:
     a=[0,0,0];a[axis]=deg;at(parts[g],t,r=a)
@@ -205,10 +267,7 @@ def build(key):
  if 'Chest' in parts:
   for t,s in [(0,1),(.25,1.16),(.44,.96),(.93,1.03),(duration,1)]:at(parts['Chest'],t,s=s)
  if key=='Hydrant':
-  o=parts['Cap'];p=o.location.copy();p.z-=.10;src=socket(em,root,p);stream('Água ondulada',src,release,decay,ice,.104)
-  for i in range(14):
-   t=.10+i*.045;a=world(src,t);chip('Gota',foam,a,a+V((.35+i%4*.63,(-1)**i*.19,-.38)),t,t+.22,(.11,.036,.04),.12,10,'puff')
-  burst(contact,foam,'puff');burst(.68,ice,'puff',count=5)
+  src=hydrant(parts,duration)
  elif key=='BabyDragon':
   jaw=parts['Jaw'];p=jaw.location.copy();p.x+=.22;p.z+=.075;src=socket(em,jaw,p);stream('Sopro de brasa',src,.27,.91,fire,.245,'fire')
   for i in range(24):
@@ -346,6 +405,8 @@ def export_motion(destination,src,root,em):
    keys=n['poses']
    if len(keys)>1 and keys[-1][1:]==keys[-2][1:]==vals:keys[-1][0]=f-1
    else:keys.append([f-1,*vals])
+ # Low and remote players only get the first 48/54 tracks: jet first, then splash foam.
+ if ID=='Hydrant':nodes.sort(key=lambda n:0 if 'ondulada' in n['name'] else 1 if n['name'].startswith(('Boca','Espuma','Respingo · 0')) else 2)
  data={'id':ID,'source':clips[ID][6],'endFrame':scene.frame_end-1,'impact':contact,'socket':em,'root':rootpath,'meshes':meshes,'nodes':nodes}
  path=D/'Studio';path.mkdir(exist_ok=True)
  (path/(ID+'.txt')).write_text(json.dumps(data,separators=(',',':'),ensure_ascii=False),'utf8')

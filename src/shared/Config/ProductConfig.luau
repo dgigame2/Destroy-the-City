@@ -24,13 +24,37 @@ local products: { Product } = {
 		Grant = { Kind = "WindSlot", Amount = 1 },
 	},
 	{
-		-- pacote: todos os slots que ainda faltam hoje (MaxSlots - FreeSlots = 2). O que passar do limite vira Scrap.
+		-- o SEGUNDO slot comprado, mais caro (24/12; antes era o pacote dos 2). A chave fica WindSlotPack.
 		Key = "WindSlotPack",
 		ProductId = 3751058409,
 		PriceLabel = "249",
-		Name = "All Object Slots",
+		Name = "Object Slot 2",
 		Icon = "🌀",
-		Grant = { Kind = "WindSlot", Amount = 2 },
+		Grant = { Kind = "WindSlot", Amount = 1 },
+	},
+	{
+		Key = "OpCrate1",
+		ProductId = 3751111346,
+		PriceLabel = "19",
+		Name = "OP Crate",
+		Icon = "📦",
+		Grant = { Kind = "OpCrate", Amount = 1 },
+	},
+	{
+		Key = "OpCrate3",
+		ProductId = 3751111587,
+		PriceLabel = "50",
+		Name = "OP Crate x3",
+		Icon = "📦",
+		Grant = { Kind = "OpCrate", Amount = 3 },
+	},
+	{
+		Key = "OpCrate10",
+		ProductId = 3751439015,
+		PriceLabel = "139",
+		Name = "OP Crate x10",
+		Icon = "📦",
+		Grant = { Kind = "OpCrate", Amount = 10 },
 	},
 	{
 		Key = "BundleCandy",

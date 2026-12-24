@@ -1,6 +1,7 @@
 --!strict
 -- Entrega prêmios (compras com Robux e comandos de teste). Um lugar só para todas as fontes de prêmio.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -8,6 +9,7 @@ local WindConfig = require(Shared.Config.WindConfig)
 local Wind = require(Shared.Logic.Wind)
 local Perks = require(Shared.Logic.Perks)
 local Prices = require(Shared.Logic.Prices)
+local SocialOffer = require(Shared.Logic.SocialOffer)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
 
@@ -37,6 +39,7 @@ local BUILTIN = {
 	Bundle = true,
 	Admin = true,
 	Crate = true,
+	OpCrate = true,
 	Revive = true,
 	Starter = true,
 	Forever = true,
@@ -50,8 +53,20 @@ function Grants.handles(kind: string): boolean
 	return BUILTIN[kind] == true or handlers[kind] ~= nil
 end
 
-local function notify(player: Player, text: string, icon: string)
-	Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, text, icon)
+local function notify(player: Player, text: string, icon: string, bought: boolean)
+	Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, text, icon, bought)
+end
+
+-- Banner para os OUTROS jogadores: "fulano just bought X" (Logic/SocialOffer filtra o que não aparece).
+function Grants.social(buyer: Player, key: string)
+	if not SocialOffer.shareable(key) then
+		return
+	end
+	for _, other in Players:GetPlayers() do
+		if other ~= buyer then
+			Remotes.event(Remotes.Names.Events.SocialBuy):FireClient(other, buyer.UserId, buyer.DisplayName, key)
+		end
+	end
 end
 
 -- Compra repetida (o botão some; isto é só garantia) vira Scrap.
@@ -197,9 +212,9 @@ function Grants.give(player: Player, reward: Reward, icon: string?, robux: numbe
 		error(result, 0) -- o StoreService trata (não confirma a compra)
 	end
 	local text = result :: string
-	if text ~= "" then
+	if text ~= "" and reward.Kind ~= "OpCrate" then -- a OP mostra os prêmios na própria abertura
 		-- à parte: o aviso nunca dá erro nem espera no meio de uma entrega (compra com Robux marca o recibo logo depois)
-		task.spawn(notify, player, "+ " .. text, icon or "🎁")
+		task.spawn(notify, player, "+ " .. text, icon or "🎁", icon ~= nil) -- com ícone = veio da loja
 	end
 	return text
 end
@@ -245,6 +260,37 @@ function Grants.deliver(player: Player, reward: Reward): string
 				text = id
 			end
 			PlayerData.publishWind(player)
+		end
+	elseif reward.Kind == "OpCrate" then -- paga com Robux; as chances aparecem no cartão (mesmos pesos)
+		local w = PlayerData.wind(player)
+		if w then -- sem save: "" = o Roblox tenta de novo
+			local got, shown = {}, {}
+			local counts: { [string]: number } = {}
+			local scrap = 0
+			for _ = 1, reward.Amount or 1 do
+				local id = Wind.pickItem(WindConfig.OpCrate :: any, math.random())
+				local kind = Wind.addCopy(WindConfig :: any, w, id)
+				local back = if kind == "max" then WindConfig.OpCrateMaxCopyScrap else 0
+				table.insert(shown, { Id = id, Result = if back > 0 then "scrap" else kind, Scrap = back })
+				if kind == "max" then
+					w.Scrap += back
+					scrap += back
+				else
+					counts[id] = (counts[id] or 0) + 1
+				end
+			end
+			for id, count in counts do -- BUY 10 cabe no aviso: "8x MiniBlackHole, 1x Cow"
+				table.insert(got, if count > 1 then `{count}x {id}` else id)
+			end
+			if scrap > 0 then
+				table.insert(got, `{scrap} Scrap`)
+			end
+			PlayerData.publishWind(player)
+			text = table.concat(got, ", ")
+			-- à parte, como o aviso: a animação nunca atrapalha a entrega
+			task.spawn(function()
+				Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, WindConfig.OpCrate.Id, shown)
+			end)
 		end
 	elseif reward.Kind == "Revive" then
 		text = ReviveState.revive(player)

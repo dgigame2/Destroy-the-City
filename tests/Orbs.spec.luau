@@ -214,9 +214,7 @@ return function(t)
 		t.equal(n.Until, 60)
 	end)
 
-	t.test("buff: amostra grátis, produto e oferta sem spam", function()
-		t.truthy(Orbs.freeSample({}, "Buff"))
-		t.falsy(Orbs.freeSample({ Buff = true }, "Buff"))
+	t.test("buff: produto e oferta sem spam", function()
 		t.truthy(Orbs.canSpawnBuff({}, "Buff", 0))
 		t.falsy(Orbs.canSpawnBuff({ Buff = true }, "Buff", 0))
 		t.truthy(Orbs.canSpawnBuff({ Buff = true }, "Buff", 123))
@@ -256,8 +254,7 @@ return function(t)
 			t.truthy(OrbConfig.Tiers[i].Paid)
 			t.falsy(table.find(B.BuffTiers :: any, i))
 		end
-		-- sem amostra (grupo já usado): só nasce com produto
-		t.falsy(Orbs.freeSample({ Paid = true }, "Paid"))
+		-- paga: só nasce com produto
 		t.falsy(Orbs.canSpawnBuff({ Paid = true }, "Paid", 0))
 		t.truthy(Orbs.canSpawnBuff({ Paid = true }, "Paid", 123))
 		local found = false

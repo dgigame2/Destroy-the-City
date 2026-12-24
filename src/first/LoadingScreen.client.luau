@@ -26,7 +26,7 @@ local LOOP = 16 -- segundos de uma volta do passeio pelo mapa
 local GIVE_UP = 90 -- o jogo não respondeu: sai da frente de qualquer jeito
 local FADE = 0.4
 -- começo das etapas do CityClient sem progresso no meio: a barra anda devagar até perto da próxima enquanto espera
-local STAGES = { 0.05, 0.4, 0.6 }
+local STAGES = { 0.35, 0.4, 0.6 } -- o 1º alto: baixando o jogo a barra continua andando (antes parava em 4%)
 
 local player = Players.LocalPlayer
 
@@ -232,16 +232,16 @@ local function layout()
 	captionStroke.Thickness = math.max(1.5, 3 * u)
 	skip.Position = UDim2.fromScale(0.5, 0.752)
 	skipText.TextSize = math.max(14, 27 * u)
-	skip.Size = UDim2.fromOffset(skipText.TextSize * 9.4, math.max(26, 50 * u))
+	skip.Size = UDim2.fromOffset(skipText.TextSize * 13.8, math.max(26, 50 * u))
 	skipStroke.Thickness = math.max(1.5, 3 * u)
 end
 
 local function label()
 	local input = UserInputService.PreferredInput
 	skipText.Text = if input == Enum.PreferredInput.Touch
-		then "TAP TO SKIP"
+		then "TAP ANYWHERE TO SKIP"
 		elseif input == Enum.PreferredInput.Gamepad then "PRESS A TO SKIP"
-		else "CLICK TO SKIP"
+		else "CLICK ANYWHERE TO SKIP"
 end
 
 root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
@@ -256,6 +256,7 @@ end)
 
 local started = os.clock()
 local shown = 0
+local warned = false
 local function draw(dt: number)
 	local size = root.AbsoluteSize
 	local t = os.clock() - started
@@ -280,6 +281,10 @@ local function draw(dt: number)
 	logo.Position = UDim2.new(0.5, 0, 0.41, size.Y / 120 * math.sin(t * 1.3))
 
 	local real = (player:GetAttribute("LoadProgress") :: number?) or 0
+	if real == 0 and t > 20 and not warned then
+		warned = true
+		warn("[Loading] 20 s sem a cidade começar. IsLoaded:", game:IsLoaded())
+	end
 	local limit = real
 	for _, stage in STAGES do
 		if stage > real then

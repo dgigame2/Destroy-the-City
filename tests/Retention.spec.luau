@@ -10,7 +10,7 @@ return function(t)
 		for i = 2, #cfg.Gifts do
 			t.truthy(cfg.Gifts[i].Minutes > cfg.Gifts[i - 1].Minutes)
 		end
-		t.equal(cfg.Gifts[1].Minutes, 1)
+		t.equal(cfg.Gifts[1].Minutes, 0) -- pronto assim que o tutorial termina
 		t.equal(cfg.Gifts[7].Minutes, 60)
 		t.equal(cfg.Gifts[7].Crate, "Airport")
 		t.equal(cfg.Gifts[8].Minutes, 90)
@@ -36,9 +36,9 @@ return function(t)
 
 	t.test("presente só abre depois do tempo e só uma vez", function()
 		local claimed = {}
-		t.equal(#Retention.giftsReady(cfg, 59, claimed), 0)
-		t.equal(#Retention.giftsReady(cfg, 60, claimed), 1)
-		t.equal(Retention.claimGift(cfg, 59, claimed, 1), nil)
+		t.equal(#Retention.giftsReady(cfg, 0, claimed), 1) -- o 1º já nasce pronto
+		t.equal(#Retention.giftsReady(cfg, 180, claimed), 2)
+		t.equal(Retention.claimGift(cfg, 179, claimed, 2), nil)
 		t.truthy(Retention.claimGift(cfg, 60, claimed, 1))
 		t.equal(Retention.claimGift(cfg, 600, claimed, 1), nil) -- já pego
 		t.equal(#Retention.giftsReady(cfg, 20 * 60, claimed), 5)

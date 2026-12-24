@@ -30,6 +30,7 @@ local UiLayout = require(Shared.Logic.UiLayout)
 local Prices = require(Shared.Logic.Prices)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
+local CrateOpenConfig = require(Shared.Config.CrateOpenConfig)
 local OnboardingConfig = require(Shared.Config.OnboardingConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
@@ -46,6 +47,7 @@ local WindowFx = require(script.Parent.Parent.Ui.WindowFx)
 local MenuFx = require(script.Parent.Parent.Ui.MenuFx)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local CrateFx = require(script.Parent.Parent.Ui.CrateFx)
+local CrateScene = require(script.Parent.Parent.Ui.CrateScene)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
 local Feedback = require(script.Parent.Parent.Feedback)
@@ -839,14 +841,16 @@ local function buildUi()
 	local cratePending = false -- independent of gear upgrades / equipping
 	local animating = false -- true somente depois da compra confirmada e antes do resumo
 	local gen = 0 -- geração da apresentação; fechar a janela invalida a que estava rodando
+	local queued: { Id: string, Payload: any }? = nil -- caixa do AUTO que chegou com a anterior ainda abrindo
 	local RESULT_TEXT = { new = "NEW!", star = "STAR UP!", piece = "+1 PIECE", scrap = "MAX", max = "MAX" }
 	local RESULT_COLOR = { new = "#7CFF6B", star = "#FFD23C", piece = "#FFFFFF", scrap = "#9FE8FF", max = "#9FE8FF" }
 	-- "scrap" = já no 5★ e o servidor creditou Scrap (mostra o valor creditado); "max" = no 5★ sem crédito (nunca "+1 PIECE").
 	local function resultText(result: any): string
+		local many = if (result.Count or 1) > 1 then `x{result.Count} ` else "" -- BUY 10 junta os iguais
 		if result.Result == "scrap" then
-			return `MAX +{result.Scrap} SCRAP`
+			return `{many}MAX +{result.Scrap} SCRAP`
 		end
-		return RESULT_TEXT[result.Result] or "MAX"
+		return many .. (RESULT_TEXT[result.Result] or "MAX")
 	end
 
 	-- Tier da raridade: quanto maior, mais raios, confete e tremida na revelação.
@@ -859,12 +863,12 @@ local function buildUi()
 	skipButton.AutoButtonColor = false
 	skipButton.AnchorPoint = Vector2.new(0.5, 0)
 	skipButton.Position = UDim2.new(0.5, 0, 0.45, math.ceil(OPEN_BOX.BoxSize * 0.59) + 6)
-	skipButton.Size = UDim2.fromOffset(180, 52)
+	skipButton.Size = UDim2.fromOffset(260, 52)
 	skipButton.Text = ""
 	skipButton.BackgroundTransparency = 1
 	skipButton.ZIndex = 48
 	skipButton.Visible = false
-	local skipLabel = Style.heavy("Label", "Click to skip", 20)
+	local skipLabel = Style.heavy("Label", "Click anywhere to skip", 20)
 	skipLabel.Size = UDim2.fromScale(1, 1)
 	skipLabel.ZIndex = 49
 	skipLabel.Parent = skipButton
@@ -896,7 +900,7 @@ local function buildUi()
 	stopText.Position = UDim2.fromScale(0.5, 0.47)
 	stopText.Size = UDim2.fromScale(0.86, 0.56)
 	stopButton.AnchorPoint = Vector2.new(0.5, 1)
-	stopButton.Position = UDim2.new(0.5, 0, 1, if compact then -8 else -24)
+	stopButton.Position = UDim2.new(0.5, 0, 1, -40)
 	stopButton.ZIndex = 46
 	stopText.ZIndex = 47
 	stopButton.Visible = false
@@ -908,6 +912,7 @@ local function buildUi()
 			return
 		end
 		gen += 1
+		queued = nil
 		overlay.Visible = false
 		skipButton.Visible = false
 		opening = false
@@ -933,7 +938,9 @@ local function buildUi()
 	-- centralizado acima da linha NEXT/BUY AGAIN (mesma altura de botão), onde não cobre cartões, X nem cabeçalho
 	local function placeHide()
 		local rowH = if compact then WindConfig.Compact.BuyH else 56
-		local rowBottom = if compact then 8 else 24
+		local rowBottom = 40 -- deixa uma faixa abaixo do STOP para a dica de skip
+		stopButton.Size = UDim2.fromOffset(220, rowH)
+		stopButton.Position = UDim2.new(0.5, 0, 1, -rowBottom)
 		hideButton.Size = UDim2.fromOffset(
 			if compact then hideBox.CompactW else hideBox.W,
 			if compact then hideBox.CompactH else hideBox.H
@@ -946,7 +953,8 @@ local function buildUi()
 	hideText.ZIndex = 49
 	hideButton.Parent = overlay
 	hideButton.Activated:Connect(function()
-		hideObjects()
+		cancelOpening() -- a janela fica aberta; o AUTO segue no mini painel do canto
+		overlay.Visible = false
 		CrateStrip.hidden()
 	end)
 
@@ -1146,14 +1154,29 @@ local function buildUi()
 		end
 		local tier = RARITY_TIER[object.Rarity] or 1
 		local tint = rgb(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
-		local rows = compact and count > 1 -- estreito com vários prêmios: uma linha compacta por objeto
+		local many = count > cfg.BuyMany -- BUY 10: um cartão por prêmio, 5 em cima e 5 embaixo
+		local rows = compact and count > 1 and not many -- estreito com vários prêmios: uma linha compacta por objeto
 		local cardSize = if rows then UDim2.fromOffset(440, 66) else UDim2.fromOffset(200, 230)
 		local spot = if rows
 			then UDim2.new(0.5, 0, 0, 14 + 33 + (i - 1) * 74)
 			else UDim2.fromScale(0.5 + (i - (count + 1) / 2) * 0.27, 0.4)
-		glow(spot, tint, tier, if rows then 130 elseif count > 1 then 280 else 380)
+		local shrink = 1
+		if many then
+			spot = UDim2.fromScale(0.1 + (i - 1) % 5 * 0.2, if i <= 5 then 0.22 else 0.6)
+			local probe = Menu.frame(overlay, 0, 0, 100, 100) -- escala da janela: AbsoluteSize vem em px de tela
+			local ui = probe.AbsoluteSize.X / 100
+			probe:Destroy()
+			local room = overlay.AbsoluteSize / math.max(ui, 0.01)
+			shrink = math.min(room.X * 0.19 / 200, room.Y * 0.35 / 230, 1)
+		end
+		glow(spot, tint, tier, if rows or many then 130 elseif count > 1 then 280 else 380)
 		local card = Instance.new("Frame")
 		card.Name = "Reveal"
+		if many then
+			local scaler = Instance.new("UIScale")
+			scaler.Scale = shrink
+			scaler.Parent = card
+		end
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.Position = if instant then spot else UDim2.new(spot.X.Scale, 0, spot.Y.Scale, spot.Y.Offset + 50)
 		card.Size = if instant then cardSize else UDim2.fromOffset(0, 0)
@@ -1260,6 +1283,57 @@ local function buildUi()
 	coach.Label.Parent = inner
 	corner(coach.Label, 8)
 
+	-- termina só com o botão OK (sem NEXT / BUY AGAIN): no tutorial e na caixa paga em Robux
+	local function onlyOk(crateDef: any): boolean
+		return crateDef.Id == WindConfig.OpCrate.Id
+			or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+			or (coach.Step ~= nil and table.find(TUTORIAL_STEPS, coach.Step) ~= nil)
+	end
+
+	local function openScene(crateDef: any, results: { any }): CrateScene.Scene?
+		local shown = {}
+		for i, result in results do
+			local object = Wind.find(cfg, result.Id) :: any
+			if not object then
+				return nil
+			end
+			shown[i] = {
+				Id = result.Id,
+				Name = object.Name,
+				-- BUY 10: coluna estreita, só o Scrap que voltou
+				Text = if #results > cfg.BuyMany and result.Result == "scrap"
+					then `+{result.Scrap} SCRAP`
+					else resultText(result),
+				Color = Color3.fromHex(RESULT_COLOR[result.Result] or "#9FE8FF"),
+				Tint = rgb(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 }),
+				Tier = RARITY_TIER[object.Rarity] or 1,
+			}
+		end
+		local auto = localPlayer:GetAttribute("AutoCrate") == crateDef.Id
+		local scene = CrateScene.new(overlay, {
+			Crate = crateDef.Id,
+			Tint = rgb(crateDef.Color),
+			Results = shown,
+			Rate = if auto then CrateOpenConfig.AutoRate else 1,
+			Reserve = if auto
+				then CrateOpenConfig.ReserveHide + 20
+				elseif onlyOk(crateDef) then CrateOpenConfig.ReserveOk
+				else CrateOpenConfig.Reserve,
+			Model = function(id: string): PVInstance
+				return WindEffects.orbitOverride(id) or buildModel(id)
+			end,
+			Burst = burst,
+		})
+		-- na cena nova o "Click anywhere to skip" fica na faixa dos botões, longe da caixa
+		skipButton.AnchorPoint = Vector2.new(0.5, if auto or scene then 1 else 0)
+		skipButton.Size = UDim2.fromOffset(260, if auto then 26 else 52)
+		skipButton.Position = if auto
+			then UDim2.new(0.5, 0, 1, -8)
+			elseif scene then UDim2.new(0.5, 0, 1, -18)
+			else UDim2.new(0.5, 0, 0.45, math.ceil(OPEN_BOX.BoxSize * 0.59) + 6)
+		return scene
+	end
+
 	local openCrateAgain: (string, number) -> () = function() end -- ligado ao openCrate (definido depois)
 	local function playOpening(crateDef: any, results: { { Id: string, Result: string } }, box: ImageLabel)
 		gen += 1
@@ -1270,6 +1344,9 @@ local function buildUi()
 		local t0 = os.clock()
 		local base = OPEN_BOX.BoxSize
 		local theme = CrateFx.theme(crateDef.Id)
+		-- caixa com modelo 3D: a cena nova faz tudo até os botões; sem modelo, segue a abertura antiga
+		local scene = openScene(crateDef, results)
+		box.Visible = scene == nil
 		local stage = Menu.frame(overlay, 0, 0, base * 1.45, base * 1.45)
 		stage.Name = "OpeningCrateFx"
 		stage.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1278,7 +1355,7 @@ local function buildUi()
 		local effect = CrateFx.build(stage, theme, 41)
 		local pose = RunService.Heartbeat:Connect(function()
 			local e = os.clock() - t0
-			stage.Visible = e < 0.85
+			stage.Visible = e < 0.85 and scene == nil
 			CrateFx.pose(effect, nil, e, GuiService.ReducedMotionEnabled)
 			local w, h, rot, fade = base, base, 0, 0
 			if e < 0.14 then
@@ -1389,7 +1466,14 @@ local function buildUi()
 			end
 			box:Destroy()
 			if mine ~= gen then
+				if scene then
+					scene.Destroy()
+				end
 				return
+			end
+			if scene then
+				scene.Finish()
+				placed = count
 			end
 			for i = placed + 1, count do
 				maxTier = math.max(maxTier, placeCard(i, count, results[i], true))
@@ -1402,8 +1486,23 @@ local function buildUi()
 				task.delay(CrateStripConfig.Auto.Hold, function()
 					if mine == gen then
 						opening = false
+						local nextOne = queued
+						queued = nil
 						if localPlayer:GetAttribute("AutoCrate") ~= crateDef.Id then
 							overlay.Visible = false -- o AUTO parou nesse meio tempo: não deixa o resultado preso sem botão
+						elseif nextOne then
+							CrateStrip.showAuto(nextOne.Id, nextOne.Payload) -- a próxima já, sem esperar o servidor
+						else
+							task.delay(WindConfig.AutoCrateSeconds + 1, function() -- parado: diz o motivo
+								local scrap = (localPlayer:GetAttribute("Scrap") :: number?) or 0
+								if
+									mine == gen
+									and localPlayer:GetAttribute("AutoCrate") == crateDef.Id
+									and scrap < crateDef.Price
+								then
+									InterfaceController.toast("AUTO OPEN: WAITING FOR SCRAP")
+								end
+							end)
 						end
 					end
 				end)
@@ -1411,9 +1510,7 @@ local function buildUi()
 			end
 			-- depois do tutorial: NEXT (fecha, volta para CRATES) e BUY AGAIN (o mesmo BUY da caixa; repete caixa e
 			-- quantidade). No tutorial (e na caixa paga em Robux) fica o botão único "Ok" logo abaixo.
-			local tutorialNow = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
-				or (coach.Step ~= nil and table.find(TUTORIAL_STEPS, coach.Step) ~= nil)
-			if not tutorialNow and crateDef.Id ~= WindConfig.OpCrate.Id then
+			if not onlyOk(crateDef) then
 				local size = UDim2.fromOffset(220, if compact then WindConfig.Compact.BuyH else 56)
 				local bottom = if compact then -8 else -24
 				local nextHit, nextText = Style.artButton("Next", art.Buy, "NEXT", size, 34)
@@ -1485,7 +1582,7 @@ local function buildUi()
 				return
 			end
 			local okHit, okText = Style.artButton(
-				"Ok",
+				if crateDef.Id == WindConfig.OpCrate.Id then "PaidOk" else "Ok", -- a seta do tutorial procura "Ok"
 				art.Buy,
 				if (localPlayer:GetAttribute("Rebirths") or 0) == cfg.UnlockRebirths then "SEE MY OBJECT" else "OK",
 				UDim2.fromOffset(330, if compact then WindConfig.Compact.BuyH else 66),
@@ -1514,6 +1611,11 @@ local function buildUi()
 			end)
 		end
 
+		if scene then
+			scene.Run(alive)
+			finish()
+			return
+		end
 		if untilTime(OPEN_BOX.LandAt) then
 			Feedback.play("CrateTick", { NoNumber = true, Pitch = 0.8 }) -- batida seca no pouso
 			gestureStart()
@@ -1662,15 +1764,38 @@ local function buildUi()
 		task.spawn(playOpening, crateDef, payload, box)
 	end
 
+	-- OP CRATE (Robux): o recibo chega com a tela de compra do Roblox ainda por cima. A abertura espera o jogador fechá-la.
+	local paying = false
+	local function payOpCrate(product: any)
+		paying = product ~= nil and product.ProductId ~= 0
+		buyProduct(product)
+	end
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function()
+		paying = false
+	end)
+
 	-- AUTO OPEN com a janela de caixas aberta (ex.: depois de TAP TO VIEW): cada abertura do servidor roda a animação normal
 	CrateStrip.showAuto = function(crateId: string, payload: any)
-		if opening or cratePending or not window.Visible or not panel.IsOpen() or not cratesPane.Visible then
-			return
-		end
 		if type(payload) ~= "table" or #payload == 0 then
 			return
 		end
-		local crateDef: any
+		local isPaid = crateId == WindConfig.OpCrate.Id
+		while isPaid and (paying or opening or cratePending) do
+			task.wait(0.1)
+		end
+		if
+			not window.Visible
+			or not panel.IsOpen()
+			or not cratesPane.Visible
+			or (CrateStrip.isHidden() and not isPaid)
+		then
+			return
+		end
+		if opening or cratePending then
+			queued = { Id = crateId, Payload = payload } -- abre assim que a atual terminar
+			return
+		end
+		local crateDef: any = if isPaid then WindConfig.OpCrate else nil
 		for _, def in cfg.Crates do
 			if def.Id == crateId then
 				crateDef = def
@@ -1746,26 +1871,28 @@ local function buildUi()
 			return
 		end
 		cratePending = true
+		CrateStrip.shown()
 		task.spawn(function()
 			local ok = setServerAuto(def.Id, amount)
-			warn("[AUTO] servidor respondeu", ok, "janela", window.Visible)
 			cratePending = false
 			if not ok or not window.Visible then
 				return
 			end
 			armed[def.Id] = nil
-			for _, child in overlay:GetChildren() do
-				if child ~= skipButton and child ~= hideButton and child ~= stopButton then
-					child:Destroy()
-				end
-			end
-			local wait = image("Box", def.Icon, UDim2.fromOffset(OPEN_BOX.BoxSize * 0.9, OPEN_BOX.BoxSize * 0.9), 42)
-			wait.AnchorPoint = Vector2.new(0.5, 0.5)
-			wait.Position = UDim2.fromScale(0.5, 0.45)
-			wait.Parent = overlay
-			overlay.Visible = true
-			stopButton.Visible = true
+			stopButton.Visible = true -- aparece junto com a abertura (nada de caixa parada esperando)
 			refresh()
+			local first = queued
+			queued = nil
+			if first then
+				CrateStrip.showAuto(first.Id, first.Payload)
+			else
+				task.delay(1.5, function()
+					local scrap = (localPlayer:GetAttribute("Scrap") :: number?) or 0
+					if not opening and localPlayer:GetAttribute("AutoCrate") == def.Id and scrap < def.Price then
+						InterfaceController.toast("AUTO OPEN: WAITING FOR SCRAP")
+					end
+				end)
+			end
 		end)
 	end
 	stopButton.Activated:Connect(function()
@@ -1842,8 +1969,8 @@ local function buildUi()
 		view.Hero = hero
 		view.Fx = CrateFx.build(hero, theme, 25)
 		local crateIcon = image("Icon", crateDef.Icon, UDim2.fromScale(0.94, 0.94), 27)
+		crateIcon.ScaleType = Enum.ScaleType.Fit
 		crateIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-		crateIcon.Position = UDim2.fromScale(0.5, 0.46)
 		crateIcon.Parent = hero
 		view.Icon = crateIcon
 		CrateFx.pose(view.Fx, crateIcon, 0, true)
@@ -1914,12 +2041,21 @@ local function buildUi()
 		lockText.Parent = card
 		view.Lock = lockText
 		openCrateAgain = openCrate
-		for i, amount in { 1, cfg.BuyMany } do
+		local amounts: { number } = if paid then WindConfig.OpCrateAmounts else { 1, cfg.BuyMany }
+		local buyGap = if paid then 6 else 12
+		local buyInset = -(16 + (#amounts - 1) * buyGap) / #amounts
+		for i, amount in amounts do
 			local plannedPrice = if paid then opPrices[amount] else nil
 			local cost = crateDef.Price * amount
-			local buy, buyText = Style.artButton("Buy", art.Other, "BUY " .. amount, UDim2.new(0.5, -14, 0, 56), 24)
-			buy.AnchorPoint = Vector2.new(if i == 1 then 0 else 1, 1)
-			buy.Position = UDim2.new(if i == 1 then 0 else 1, if i == 1 then 8 else -8, 1, -8)
+			local buy, buyText = Style.artButton(
+				"Buy",
+				if paid then art.RobuxBuy else art.Other,
+				"BUY " .. amount,
+				UDim2.new(1 / #amounts, buyInset, 0, 56),
+				24
+			)
+			buy.AnchorPoint = Vector2.new(0, 1)
+			buy.Position = UDim2.new((i - 1) / #amounts, 8 + (i - 1) * (buyInset + buyGap), 1, -8)
 			buy.ZIndex = 25
 			buyText.ZIndex = 26
 			buyText.TextScaled = true
@@ -1955,25 +2091,18 @@ local function buildUi()
 			buy.Parent = card
 			table.insert(view.Buys, buy)
 			if paid then
-				buyText.Text = "SOON " .. amount
-				buy.Active = false
-				buy.Selectable = false
+				local product = productByKey("OpCrate" .. amount)
+				local function show()
+					priceText.Text = `{Style.Robux} {priceOf(product)}`
+				end
+				show()
+				ReplicatedStorage:GetAttributeChangedSignal(Prices.attr(product.Key)):Connect(show)
+				buy.Activated:Connect(function()
+					payOpCrate(product)
+				end)
 			else
 				table.insert(crateButtons, { Button = buy, Cost = cost, Open = false })
 				buy.Activated:Connect(function()
-					warn(
-						"[AUTO] BUY",
-						crateDef.Id,
-						amount,
-						"armed",
-						armed[crateDef.Id],
-						"attr",
-						localPlayer:GetAttribute("AutoCrate"),
-						"opening",
-						opening,
-						"pending",
-						cratePending
-					)
 					if armed[crateDef.Id] and localPlayer:GetAttribute("AutoCrate") ~= crateDef.Id then
 						startAuto(crateDef, amount)
 						return
@@ -2016,6 +2145,7 @@ local function buildUi()
 	end
 	local function applyLayout(c: boolean, area: Vector2)
 		compact = c
+		placeHide()
 		window.Size = if c
 			then UDim2.fromOffset(
 				math.min(W, (area.X - 12) / compactScale(area)),
@@ -2096,7 +2226,7 @@ local function buildUi()
 				entry.Rarity.TextSize = if c then 11 else 12
 			end
 			for _, buy in v.Buys do
-				buy.Size = UDim2.new(0.5, -14, 0, if c then K.BuyH else m.BuyH)
+				buy.Size = UDim2.new(buy.Size.X.Scale, buy.Size.X.Offset, 0, if c then K.BuyH else m.BuyH)
 				buy.Position = UDim2.new(buy.Position.X.Scale, buy.Position.X.Offset, 1, -m.Bottom)
 			end
 			-- AUTO OPEN: largo = faixa entre a arte e as chances (a arte encolhe); celular = faixa livre embaixo das chances
@@ -2106,20 +2236,20 @@ local function buildUi()
 			end
 			if v.Auto and not c then
 				-- largo: o AUTO OPEN fica DENTRO da parte ressaltada (a arte da caixa), embaixo; a caixa encolhe para dar lugar
-				local strip = autoCfg.WideH + 10
+				local strip = autoCfg.WideH + 4
 				auto.Parent = v.Hero
 				auto.AnchorPoint = Vector2.new(0.5, 1)
 				auto.Size = UDim2.fromOffset(K.CardWide - 28, autoCfg.WideH) -- largura do cartão, não só da arte
-				auto.Position = UDim2.new(0.5, 0, 1, -6)
-				v.Icon.Size = UDim2.new(0.94, 0, 1, -strip - 4)
-				v.Icon.Position = UDim2.new(0.5, 0, 0.5, -strip / 2)
+				auto.Position = UDim2.fromScale(0.5, 1)
+				v.Icon.Size = UDim2.new(1, 0, 1, -strip)
+				v.Fx.IconY = UDim.new(0.5, -strip / 2)
 				v.AutoFits = true
 				continue
 			end
 			if v.Auto then -- celular: faixa embaixo, no cartão (a arte volta ao tamanho cheio)
 				auto.Parent = v.Card
 				v.Icon.Size = UDim2.fromScale(0.94, 0.94)
-				v.Icon.Position = UDim2.fromScale(0.5, 0.46)
+				v.Fx.IconY = UDim.new(0.46, 0)
 			end
 			auto.AnchorPoint = Vector2.new(0.5, 0)
 			if c then
@@ -2369,8 +2499,8 @@ local function buildUi()
 		view.Hit.Activated:Connect(function()
 			if view.Id then
 				ask(Remotes.Names.Functions.WindEquip, view.Id)
-			elseif not windLocked and i > ownedSlots then
-				buyProduct(productByKey("WindSlot"))
+			elseif not windLocked and i == ownedSlots + 1 then
+				buyProduct(productByKey(if i == cfg.FreeSlots + 1 then "WindSlot" else "WindSlotPack"))
 			end
 		end)
 	end
@@ -2509,9 +2639,10 @@ local function buildUi()
 		end
 		ownedSlots, windLocked = slots, locked
 		-- slot travado mostra o preço no card (o clique compra 1 slot)
-		local slotProduct = productByKey("WindSlot")
 		for i, view in slotViews do
-			local buyable = not locked and i > slots and slotProduct ~= nil
+			-- só o PRÓXIMO slot está à venda: o 1º comprado é WindSlot, o 2º (mais caro) é WindSlotPack
+			local slotProduct = productByKey(if i == cfg.FreeSlots + 1 then "WindSlot" else "WindSlotPack")
+			local buyable = not locked and i == slots + 1 and slotProduct ~= nil
 			view.PriceBack.Visible = buyable and slotProduct.ProductId ~= 0
 			view.Caption.Text = if buyable then `{Style.Robux} {priceOf(slotProduct)}` else `SLOT {i}`
 			Style.shopCaption(view.Caption, view.PriceBack.Visible)
@@ -2832,16 +2963,12 @@ local function buildUi()
 		end
 		return nil, nil
 	end
-	window:GetPropertyChangedSignal("Visible"):Connect(function()
-		if window.Visible then
-			CrateStrip.shown()
-		end
-	end)
 	CrateStrip.open = function()
 		if not panel.IsOpen() then
 			toggleWindow()
 		end
 		setTab("crates")
+		CrateStrip.shown()
 	end
 	openHit.Activated:Connect(function()
 		toggleWindow(true)

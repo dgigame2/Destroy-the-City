@@ -4,6 +4,12 @@ local cfg = require("../src/shared/Config/TornadoConfig")
 local BASE, TOP = cfg.MaxLevels[1], cfg.MaxLevels[#cfg.MaxLevels]
 
 return function(t)
+	t.test("xpMult: compras, amigos e eventos multiplicam o bônus de rebirth e objetos", function()
+		local base = Tornado.xpBonus(cfg, 2)
+		t.near(Tornado.xpMult(cfg, 2, 0), base)
+		t.near(Tornado.xpMult(cfg, 2, 0.5, 20, 5), base * 1.5 * 100)
+	end)
+
 	t.test("XP junta além da barra; o nível só sobe com EVOLVE (todos os pagos de uma vez)", function()
 		local need = Tornado.xpToNext(cfg, 1)
 		local xp = Tornado.addXp(0, need + Tornado.xpToNext(cfg, 2) + Tornado.xpToNext(cfg, 3) - 1)

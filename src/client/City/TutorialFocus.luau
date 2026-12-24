@@ -213,7 +213,8 @@ function TutorialFocus.new(
 		local _, breaks = string.gsub(caption.Text, "\n", "")
 		local size, capW = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2)
 		local capH = F.CaptionH * k * (1 + breaks * F.CaptionLine)
-		local ax, ay, rot, cx, cy = Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap)
+		local ax, ay, rot, cx, cy =
+			Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap, caption.Text == "")
 		arrowAt, arrowRot = Vector2.new(ax, ay), rot
 		arrow.Size = UDim2.fromOffset(size, size)
 		arrow.Rotation = rot

@@ -10,7 +10,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
-local OrbConfig = require(Shared.Config.OrbConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local OfferFxConfig = require(Shared.Config.OfferFxConfig)
@@ -24,6 +23,7 @@ local Style = require(script.Parent.Parent.Ui.Style)
 local Options = require(script.Parent.Parent.Options)
 local Feedback = require(script.Parent.Parent.Feedback)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+local BigNotice = require(script.Parent.Parent.City.BigNotice)
 local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 
 local localPlayer = Players.LocalPlayer
@@ -319,6 +319,16 @@ function InterfaceController.init()
 
 	Remotes.event(Remotes.Names.Events.Notice).OnClientEvent:Connect(function(text: string, icon: string?)
 		if Options.get().Notices then
+			-- evento ADMIN comprado: cartão grande, que espera a loja fechar (o toast passava atrás da janela)
+			local who, what = string.match(text, "^(.-) BOUGHT (.+ FOR EVERYONE)!$")
+			if who then
+				for _, event in MonetizationConfig.Admin do
+					if string.upper(event.Name) == string.upper(what) then
+						BigNotice.show(event.Icon, `{who} BOUGHT`, string.upper(what), { 255, 216, 0 }, 5)
+						return
+					end
+				end
+			end
 			if icon == "StarFull" then
 				InterfaceController.toast(text, Style.Colors.Gold, nil, icon, "\u{2605}", true)
 			else
@@ -326,21 +336,24 @@ function InterfaceController.init()
 			end
 		end
 	end)
-	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent:Connect(function(text: string, icon: string)
-		-- compras com aviso próprio: buff de orb vira uma linha curta; evento de ADMIN já é anunciado para todos pelo
-		-- servidor ("X BOUGHT Y FOR EVERYONE!")
-		for _, tier in OrbConfig.Tiers do
-			if tier.Label and text == "+ " .. tier.Label then
-				InterfaceController.toast("YOU BOUGHT " .. tier.Label)
-				return
-			end
-		end
+	-- compra/prêmio: cartão grande "YOU BOUGHT X" que espera a loja fechar (sem o cartão com presentinho)
+	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent:Connect(function(text: string, _, bought: boolean?)
 		for _, event in MonetizationConfig.Admin do
 			if text == "+ " .. event.Name then
-				return
+				return -- o servidor já anuncia para todos: "X BOUGHT Y FOR EVERYONE!"
 			end
 		end
-		InterfaceController.popup(text, icon)
+		local name = string.upper((string.gsub((string.gsub(text, "^%+ ", "")), "^You got ", "")))
+		local icon = SvgIcons.id("StarFull")
+		for _, pass in MonetizationConfig.Passes do
+			if string.upper(pass.Name) == name then
+				icon = (MonetizationConfig.Icons :: any)[pass.Key] or icon
+			end
+		end
+		if string.find(name, "XP", 1, true) then
+			icon = UiConfig.BuffHud.Icons.Xp
+		end
+		BigNotice.show(icon, if bought then "YOU BOUGHT" else "YOU GOT", name, { 255, 216, 0 }, 5)
 	end)
 
 	ReplicatedStorage:GetAttributeChangedSignal("MatchState"):Connect(onStateChanged)

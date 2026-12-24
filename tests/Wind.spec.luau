@@ -5,6 +5,13 @@ local WindConfig = require("../src/shared/Config/WindConfig")
 local cfg = WindConfig :: any
 
 return function(t)
+	t.test("OP CRATE: pickItem segue os pesos mostrados e nunca devolve nil", function()
+		t.equal(Wind.pickItem(cfg.OpCrate, 0), "Shark")
+		t.equal(Wind.pickItem(cfg.OpCrate, 0.07), "Cow")
+		t.equal(Wind.pickItem(cfg.OpCrate, 0.5), "MiniBlackHole")
+		t.equal(Wind.pickItem(cfg.OpCrate, 1), "MiniBlackHole")
+	end)
+
 	t.test("crate spotlight opens on the best unlocked crate within budget", function()
 		local data = Wind.new(cfg)
 		data.Scrap = 8464
@@ -167,7 +174,7 @@ return function(t)
 		t.equal(data.Owned.Plane.Pieces, 1)
 	end)
 
-	t.test("AUTO OPEN: abre com Scrap, espera sem Scrap, para com tudo no máximo ou caixa fechada", function()
+	t.test("AUTO OPEN: abre com Scrap (até toda no máximo), espera sem Scrap, para com a caixa fechada", function()
 		local data = Wind.new(cfg)
 		local crate = cfg.Crates[1]
 		data.Scrap = crate.Price - 1
@@ -181,7 +188,7 @@ return function(t)
 		end
 		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "open") -- falta um
 		data.Owned[crate.Items[1].Id].Stars = cfg.MaxStars
-		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "done")
+		t.equal(Wind.autoCrateState(cfg, data, crate.Id, 10), "open") -- toda no máximo: continua abrindo, a cópia volta em Scrap
 	end)
 
 	t.test("slots: 1 grátis; equipar de novo tira", function()

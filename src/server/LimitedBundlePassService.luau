@@ -36,8 +36,8 @@ local function openStore(name: string): DataStore?
 end
 
 local studio = RunService:IsStudio()
-local stock = openStore(if studio then "LimitedBundlePassStock_Studio" else "LimitedBundlePassStock_v1")
-local legacy = openStore(if studio then "BundleSold_Studio" else "BundleSold")
+local stock = openStore(if studio then "LimitedBundlePassStock_Studio2" else "LimitedBundlePassStock_v2") -- v2 (24/12): zera as compras de teste
+local legacy = openStore(if studio then "BundleSold_Studio2" else "BundleSold_v2")
 local function key(bundle: Bundle): string
 	return bundle.Key .. ":" .. tostring(bundle.GamePassId)
 end
@@ -127,6 +127,9 @@ local function mutate(bundle: Bundle, baseline: number?, write: (Ledger.State, n
 end
 
 local function record(player: Player, bundle: Bundle)
+	if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then
+		return -- o dono testando não gasta o estoque
+	end
 	local known = tallied[player]
 	if known and known[bundle.Key] then
 		return

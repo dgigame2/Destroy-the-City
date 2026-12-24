@@ -20,6 +20,8 @@ PASSES = {
     "Sprint": ("icons_novos/TurboWind", (120, 236, 236), (0, 128, 168), "", 0.74),
     "VIP": ("icons_novos/crown", (198, 122, 255), (92, 26, 190), "VIP", 0.60),
     "AutoOpen": ("icons_novos/chest", (255, 132, 170), (200, 30, 92), "AUTO", 0.60),
+    "CandySwirl": ("hud/SkinCandySwirl", (255, 160, 214), (206, 40, 128), "", 0.76),
+    "GalaxyDragon": ("hud/SkinGalaxyDragon", (168, 112, 255), (40, 16, 108), "", 0.76),
 }
 GOLD, SILVER, BRONZE, VIOLET = (
     ((255, 228, 110), (214, 138, 12)),
@@ -55,7 +57,10 @@ XP = "icons_novos/XpBuff2"
 # chave do ProductConfig: (ícone, cores, texto, tamanho do ícone)
 PRODUCTS = {
     "WindSlot": ("icons_novos/SlotPlus", BLUE, "+1", 0.58),
-    "WindSlotPack": ("icons_novos/SlotPlus", PURPLE, "ALL", 0.58),
+    "WindSlotPack": ("icons_novos/SlotPlus", PURPLE, "#2", 0.58),
+    "OpCrate1": ("icons_novos/chest", RED, "OP", 0.60),
+    "OpCrate3": ("icons_novos/chest", PURPLE, "3x OP", 0.60),
+    "OpCrate10": ("crates_3d/OP", ORANGE, "10x OP", 0.60),
     "Revive": ("icons_approved/Heart", RED, "REVIVE", 0.54),
     "ReviveEvolve": ("icons_approved/Heart", PURPLE, "+EVOLVE", 0.54),
     "AdminXp": (XP, PURPLE, "5x ALL", 0.56),

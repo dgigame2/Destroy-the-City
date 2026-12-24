@@ -5,12 +5,25 @@ local AnalyticsConfig = require("../src/shared/Config/AnalyticsConfig")
 local cfg = AnalyticsConfig :: any
 
 return function(t)
+	t.test("contadores: somam, recusam texto estranho e saem no máximo de `max` por vez", function()
+		local bag = {}
+		t.truthy(Analytics.count(bag, "Menu", "SHOP"))
+		t.truthy(Analytics.count(bag, "Menu", "SHOP"))
+		t.truthy(Analytics.count(bag, "Pull", nil))
+		t.falsy(Analytics.count(bag, "Menu", "a|b"))
+		t.falsy(Analytics.count(bag, 5, "x"))
+		t.falsy(Analytics.count(bag, "Menu", string.rep("x", 41)))
+		t.equal(#Analytics.drain(bag, 1), 1)
+		t.equal(#Analytics.drain(bag, 5), 1)
+		t.equal(#Analytics.drain(bag, 5), 0)
+	end)
+
 	t.test("funil: cada passo sai uma vez por jogador e nome desconhecido é ignorado", function()
 		local done = {}
 		local progress, crate = cfg.Funnels[1], cfg.Funnels[3]
 		t.equal(Analytics.step(progress, done, "Joined"), 1)
 		t.equal(Analytics.step(progress, done, "Joined"), nil)
-		t.equal(Analytics.step(progress, done, "Rebirth10"), #progress.Steps)
+		t.equal(Analytics.step(progress, done, "Rebirth10"), table.find(progress.Steps, "Rebirth10"))
 		t.equal(Analytics.step(progress, done, "FirstCrate"), nil)
 		t.equal(Analytics.step(crate, {}, "FirstCrate"), 2)
 	end)
@@ -49,9 +62,42 @@ return function(t)
 		end
 	end)
 
-	t.test("config: todo passo de nível aponta para um passo do funil", function()
-		for _, level in cfg.Levels do
-			t.truthy(table.find(cfg.Funnels[1].Steps, level.Step) ~= nil)
+	t.test("config: no máximo 10 funis de 100 passos, sem passo repetido", function()
+		t.truthy(#cfg.Funnels <= 10)
+		for _, funnel in cfg.Funnels do
+			t.truthy(#funnel.Steps <= 100)
+			local seen = {}
+			for _, name in funnel.Steps do
+				t.falsy(seen[name])
+				seen[name] = true
+			end
+		end
+	end)
+
+	t.test("Progress: 100 passos, e jogar em ordem nunca volta um passo", function()
+		local steps = cfg.Funnels[1].Steps
+		t.equal(#steps, 100)
+		local last, hit = 0, {}
+		for rebirths = 0, 10 do
+			for level = 1, 14 + rebirths do
+				for _, ratio in { 0, 0.3, 0.6, 0.8, 1 } do
+					local top = 0
+					for _, name in Analytics.reached(level, ratio, rebirths) do
+						local index = table.find(steps, name)
+						if index then
+							hit[index] = true
+							top = math.max(top, index)
+						end
+					end
+					if top > 0 then
+						t.truthy(top >= last)
+						last = top
+					end
+				end
+			end
+		end
+		for index = 8, 100 do -- os 7 primeiros vêm de eventos (entrar, andar, destruir)
+			t.truthy(hit[index])
 		end
 	end)
 end

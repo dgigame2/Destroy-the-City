@@ -14,6 +14,7 @@ local ShopFx = require(script.Parent.ShopFx)
 local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 local Options = require(script.Parent.Parent.Options)
+local Track = require(script.Parent.Parent.Track)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
 local UiPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.UiPalette)
 local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
@@ -550,6 +551,7 @@ function Menu.window(
 	window.Header = headerFrame
 	window.Tabs = buttons
 	function window.Open()
+		Track.send("Menu", title)
 		if window.OnOpen then
 			window.OnOpen()
 		end

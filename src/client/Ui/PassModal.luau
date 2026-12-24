@@ -14,6 +14,7 @@ local Prices = require(Shared.Logic.Prices)
 local Remotes = require(Shared.Remotes)
 
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local Track = require(script.Parent.Parent.Track)
 local Menu = require(script.Parent.Menu)
 local Style = require(script.Parent.Style)
 local UiPalette = require(Shared.Config.UiPalette)
@@ -67,6 +68,7 @@ end
 
 local function shell(w: number, h: number, title: string, icon: string): Modal
 	PassModal.close()
+	Track.send("Offer", title)
 	local screen = Menu.screen()
 	local layer = Instance.new("TextButton")
 	layer.Name = "PassModal"

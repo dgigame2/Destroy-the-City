@@ -1,10 +1,12 @@
 --!strict
 -- Preço real do site: lê com GetProductInfoAsync cada game pass e developer product já criado (Id ~= 0) e põe no
--- atributo `Price_<Key>` do ReplicatedStorage (nome em Logic/Prices). A UI mostra esse número; sem ele (ainda
--- carregando, falhou ou Id = 0) fica o texto da Config.
+-- atributo `Price_<Key>` do ReplicatedStorage (nome em Logic/Prices). Roda no servidor (preço base) e em cada cliente:
+-- no cliente o Roblox devolve o preço DA REGIÃO do jogador (managed pricing), que vale só naquele aparelho. Sem número
+-- (carregando, falhou ou Id = 0) fica o texto da Config.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Prices = require(Shared.Logic.Prices)
@@ -24,7 +26,13 @@ local function fetch(key: string, id: number, kind: Enum.InfoType)
 		if ok and type(info) == "table" then
 			local price = info.PriceInRobux
 			if type(price) == "number" and price > 0 and info.IsForSale ~= false then
-				ReplicatedStorage:SetAttribute(Prices.attr(key), price)
+				local attribute = Prices.attr(key)
+				ReplicatedStorage:SetAttribute(attribute, price)
+				if RunService:IsClient() then -- o preço base do servidor pode chegar depois: o da região vence
+					ReplicatedStorage:GetAttributeChangedSignal(attribute):Connect(function()
+						ReplicatedStorage:SetAttribute(attribute, price)
+					end)
+				end
 			end
 			return
 		end

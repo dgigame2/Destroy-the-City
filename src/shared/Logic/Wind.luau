@@ -306,6 +306,22 @@ function Wind.rollCrate(cfg: Config, odds: { { Rarity: string, Weight: number } 
 	return nil
 end
 
+-- Item de uma caixa de itens fixos (OP CRATE) pelos pesos; `roll` em [0, 1).
+function Wind.pickItem(crate: Crate, roll: number): string
+	local total = 0
+	for _, item in crate.Items do
+		total += item.Weight
+	end
+	local pick = roll * total
+	for _, item in crate.Items do
+		if pick < item.Weight then
+			return item.Id
+		end
+		pick -= item.Weight
+	end
+	return crate.Items[#crate.Items].Id
+end
+
 -- Chances (em %) de cada item de uma caixa, pela MESMA tabela de pesos que Wind.openCrates sorteia.
 -- Regra do Roblox para item aleatório pago: mostrar as chances. A soma é sempre 100.
 function Wind.crateOdds(crate: Crate): { { Id: string, Percent: number } }
@@ -522,22 +538,11 @@ function Wind.newCrateGuide(cfg: Config, data: Data, rebirths: number, offered: 
 end
 
 -- AUTO OPEN: o que fazer agora com a caixa escolhida. "open" = tem Scrap; "wait" = falta Scrap (continua ligado);
--- "done" = todos os itens dela já estão no máximo de estrelas; "stop" = caixa não existe ou ainda fechada.
+-- "stop" = caixa não existe ou ainda fechada. Caixa toda 5★ também abre: a cópia a mais volta em Scrap.
 function Wind.autoCrateState(cfg: Config, data: Data, crateId: string, rebirths: number): string
 	local crate = findCrate(cfg, crateId)
 	if crate == nil or not Wind.canBuy(cfg, data, crate, rebirths) then
 		return "stop"
-	end
-	local done = true
-	for _, item in crate.Items do
-		local owned = data.Owned[item.Id]
-		if owned == nil or owned.Stars < cfg.MaxStars then
-			done = false
-			break
-		end
-	end
-	if done then
-		return "done"
 	end
 	return if data.Scrap >= crate.Price then "open" else "wait"
 end

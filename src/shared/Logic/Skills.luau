@@ -28,6 +28,28 @@ function Skills.aimPoint(def: any, casterX: number, casterZ: number, radius: num
 	return casterX + dx * scale, casterZ + dz * scale
 end
 
+-- Skill mirada que sem ponto seguiria o dono (Aim.Min): nunca nasce embaixo dele. Sem mira (celular, mouse fora do
+-- chão) ou mirada perto demais, o ponto vai Aim.Min raios à frente, na direção (dirX, dirZ) unitária.
+function Skills.aimFront(
+	def: any,
+	casterX: number,
+	casterZ: number,
+	radius: number,
+	x: number?,
+	z: number?,
+	dirX: number,
+	dirZ: number
+): (number?, number?)
+	local min = def.Aim and def.Aim.Min
+	if min == nil then
+		return x, z
+	end
+	if x ~= nil and z ~= nil and math.sqrt((x - casterX) ^ 2 + (z - casterZ) ^ 2) >= min * radius then
+		return x, z
+	end
+	return casterX + dirX * min * radius, casterZ + dirZ * min * radius
+end
+
 local aimedDefs: { [any]: any } = {}
 
 -- A mesma skill, parada no ponto mirado (a origem passa a ser o ponto).

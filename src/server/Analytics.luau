@@ -14,9 +14,13 @@ local AnalyticsConfig = require(Shared.Config.AnalyticsConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local Logic = require(Shared.Logic.Analytics)
+local RateLimit = require(Shared.Logic.RateLimit)
 local Tornado = require(Shared.Logic.Tornado)
 local Remotes = require(Shared.Remotes)
 
+local OrbService = require(script.Parent.Match.OrbService)
+local PvpService = require(script.Parent.Match.PvpService)
+local CityService = require(script.Parent.Match.CityService)
 local SkillService = require(script.Parent.Match.SkillService)
 local TornadoService = require(script.Parent.Match.TornadoService)
 
@@ -29,6 +33,58 @@ local wallets: { [Player]: { [string]: Logic.Wallet } } = {}
 type Newcomer = { At: number, Device: string, Last: string, Sent: { [string]: boolean } }
 local newcomers: { [Player]: Newcomer } = {}
 local DEVICES = { Touch = true, Gamepad = true, KeyboardAndMouse = true }
+
+local bags: { [Player]: Logic.Bag } = {}
+local rates: { [Player]: RateLimit.Bucket } = {}
+
+local totals: { [Player]: { [string]: number } } = {} -- ação -> vezes nesta sessão (funis contadores)
+local firsts: { [Player]: { [string]: boolean } } = {} -- "First" já enviados
+local joined: { [Player]: number } = {}
+local devices: { [Player]: string } = {}
+local queue: { { Player: Player, Key: string, At: number } } = {}
+local step: (Player, string) -> ()
+
+-- 1ª vez de uma ação na sessão: entra na fila do evento "First".
+local function first(player: Player, name: string, detail: string?)
+	local mine = firsts[player]
+	local key = if detail and detail ~= "" then `{name} {detail}` else name
+	if mine and not mine[key] then
+		mine[key] = true
+		table.insert(queue, { Player = player, Key = key, At = math.floor(os.clock() - joined[player] + 0.5) })
+	end
+end
+
+local function sendFirst(item: { Player: Player, Key: string, At: number })
+	pcall(function()
+		AnalyticsService:LogCustomEvent(item.Player, "First", item.At, {
+			[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = item.Key,
+			[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = if newcomers[item.Player] then "new" else "returning",
+			[Enum.AnalyticsCustomFieldKeys.CustomField03.Name] = devices[item.Player] or "Unknown",
+		})
+	end)
+end
+
+-- Conta uma ação (soma para o evento, "First" e os passos dos funis contadores).
+function Analytics.count(player: Player, name: string, detail: string?): boolean
+	local bag, mine = bags[player], totals[player]
+	if bag == nil or mine == nil or not Logic.count(bag, name, detail) then
+		return false
+	end
+	first(player, name, detail)
+	mine[name] = (mine[name] or 0) + 1
+	step(player, name .. mine[name]) -- só existe passo nas marcas do funil
+	return true
+end
+
+local function flushCounts(player: Player, max: number)
+	for _, item in Logic.drain(bags[player] or {}, max) do
+		pcall(function()
+			AnalyticsService:LogCustomEvent(player, item.Name, item.Count, {
+				[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = item.Detail,
+			})
+		end)
+	end
+end
 
 -- Evento solto do novato: valor = segundos desde a entrada; campos = passo, aparelho e versão do tutorial.
 local function custom(player: Player, event: string, stepName: string)
@@ -52,7 +108,7 @@ local function customOnce(player: Player, event: string)
 	end
 end
 
-local function step(player: Player, name: string)
+function step(player: Player, name: string)
 	local funnels = done[player]
 	if funnels == nil then
 		return
@@ -150,12 +206,13 @@ end
 
 -- Tela de carregamento saiu (o cliente avisa uma vez): espera ele andar.
 local function onReady(player: Player, device: any)
+	devices[player] = if type(device) == "string" and DEVICES[device] then device else "Unknown"
 	local who = newcomers[player]
 	if who == nil or who.Sent.Ready then
 		return
 	end
 	who.Sent.Ready = true
-	who.Device = if type(device) == "string" and DEVICES[device] then device else "Unknown"
+	who.Device = devices[player]
 	step(player, "GameplayReady")
 	local from: Vector3? = nil
 	while newcomers[player] do
@@ -186,7 +243,43 @@ local function onPlayer(player: Player)
 	end)
 	watchNewcomer(player, joinedAt)
 	wallets[player] = {}
+	bags[player] = {}
+	rates[player] = RateLimit.new(cfg.ClientRate, cfg.ClientBurst, os.clock())
+	totals[player], firsts[player], joined[player] = {}, {}, joinedAt
+	for _, attribute in cfg.Firsts do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			if player:GetAttribute("InMatch") == true then
+				first(player, "Attribute", attribute)
+			end
+		end)
+	end
+	local spawns = 0
+	player.CharacterAdded:Connect(function()
+		spawns += 1
+		if spawns > 1 then
+			Analytics.count(player, "Respawn")
+		end
+	end)
 	step(player, "Joined")
+	for _, minutes in cfg.PlayMinutes do
+		task.delay(minutes * 60, function()
+			step(player, "Min" .. minutes)
+			first(player, "Minute", tostring(minutes))
+		end)
+	end
+	local function watch(attribute: string, event: string)
+		local last = (player:GetAttribute(attribute) :: number?) or 0
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			local value = (player:GetAttribute(attribute) :: number?) or 0
+			if value > last and player:GetAttribute("InMatch") == true then
+				Analytics.count(player, event, tostring(value))
+			end
+			last = value
+		end)
+	end
+	watch("TornadoLevel", "LevelUp")
+	watch("Rebirths", "Rebirth")
+	watch("SessionKills", "Kill")
 	for attribute in cfg.Currencies do
 		local wallet = Logic.wallet()
 		wallets[player][attribute] = wallet
@@ -203,23 +296,64 @@ local function onPlayer(player: Player)
 			end
 		end)
 	end
-	for _, level in cfg.Levels do
-		local function check()
-			if ((player:GetAttribute(level.Attribute) :: number?) or 0) >= level.Min then
-				step(player, level.Step)
-			end
+	local function advance()
+		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+		local xp = (player:GetAttribute("TornadoXp") :: number?) or 0
+		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local ratio = xp / math.max(1, Tornado.xpToNext(TornadoConfig :: any, level))
+		for _, name in Logic.reached(level, ratio, rebirths) do
+			step(player, name)
 		end
-		player:GetAttributeChangedSignal(level.Attribute):Connect(check)
-		check()
 	end
+	for _, attribute in { "TornadoLevel", "TornadoXp", "Rebirths" } do
+		player:GetAttributeChangedSignal(attribute):Connect(advance)
+	end
+	advance()
 end
 
 function Analytics.start()
-	TornadoService.onKill(function(player)
+	TornadoService.onKill(function(player, id)
 		step(player, "FirstDestroy")
+		Analytics.count(player, "Destroy")
+		local template = CityService.templateOf(id)
+		if template then
+			first(player, "Destroy", template)
+		end
 	end)
 	SkillService.onUse(function(player)
 		customOnce(player, "FirstSkill")
+		Analytics.count(player, "Skill")
+	end)
+	PvpService.onPull(function(player)
+		Analytics.count(player, "Pull")
+	end)
+	OrbService.onTake(function(player)
+		Analytics.count(player, "Orb")
+	end)
+	for _, name in { "Burst", "SaveSettings", "Sprint", "OrbDecline" } do
+		Remotes.event((Remotes.Names.Events :: any)[name]).OnServerEvent:Connect(function(player)
+			first(player, name)
+		end)
+	end
+	Remotes.event(Remotes.Names.Events.Track).OnServerEvent:Connect(function(player, name: unknown, detail: unknown)
+		local bucket = rates[player]
+		if
+			bucket == nil
+			or not (cfg.ClientEvents :: any)[name]
+			or not RateLimit.take(bucket, os.clock())
+			or not Analytics.count(player, name :: any, detail :: any)
+		then
+			return
+		end
+		if name ~= "Click" then
+			step(player, "Looked")
+		end
+		if name == "Prompt" then
+			step(player, "Prompted")
+			if type(detail) == "string" and string.sub(detail, -3) == " ok" then
+				step(player, "Bought")
+			end
+		end
 	end)
 	Remotes.event(Remotes.Names.Events.Loaded).OnServerEvent:Connect(onReady)
 	Remotes.event(Remotes.Names.Events.TutorialHint).OnServerEvent:Connect(function(player)
@@ -231,16 +365,47 @@ function Analytics.start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		flush(player)
+		flushCounts(player, cfg.CountMax)
 		if player:GetAttribute("TutorialDone") ~= true then
 			customOnce(player, "TutorialLeft")
 		end
 		newcomers[player] = nil
 		done[player] = nil
 		wallets[player] = nil
+		-- o que ainda está na fila sai agora (o jogador está indo embora)
+		for i = #queue, 1, -1 do
+			if queue[i].Player == player then
+				sendFirst(table.remove(queue, i) :: any)
+			end
+		end
+		bags[player] = nil
+		rates[player] = nil
+		totals[player], firsts[player], joined[player], devices[player] = nil, nil, nil, nil
 	end)
 	game:BindToClose(function()
 		for _, player in Players:GetPlayers() do
 			flush(player)
+			flushCounts(player, cfg.CountMax)
+		end
+	end)
+	task.spawn(function()
+		local credit = 0
+		while true do
+			task.wait(1)
+			local rate = (cfg.FirstPerMinute + cfg.FirstPerPlayer * #Players:GetPlayers()) / 60
+			credit = math.min(credit + rate, 10)
+			while credit >= 1 and #queue > 0 do
+				credit -= 1
+				sendFirst(table.remove(queue, 1) :: any)
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(cfg.CountSeconds)
+			for _, player in Players:GetPlayers() do
+				flushCounts(player, cfg.CountMax)
+			end
 		end
 	end)
 	task.spawn(function()

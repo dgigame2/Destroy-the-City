@@ -235,7 +235,7 @@ end
 
 -- Põe numa calçada aleatória perto da câmera (entre SpawnMinDist e ActiveRadius), FORA da tela
 -- (ou bem longe): ninguém "brota" na frente do jogador. false = não achou (tenta no próximo frame).
-local function placeNear(p: Person, center: Vector3): boolean
+local function placeNear(p: Person, center: Vector3, allowSeen: boolean?): boolean
 	local camera = Workspace.CurrentCamera
 	for _ = 1, cfg.SpawnTries do
 		local angle = math.random() * math.pi * 2
@@ -244,7 +244,7 @@ local function placeNear(p: Person, center: Vector3): boolean
 		local z = math.floor((center.Z + math.sin(angle) * dist) / CELL + grid.Depth / 2)
 		local pos = Crowd.walkable(grid, walkKind, x, z) and cellCenter(x, z, p.HipY)
 		local seen = false
-		if pos and camera and dist < cfg.SpawnVisibleDist then
+		if pos and camera and not allowSeen and dist < cfg.SpawnVisibleDist then
 			local _, onScreen = camera:WorldToViewportPoint(pos)
 			seen = onScreen
 		end
@@ -327,7 +327,7 @@ local function spawnPerson(template: Model): Person?
 		Scale = 1,
 		Idle = 0,
 	}
-	p.Visible = placeNear(p, cameraPos())
+	p.Visible = placeNear(p, cameraPos(), true) -- primeira leva pode aparecer à vista (já aparece a cidade cheia)
 	if not p.Visible then
 		p.BackAt = os.clock() + cfg.RetryDelay -- sem calçada ainda: não anda a partir de Pos = (0,0,0)
 	end

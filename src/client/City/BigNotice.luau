@@ -174,7 +174,8 @@ local function hideCard(c: Card)
 end
 
 -- Cartão grande compartilha a fila com YOU GOT e os avisos comuns.
-function BigNotice.show(icon: string, title: string, sub: string, color: { number })
+-- `seconds` (aviso de compra): espera a janela fechar (o Menu.focus desliga as outras telas) e fica esse tempo.
+function BigNotice.show(icon: string, title: string, sub: string, color: { number }, seconds: number?)
 	local c = newsCard
 	if not c then
 		table.insert(early, { Icon = icon, Title = title, Sub = sub, Color = color })
@@ -185,7 +186,14 @@ function BigNotice.show(icon: string, title: string, sub: string, color: { numbe
 		if c.Sub then
 			c.Sub.Text = sub
 		end
-		present(c, newsY(), C.NewsSeconds, C.BarY, nil, nil, true)
+		local screen = c.Root.Parent
+		if seconds and screen and screen:IsA("ScreenGui") then
+			local giveUp = os.clock() + 120
+			while not screen.Enabled and os.clock() < giveUp do
+				task.wait(0.2)
+			end
+		end
+		present(c, newsY(), seconds or C.NewsSeconds, C.BarY, nil, nil, true)
 	end, function()
 		hideCard(c)
 	end, "news:" .. title .. ":" .. sub)

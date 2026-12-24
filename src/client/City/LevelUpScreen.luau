@@ -339,7 +339,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 	local rowPops = { popScale(rowLabels[1]), popScale(rowLabels[2]) }
 	local titlePop = popScale(title)
 	local skip = text(root, 0, look.Skip, Color3.new(1, 1, 1))
-	skip.Text = if UserInputService.TouchEnabled then "TAP TO SKIP" else "CLICK TO SKIP"
+	skip.Text = if UserInputService.TouchEnabled then "TAP ANYWHERE TO SKIP" else "CLICK ANYWHERE TO SKIP"
 
 	-- clarão da revelação (tela toda, não pega clique)
 	local flash = Instance.new("Frame")

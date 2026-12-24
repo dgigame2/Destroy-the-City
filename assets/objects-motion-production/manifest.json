@@ -57,13 +57,13 @@
     },
     "Hydrant": {
       "source": "assets/blender/WindMotion/Studio/Hydrant.txt",
-      "sha256": "7c39c481f0ce45a86b031d8111419c21bb157000ed39274f5c20435d15e545fe",
-      "bytes": 98331,
+      "sha256": "9d0237ef2618c5c0e9c738a4dcca1c12f92a2048545accb22a170bd41e883a27",
+      "bytes": 135655,
       "trigger": "Auto",
       "authoredDestinations": 1,
-      "meshCount": 8,
-      "triangleCount": 2228,
-      "trackCount": 43
+      "meshCount": 10,
+      "triangleCount": 2252,
+      "trackCount": 72
     },
     "Jet": {
       "source": "assets/blender/WindMotion/Studio/Jet.txt",

@@ -261,7 +261,7 @@ return table.freeze({
 		Pull = -50,
 		Trail = true,
 		TrailHidden = true, -- sem as "montanhas de lava" (pedido 12/12)
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }),
+		Aim = table.freeze({ Range = 6, TapSeconds = 4, Min = 3 }), -- 24/12: nunca embaixo do tornado
 		TrailSeconds = 4,
 		TrailRate = 1,
 		Burst = { Size = 5, City = 3.2, Cap = 80, PerItem = 0.03 },

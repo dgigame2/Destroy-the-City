@@ -20,6 +20,17 @@ local TornadoService = require(script.Match.TornadoService)
 local PvpService = require(script.Match.PvpService)
 
 Remotes.init()
+-- O mapa vai para o cliente JÁ (são valores fixos): se algo abaixo demorar ou quebrar, a tela de carregamento não
+-- fica parada em 4% esperando. Escala antes do mapa (o cliente lê a escala quando o mapa chega).
+do
+	local RunConfig = require(Shared.Config.RunConfig)
+	for _, d in require(Shared.Config.DifficultyConfig) do
+		if d.Id == RunConfig.City.Difficulty then
+			ReplicatedStorage:SetAttribute("MatchScale", d.MapScale)
+			ReplicatedStorage:SetAttribute("MatchMap", RunConfig.City.Map)
+		end
+	end
+end
 LightingService.apply()
 Workspace.Gravity = MovementConfig.Gravity
 Players.RespawnTime = MovementConfig.RespawnSeconds
@@ -45,7 +56,7 @@ require(script.LimitedBundlePassService).start()
 require(script.PerkService).start() -- compras permanentes, game passes, name tag e opções salvas
 require(script.GiftService).start() -- presente para outro jogador (loja toda, menos ADMIN)
 require(script.PaidRandom).start() -- política do Roblox para caixa paga (falha = bloqueia)
-require(script.PriceService).start() -- preço real do site nos atributos Price_<Key>
+require(game:GetService("ReplicatedStorage").Shared.PriceService).start() -- preço real do site nos atributos Price_<Key>
 
 MatchService.init()
 task.spawn(MatchService.run)

@@ -58,7 +58,7 @@ export type Crate = {
 	Name: string,
 	Price: number,
 	Color: { number },
-	Icon: string, -- arte da caixa (assets/ui/crates); "" = ainda sem arte (etapa 06)
+	Icon: string, -- arte da caixa: foto do modelo 3D (assets/ui/crates_3d)
 	Rebirth: number, -- R: rebirths concluídos para comprar
 	Legacy: boolean?, -- uma das 3 caixas antigas: perfis anteriores à migração (Data.Legacy) seguem comprando no R1
 	Items: { { Id: string, Weight: number } },
@@ -68,7 +68,7 @@ local crates: { Crate } = {
 	{
 		Id = "Neighborhood",
 		Name = "NEIGHBORHOOD CRATE",
-		Icon = "rbxassetid://109168642368134",
+		Icon = "rbxassetid://127083491673967",
 		Price = 500,
 		Rebirth = 1,
 		Legacy = true,
@@ -78,7 +78,7 @@ local crates: { Crate } = {
 	{
 		Id = "PublicWorks",
 		Name = "PUBLIC WORKS CRATE",
-		Icon = "rbxassetid://123469796842439",
+		Icon = "rbxassetid://102090683772262",
 		Price = 1500,
 		Rebirth = 2,
 		Legacy = true,
@@ -88,7 +88,7 @@ local crates: { Crate } = {
 	{
 		Id = "Airport",
 		Name = "AIRPORT CRATE",
-		Icon = "rbxassetid://102993968379819",
+		Icon = "rbxassetid://77076837775337",
 		Price = 4000,
 		Rebirth = 3,
 		Legacy = true,
@@ -102,7 +102,7 @@ local crates: { Crate } = {
 	{
 		Id = "Industrial",
 		Name = "INDUSTRIAL CRATE",
-		Icon = "rbxassetid://102816107362070",
+		Icon = "rbxassetid://128525824420109",
 		Price = 5000,
 		Rebirth = 4,
 		Color = { 120, 120, 130 },
@@ -115,7 +115,7 @@ local crates: { Crate } = {
 	{
 		Id = "Financial",
 		Name = "FINANCIAL CRATE",
-		Icon = "rbxassetid://76233297411426",
+		Icon = "rbxassetid://111686240002492",
 		Price = 6000,
 		Rebirth = 5,
 		Color = { 80, 200, 120 },
@@ -124,7 +124,7 @@ local crates: { Crate } = {
 	{
 		Id = "Harbor",
 		Name = "HARBOR CRATE",
-		Icon = "rbxassetid://92811480558673",
+		Icon = "rbxassetid://70964346350514",
 		Price = 7500,
 		Rebirth = 6,
 		Color = { 40, 120, 200 },
@@ -133,7 +133,7 @@ local crates: { Crate } = {
 	{
 		Id = "Ocean",
 		Name = "OCEAN CRATE",
-		Icon = "rbxassetid://119355159975751",
+		Icon = "rbxassetid://87526886340593",
 		Price = 9000,
 		Rebirth = 7,
 		Color = { 30, 170, 220 },
@@ -142,7 +142,7 @@ local crates: { Crate } = {
 	{
 		Id = "Metropolitan",
 		Name = "METROPOLITAN CRATE",
-		Icon = "rbxassetid://98451702182591",
+		Icon = "rbxassetid://73316102160298",
 		Price = 11000,
 		Rebirth = 8,
 		Color = { 200, 90, 200 },
@@ -151,7 +151,7 @@ local crates: { Crate } = {
 	{
 		Id = "Aerospace",
 		Name = "AEROSPACE CRATE",
-		Icon = "rbxassetid://98665123417392",
+		Icon = "rbxassetid://124841188372469",
 		Price = 13000,
 		Rebirth = 9,
 		Color = { 120, 100, 255 },
@@ -160,7 +160,7 @@ local crates: { Crate } = {
 	{
 		Id = "Ultimate",
 		Name = "ULTIMATE CRATE",
-		Icon = "rbxassetid://124292907153580",
+		Icon = "rbxassetid://118122208563251",
 		Price = 16000,
 		Rebirth = 10,
 		Color = { 255, 70, 90 },
@@ -176,7 +176,7 @@ local crates: { Crate } = {
 local opCrate: Crate = {
 	Id = "OP",
 	Name = "OP CRATE",
-	Icon = "", -- set below from existing Mini Black Hole art until custom asset is uploaded
+	Icon = "rbxassetid://97403951454621",
 	Price = 0,
 	Rebirth = 1,
 	Color = { 150, 60, 255 },
@@ -621,18 +621,13 @@ for _, crate in crates do
 	table.freeze(crate)
 end
 
-for _, obj in objects do
-	if obj.Id == "MiniBlackHole" then
-		opCrate.Icon = obj.Icon
-		break
-	end
-end
 table.freeze(opCrate)
 return table.freeze({
 	Objects = table.freeze(objects),
 	Crates = table.freeze(crates),
 	OpCrate = opCrate,
-	OpCratePrices = table.freeze({ [1] = 19, [3] = 50 }),
+	OpCratePrices = table.freeze({ [1] = 19, [3] = 50, [10] = 139 }),
+	OpCrateAmounts = table.freeze({ 1, 3, 10 }), -- botões BUY do cartão; cada um é o produto OpCrate<n>
 	OpCrateMaxCopyScrap = 30000, -- texto "MAX COPY" do cartão OP CRATE (só exibição)
 	BuyMany = 3,
 	AutoCrateSeconds = 3, -- AUTO OPEN (passe AutoCrate): no máximo 1 caixa a cada tantos segundos

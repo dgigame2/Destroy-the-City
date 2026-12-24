@@ -103,7 +103,7 @@ return function(t)
 		t.equal(r.AllSlots, nil)
 	end)
 
-	t.test("slots de objeto são vendidos por 2 dev products (1 slot e pacote)", function()
+	t.test("slots de objeto são vendidos por 2 dev products (slot 1 e slot 2, o 2º mais caro)", function()
 		local one, pack
 		for _, product in ProductConfig do
 			if product.Key == "WindSlot" then
@@ -115,7 +115,8 @@ return function(t)
 		t.equal((one :: any).Grant.Kind, "WindSlot")
 		t.equal((one :: any).Grant.Amount, 1)
 		t.equal((pack :: any).Grant.Kind, "WindSlot")
-		t.equal((pack :: any).Grant.Amount, WindConfig.MaxSlots - WindConfig.FreeSlots)
+		t.equal((pack :: any).Grant.Amount, 1)
+		t.truthy(tonumber((pack :: any).PriceLabel) :: number > tonumber((one :: any).PriceLabel) :: number)
 	end)
 
 	t.test("bundles somam e liberam SWEET DRAGON juntos", function()

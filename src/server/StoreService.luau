@@ -79,6 +79,7 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		PlayerData.markReceipt(player, receipt.PurchaseId)
+		task.spawn(Grants.social, player, product.Key)
 		if product.Grant.Kind == "Bundle" then
 			task.spawn(BundleStock.sold, product.Key) -- conta a cópia vendida (uma vez por compra)
 		end

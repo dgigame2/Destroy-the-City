@@ -326,12 +326,16 @@ return table.freeze({
 		Tips = table.freeze({
 			Xp = "{m} XP: more XP from everything",
 			Build = "{m} building damage (not in PvP)",
+			AdminXp = "{m} XP for everyone",
+			AdminScrap = "{m} Scrap for everyone",
 		}),
 		-- ícones dos buffs (arte do usuário, 12/12)
 		Icons = table.freeze({
 			Xp = "rbxassetid://83365346865503", -- 2x ou mais (XpBuff2)
 			XpLow = "rbxassetid://124897714933429", -- abaixo de 2x (1,5x, XpBuff15)
 			Build = "rbxassetid://84544256517895",
+			AdminXp = "rbxassetid://83365346865503",
+			AdminScrap = "rbxassetid://80162327673981",
 			Storm = "rbxassetid://107018803741457", -- ainda sem uso: o cliente não distingue a Storm de um buff 2x
 		}),
 		MinScale = 0.45, -- piso (celular leve: fichas ~20 px, texto ~9 px)
@@ -727,6 +731,6 @@ return table.freeze({
 	}),
 	MenuFocus = table.freeze({
 		Blur = 14, -- BlurEffect.Size
-		Keep = table.freeze({ "RebirthGuide", "TouchGui" }), -- ScreenGuis que nunca somem: seta do guia, controles do celular
+		Keep = table.freeze({ "RebirthGuide", "TouchGui", "CrateStrip" }), -- ScreenGuis que nunca somem: seta do guia, controles do celular
 	}),
 })
