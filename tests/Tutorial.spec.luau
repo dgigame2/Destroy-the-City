@@ -159,10 +159,10 @@ return function(t)
 	end)
 
 	t.test(
-		"textos do banner: até 32 letras (1 linha no celular); só os de REBIRTH, pós-tutorial, passam disso",
+		"textos do banner: até 32 letras (1 linha no celular); só o de REBIRTH, pós-tutorial, passa disso",
 		function()
 			for key, text in TutorialConfig.Text do
-				t.truthy(#text <= (if key == "RebirthGoal" or key == "RebirthNews" then 42 else 32))
+				t.truthy(#text <= (if key == "RebirthGoal" then 42 else 32))
 			end
 		end
 	)
@@ -267,15 +267,16 @@ return function(t)
 		t.equal(Tutorial.objectTip(true, false, false, false, true), "crate")
 	end)
 
-	t.test("unlocked: nada antes do resumo; Dust Devil só o menu; o resto no 1º rebirth", function()
+	t.test("unlocked: nada antes do resumo; Dust Devil só o menu e o SPRINT; o resto no 1º rebirth", function()
 		local sch = TutorialConfig.Reveal
 		local r = TutorialConfig.RevealLevel
 		t.equal(#Tutorial.unlocked(sch, -1, 99), 0)
 		t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
 		for _, level in { r, r + 1, 99 } do
 			local open = Tutorial.unlocked(sch, 99, level)
-			t.equal(#open, 1)
+			t.equal(#open, 2)
 			t.equal(open[1], "Menu")
+			t.equal(open[2], "Sprint")
 		end
 		t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
 	end)

@@ -48,15 +48,6 @@ return table.freeze({
 	Tick = 0.2, -- segundos entre as checagens do servidor
 	-- avisos grandes ao pegar (client/City/BigNotice): Y = fração da altura da tela; px de design (x altura / 720)
 	Notice = table.freeze({
-		XpY = 0.45,
-		XpW = 460,
-		XpH = 92,
-		XpSeconds = 0.8, -- XP que chega nesse tempo soma no mesmo número
-		XpMax = 2.5, -- segundos somando sem parar; depois voa para a barra e começa outro
-		XpTop = { 255, 244, 110 }, -- "+N XP": degradê amarelo com contorno preto
-		XpBottom = { 255, 176, 0 },
-		XpOutline = 7,
-		XpPunch = 1.16, -- cresce até isto a cada ganho
 		XpColor = { 120, 255, 130 }, -- título do cartão do buff de XP
 		NewsY = 0.31, -- cartão grande: buff, Gears, caixa nova
 		NewsW = 520,
@@ -174,6 +165,7 @@ return table.freeze({
 			Mult = 2,
 			Seconds = 30,
 			Label = "2x BUILDING DAMAGE",
+			Paid = true, -- só comprada: é uma das orbs raras do servidor
 		}),
 		tier({
 			Name = "Storm",
@@ -198,7 +190,7 @@ return table.freeze({
 			Weight = 0,
 			Share = 0.002,
 			MinXp = 0.5,
-			Size = 7.5,
+			Size = 10,
 			Color = { 40, 255, 110 },
 			Aura = 2.8,
 			Ring = 3,
@@ -219,13 +211,19 @@ return table.freeze({
 		MaxSeconds = 90,
 		RewardMaxSeconds = 1800, -- teto da soma dos buffs de prêmio de mesma força (Daily e Free Gifts)
 		Chance = 0.04, -- chance de cada orb de um grupinho novo ser de buff (raras), sorteada entre os BuffTiers
-		BuffTiers = table.freeze({ 4, 5, 6, 7 }), -- índices em Tiers, com peso (mesma ordem)
-		BuffWeights = table.freeze({ 40, 30, 20, 10 }),
+		BuffTiers = table.freeze({ 4, 5, 6 }), -- índices em Tiers, com peso (mesma ordem)
+		BuffWeights = table.freeze({ 40, 30, 20 }),
 		MaxOnField = 2, -- no máximo tantas orbs de buff ao mesmo tempo em volta do jogador
-		-- orb paga: sorteio à parte, por grupinho novo; entra como orb EXTRA (não muda a chance das outras)
-		PaidTier = 9,
-		PaidChance = 0.02,
-		PaidMaxOnField = 1,
+		-- ORBS RARAS (pagas): UMA por vez para o servidor inteiro, no mesmo lugar para todos, com aviso grande,
+		-- alternando os tipos. Quem encosta leva a janela de compra e a orb some do chão; sem compra, ela volta
+		-- ali para o próximo. Some de vez quando alguém compra ou depois de RareLife.
+		RareTiers = table.freeze({ 9, 7 }), -- 3x XP e 2x dano em construções
+		RareFirst = 150, -- segundos depois de o servidor ligar
+		RareEvery = 150, -- segundos entre uma sumir de vez e a próxima nascer
+		RareLife = 300, -- some depois disso, se ninguém comprar
+		RareHold = 120, -- janela sem resposta por tanto tempo: a orb volta ao chão
+		RareMin = 80, -- nasce a esta distância de um jogador sorteado
+		RareMax = 200,
 		-- Storm Orb: nasce sozinha a esta distância do jogador, de tempos em tempos
 		StormTier = 8,
 		StormEvery = 180, -- segundos entre uma e outra (por jogador, só com o jogador em partida)

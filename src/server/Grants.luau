@@ -41,6 +41,8 @@ local BUILTIN = {
 	Starter = true,
 	Forever = true,
 	XpBoost = true,
+	Scrap = true,
+	Gears = true,
 }
 
 -- Existe entrega para este tipo? (StoreService confere todos os produtos ao iniciar)
@@ -255,6 +257,18 @@ function Grants.deliver(player: Player, reward: Reward): string
 		text = giveForever(player, reward.Amount or 0)
 	elseif reward.Kind == "XpBoost" then
 		text = giveXpBoost(player, math.max(1, reward.Amount or 1))
+	elseif reward.Kind == "Scrap" or reward.Kind == "Gears" then
+		local w = PlayerData.wind(player)
+		local amount = reward.Amount or 0
+		if w and amount > 0 then -- "" = não entregue: o Roblox tenta de novo
+			if reward.Kind == "Scrap" then
+				w.Scrap += amount
+			else
+				w.Gears += amount
+			end
+			PlayerData.publishWind(player)
+			text = `{amount} {reward.Kind}`
+		end
 	elseif handlers[reward.Kind] then
 		text = handlers[reward.Kind](player, reward)
 	end

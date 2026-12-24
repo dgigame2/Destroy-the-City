@@ -236,7 +236,6 @@ function MenuController.init()
 		end
 		avoid("StarterHud", "StarterButton")
 		avoid("QuestHud", "Panel")
-		avoid("BuffHud", "Offer") -- a Column tem altura 0: o bloco que ocupa lugar é a oferta
 		avoid("TornadoHud", "SkipEvolveBox")
 		avoid("TornadoHud", "XpBar")
 		avoid("PvpHud", "Keys")

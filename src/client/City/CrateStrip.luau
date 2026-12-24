@@ -23,13 +23,14 @@ local localPlayer = Players.LocalPlayer
 
 local CrateStrip = {}
 CrateStrip.open = function() end :: () -> ()
+CrateStrip.showAuto = function(_crateId: string, _results: any) end :: (string, any) -> ()
 
 type Entry = { Id: string, Result: string }
 local items: { Entry } = {}
-local lastActive = -1e9
 local serial = 0
 local refresh: () -> () = function() end
 local slideFrom = 0
+local hiddenMode = false -- HIDE usado com AUTO OPEN ligado: só então a faixa aparece
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
@@ -54,13 +55,18 @@ function CrateStrip.push(_crateId: string, results: any)
 		table.remove(items)
 	end
 	slideFrom = count
-	lastActive = os.clock()
 	refresh()
 end
 
 -- janela fechada pelo HIDE: a faixa fica um tempo com "TAP FOR CRATES"
 function CrateStrip.hidden()
-	lastActive = os.clock()
+	hiddenMode = localPlayer:GetAttribute(cfg.Auto.Attribute) ~= nil
+	refresh()
+end
+
+-- janela de caixas aberta de novo: a faixa some
+function CrateStrip.shown()
+	hiddenMode = false
 	refresh()
 end
 
@@ -84,6 +90,22 @@ function CrateStrip.init()
 	root.Visible = false
 	root.Parent = gui
 
+	-- fundo escuro só atrás da faixa (BlurEffect borraria o jogo todo): duas camadas, a de fora mais fraca, para a borda ficar suave
+	for layer, pad in cfg.Backdrop.Pads do
+		local back = Instance.new("Frame")
+		back.Name = `Backdrop{layer}`
+		back.BackgroundColor3 = Color3.new(0, 0, 0)
+		back.BackgroundTransparency = cfg.Backdrop.Transparency[layer]
+		back.AnchorPoint = Vector2.new(0.5, 0.5)
+		back.Position = UDim2.fromScale(0.5, 0.5)
+		back.Size = UDim2.new(1, pad * 2, 1, pad * 2)
+		back.ZIndex = 0
+		back.Active = false
+		back.Parent = root
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, cfg.Backdrop.Radius + pad)
+		round.Parent = back
+	end
 	local slots: { { Frame: Frame, Icon: ImageLabel, Stroke: UIStroke } } = {}
 	for i = 1, cfg.Slots do
 		local frame = Instance.new("Frame")
@@ -182,8 +204,10 @@ function CrateStrip.init()
 		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
 		local tutorial = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
 		local crate = autoCrate()
-		local recent = os.clock() - lastActive < cfg.Linger
-		local show = not restricted and not tutorial and (crate ~= nil or recent)
+		if crate == nil then
+			hiddenMode = false
+		end
+		local show = not restricted and not tutorial and crate ~= nil and hiddenMode
 		root.Visible = show
 		if not show then
 			return
@@ -240,7 +264,10 @@ function CrateStrip.init()
 		end)
 	end
 
-	Remotes.event(Remotes.Names.Events.AutoCrateOpened).OnClientEvent:Connect(CrateStrip.push)
+	Remotes.event(Remotes.Names.Events.AutoCrateOpened).OnClientEvent:Connect(function(crateId: string, results: any)
+		CrateStrip.push(crateId, results)
+		CrateStrip.showAuto(crateId, results) -- com a janela aberta, a abertura aparece na animação normal
+	end)
 	for _, attribute in { cfg.Auto.Attribute, "Scrap", "PaidRandomRestricted", RewardsConfig.TutorialFlag } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh)
 	end

@@ -33,23 +33,29 @@ function PassSwitch.new(parent: Instance, title: string, z: number): Switch
 
 	local name = Style.heavy("Title", title, a.TextSize)
 	name.AnchorPoint = Vector2.new(0, 0.5)
-	name.Position = UDim2.new(0, 10, 0.5, -1)
-	name.Size = UDim2.new(0.42, 0, 0, a.TextSize + 4)
+	name.Position = UDim2.new(0, 10, 0.5, -3) -- -3: centro da face (a faixa de baixo tira 5, a borda 7)
+	name.Size = UDim2.new(1, -(a.SwitchW + 22), 1, -18) -- só a face -- o rótulo usa tudo até o interruptor: nunca passa por baixo dele
+	name.TextScaled = true
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = a.TextSize
+	cap.MinTextSize = 8
+	cap.Parent = name
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.ZIndex = z + 2
 	name.Parent = root
 	local sub = Style.heavy("Sub", "", a.SubSize)
 	sub.AnchorPoint = Vector2.new(1, 0.5)
-	sub.Position = UDim2.new(1, -(a.SwitchW + 16), 0.5, -1)
+	sub.Position = UDim2.new(1, -(a.SwitchW + 16), 0.5, -3)
 	sub.Size = UDim2.new(0.5, -(a.SwitchW + 16), 0, a.SubSize + 4)
 	sub.TextXAlignment = Enum.TextXAlignment.Right
 	sub.ZIndex = z + 2
+	sub.Visible = false -- o estado já aparece na cor da barra e na bolinha; o texto só tomava o lugar do rótulo
 	sub.Parent = root
 
 	local track = Instance.new("Frame")
 	track.Name = "Track"
 	track.AnchorPoint = Vector2.new(1, 0.5)
-	track.Position = UDim2.new(1, -8, 0.5, -1)
+	track.Position = UDim2.new(1, -8, 0.5, -3)
 	track.Size = UDim2.fromOffset(a.SwitchW, a.SwitchH)
 	track.ZIndex = z + 2
 	track.Parent = root

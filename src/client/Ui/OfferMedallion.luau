@@ -7,6 +7,8 @@ local OfferPalette = require(Shared.Config.OfferPalette)
 local Menu = require(script.Parent.Menu)
 local OfferFx = require(script.Parent.OfferFx)
 local ShopFx = require(script.Parent.ShopFx)
+local OfferFxConfig = require(Shared.Config.OfferFxConfig)
+local QualityTier = require(script.Parent.Parent.City.QualityTier)
 
 local OfferMedallion = {}
 
@@ -124,11 +126,64 @@ function OfferMedallion.mount(
 		holder:GetPropertyChangedSignal("Visible"):Connect(refresh),
 		button:GetPropertyChangedSignal("Visible"):Connect(refresh),
 	}
+
+	-- sunburst de fora: raios que passam da borda do selo (atrás de tudo, sem pegar clique), matiz abrindo em arco-íris
+	-- a partir de palette.Hue; gira devagar e pulsa. Um Tween de giro + um de pulso por selo, nada por quadro.
+	local B = OfferFxConfig.Burst
+	local burst = Menu.frame(button, 0, 0, 0, 0)
+	burst.Name = "OuterSunburst"
+	burst.AnchorPoint = Vector2.new(0.5, 0.5)
+	burst.Position = UDim2.fromScale(0.5, 0.5)
+	burst.Size = UDim2.fromOffset(diameter * B.Reach, diameter * B.Reach)
+	burst.ZIndex = 1
+	burst.Active = false
+	local bars = if QualityTier.current().Name == "Low" then B.BarsLow else B.Bars
+	for i = 0, bars - 1 do
+		local bar = Menu.frame(burst, 0, 0, 0, 0)
+		bar.Name = "Ray"
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.fromScale(0.5, 0.5)
+		bar.Size = UDim2.fromScale(B.Width, 1)
+		bar.Rotation = i * 180 / bars
+		bar.BackgroundTransparency = 0
+		bar.BackgroundColor3 = Color3.fromHSV((palette.Hue + i / bars * B.Spread) % 1, B.Sat, 1)
+		bar.ZIndex = 1
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.1, 0.55),
+			NumberSequenceKeypoint.new(0.3, B.Hold),
+			NumberSequenceKeypoint.new(0.7, B.Hold),
+			NumberSequenceKeypoint.new(0.9, 0.55),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = bar
+	end
+	local spin =
+		TweenService:Create(burst, TweenInfo.new(B.Spin, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {
+			Rotation = 360,
+		})
+	local pulse = TweenService:Create(
+		burst,
+		TweenInfo.new(B.PulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Size = UDim2.fromOffset(diameter * B.Reach * B.Pulse, diameter * B.Reach * B.Pulse) }
+	)
+	OfferFx.live(burst, function()
+		spin:Play()
+		pulse:Play()
+	end, function()
+		spin:Cancel()
+		pulse:Cancel()
+		burst.Rotation = 0
+		burst.Size = UDim2.fromOffset(diameter * B.Reach, diameter * B.Reach)
+	end)
 	-- jeito da SHOP: hover/aperto, brilho diagonal, faíscas no aro, mola ao aparecer e rajada no toque
 	ShopFx.button(button)
-	local gloss = OfferFx.shine(button, UDim.new(0.5, 0), 11)
+	local gloss = OfferFx.shine(button, UDim.new(0.5, 0), 11, OfferFxConfig.Gloss.Time, OfferFxConfig.Gloss.Rest)
 	gloss.ZIndex = 6
-	OfferFx.twinkle(button, { Vector2.new(0.16, 0.3), Vector2.new(0.86, 0.42), Vector2.new(0.3, 0.9) }, 7)
+	-- só dentro do disco e longe das faixas de texto (a de baixo aparecia como pontinho fora do selo)
+	OfferFx.twinkle(button, { Vector2.new(0.2, 0.25), Vector2.new(0.82, 0.3), Vector2.new(0.86, 0.55) }, 7)
 	if button:FindFirstChildOfClass("UIScale") then -- Hud.button já tem; sem ela, a escala é de quem chama
 		OfferFx.live(gloss, function()
 			OfferFx.enter(button)
@@ -144,6 +199,20 @@ function OfferMedallion.mount(
 		stop()
 	end)
 	refresh()
+end
+
+-- Elementos do selo se mexendo, igual nos três: ícone sobe/desce e inclina, título pulsa, faixa de baixo sobe/desce.
+-- Chamar depois de os elementos estarem no lugar (a posição de repouso é a de agora).
+function OfferMedallion.move(icon: GuiObject?, title: GuiObject?, strip: GuiObject?)
+	if icon then
+		OfferFx.float(icon, 0, true, false)
+	end
+	if title then
+		OfferFx.float(title, 0.3, false, true)
+	end
+	if strip then
+		OfferFx.float(strip, 0.55, false, false)
+	end
 end
 
 return OfferMedallion

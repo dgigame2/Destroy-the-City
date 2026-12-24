@@ -559,6 +559,10 @@ end
 
 -- Nível mudou: EVOLVE anima (a forma nova só aparece em ChangeAt); rebirth dá o clarão; o resto troca na hora.
 local function updateLevel(v: Visual, level: number, rebirths: number, dt: number, skin: unknown)
+	-- tela NEW TORNADO aberta: fica no modelo antigo; a troca anima quando ela fechar (LevelUpScreen)
+	if v.Own and v.Level > 0 and localPlayer:GetAttribute("LevelUpHold") == true then
+		return
+	end
 	if v.EvolveSeconds > 0 then
 		v.EvolveAge += dt
 		if level < v.Level or v.EvolveAge >= v.EvolveSeconds then
@@ -1229,6 +1233,7 @@ local function buildHud()
 	skipPrice.Size = UDim2.fromOffset(skipPrice.Size.X.Offset, 27)
 	skipPrice.TextScaled = true
 	skipPrice.ZIndex = 10
+	OfferMedallion.move(skipIcon, title, pricePill)
 	placeSkip()
 	-- só aparece depois de UiConfig.SkipEvolveAfter segundos na mesma forma (relógio zera ao trocar de forma)
 	local skipForm, skipSince = 0, os.clock()

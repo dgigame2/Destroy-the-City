@@ -1,7 +1,7 @@
 --!strict
 -- Avisos grandes no meio da tela, um cartão por vez (fila): buff que entrou, Gears liberadas, caixa que já dá para
--- comprar (BigNotice.show). Abaixo dele, o "+N XP" amarelo de todo XP ganho (soma o que vem em sequência e voa para a
--- barra de XP; quem chama é o TornadoJuice). O buff vem dos atributos Buff<Tipo>(Until). Medidas em OrbConfig.Notice.
+-- comprar (BigNotice.show). O buff vem dos atributos Buff<Tipo>(Until). Medidas em OrbConfig.Notice.
+-- O "+N XP" de cada construção não é daqui: client/City/GainNumbers.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,8 +13,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local C = require(Shared.Config.OrbConfig).Notice
 local Icons = require(Shared.Config.UiConfig).BuffHud.Icons
 
-local Options = require(script.Parent.Parent.Options)
-local Motion = require(script.Parent.Parent.Ui.Motion)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 
@@ -167,10 +165,6 @@ local function present(
 	end
 end
 
-local xpCard: Card? = nil
-local xpPunch: UIScale? = nil
-local total, since, waiting = 0, 0, 0
-
 local early: { { Icon: string, Title: string, Sub: string, Color: { number } } } = {}
 
 local function hideCard(c: Card)
@@ -197,46 +191,6 @@ function BigNotice.show(icon: string, title: string, sub: string, color: { numbe
 	end, "news:" .. title .. ":" .. sub)
 end
 
--- XP que acabou de entrar na barra.
-function BigNotice.xp(amount: number)
-	local c = xpCard
-	if c == nil or amount <= 0 or not Options.get().Numbers then
-		return
-	end
-	if NoticeQueue.busy() then
-		waiting += amount
-		return
-	end
-	local now = os.clock()
-	local running = c.Root.Visible
-	if running and (c.Flying or now - since > C.XpMax) then
-		waiting += amount
-		return
-	end
-	if running then
-		total += amount
-	else
-		total, since = amount, now
-	end
-	c.Title.Text = `+{math.max(1, math.floor(total + 0.5))} XP`
-	present(c, newsY() + C.XpY - C.NewsY, C.XpSeconds, C.BarY, function()
-		local hud = localPlayer.PlayerGui:FindFirstChild("TornadoHud")
-		local meter = hud and hud:FindFirstChild("XpMeter", true)
-		if meter and meter:IsA("GuiObject") then
-			Motion.pop(meter)
-		end
-		local left = waiting
-		waiting = 0
-		BigNotice.xp(left)
-	end, running)
-	local punch = xpPunch
-	if punch and running and not GuiService.ReducedMotionEnabled then
-		punch.Scale = C.XpPunch
-		TweenService:Create(punch, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-			:Play()
-	end
-end
-
 function BigNotice.init()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "BigNotice"
@@ -244,33 +198,7 @@ function BigNotice.init()
 	screen.DisplayOrder = 26 -- acima do escurecimento da seta (RebirthGuide 25); com janela aberta a tela toda some
 	screen.ScreenInsets = Enum.ScreenInsets.None
 	screen.Parent = localPlayer:WaitForChild("PlayerGui")
-	local xp = card(screen, C.XpY, C.XpW, C.XpH, Color3.new(1, 1, 1), false)
-	xp.Icon.Visible = false
-	xp.Title.AnchorPoint = Vector2.new(0.5, 0.5)
-	xp.Title.Position, xp.Title.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.86)
-	xp.Title.TextXAlignment = Enum.TextXAlignment.Center
-	local shade = Instance.new("UIGradient")
-	shade.Color = ColorSequence.new(rgb(C.XpTop), rgb(C.XpBottom))
-	shade.Rotation = 90
-	shade.Parent = xp.Title
-	local outline = xp.Title:FindFirstChildOfClass("UIStroke")
-	if outline then
-		outline.Thickness = C.XpOutline
-	end
-	local punch = Instance.new("UIScale")
-	punch.Parent = xp.Title
-	xpPunch = punch
-	xpCard = xp
 	newsCard = card(screen, C.NewsY, C.NewsW, C.NewsH, Color3.new(1, 1, 1), true)
-	NoticeQueue.onChanged(function(busy)
-		if busy then
-			hideCard(xp)
-		else
-			local amount = waiting
-			waiting = 0
-			BigNotice.xp(amount)
-		end
-	end)
 	for _, item in early do
 		BigNotice.show(item.Icon, item.Title, item.Sub, item.Color)
 	end
@@ -284,7 +212,9 @@ function BigNotice.init()
 			-- quem acabou de nascer pela 1ª vez já entra com o buff do dia: não cobre a 1ª instrução do tutorial
 			local ready = localPlayer:GetAttribute("TutorialDone") == true
 				or localPlayer:GetAttribute("TutorialFirstDestroy") == true
-			if ready and untilAt > before and mult > 1 and left > 0 then
+			-- 3x XP e dano são os comprados: já sai "YOU BOUGHT ..." (InterfaceController), sem o cartão grande
+			local bought = kind == "Build" or mult == 3
+			if ready and not bought and untilAt > before and mult > 1 and left > 0 then
 				BigNotice.show(
 					if kind == "Build" then Icons.Build elseif mult < 2 then Icons.XpLow else Icons.Xp,
 					`{string.format("%g", mult)}x {if kind == "Xp" then "XP" else "DAMAGE"}!`,

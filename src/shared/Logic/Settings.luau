@@ -18,6 +18,7 @@ export type Data = {
 	NameTags: boolean,
 	Notices: boolean,
 	RewardsDay: number, -- dia UTC (o mesmo da retenção) em que a aba REWARDS abriu sozinha; 0 = nunca
+	Title: string, -- título (name tag) escolhido: chave de Logic/Titles; "" = o automático (o de maior prioridade)
 }
 
 local Settings = {}
@@ -57,7 +58,7 @@ function Settings.keyAllowed(name: any): boolean
 end
 
 function Settings.default(): Data
-	local data: any = { Keys = table.clone(Settings.DefaultKeys), Quality = "Auto", RewardsDay = 0 }
+	local data: any = { Keys = table.clone(Settings.DefaultKeys), Quality = "Auto", RewardsDay = 0, Title = "" }
 	for k, v in PERCENTS do
 		data[k] = v
 	end
@@ -89,6 +90,10 @@ function Settings.sanitize(saved: any): Data
 	local day = saved.RewardsDay
 	if type(day) == "number" and day == day then
 		data.RewardsDay = math.clamp(math.floor(day), 0, 1e7)
+	end
+	local title = saved.Title
+	if type(title) == "string" and #title <= 24 and string.match(title, "^%a[%a%d]*$") ~= nil then
+		data.Title = title -- a posse é conferida onde o título é usado (PerkService), não aqui
 	end
 	if type(saved.Keys) == "table" then
 		local used = {}

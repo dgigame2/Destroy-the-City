@@ -7,13 +7,45 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProductConfig = require(Shared.Config.ProductConfig)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local Prices = require(Shared.Logic.Prices)
+
+local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
 local Grants = require(script.Parent.Grants)
+local GiftService = require(script.Parent.GiftService)
 local BundleStock = require(script.Parent.BundleStock)
 local RetentionService = require(script.Parent.RetentionService)
 
 local StoreService = {}
+
+-- Presente: a entrega espera o DataStore, então fica fora do Grants (que não pode esperar no meio).
+local function giftReceipt(player: Player, pass: string, receipt): boolean
+	local ok, status = pcall(GiftService.deliver, player, pass, receipt.PurchaseId, receipt.CurrencySpent)
+	if not ok or status == nil then
+		warn("[StoreService] gift not delivered", receipt.ProductId, status)
+		return false
+	end
+	-- esperou: o jogador pode ter saído, ou o mesmo recibo terminou em outra chamada
+	local entry = PlayerData.get(player)
+	if entry == nil then
+		return false
+	end
+	if PlayerData.markReceipt(player, receipt.PurchaseId) then
+		entry.GiftTo[pass] = nil
+		if status == "taken" then
+			local scrap = Prices.compensation(
+				receipt.CurrencySpent,
+				MonetizationConfig.ScrapPerRobux,
+				MonetizationConfig.FallbackScrap
+			)
+			Remotes.event(Remotes.Names.Events.Notice)
+				:FireClient(player, `Already owned: you got {Grants.compensate(player, scrap)}`)
+		end
+	end
+	return true
+end
 
 -- Compras com Robux (Developer Products).
 local function processReceipt(receipt): Enum.ProductPurchaseDecision
@@ -30,7 +62,14 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 	if product == nil then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if not PlayerData.hasReceipt(player, receipt.PurchaseId) then
+	if product.Grant.Kind == "GiftPass" or product.Grant.Kind == "Gift" then
+		if
+			not PlayerData.hasReceipt(player, receipt.PurchaseId)
+			and not giftReceipt(player, product.Grant.Id :: string, receipt)
+		then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+	elseif not PlayerData.hasReceipt(player, receipt.PurchaseId) then
 		-- entrega ANTES de marcar (sem espera entre os dois). Se a entrega der erro, nada é marcado e o Roblox tenta
 		-- de novo.
 		local ok, text = pcall(Grants.give, player, product.Grant, product.Icon, receipt.CurrencySpent)
@@ -103,7 +142,8 @@ function StoreService.init()
 	MarketplaceService.ProcessReceipt = processReceipt
 	task.delay(5, function() -- depois que todos os serviços registraram (TornadoService: SkipEvolve, ReviveEvolve)
 		for _, product in ProductConfig do
-			if not Grants.handles(product.Grant.Kind) then
+			local kind = product.Grant.Kind
+			if kind ~= "GiftPass" and kind ~= "Gift" and not Grants.handles(kind) then
 				warn("[StoreService] product without delivery:", product.Key, product.Grant.Kind)
 			end
 		end

@@ -9,7 +9,7 @@
 --     Shield.Spawn s (ShieldUntil, hora do servidor); protegido não ataca jogadores. Recompensa: ver PvpReward.
 --     Morte sem jogador (/kill, reset) segue a regra antiga (applyDeath).
 --   * Só luta quem tem até LevelGap níveis e RebirthGap rebirths de diferença (aviso para quem tenta); briga em andamento continua.
---   * Escudo na animação do EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura.
+--   * Escudo de Shield.Evolve s no EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -478,7 +478,7 @@ local function onPlayer(player: Player)
 		if level > lastLevel then
 			local seconds = Tornado.evolveSeconds(tcfg, lastLevel, level)
 			states[player].EvolveUntil = now() + seconds
-			shield(player, seconds)
+			shield(player, pcfg.Shield.Evolve)
 		end
 		lastLevel = level
 	end)

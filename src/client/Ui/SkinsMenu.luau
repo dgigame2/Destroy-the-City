@@ -149,10 +149,13 @@ function SkinsMenu.build(
 	local cards: { TextButton } = {}
 	-- Ícone de cada cartão = o Breeze naquela skin; a arte fica enquanto o modelo não existe.
 	local thumbs: { { Skin: string, Art: ImageLabel, View: ViewportFrame } } = {}
-	local cells = IndexLayout.grid(right.W, #options, look.Cols, look.OptionH, look.Gap)
+	-- as opções ficam numa lista com rolagem que termina acima da linha de estado e do botão (nada por baixo)
+	local list = Menu.scrollList(parent, 6 + right.X, right.W, look.ActionH + look.StateH + 6)
+	local cells, listH = IndexLayout.grid(right.W - look.ScrollBar, #options, look.Cols, look.OptionH, look.Gap)
+	list.CanvasSize = UDim2.fromOffset(0, listH + 4)
 	for i, option in options do
 		local c = cells[i]
-		local card = Menu.button(parent, "windowIndexTile", 6 + right.X + c.X, c.Y, c.W, c.H, 12, function()
+		local card = Menu.button(list, "windowIndexTile", c.X, c.Y, c.W, c.H, 12, function()
 			selected = option.Id
 			status = ""
 			refresh()

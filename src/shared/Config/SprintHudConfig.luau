@@ -2,7 +2,8 @@
 -- Botão SPRINT do HUD (client/City/SprintButton). Medidas em px DESENHADOS (a tela real, sem UIScale).
 return table.freeze({
 	W = 150,
-	H = 48, -- >= 48: alvo de toque do HUD
+	H = 58, -- >= 48: alvo de toque; a face útil é H - 12 (borda e faixa de baixo), cabe SPRINT + ON/OFF em duas linhas
+	TextGap = 9, -- px do centro da face até o centro de cada linha de texto
 	Gap = 14, -- vão acima dos botões PULL/SKILL (mínimo 8)
 	Edge = 6, -- vão até a borda direita
 	Icon = 30,

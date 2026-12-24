@@ -314,13 +314,14 @@ end
 
 -- Junta num Model só tudo que está vivo, montado e o nível já quebra (um Highlight nele acende todos).
 -- grid = onde procurar construções (nil = as do tutorial); radius negativo devolve tudo ao lugar.
--- Devolve também quantas construções e quantos objetos pequenos são.
+-- Devolve também quantas construções e quantos objetos pequenos são. keep = filtro extra por posição (trilha/região).
 function CityClient.groupTargets(
 	grid: SpatialGrid.Grid?,
 	x: number,
 	z: number,
 	radius: number,
-	level: number
+	level: number,
+	keep: ((id: number, x: number, z: number) -> boolean)?
 ): (Model?, number, number)
 	local s, folder = state, buildingsFolder
 	if not ready or s == nil or folder == nil then
@@ -335,10 +336,13 @@ function CityClient.groupTargets(
 	end
 	assert(group, "Targets")
 	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
+	local function kept(id: number): boolean
+		return keep == nil or keep(id, placements[id].X, placements[id].Z)
+	end
 	local wanted: { [Instance]: boolean } = {}
 	local count = 0
 	for _, id in SpatialGrid.queryCircle(grid or earlyGrid(), x, z, radius) do
-		if not s.Dead[id] and breakable(id, level, form) then
+		if not s.Dead[id] and breakable(id, level, form) and kept(id) then
 			local model = LodManager.model(id)
 			if model and model.Parent then
 				wanted[model] = true
@@ -348,7 +352,7 @@ function CityClient.groupTargets(
 	end
 	local small = 0
 	for _, id in SpatialGrid.queryCircle(props(), x, z, math.min(radius, TutorialConfig.TargetCue.PropRadius)) do
-		if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) then
+		if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) and kept(id) then
 			local model = LodManager.model(id)
 			if model and model.Parent then
 				wanted[model] = true
@@ -751,6 +755,29 @@ local function restoreBuilding(id: number)
 	lodAdd(id, true)
 end
 
+-- perf 23/12: um lote grande derruba dezenas de prédios; a queda é espalhada por quadros (FallBudget s por quadro,
+-- sempre pelo menos 1). O estado (vida/morto) continua imediato; só o desabamento na tela espera a vez.
+local fallQueue: { { Id: number, Cause: { Owner: number, Start: number }? } } = {}
+local fallQueued: { [number]: boolean } = {}
+local fallHead = 1
+
+local function drainFalls()
+	local started = os.clock()
+	while fallHead <= #fallQueue do
+		local item = fallQueue[fallHead]
+		fallHead += 1
+		if fallQueued[item.Id] then
+			fallQueued[item.Id] = nil
+			destroyBuilding(item.Id, true, item.Cause)
+			if os.clock() - started > QualityConfig.FallBudget then
+				return
+			end
+		end
+	end
+	table.clear(fallQueue)
+	fallHead = 1
+end
+
 local function applyEntries(entries: { Protocol.Entry }, animate: boolean, seq: number?)
 	local s = state :: CityState.State
 	local byId = if animate and seq then causes[seq] else nil
@@ -758,9 +785,19 @@ local function applyEntries(entries: { Protocol.Entry }, animate: boolean, seq: 
 		local before = s.Hp[e.Id]
 		local fell, revived = CityState.apply(s, e.Id, e.Hp, L)
 		if fell then
-			destroyBuilding(e.Id, animate, if byId then byId[e.Id] else nil)
+			local cause = if byId then byId[e.Id] else nil
+			if animate then
+				fallQueued[e.Id] = true
+				table.insert(fallQueue, { Id = e.Id, Cause = cause })
+			else
+				destroyBuilding(e.Id, false)
+			end
 		elseif revived then
-			restoreBuilding(e.Id)
+			if fallQueued[e.Id] then
+				fallQueued[e.Id] = nil -- voltou antes de cair na tela: fica de pé
+			else
+				restoreBuilding(e.Id)
+			end
 		-- vida igual também é dano: pouco demais para mudar o byte (prédio gigante)
 		elseif animate and before and s.Hp[e.Id] <= before then
 			for _, callback in damagedListeners do
@@ -954,6 +991,7 @@ local function build()
 	-- (~85 MB com 640 mil células). O servidor mantém tudo (MatchCity.groundAt usa Zone).
 	local grid = layout.Grid
 	grid.Zone, grid.Step, grid.District, grid.Edge, grid.Occupied, grid.Finish = nil, nil, nil, nil, nil, nil
+	RunService.Heartbeat:Connect(drainFalls)
 	-- aviso ao entrar/sair da SAFE ZONE (no lugar da placa)
 	local wasSafe = false
 	RunService.Heartbeat:Connect(function()

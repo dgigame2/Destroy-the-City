@@ -1,14 +1,12 @@
 --!strict
--- HUD dos buffs-orbs: uma ficha por buff ativo (ícone + tempo) e, na direita embaixo do painel QUESTS (City/QuestHud),
--- a oferta de compra discreta quando o servidor manda OrbOffer (amostra grátis já usada).
+-- HUD dos buffs-orbs: uma ficha por buff ativo (ícone + tempo) e a janela de compra quando o servidor manda OrbOffer
+-- (orb rara, ou amostra grátis já usada).
 -- Dados: atributos Buff<Kind> (multiplicador) e Buff<Kind>Until (fim, em workspace:GetServerTimeNow()) do jogador,
 -- gravados pelo Match/OrbService. A compra é dev product (Id 0 = vendas desligadas: mostra "SOON").
 
-local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -20,10 +18,9 @@ local Rewards = require(Shared.Logic.Rewards)
 local Remotes = require(Shared.Remotes)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
-local Motion = require(script.Parent.Parent.Ui.Motion)
+local PassModal = require(script.Parent.Parent.Ui.PassModal)
 local Style = require(script.Parent.Parent.Ui.Style)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
-local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local look = UiConfig.BuffHud
 local KINDS = { "Xp", "Build" }
@@ -55,16 +52,6 @@ function BuffHud.init()
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
-
-	-- coluna na direita; a oferta
-	local column = Instance.new("Frame")
-	column.Name = "Column"
-	column.BackgroundTransparency = 1
-	column.AnchorPoint = Vector2.new(1, 0)
-	column.Size = UDim2.fromOffset(look.W, 0)
-	column.Parent = gui
-	local fit = Instance.new("UIScale")
-	fit.Parent = column
 
 	-- buffs: fila de ícones grandes com o tempo embaixo ("0:43"), no canto de baixo à esquerda (no toque: logo acima
 	-- da barra de HP, porque o canto é do analógico). Ícones provisórios em UiConfig.BuffHud.Icons.
@@ -134,43 +121,9 @@ function BuffHud.init()
 		end
 	end
 
-	-- oferta: um botão só, "2x XP 30s" + "BUY" dentro (desliza da direita)
-	local offer = Menu.frame(column, 0, 0, look.W, look.Offer)
-	offer.Name = "Offer"
-	offer.Visible = false
-	local offerId = 0
-	local offerAvailable = false
-	local buy = Menu.button(offer, "shopBlocked", 0, 0, look.W, look.Offer, 16, function()
-		if offerId > 0 then
-			MarketplaceService:PromptProductPurchase(localPlayer, offerId)
-		else
-			InterfaceController.toast("COMING SOON")
-		end
-	end)
-	local offerText = Menu.label(buy, look.W / 2, 22, "", 14)
-	local buyText = Menu.label(buy, look.W / 2, 52, "BUY", 17)
-
-	-- lugar: embaixo do painel de XP / QUESTS, encostado na direita
+	local fit = Instance.new("UIScale") -- só a medida da tela (as fichas copiam)
 	local function place()
 		fit.Scale = math.max(Style.hudScale(gui), look.MinScale)
-		local origin = gui.AbsolutePosition
-		local top = look.Gap
-		for _, path in { { "TornadoHud", "XpBar" }, { "QuestHud", "Panel" } } do
-			local screen = playerGui:FindFirstChild(path[1])
-			local item = screen and screen:FindFirstChild(path[2])
-			if item and item:IsA("GuiObject") and screen:IsA("ScreenGui") and screen.Enabled and item.Visible then
-				local right = item.AbsolutePosition.X + item.AbsoluteSize.X - origin.X
-				-- só conta o que está na mesma faixa da direita (a coluna tem look.W de largura)
-				if right > gui.AbsoluteSize.X - look.W * fit.Scale - look.Gap then
-					top = math.max(top, item.AbsolutePosition.Y + item.AbsoluteSize.Y - origin.Y + look.Gap)
-				end
-			end
-		end
-		Motion.glide(
-			column,
-			UDim2.new(1, if UserInputService.TouchEnabled then -4 else -look.Gap, 0, top),
-			`{gui.AbsoluteSize.X}x{gui.AbsoluteSize.Y}`
-		)
 	end
 	Style.onResize(gui, place)
 
@@ -192,8 +145,6 @@ function BuffHud.init()
 
 	local function refresh()
 		local now = Workspace:GetServerTimeNow()
-		local hidden = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
-		column.Visible = not hidden -- Visible, não Enabled: o Menu.focus liga/desliga as ScreenGuis
 		for _, kind in KINDS do
 			local mult = localPlayer:GetAttribute("Buff" .. kind)
 			local untilAt = localPlayer:GetAttribute("Buff" .. kind .. "Until")
@@ -220,67 +171,52 @@ function BuffHud.init()
 		stack()
 	end
 
-	local serial = 0
-	local function hideOffer(id: number)
-		if id ~= serial or not offer.Visible then
-			return
-		end
-		serial += 1
-		local mine = serial
-		local out = TweenService:Create(
-			offer,
-			TweenInfo.new(look.Out, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Position = UDim2.fromOffset(look.W + look.Gap * 2, offer.Position.Y.Offset) }
-		)
-		out.Completed:Connect(function()
-			if mine == serial then
-				offer.Visible = false
+	-- janela de compra no estilo do SPRINT, no meio da tela (nada no canto); fecha sozinha quando o buff chega
+	local closeOffer: (() -> ())? = nil
+	local offerKind, offerMult = "", 0
+	for _, kind in KINDS do
+		localPlayer:GetAttributeChangedSignal("Buff" .. kind):Connect(function()
+			local mult = localPlayer:GetAttribute("Buff" .. kind)
+			if closeOffer and kind == offerKind and type(mult) == "number" and mult >= offerMult then
+				closeOffer()
+				closeOffer = nil
 			end
 		end)
-		out:Play()
 	end
-
-	Remotes.event(Remotes.Names.Events.OrbOffer).OnClientEvent:Connect(function(name: string, label: string, id: number)
-		if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
-			return
-		end
-		local tier = tierByName(name)
-		local seconds = tier and tier.Seconds
-		offerText.Text = if seconds then `{label}  {seconds}s` else label
-		offerId = if type(id) == "number" then id else 0
-		local available = offerId > 0
-		if available ~= offerAvailable then
-			offerAvailable = available
-			Menu.repaint(buy, if available then "shopBuy" else "shopBlocked", 16)
-		end
-		Style.shopCaption(offerText, available)
-		Style.shopCaption(buyText, available)
-		buyText.Text = if available then "BUY" else "SOON"
-		if offerId > 0 then
+	Remotes.event(Remotes.Names.Events.OrbOffer).OnClientEvent
+		:Connect(function(name: string, _label: string, id: number)
+			local tier = tierByName(name)
+			local function decline() -- orb rara sem compra: o servidor devolve ao chão (ignora se não era ela)
+				Remotes.event(Remotes.Names.Events.OrbDecline):FireServer()
+			end
+			if
+				localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+				or not tier
+				or type(id) ~= "number"
+				or id <= 0
+			then
+				decline()
+				return
+			end
+			offerKind, offerMult = tier.Kind, tier.Mult
 			task.spawn(function()
-				local ok, info =
-					pcall(MarketplaceService.GetProductInfo, MarketplaceService, offerId, Enum.InfoType.Product)
-				if ok and info and info.PriceInRobux and offerId == id then
-					buyText.Text = `BUY  {Style.Robux}{info.PriceInRobux}`
-				end
+				local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, Enum.InfoType.Product)
+				local price = if ok and info and info.PriceInRobux then tostring(info.PriceInRobux) else ""
+				local build = tier.Kind == "Build"
+				closeOffer = PassModal.product(
+					tier.Label,
+					if build then look.Icons.Build else look.Icons.Xp,
+					if build
+						then `{tier.Mult}x damage to buildings for {tier.Seconds} seconds!`
+						else `{tier.Label} for {tier.Seconds} seconds!`,
+					price,
+					function()
+						MarketplaceService:PromptProductPurchase(localPlayer, id)
+					end,
+					decline
+				)
 			end)
-		end
-		serial += 1
-		local mine = serial
-		offer.Visible = true -- antes do refresh: as fichas de buff saem e a oferta pega o lugar delas
-		place()
-		refresh()
-		local y = offer.Position.Y.Offset
-		if GuiService.ReducedMotionEnabled then
-			offer.Position = UDim2.fromOffset(0, y)
-		else
-			offer.Position = UDim2.fromOffset(look.W + look.Gap * 2, y)
-			TweenService
-				:Create(offer, TweenInfo.new(look.In, Enum.EasingStyle.Back), { Position = UDim2.fromOffset(0, y) })
-				:Play()
-		end
-		task.delay(look.OfferSeconds, hideOffer, mine)
-	end)
+		end)
 
 	for _, kind in KINDS do
 		localPlayer:GetAttributeChangedSignal("Buff" .. kind):Connect(refresh)

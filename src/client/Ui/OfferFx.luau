@@ -104,7 +104,7 @@ function OfferFx.live(root: GuiObject, start: () -> (), stop: () -> ())
 end
 
 -- Faixa de brilho diagonal que passa sobre `target`. Devolve o Frame (esconder = desligar).
-function OfferFx.shine(target: GuiObject, radius: UDim, inset: number?): Frame
+function OfferFx.shine(target: GuiObject, radius: UDim, inset: number?, time: number?, rest: number?): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = "Shine"
 	frame.BackgroundColor3 = WHITE
@@ -126,7 +126,14 @@ function OfferFx.shine(target: GuiObject, radius: UDim, inset: number?): Frame
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	g.Parent = frame
-	local info = TweenInfo.new(C.Shine, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, C.ShineRest)
+	local info = TweenInfo.new(
+		time or C.Shine,
+		Enum.EasingStyle.Linear,
+		Enum.EasingDirection.Out,
+		-1,
+		false,
+		rest or C.ShineRest
+	)
 	local tween = TweenService:Create(g, info, { Offset = Vector2.new(1, 0) })
 	frame.Parent = target
 	-- parado, a faixa fica fora do quadro (Offset -1): nada branco aparece
@@ -137,6 +144,40 @@ function OfferFx.shine(target: GuiObject, radius: UDim, inset: number?): Frame
 		g.Offset = Vector2.new(-1, 0)
 	end)
 	return frame
+end
+
+-- Elementos do selo se mexendo: sobe/desce e inclina (target) e/ou pulsa de tamanho (beat). `phase` atrasa o início
+-- para os elementos não irem juntos. Só roda com o selo à mostra (live); parado, volta ao lugar de origem.
+function OfferFx.float(target: GuiObject, phase: number, tilt: boolean, beat: boolean)
+	local F = C.Float
+	local home, turn = target.Position, target.Rotation
+	local info = TweenInfo.new(F.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, phase)
+	local tweens: { Tween } = {}
+	local scale: UIScale? = nil
+	if beat then
+		scale = Instance.new("UIScale")
+		scale.Parent = target
+		table.insert(tweens, TweenService:Create(scale, info, { Scale = F.Beat }))
+	else
+		local goal: { [string]: any } = { Position = home - UDim2.fromOffset(0, F.Rise) }
+		if tilt then
+			goal.Rotation = turn + F.Tilt
+		end
+		table.insert(tweens, TweenService:Create(target, info, goal))
+	end
+	OfferFx.live(target, function()
+		for _, tween in tweens do
+			tween:Play()
+		end
+	end, function()
+		for _, tween in tweens do
+			tween:Cancel()
+		end
+		target.Position, target.Rotation = home, turn
+		if scale then
+			scale.Scale = 1
+		end
+	end)
 end
 
 local function diamond(parent: GuiObject, z: number): Frame

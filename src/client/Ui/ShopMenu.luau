@@ -20,6 +20,7 @@ local ProductConfig = require(Shared.Config.ProductConfig)
 local ShopFxConfig = require(Shared.Config.ShopFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local RetentionConfig = require(Shared.Config.RetentionConfig)
 local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
 local BundleFormArt = require(Shared.Config.BundleFormArtConfig)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
@@ -32,12 +33,14 @@ local OfferPalette = require(Shared.Config.OfferPalette)
 local Menu = require(script.Parent.Menu)
 local NativeText = require(script.Parent.NativeText)
 local ShopMotion = require(script.Parent.ShopMotion)
+local Feedback = require(script.Parent.Parent.Feedback)
 local ShopFx = require(script.Parent.ShopFx)
 local StarterCard = require(script.Parent.StarterCard)
 local OfferStage = require(script.Parent.OfferStage)
 local ProgressBar = require(script.Parent.ProgressBar)
 local WindConfig = require(Shared.Config.WindConfig)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local PassModal = require(script.Parent.PassModal)
 
 local localPlayer = Players.LocalPlayer
 local icons = MonetizationConfig.Icons
@@ -68,14 +71,27 @@ end
 
 local PRICE_SIZE = 17 -- todos os preços e botões do Shop com o mesmo tamanho de texto
 local CONFIRM_SECONDS = 3
-local pending: { Button: GuiButton, Hint: Frame }? = nil
-
-local function cancelConfirm()
+local CLICK_SLOP = 12 -- px: mexeu mais que isso, era arrastar a rolagem, não clique
+local HINT_OUT = 0.14 -- contorno apagando
+local pending: { Button: GuiButton, Label: TextLabel, Text: string, Ring: Frame }? = nil
+local function cancelConfirm(animated: boolean?)
 	local current = pending
 	pending = nil
-	if current then
-		current.Hint:Destroy()
+	if not current then
+		return
 	end
+	current.Label.Text = current.Text
+	local ring = current.Ring
+	local line = ring:FindFirstChildOfClass("UIStroke")
+	if not animated or GuiService.ReducedMotionEnabled or not line then
+		ring:Destroy()
+		return
+	end
+	local out = TweenService:Create(line, TweenInfo.new(HINT_OUT), { Transparency = 1 })
+	out.Completed:Once(function()
+		ring:Destroy()
+	end)
+	out:Play()
 end
 
 -- Cartões vivos da montagem atual (Key da oferta) e o estado de compra de cada um. O estado é só desenho e sobrevive
@@ -146,6 +162,12 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	end
 end)
 
+-- modo presente: a mesma loja, mas cada botão dá de presente (produto "Gift_<chave>") e o que EU já tenho não trava nada
+local giftActive = false
+local function sellKey(key: string): string
+	return if giftActive then "Gift_" .. key else key
+end
+
 local function refuse(key: string, text: string)
 	purchase(key, "cancel")
 	InterfaceController.toast(text)
@@ -161,6 +183,34 @@ local function passBundle(key: string): MonetizationConfig.Bundle?
 end
 
 local function buyProduct(key: string)
+	if giftActive then
+		-- presente: nome e ícone da oferta para o PassModal escolher o jogador; o servidor confere o resto e responde em texto
+		if key == "Starter" and decoded("Perks").Starter ~= true then
+			refuse(key, "GET YOUR OWN FIRST")
+			return
+		end
+		if stock[key] == 0 then
+			refuse(key, "SOLD OUT")
+			return
+		end
+		local gift = nil
+		for _, product in ProductConfig do
+			if product.Key == "Gift_" .. key and product.ProductId ~= 0 then
+				gift = product
+			end
+		end
+		if gift == nil then
+			refuse(key, "COMING SOON")
+			return
+		end
+		local bundle = passBundle(key)
+		PassModal.pick({
+			Key = key,
+			Name = if bundle then bundle.Name else (string.gsub(gift.Name, "^Gift: ", "")),
+			Icon = icons.Gift,
+		})
+		return
+	end
 	local pass = passBundle(key)
 	if pass then
 		if not Ledger.enabled(pass.PassMode, pass.PassLaunchEnabled, pass.GamePassId) then
@@ -222,44 +272,105 @@ local function priceButton(
 	onSale: boolean,
 	onClick: () -> (),
 	key: string, -- oferta (estado de compra e ShopFx)
-	blockedText: string?
+	blockedText: string?,
+	verb: string?
 )
 	local buyable = not owned and onSale
 	local theme = if buyable then "shopBuy" elseif owned then "shopOwned" else "shopBlocked"
 	local button = Menu.button(parent, theme, x, y, w, h, 11, nil, true)
 	ShopFx.button(button)
+	local label: TextLabel
 	if not owned then
-		button.Activated:Connect(function()
-			if not onSale or (pending and pending.Button == button) then
-				cancelConfirm()
-				if onSale then
-					purchase(key, "prompt")
-				end
-				onClick()
+		-- compra: direto no botão, ou o 2º clique no cartão
+		local function buy()
+			for i = 0, 2 do -- pim pim pim: três toques subindo de tom
+				task.delay(i * 0.11, function()
+					Feedback.play("LevelUpRow", { NoNumber = true, Pitch = 1 + i * 0.2 })
+				end)
+			end
+			cancelConfirm(true)
+			if onSale then
+				purchase(key, "prompt")
+			end
+			onClick()
+		end
+		-- clique no cartão, FORA do botão: arma o "CLICK AGAIN TO BUY!"
+		local function activate()
+			if pending and pending.Button == button then
+				buy()
 				return
 			end
-			cancelConfirm()
-			local hint = Style.block("BuyConfirm", "shopData", UDim2.fromOffset(w + 12, 28), 12, 8)
-			hint.AnchorPoint = Vector2.new(0.5, 1)
-			hint.Position = UDim2.new(0.5, 0, 0, -3)
-			local label = Style.heavy("Text", "CLICK AGAIN TO BUY!", 13)
-			label.Size = UDim2.new(1, -6, 1, -2)
-			label.Position = UDim2.fromOffset(3, 0)
-			label.ZIndex = 13
-			label.Parent = hint
-			hint.Parent = button
-			local current = { Button = button, Hint = hint }
+			cancelConfirm(true) -- a etiqueta de outra oferta some animada enquanto a nova aparece
+			if blockedText == "SOLD OUT" then
+				onClick() -- esgotado / sem estoque confirmado: aviso direto, sem etiqueta
+				return
+			end
+			-- contorno dourado no cartão inteiro da oferta armada; some junto com a etiqueta
+			local ring = Instance.new("Frame")
+			ring.Name = "ArmedRing"
+			ring.BackgroundTransparency = 1
+			ring.Size = UDim2.fromScale(1, 1)
+			ring.ZIndex = 59
+			local ringCorner = Instance.new("UICorner")
+			local cardCorner = parent:FindFirstChildOfClass("UICorner")
+			ringCorner.CornerRadius = if cardCorner then cardCorner.CornerRadius else UDim.new(0, 16)
+			ringCorner.Parent = ring
+			local ringLine = Instance.new("UIStroke")
+			ringLine.Color = Color3.fromRGB(255, 201, 60)
+			ringLine.Thickness = 4
+			ringLine.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ringLine.Parent = ring
+			ring.Parent = parent
+			Feedback.play("LevelUpRow", { NoNumber = true, Pitch = 1 })
+			-- o aviso troca o texto do próprio botão (mantém o preço): nada cobre o ícone nem a quantidade
+			local current = { Button = button, Label = label, Text = label.Text, Ring = ring }
+			label.Text = `CLICK AGAIN  {Style.Robux} {price}`
 			pending = current
 			task.delay(CONFIRM_SECONDS, function()
 				if pending == current then
-					cancelConfirm()
+					cancelConfirm(true)
 				end
 			end)
+		end
+		button.Activated:Connect(function()
+			if blockedText == "SOLD OUT" then
+				onClick()
+			else
+				buy()
+			end
 		end)
+		-- o resto do cartão pede confirmação; o toque no próprio botão não conta aqui, e arrastar a rolagem (toque ou
+		-- mouse) passa de CLICK_SLOP px e também não
+		if parent:IsA("GuiObject") then
+			local startAt: Vector3? = nil
+			local startKind: Enum.UserInputType? = nil
+			parent.InputBegan:Connect(function(input: InputObject)
+				local kind = input.UserInputType
+				if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+					startAt, startKind = input.Position, kind
+				end
+			end)
+			parent.InputEnded:Connect(function(input: InputObject)
+				local from = startAt
+				if from and input.UserInputType == startKind and (input.Position - from).Magnitude < CLICK_SLOP then
+					startAt = nil
+					local gui = localPlayer:FindFirstChildOfClass("PlayerGui")
+					for _, object in gui and gui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y) or {} do
+						if object == button or object:IsDescendantOf(button) then
+							return
+						end
+					end
+					activate()
+				end
+			end)
+		end
 	end
-	local text = if owned then "OWNED" elseif buyable then `BUY  {Style.Robux} {price}` else blockedText or "COMING SOON"
+	local text = if owned
+		then "OWNED"
+		elseif buyable then `{verb or "BUY"}  {Style.Robux} {price}`
+		else blockedText or "COMING SOON"
 	local face = button:FindFirstChild("Face") or button
-	local label = Menu.label(face, w / 2, Menu.mid(h), text, PRICE_SIZE)
+	label = Menu.label(face, w / 2, Menu.mid(h), text, PRICE_SIZE)
 	Menu.fitText(label, w)
 	label.Size = UDim2.fromOffset(label.Size.X.Offset, math.min(label.Size.Y.Offset, h - 12))
 	label.TextScaled = true
@@ -272,6 +383,18 @@ local function priceButton(
 end
 
 local function productOnSale(key: string): boolean
+	if giftActive then -- presente: vale o produto Gift_<chave>; bundle limitado também precisa de estoque
+		if passBundle(key) and (stock[key] or 0) <= 0 then
+			return false
+		end
+		key = "Gift_" .. key
+		for _, product in ProductConfig do
+			if product.Key == key then
+				return product.ProductId ~= 0
+			end
+		end
+		return false
+	end
 	local pass = passBundle(key)
 	if pass then
 		local left = stock[key]
@@ -289,6 +412,15 @@ local function productOnSale(key: string): boolean
 end
 
 local function priceOf(key: string): string
+	if giftActive then
+		key = "Gift_" .. key
+		for _, product in ProductConfig do
+			if product.Key == key then
+				return product.PriceLabel
+			end
+		end
+		return "?"
+	end
 	local pass = passBundle(key)
 	if pass then
 		return Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(key)), "SOON")
@@ -400,7 +532,7 @@ local function bundlePage(
 		detail.TextYAlignment = Enum.TextYAlignment.Top
 	end
 	OfferStage.hairline(card, SIDE_X, 131, SIDE_W)
-	local owned = perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true
+	local owned = not giftActive and perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true -- presente: o meu não trava
 	local left = if bundle.Limit > 0 then stock[bundle.Key] else nil
 	local fraction, stockCopy = BundleInventory.bar(bundle.Limit, left, stockChecked)
 	if stockCopy then
@@ -453,7 +585,7 @@ local function bundlePage(
 		info(textX, 186, textW, "Breathes fire", 9.5, nil, 16)
 	else
 		info(textX, 164, textW, "EQUIP IT IN", 12.5, YELLOW, 20)
-		info(textX, 181, textW, "INDEX > SKINS", 12.5, nil, 20)
+		info(textX, 181, textW, "INDEX > COSMETICS", 12.5, nil, 20)
 	end
 	-- aviso claro: botão que já abre a skin no INDEX
 	local where = Menu.button(
@@ -494,7 +626,8 @@ local function bundlePage(
 				buyProduct(bundle.Key)
 			end,
 			bundle.Key,
-			if bundle.Limit > 0 and left == nil then stockCopy else nil
+			if bundle.Limit > 0 and left == nil then stockCopy else nil,
+			if giftActive then "GIFT" else nil
 		)
 	end
 	local sale = productOnSale(bundle.Key)
@@ -543,12 +676,27 @@ end
 
 local function starter(pane: Instance, scroll: ScrollingFrame, perks: any)
 	local pack = MonetizationConfig.Starter
-	local owned = perks.Starter == true
-	local sale = productOnSale(pack.Key)
+	local mine = perks.Starter == true
+	local owned = mine and not giftActive
+	local needOwn = giftActive and not mine -- presente: só quem já tem o próprio Starter Pack pode dar
+	local sale = productOnSale(pack.Key) and not needOwn
 	local fx = StarterCard.strip(pane, scroll, CARD_Y, owned, sale, function(_card, x, y, w, h)
-		local button, label = priceButton(_card, x, y, w, h, pack.Price, owned, sale, function()
-			buyProduct(pack.Key)
-		end, pack.Key)
+		local button, label = priceButton(
+			_card,
+			x,
+			y,
+			w,
+			h,
+			if giftActive then priceOf(pack.Key) else pack.Price,
+			owned,
+			sale,
+			function()
+				buyProduct(pack.Key)
+			end,
+			pack.Key,
+			if needOwn then "GET YOUR OWN FIRST" else nil,
+			if giftActive then "GIFT" else nil
+		)
 		if sale and not owned then
 			StarterCard.bindPrice(label, true, "BUY  ")
 		end
@@ -569,9 +717,9 @@ local function forever(pane: Instance, scroll: ScrollingFrame, perks: any)
 	)
 	Menu.fitText(intro, PW)
 	intro.TextScaled = true
-	local have = tonumber(perks.Forever) or 0
+	local have = if giftActive then 0 else tonumber(perks.Forever) or 0 -- presente: qualquer degrau, o meu não trava
 	for step, def in MonetizationConfig.Forever do
-		local nextOne = step == have + 1
+		local nextOne = giftActive or step == have + 1
 		local theme = if nextOne then "offerGold" elseif step <= have then "shopPanel" else "shopBlocked"
 		local card =
 			Menu.block(pane, theme, 6 + ((step - 1) % 3) * 202, 20 + ((step - 1) // 3) * 115, 196, 111, 16, false)
@@ -580,9 +728,22 @@ local function forever(pane: Instance, scroll: ScrollingFrame, perks: any)
 		Menu.label(card, 154, 28, "XP\nFOREVER", 9.5)
 		if step <= have or nextOne then
 			local sale = nextOne and productOnSale(def.Key)
-			local button, label = priceButton(card, 12, 49, 172, 44, def.Price, step <= have, sale, function()
-				buyProduct(def.Key)
-			end, def.Key)
+			local button, label = priceButton(
+				card,
+				12,
+				49,
+				172,
+				44,
+				if giftActive then priceOf(def.Key) else def.Price,
+				step <= have,
+				sale,
+				function()
+					buyProduct(def.Key)
+				end,
+				def.Key,
+				nil,
+				if giftActive then "GIFT" else nil
+			)
 			enliven(scroll, card, icon, def.Key, "Forever", step, sale, button, label)
 		else
 			-- Degraus indisponíveis: somente o cadeado central, sem texto de compra.
@@ -596,16 +757,24 @@ end
 -- largura toda. Os seis cabem numa página (3 x 2). Cor de fundo por passe (Config). Texto longo (VIP) mostra um
 -- resumo e o botão "i" abre tudo.
 local PASS_W, PASS_H = 196, 120
-local function passes(pane: Instance, scroll: ScrollingFrame, owned: any)
-	for k, pass in MonetizationConfig.Passes do
-		if pass.ShopHidden then
+local VIP_TOP, VIP_H, VIP_GAP, VIP_BUY_W = 48, 62, 8, 240 -- grade do VIP PERKS (3 x 2) e o botão de compra embaixo
+local function ordinal(n: number): string
+	return if n == 1 then "1st" elseif n == 2 then "2nd" elseif n == 3 then "3rd" else `{n}th`
+end
+-- gift: modo presente (todos os passes, inclusive os ShopHidden; o botão escolhe o jogador). 6 cartões por página a partir de first.
+local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: boolean?, first: number?)
+	local from = first or 1
+	for k = from, math.min(from + 5, #MonetizationConfig.Passes) do
+		local pass = MonetizationConfig.Passes[k]
+		if pass.ShopHidden and not gift then
 			continue -- fica no fim da lista: não abre buraco na grade
 		end
+		local slot = k - from
 		local card = Menu.block(
 			pane,
 			pass.Theme,
-			6 + ((k - 1) % 3) * (PASS_W + 6),
-			CARD_Y + ((k - 1) // 3) * (PASS_H + 6),
+			6 + (slot % 3) * (PASS_W + 6),
+			CARD_Y + (slot // 3) * (PASS_H + 6),
 			PASS_W,
 			PASS_H,
 			16,
@@ -630,27 +799,94 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any)
 			9.5
 		)
 		text.TextXAlignment = Enum.TextXAlignment.Center
-		local have, sale = owned[pass.Key] == true, pass.PassId ~= 0
-		local button, label = priceButton(card, 12, 60, 172, 44, pass.Price, have, sale, function()
-			if pass.PassId == 0 then
+		local giftKey = "Gift_" .. pass.Key
+		local key = if gift then giftKey else pass.Key
+		local have = not gift and owned[pass.Key] == true
+		local sale = if gift then productOnSale(giftKey) else pass.PassId ~= 0
+		local price = if gift
+			then Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(giftKey)), priceOf(giftKey))
+			else pass.Price
+		local function buy()
+			if gift and sale then
+				PassModal.pick(pass.Key) -- presente: escolhe o jogador (o servidor abre a compra)
+			elseif gift or pass.PassId == 0 then
 				InterfaceController.toast("COMING SOON")
 			else
 				MarketplaceService:PromptGamePassPurchase(localPlayer, pass.PassId)
 			end
-		end, pass.Key)
-		enliven(scroll, card, icon, pass.Key, pass.Key, k, sale and not have, button, label)
-		if pass.Short then -- "i": todos os benefícios antes de comprar (sem hover)
+		end
+		local button, label =
+			priceButton(card, 12, 60, 172, 44, price, have, sale, buy, key, nil, if gift then "GIFT" else nil)
+		enliven(scroll, card, icon, key, pass.Key, k, sale and not have, button, label)
+		if pass.Short then -- "i": VIP PERKS, grade 3 x 2 com os números do config, e a compra no pé da janela
 			local sheet = Menu.block(pane, "shopShell", 6, CARD_Y, PW, CARD_H, 16, false) -- cobre a página
 			sheet.ZIndex = 6
 			sheet.Visible = false
-			Menu.label(sheet, PW / 2, 28, pass.Name, 20)
-			Menu.paragraph(sheet, 60, 60, PW - 120, 100, pass.Text, 14)
-			local close = Menu.button(sheet, "shopNav", PW / 2 - 70, CARD_H - 58, 140, 46, 11, function()
+			local body: Frame? = nil -- montado ao abrir e destruído ao fechar: os cartões só animam com a janela à vista
+			local function hide()
+				cancelConfirm()
 				sheet.Visible = false
-			end)
-			Menu.label(close, 70, Menu.mid(46), "BACK", 15)
+				if body then
+					body:Destroy()
+					body = nil
+				end
+			end
 			local function show()
+				if body then
+					return
+				end
 				sheet.Visible = true
+				local b = Menu.frame(sheet, 0, 0, PW, CARD_H)
+				body = b
+				Menu.label(b, PW / 2, 24, "VIP PERKS", 22)
+				local close = Menu.button(b, "shopNav", PW - 50, 8, 38, 38, 12, hide)
+				close.Name = "Close" -- a etiqueta CLICK AGAIN TO BUY! deixa este canto livre
+				Menu.label(close, 19, Menu.mid(38), "X", 17)
+				local vip = MonetizationConfig.Vip
+				local goals = RetentionConfig.GoalCount + vip.ExtraGoals
+				local perks = {
+					{ icons.Xp, percent(MonetizationConfig.VipXp), "XP" },
+					{ UiConfig.BuffHud.Icons.XpLow, percent(vip.BuffTime - 1), "BUFF TIME" },
+					{ icons.ScrapBig, `{vip.LoginMult}x`, "DAILY SCRAP" },
+					{ icons.Arrows, "ORB", "MAGNET" },
+					{ icons.Star, ordinal(goals), "DAILY GOAL" },
+					{ icons.Crown, "GOLD", "TAG + CHAT" },
+				}
+				local cw, ch, gap = (PW - 28 - 2 * VIP_GAP) // 3, VIP_H, VIP_GAP
+				for i, perk in perks do
+					local cell = i - 1
+					local tile = Menu.block(
+						b,
+						pass.Theme,
+						14 + (cell % 3) * (cw + gap),
+						VIP_TOP + (cell // 3) * (ch + gap),
+						cw,
+						ch,
+						14,
+						false
+					)
+					local art = Menu.icon(tile, perk[1], 34, ch / 2, 42)
+					local value = Menu.label(tile, 122, 22, perk[2], 24)
+					Menu.fitText(value, cw - 76)
+					local caption = Menu.label(tile, 122, ch - 16, perk[3], 12)
+					Menu.fitText(caption, cw - 76)
+					local fx = ShopFx.card(tile, art, { Key = "VIP", Seed = i, Icons = {}, OnSale = false })
+					ShopMotion.bind(scroll, tile, { Icons = {}, Live = fx })
+				end
+				priceButton(
+					b,
+					(PW - VIP_BUY_W) / 2,
+					VIP_TOP + 2 * (ch + gap) + 2,
+					VIP_BUY_W,
+					44,
+					price,
+					have,
+					sale,
+					buy,
+					key,
+					nil,
+					if gift then "GIFT" else nil
+				)
 			end
 			local more = Menu.button(card, "cyan", PASS_W - 39, 10, 26, 26, 13, show)
 			more.Name = "Info"
@@ -663,6 +899,79 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any)
 			hit.ZIndex = more.ZIndex + 4
 			hit.Activated:Connect(show)
 			hit.Parent = more
+		end
+	end
+end
+
+-- Pacotes de moeda (ProductConfig, Grant.Kind Scrap/Gears): uma fileira de cada, ícone que cresce com a quantia.
+-- Scrap só a partir do rebirth das caixas e só se o item pago aleatório é liberado; Gears a partir do rebirth deles.
+local PACK_W, PACK_H, PACK_GAP = 144, 122, 6
+local function thousands(n: number): string
+	return (string.reverse(string.gsub(string.reverse(tostring(n)), "(%d%d%d)", "%1,")):gsub("^,", ""))
+end
+local function packs(pane: Instance, scroll: ScrollingFrame)
+	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+	local restricted = localPlayer:GetAttribute("PaidRandomRestricted") ~= false
+	for row, coin in { "Scrap", "Gears" } do
+		local i = 0
+		for _, product in ProductConfig do
+			if product.Grant.Kind ~= coin then
+				continue
+			end
+			i += 1
+			local lock: string? = nil
+			if giftActive then -- presente: as travas de rebirth são de quem recebe (o servidor responde); só a minha conta restrita bloqueia Scrap
+				if coin == "Scrap" and restricted then
+					lock = "NOT AVAILABLE"
+				end
+			elseif coin == "Scrap" then
+				if rebirths < WindConfig.UnlockRebirths then
+					lock = `REBIRTH {WindConfig.UnlockRebirths}`
+				elseif restricted then
+					lock = "NOT AVAILABLE"
+				end
+			elseif rebirths < WindConfig.GearsUnlock then
+				lock = `REBIRTH {WindConfig.GearsUnlock}`
+			end
+			local sale = lock == nil and productOnSale(product.Key)
+			local card = Menu.block(
+				pane,
+				if coin == "Scrap" then "offerOrange" else "offerCyan",
+				6 + (i - 1) * (PACK_W + PACK_GAP),
+				CARD_Y + (row - 1) * (PACK_H + PACK_GAP),
+				PACK_W,
+				PACK_H,
+				16,
+				false
+			)
+			local art = if coin == "Gears"
+				then (icons.GearPacks[product.Key] or icons.Gear)
+				else (icons.ScrapPacks[product.Key] or icons.Scrap)
+			-- Gears: a arte tem mais folga em volta, então entra maior (62 a 68 px); Scrap 40, 45, 50, 55 px
+			local size = if coin == "Gears" then 62 + (i - 1) * 2 else 40 + (i - 1) * 5
+			local icon = Menu.icon(card, art, 38, 36, size)
+			local amount = Menu.label(card, 102, 34, thousands(product.Grant.Amount), 20)
+			Menu.fitText(amount, 74) -- 66..140: sem encostar no ícone (até 55 px, de 10 a 66)
+			local price =
+				Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(sellKey(product.Key))), priceOf(product.Key))
+			local button, label = priceButton(card, 8, 70, PACK_W - 16, 44, price, false, sale, function()
+				if lock then
+					InterfaceController.toast(lock)
+				else
+					buyProduct(product.Key)
+				end
+			end, product.Key, lock, if giftActive then "GIFT" else nil)
+			enliven(
+				scroll,
+				card,
+				icon,
+				product.Key,
+				if coin == "Scrap" then "PackScrap" else "PackGears",
+				i + row * 4,
+				sale,
+				button,
+				label
+			)
 		end
 	end
 end
@@ -717,11 +1026,13 @@ end
 
 function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> ())
 	local window = Menu.window("SHOP", icons.Basket, {
-		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0 },
-		{ Name = "PASSES", Icon = icons.Passes, Height = 0 },
-		{ Name = "BUNDLES", Icon = icons.BundleTab, Height = 0 },
-		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 0 },
-		{ Name = "ADMIN", Icon = icons.Admin, Height = 0 },
+		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0, Width = 56 },
+		{ Name = "PASSES", Icon = icons.Passes, Height = 0, Width = 56 },
+		{ Name = "BUNDLES", Icon = icons.BundleTab, Height = 0, Width = 62 },
+		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 0, Width = 82 },
+		{ Name = "PACKS", Icon = icons.ScrapBig, Height = 0, Width = 52 },
+		{ Name = "ADMIN", Icon = icons.Admin, Height = 0, Width = 52 },
+		{ Name = "GIFTS", Icon = icons.Gift, Height = 0, Width = 66, Theme = "green" }, -- verde, com o nome escrito
 	}, 652, PAGE_H + 79, "shopHeader", true)
 	local scroll = window.Panes[1]
 	-- Páginas de PAGE_H (a altura do painel): uma oferta inteira por vez, sem sobra da vizinha.
@@ -730,6 +1041,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 	local tops: { [number]: number } = {} -- primeira página (de 0) de cada aba; nil se a seção não existe
 	local rest = 0 -- onde a rolagem parou, em páginas (1.4 = entre a segunda e a terceira)
 	local moving: Tween? = nil
+	local giftMode = false -- modo presente: a mesma loja (sem ADMIN), e o botão dá de presente
 	local function go(page: number, animated: boolean)
 		rest = math.clamp(page, 0, math.max(#keys - 1, 0))
 		if moving then
@@ -794,17 +1106,32 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			table.insert(owner, tab)
 			return Menu.frame(scroll, 0, index * PAGE_H, PW + 12, PAGE_H)
 		end
-		window.ShowTab(1, perks.Starter ~= true)
-		if perks.Starter ~= true then
+		-- modo presente: as mesmas abas da loja (sem ADMIN); o STARTER fica sempre, para quem já tem o próprio dar o outro
+		for _, tab in { 2, 3, 4, 5 } do
+			window.ShowTab(tab, true)
+		end
+		window.ShowTab(6, not giftMode)
+		window.ShowTab(1, giftMode or perks.Starter ~= true)
+		if giftMode or perks.Starter ~= true then
 			starter(page(1, "Starter"), scroll, perks)
 		end
-		passes(page(2, "Passes"), scroll, ownedPasses)
+		if giftMode then
+			-- passes: cartão e animações da aba PASSES, com o botão GIFT (inclui os ShopHidden)
+			for first = 1, #MonetizationConfig.Passes, 6 do
+				passes(page(2, `Gift{first}`), scroll, ownedPasses, true, first)
+			end
+		else
+			passes(page(2, "Passes"), scroll, ownedPasses)
+		end
 		for _, bundle in MonetizationConfig.Bundles do
 			bundlePage(page(3, bundle.Key), scroll, perks, manageSkin, bundle)
 		end
 		forever(page(4, "Forever"), scroll, perks)
-		for first = 1, #MonetizationConfig.Admin, ADMIN_PER_PAGE do
-			admin(page(5, `Admin{first}`), scroll, first)
+		packs(page(5, "Packs"), scroll)
+		if not giftMode then
+			for first = 1, #MonetizationConfig.Admin, ADMIN_PER_PAGE do
+				admin(page(6, `Admin{first}`), scroll, first)
+			end
 		end
 		scroll.CanvasSize = UDim2.fromOffset(0, #keys * PAGE_H)
 		go((table.find(keys, shown or "") or near + 1) - 1 + rest - near, false)
@@ -815,13 +1142,42 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			end
 		end
 	end
+	-- modo presente: troca título, ícone, cor do cabeçalho e o texto da aba GIFT (vira BACK); depois refaz as páginas
+	local headerTitle = window.Header:FindFirstChild("Text") :: TextLabel?
+	local headerIcon = window.Header:FindFirstChild("Icon") :: ImageLabel?
+	local giftTab = window.Tabs[7]:FindFirstChild("Text") :: TextLabel?
+	local function setGiftMode(on: boolean)
+		if giftMode == on then
+			return
+		end
+		giftMode = on
+		giftActive = on
+		cancelConfirm()
+		rest = 0
+		if headerTitle then
+			headerTitle.Text = if on then "GIFT" else "SHOP"
+		end
+		if headerIcon then
+			headerIcon.Image = if on then icons.Gift else icons.Basket
+		end
+		if giftTab then
+			giftTab.Text = if on then "BACK" else "GIFTS"
+		end
+		Menu.repaint(window.Header, if on then "pink" else "shopHeader", 13)
+		refresh()
+	end
 	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.Root.Visible then
 			cancelConfirm()
+			setGiftMode(false)
 		end
 	end)
 	window.OnTab = function(index: number)
 		cancelConfirm()
+		if index == 7 then
+			setGiftMode(not giftMode) -- GIFT / BACK: modo presente da loja
+			return
+		end
 		go(tops[index] or 0, true)
 	end
 	local touches: { [InputObject]: boolean } = {}
@@ -966,6 +1322,13 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			have[def.Key] = (tonumber(data.Forever) or 0) >= step
 		end
 		return have
+	end
+	for _, attribute in { "Rebirths", "PaidRandomRestricted" } do -- trava dos pacotes de moeda
+		localPlayer:GetAttributeChangedSignal(attribute):Connect(function()
+			if window.IsOpen() then
+				refresh()
+			end
+		end)
 	end
 	for _, attribute in { "Perks", "Passes" } do
 		local before = ownedKeys(attribute)

@@ -17,6 +17,20 @@ return function(t)
 		t.equal(Prices.attr("VIP"), "Price_VIP")
 	end)
 
+	t.test("pacotes de Scrap e Gears: 4 de cada, e o maior sempre rende mais por Robux", function()
+		for _, kind in { "Scrap", "Gears" } do
+			local count, lastAmount, lastRate = 0, 0, if kind == "Scrap" then cfg.ScrapPerRobux else 0
+			for _, product in ProductConfig do
+				if product.Grant.Kind == kind then
+					local rate = product.Grant.Amount / (tonumber(product.PriceLabel) :: number)
+					t.truthy(product.Grant.Amount > lastAmount and rate > lastRate, product.Key)
+					count, lastAmount, lastRate = count + 1, product.Grant.Amount, rate
+				end
+			end
+			t.equal(count, 4)
+		end
+	end)
+
 	t.test("SKIP EVOLVE: preço sobe aos poucos com o nível, de 2 a 15, e cada faixa tem produto", function()
 		local tiers = cfg.SkipTiers
 		t.equal(Prices.skipKey(tiers, 1), "SkipEvolve2")

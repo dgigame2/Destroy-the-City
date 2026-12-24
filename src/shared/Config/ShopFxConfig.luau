@@ -81,6 +81,8 @@ return table.freeze({
 			Glow = "5FA8FF",
 		}),
 		Forever = table.freeze({ Motion = "Beat", Tint = table.freeze({ "FFE27A", "D0B0FF" }), Glow = "FFE27A" }),
+		PackScrap = table.freeze({ Motion = "Hop", Tint = table.freeze({ "FFD9A0", "FFFFFF" }), Glow = "FFB36A" }),
+		PackGears = table.freeze({ Motion = "Beat", Tint = table.freeze({ "BDF3FF", "FFFFFF" }), Glow = "5FC8FF" }),
 		AdminXp = table.freeze({ Motion = "Beat", Tint = table.freeze({ "FFE27A", "D0B0FF" }), Glow = "FF9ADD" }),
 		AdminScrap = table.freeze({ Motion = "Hop", Tint = table.freeze({ "FFD9A0", "FFFFFF" }), Glow = "FFB36A" }),
 		AdminCow = table.freeze({

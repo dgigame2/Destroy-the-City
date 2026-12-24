@@ -1,0 +1,84 @@
+--- a/src/client/City/TutorialClient.luau
++++ b/src/client/City/TutorialClient.luau
+@@ -203 +202,0 @@
+-	local newsLeft = C.RebirthNewsDelay + C.MilestoneHintSeconds
+@@ -723,6 +721,0 @@
+-		-- última forma antes do 1º rebirth: conta o que ele dá, antes de a barra encher
+-		local cap = Tornado.maxLevel(cfg, rebirths)
+-		local rebirthNews = done
+-			and rebirths == 0
+-			and newsLeft > 0
+-			and Tornado.form(cfg, level) == Tornado.form(cfg, cap)
+@@ -941,7 +934 @@
+-				text = string.format(C.Text.RebirthGoal, cap)
+-			elseif rebirthNews then
+-				newsLeft = math.max(0, newsLeft - step)
+-				local prize = cfg.Forms[Tornado.form(cfg, cap) + 1]
+-				if prize and newsLeft <= C.MilestoneHintSeconds then
+-					text = string.format(C.Text.RebirthNews, cap, string.upper(prize.Name))
+-				end
++				text = string.format(C.Text.RebirthGoal, Tornado.maxLevel(cfg, rebirths))
+--- a/src/client/City/RebirthGuide.luau
++++ b/src/client/City/RebirthGuide.luau
+@@ -3 +3 @@
+--- ver o objeto -> EQUIP -> fechar -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` e
++-- ver o objeto -> EQUIP -> fechar -> (QuestsDelay s jogando) -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` e
+@@ -27,0 +28,4 @@
++	local objectsAt = os.clock() -- último passo de objeto (ou rebirth): as quests esperam a pessoa jogar um pouco
++	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
++		objectsAt = os.clock()
++	end)
+@@ -36 +40,3 @@
+-				if key == nil and RebirthGuide.quests then
++				if key then
++					objectsAt = os.clock()
++				elseif RebirthGuide.quests and os.clock() - objectsAt >= TutorialConfig.After.QuestsDelay then
+--- a/src/shared/Config/TutorialConfig.luau
++++ b/src/shared/Config/TutorialConfig.luau
+@@ -35 +34,0 @@
+-		RebirthNews = "REBIRTH AT LEVEL %d UNLOCKS %s", -- na última forma antes do 1º rebirth: nível e nome da próxima forma
+@@ -60,0 +60 @@
++		QuestsDelay = 40, -- segundos jogando, depois do objeto, antes de a seta falar de quests
+@@ -81 +80,0 @@
+-	RebirthNewsDelay = 6, -- o aviso RebirthNews espera a tela NEW LEVEL! sair
+--- a/src/shared/Config/PvpConfig.luau
++++ b/src/shared/Config/PvpConfig.luau
+@@ -325,2 +325,2 @@
+-	-- Quem está protegido NÃO ataca jogadores (nem puxa/empurra), mas pode destruir a cidade. O do EVOLVE dura a
+-	-- animação (TornadoConfig.Evolve) e também não deixa atacar jogadores.
++	-- Quem está protegido NÃO ataca jogadores (nem puxa/empurra), mas pode destruir a cidade. O do EVOLVE dura
++	-- Evolve segundos (a animação, em TornadoConfig.Evolve, é mais curta) e também não deixa atacar jogadores.
+@@ -329 +329 @@
+-	Shield = table.freeze({ Spawn = 15, LoadMax = 60 }),
++	Shield = table.freeze({ Spawn = 15, Evolve = 2, LoadMax = 60 }),
+--- a/src/shared/Config/TornadoConfig.luau
++++ b/src/shared/Config/TornadoConfig.luau
+@@ -76 +76 @@
+-	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
++	-- EVOLVE: segundos da animação (a proteção é PvpConfig.Shield.Evolve). FormSeconds = virou outra forma (o tornado para).
+--- a/src/shared/Logic/Tornado.luau
++++ b/src/shared/Logic/Tornado.luau
+@@ -207 +207 @@
+--- Segundos da animação e da proteção ao subir de um nível para outro.
++-- Segundos da animação ao subir de um nível para outro.
+--- a/src/server/Match/PvpService.luau
++++ b/src/server/Match/PvpService.luau
+@@ -12 +12 @@
+---   * Escudo na animação do EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura.
++--   * Escudo de Shield.Evolve s no EVOLVE: não leva nem dá dano/empurrão em jogadores, não cura.
+@@ -481 +481 @@
+-			shield(player, seconds)
++			shield(player, pcfg.Shield.Evolve)
+--- a/tests/Tutorial.spec.luau
++++ b/tests/Tutorial.spec.luau
+@@ -162 +162 @@
+-		"textos do banner: até 32 letras (1 linha no celular); só os de REBIRTH, pós-tutorial, passam disso",
++		"textos do banner: até 32 letras (1 linha no celular); só o de REBIRTH, pós-tutorial, passa disso",
+@@ -165 +165 @@
+-				t.truthy(#text <= (if key == "RebirthGoal" or key == "RebirthNews" then 42 else 32))
++				t.truthy(#text <= (if key == "RebirthGoal" then 42 else 32))
+--- a/tests/Pvp.spec.luau
++++ b/tests/Pvp.spec.luau
+@@ -45,0 +46,2 @@
++		t.equal(cfg.Shield.Evolve, 2)
++		t.truthy(cfg.Shield.Evolve >= require("../src/shared/Config/TornadoConfig").Evolve.FormSeconds) -- cobre a animação

@@ -41,6 +41,20 @@ local icons = {
 	Damage = "rbxassetid://103887223858225",
 	Scrap = "rbxassetid://80162327673981", -- mesmo que ScrapSmall
 	Gear = "rbxassetid://132798056821548",
+	-- Shop > PACKS: um ícone por pacote de Scrap (assets/ui/packs/Scrap_*.png), como os de Gears abaixo
+	ScrapPacks = {
+		Scrap3000 = "rbxassetid://89745347136946",
+		Scrap10000 = "rbxassetid://123348075987275",
+		Scrap25000 = "rbxassetid://72505893364162",
+		Scrap70000 = "rbxassetid://133012798449918",
+	},
+	-- Shop > PACKS: um ícone por pacote de Gears (a chave é a do produto no ProductConfig); o Gear geral do jogo é o de cima
+	GearPacks = {
+		Gears40 = "rbxassetid://139828247958112",
+		Gears150 = "rbxassetid://135826932238601",
+		Gears400 = "rbxassetid://98205175542181",
+		Gears1200 = "rbxassetid://132951895327776",
+	},
 	Crown = "rbxassetid://122647533744052",
 	Chest = "rbxassetid://76056583989055",
 	Basket = "rbxassetid://125743352968070", -- cesta do Shop, sem contorno branco (janela SHOP e lista de atalhos)
@@ -107,7 +121,7 @@ local bundles: { Bundle } = {
 		Priority = 2,
 		Limit = 1000,
 		PassMode = true,
-		GamePassId = 0,
+		GamePassId = 2132972440,
 		PassLaunchEnabled = false,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
@@ -131,7 +145,7 @@ local bundles: { Bundle } = {
 		Priority = 3,
 		Limit = 200,
 		PassMode = true,
-		GamePassId = 0,
+		GamePassId = 2130013887,
 		PassLaunchEnabled = false,
 		Perks = {
 			{ Icon = icons.Skin, Text = "SKIN: ALL TORNADOES" },
@@ -147,7 +161,7 @@ local bundles: { Bundle } = {
 local passes: { Pass } = {
 	{
 		Key = "DoubleScrap",
-		PassId = 0,
+		PassId = 2132900520,
 		Price = "249",
 		Name = "2x SCRAP",
 		Icon = icons.Scrap,
@@ -156,7 +170,7 @@ local passes: { Pass } = {
 	},
 	{
 		Key = "DoubleGears",
-		PassId = 0,
+		PassId = 2132630151,
 		Price = "249",
 		Name = "2x GEARS",
 		Icon = icons.Gear,
@@ -165,7 +179,7 @@ local passes: { Pass } = {
 	},
 	{
 		Key = "LuckyDrops",
-		PassId = 0,
+		PassId = 2129971915,
 		Price = "299",
 		Name = "LUCKY DROPS",
 		Icon = icons.LuckyDrops,
@@ -174,7 +188,7 @@ local passes: { Pass } = {
 	},
 	{
 		Key = "QuickSkill",
-		PassId = 0,
+		PassId = 2132950408,
 		Price = "349",
 		Name = "QUICK SKILL",
 		Icon = icons.QuickSkill,
@@ -183,7 +197,7 @@ local passes: { Pass } = {
 	},
 	{
 		Key = "TurboWind", -- o jogador vê SPRINT (liga/desliga no HUD, remote Sprint)
-		PassId = 0,
+		PassId = 2130050065,
 		Price = "199",
 		Name = "SPRINT",
 		Icon = icons.TurboWind,
@@ -192,7 +206,7 @@ local passes: { Pass } = {
 	},
 	{
 		Key = "VIP",
-		PassId = 0,
+		PassId = 2132842898,
 		Price = "399",
 		Name = "VIP",
 		Icon = icons.Crown,
@@ -202,7 +216,7 @@ local passes: { Pass } = {
 	},
 	{
 		Key = "AutoCrate", -- botão AUTO OPEN na janela de caixas (WindService abre no servidor)
-		PassId = 0,
+		PassId = 2128824155,
 		Price = "199",
 		Name = "AUTO OPEN",
 		Icon = icons.Chest,
@@ -271,26 +285,26 @@ return table.freeze({
 			Key = "AdminXp",
 			Kind = "Xp",
 			Mult = 5,
-			Seconds = 240,
+			Seconds = 150,
 			Price = "199",
 			Name = "x5 XP FOR EVERYONE",
 			Icon = icons.Xp,
-			Text = "4 minutes of x5 XP for every tornado here, with YOUR name on the banner!",
+			Text = "2.5 minutes of x5 XP for every tornado here, with YOUR name on the banner!",
 		}),
 		table.freeze({
 			Key = "AdminScrap",
 			Kind = "Scrap",
 			Mult = 5,
-			Seconds = 240,
+			Seconds = 150,
 			Price = "149",
 			Name = "x5 SCRAP FOR EVERYONE",
 			Icon = icons.Scrap,
-			Text = "4 minutes of x5 Scrap from every building for the whole server.",
+			Text = "2.5 minutes of x5 Scrap from every building for the whole server.",
 		}),
 		table.freeze({
 			Key = "AdminCow",
 			Mult = 1,
-			Seconds = 90,
+			Seconds = 150,
 			Price = "99",
 			Name = "COW PARTY",
 			Icon = icons.Cow,
@@ -302,7 +316,7 @@ return table.freeze({
 		table.freeze({
 			Key = "AdminShark",
 			Mult = 1,
-			Seconds = 60,
+			Seconds = 150,
 			Price = "399",
 			Name = "SHARK ATTACK",
 			Icon = icons.Shark,
@@ -315,7 +329,7 @@ return table.freeze({
 			Key = "AdminMeteor",
 			Kind = "Meteor", -- AdminShows: a cada Every s caem Count meteoros em zonas vermelhas
 			Mult = 1,
-			Seconds = 90,
+			Seconds = 150,
 			Every = 3,
 			Count = 8, -- meteoros por rodada, espalhados pelo mapa
 			Radius = 30, -- studs derrubados na explosão
@@ -327,7 +341,7 @@ return table.freeze({
 		table.freeze({
 			Key = "AdminParty",
 			Mult = 1,
-			Seconds = 90,
+			Seconds = 150,
 			Price = "449",
 			Name = "SHARK & COW PARTY",
 			Icon = icons.SharkCowParty,

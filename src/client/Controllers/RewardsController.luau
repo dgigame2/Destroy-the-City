@@ -101,7 +101,7 @@ function RewardsController.init()
 	local function refresh()
 		local prizes = RewardsData.snapshot().PrizeCount
 		MenuFx.badge(button, "count", prizes)
-		MenuFx.nudge(gift, prizes > 0)
+		MenuFx.beckon(button, gift, prizes, 0) -- contorno + balanço + selo maior; para ao abrir ou sem prêmio
 		built.Tick()
 	end
 	RewardsData.onChanged(refresh)

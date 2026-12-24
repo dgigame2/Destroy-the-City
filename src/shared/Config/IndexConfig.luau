@@ -45,7 +45,10 @@ return table.freeze({
 		OptionIcon = 34,
 		ActionH = 48,
 		StateH = 18, -- linha de estado logo acima do botão
+		ScrollBar = 10, -- largura reservada à barra de rolagem das listas (SKINS e TITLES)
 	}),
+	-- TITLES (aba COSMETICS): cartões em 2 colunas; botão EQUIP/UNEQUIP embaixo
+	Titles = table.freeze({ Cols = 2, CellH = 60, Gap = 6, ActionH = 48, StateH = 22, NameSize = 15, HowSize = 10 }),
 	Rarity = table.freeze({
 		Common = "gray",
 		Uncommon = "green",

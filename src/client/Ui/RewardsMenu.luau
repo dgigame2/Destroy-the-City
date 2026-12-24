@@ -98,15 +98,15 @@ function RewardsMenu.build(_onOpenShop: () -> ()): Built
 			dayText.Size = UDim2.fromOffset(dayText.Size.X.Offset, 19)
 			dayText.TextScaled = true
 			local prize = login.Cards[d]
-			local art = Menu.icon(card, prize.Icon, cw / 2, 54, if d == login.Days then 48 else 44)
+			local art = Menu.icon(card, prize.Icon, cw / 2, 50, if d == login.Days then 48 else 44)
 			WindowFx.card(card, d, if done then nil else art)
-			local prizeText = Menu.label(card, cw / 2, 87, prize.Short, 13)
+			local prizeText = Menu.label(card, cw / 2, 80, prize.Short, 13)
 			Menu.fitText(prizeText, cw)
 			prizeText.TextScaled = true
 			if done then
-				Menu.label(card, cw / 2, 104, "DONE", 12, "c", GREEN)
+				Menu.label(card, cw / 2, 96, "DONE", 12, "c", GREEN)
 			elseif today then
-				Menu.label(card, cw / 2, 104, "TODAY", 12, "c", YELLOW)
+				Menu.label(card, cw / 2, 96, "TODAY", 12, "c", YELLOW)
 			end
 		end
 		-- sequência: centrada embaixo dos cartões

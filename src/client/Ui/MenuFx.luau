@@ -250,6 +250,77 @@ function MenuFx.nudge(icon: GuiObject, on: boolean)
 	end)
 end
 
+-- Chama a atenção do botão enquanto count > 0: contorno amarelo pulsando (um Tween em loop) e balanço do ícone a cada
+-- cfg.Beckon.Every s; quando surge aviso novo (de 0 para > 0 ou count sobe) toca o Alarm uma vez. slot atrasa o balanço
+-- para dois botões não pularem juntos. count 0 para tudo na hora. Sem loop por quadro; movimento reduzido: só o contorno
+-- (parado). O ícone precisa ter passado por MenuFx.wire.
+type Beckon = { On: boolean, Last: number, Ring: Frame, Stroke: UIStroke, Pulse: Tween?, Token: number }
+local beckons: { [GuiObject]: Beckon } = setmetatable({}, { __mode = "k" }) :: any
+
+function MenuFx.beckon(hit: GuiObject, icon: GuiObject, count: number, slot: number)
+	local b = cfg.Beckon
+	local entry = beckons[hit]
+	if not entry then
+		local ring = Instance.new("Frame")
+		ring.Name = "Beckon"
+		ring.BackgroundTransparency = 1
+		ring.Size = UDim2.fromScale(1, 1)
+		ring.ZIndex = 7
+		ring.Visible = false
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, UiConfig.LowPoly.Radius)
+		corner.Parent = ring
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(b.Ring.Color[1], b.Ring.Color[2], b.Ring.Color[3])
+		stroke.Thickness = b.Ring.Thickness
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Transparency = b.Ring.Dim
+		stroke.Parent = ring
+		ring.Parent = hit
+		entry = { On = false, Last = 0, Ring = ring, Stroke = stroke, Pulse = nil, Token = 0 }
+		beckons[hit] = entry
+	end
+	assert(entry, "beckon")
+	local on = count > 0
+	local rose = on and (not entry.On or count > entry.Last)
+	entry.Last = count
+	if on ~= entry.On then
+		entry.On = on
+		entry.Token += 1
+		entry.Ring.Visible = on
+		if entry.Pulse then
+			entry.Pulse:Cancel()
+			entry.Pulse = nil
+		end
+		if on then
+			entry.Stroke.Transparency = if reduced() then b.Ring.Bright else b.Ring.Dim
+			if not reduced() then
+				local pulse = TweenService:Create(
+					entry.Stroke,
+					TweenInfo.new(b.Ring.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Transparency = b.Ring.Bright }
+				)
+				entry.Pulse = pulse
+				pulse:Play()
+			end
+			local token = entry.Token
+			task.spawn(function()
+				task.wait(slot * b.OffsetEach)
+				while entry.On and entry.Token == token and hit.Parent do
+					if not reduced() and shown(hit) and os.clock() >= (busyUntil[icon] or 0) then
+						play(icon, b.Hop)
+					end
+					task.wait(b.Every)
+				end
+			end)
+		end
+	end
+	if rose and not reduced() and shown(hit) then
+		busyUntil[icon] = os.clock() + b.Alarm.Time
+		play(icon, b.Alarm)
+	end
+end
+
 local function circle(parent: Instance, name: string, d: number, z: number): Frame
 	local f = Instance.new("Frame")
 	f.Name = name

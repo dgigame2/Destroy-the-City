@@ -204,7 +204,7 @@ function Tornado.biggest(entries: { { Id: number, Level: number, Rebirths: numbe
 	return if best and not tied then best.Id else nil
 end
 
--- Segundos da animação e da proteção ao subir de um nível para outro.
+-- Segundos da animação ao subir de um nível para outro.
 function Tornado.evolveSeconds(cfg: Config, from: number, to: number): number
 	return if Tornado.form(cfg, from) == Tornado.form(cfg, to) then cfg.Evolve.Seconds else cfg.Evolve.FormSeconds
 end

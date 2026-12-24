@@ -633,6 +633,7 @@ return table.freeze({
 	Crates = table.freeze(crates),
 	OpCrate = opCrate,
 	OpCratePrices = table.freeze({ [1] = 19, [3] = 50 }),
+	OpCrateMaxCopyScrap = 30000, -- texto "MAX COPY" do cartão OP CRATE (só exibição)
 	BuyMany = 3,
 	AutoCrateSeconds = 3, -- AUTO OPEN (passe AutoCrate): no máximo 1 caixa a cada tantos segundos
 	-- Abertura de caixa: tempos em segundos desde a resposta do servidor (alvo ~1,2 s até o resultado legível).

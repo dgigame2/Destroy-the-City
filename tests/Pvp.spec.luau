@@ -43,6 +43,8 @@ return function(t)
 	t.test("derrota em PvP: regras de config", function()
 		t.equal(require("../src/shared/Config/MovementConfig").RespawnSeconds, 3)
 		t.equal(cfg.Shield.Spawn, 15)
+		t.equal(cfg.Shield.Evolve, 2)
+		t.truthy(cfg.Shield.Evolve >= require("../src/shared/Config/TornadoConfig").Evolve.FormSeconds) -- cobre a animação
 		t.equal(cfg.DeathXpLoss, 0.25)
 		t.equal(cfg.DestroyBoost.Share, 0.15)
 		t.equal(cfg.DestroyBoost.Seconds, 30)

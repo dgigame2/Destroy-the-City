@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CityGen = require(Shared.Logic.CityGen)
 local Tutorial = require(Shared.Logic.Tutorial)
+local HighlightTrail = require(Shared.Logic.HighlightTrail)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Tornado = require(Shared.Logic.Tornado)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
@@ -200,7 +201,6 @@ local function run(player: Player, playerGui: Instance)
 	local pullLeft = C.SkillHintSeconds
 	local skillLeft = C.SkillHintSeconds
 	local nextGoalLeft = C.MilestoneHintSeconds
-	local newsLeft = C.RebirthNewsDelay + C.MilestoneHintSeconds
 	local still = 0
 	local hinting = false
 	local lastLevel, lastXp = level0, xp0
@@ -535,7 +535,27 @@ local function run(player: Player, playerGui: Instance)
 			elseif done then cue.DoneRadius
 			elseif QualityTier.current().Name == "Low" then cue.LowRadius
 			else cue.Radius
-		local group, count, small = CityClient.groupTargets(CityClient.levelGrid(level), x, z, radius, level)
+		-- depois do tutorial: fora do local recomendado o brilho puxa para lá (Logic/HighlightTrail, sem marcar o
+		-- local); dentro dele, só o que é da região
+		local keep: ((number, number, number) -> boolean)? = nil
+		local f = farm
+		if enabled and done and f then
+			local here = RegionClient.current()
+			if here and here.Id == f.Region then
+				keep = function(_, ox, oz)
+					return RegionClient.at(ox, oz) == f.Region
+				end
+			else
+				local goal = CityClient.farmGoal(f)
+				if goal then
+					radius = if QualityTier.current().Name == "Low" then cue.LowRadius else cue.Radius
+					keep = function(id, ox, oz)
+						return HighlightTrail.lit(cue.Trail, x, z, ox, oz, goal.X, goal.Z, id)
+					end
+				end
+			end
+		end
+		local group, count, small = CityClient.groupTargets(CityClient.levelGrid(level), x, z, radius, level, keep)
 		hasNearbyTargets = count > 0
 		glow.Adornee = group
 		glow.Enabled = count + small > 0
@@ -720,12 +740,6 @@ local function run(player: Player, playerGui: Instance)
 			and (not skillEligible or skillLeft <= 0)
 			and nextGoalLeft > 0
 			and rebirths == 0
-		-- última forma antes do 1º rebirth: conta o que ele dá, antes de a barra encher
-		local cap = Tornado.maxLevel(cfg, rebirths)
-		local rebirthNews = done
-			and rebirths == 0
-			and newsLeft > 0
-			and Tornado.form(cfg, level) == Tornado.form(cfg, cap)
 		local rebirthHint = (rebirthReadyLeft or 0) > 0
 		local coaching = usePull or useSkill or nextGoal or rebirthHint
 
@@ -938,13 +952,7 @@ local function run(player: Player, playerGui: Instance)
 				end
 			elseif nextGoal then
 				nextGoalLeft = math.max(0, nextGoalLeft - step)
-				text = string.format(C.Text.RebirthGoal, cap)
-			elseif rebirthNews then
-				newsLeft = math.max(0, newsLeft - step)
-				local prize = cfg.Forms[Tornado.form(cfg, cap) + 1]
-				if prize and newsLeft <= C.MilestoneHintSeconds then
-					text = string.format(C.Text.RebirthNews, cap, string.upper(prize.Name))
-				end
+				text = string.format(C.Text.RebirthGoal, Tornado.maxLevel(cfg, rebirths))
 			end
 		end
 		local focused = focus(focusKey, if focusTarget and focusTarget:IsA("GuiObject") then focusTarget else nil, text)

@@ -4,7 +4,6 @@
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
-local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -19,7 +18,7 @@ local Remotes = require(Shared.Remotes)
 
 local Style = require(script.Parent.Parent.Ui.Style)
 local Motion = require(script.Parent.Parent.Ui.Motion)
-local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local PassModal = require(script.Parent.Parent.Ui.PassModal)
 
 local cfg = SprintHudConfig
 local localPlayer = Players.LocalPlayer
@@ -28,15 +27,6 @@ local SprintButton = {}
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
-end
-
-local function pass(): any
-	for _, p in MonetizationConfig.Passes do
-		if p.Key == cfg.Key then
-			return p
-		end
-	end
-	return nil
 end
 
 local function owned(): boolean
@@ -69,7 +59,9 @@ function SprintButton.init()
 	root.Name = "Sprint"
 	root.BackgroundTransparency = 1
 	root.AnchorPoint = Vector2.new(1, 1)
-	root.Size = UDim2.fromOffset(cfg.W, math.max(cfg.H, UiConfig.MinTouch))
+	local height = math.max(cfg.H, UiConfig.MinTouch)
+	local mid = (height - Style.Depth) / 2 -- centro da face do bloco (a faixa de baixo não conta)
+	root.Size = UDim2.fromOffset(cfg.W, height)
 	root.Parent = gui
 
 	-- dois blocos empilhados (ligado = ciano; desligado = escuro): trocar Visible evita repintar o mesmo Frame
@@ -80,14 +72,14 @@ function SprintButton.init()
 
 	local icon = Style.art("Icon", MonetizationConfig.Icons.TurboWind, UDim2.fromOffset(cfg.Icon, cfg.Icon), 3)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.new(0, 8, 0.5, -2)
+	icon.Position = UDim2.fromOffset(8, mid)
 	icon.Parent = root
 
 	local textX = 8 + cfg.Icon + 4
 	local switchW = cfg.Switch.W
 	local title = Style.heavy("Title", "SPRINT", cfg.TextSize)
 	title.AnchorPoint = Vector2.new(0, 0.5)
-	title.Position = UDim2.new(0, textX, 0.5, -11)
+	title.Position = UDim2.fromOffset(textX, mid - cfg.TextGap)
 	title.Size = UDim2.fromOffset(cfg.W - textX - switchW - 14, cfg.TextSize + 2)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.ZIndex = 3
@@ -95,7 +87,7 @@ function SprintButton.init()
 
 	local sub = Style.heavy("Sub", "", cfg.SubSize)
 	sub.AnchorPoint = Vector2.new(0, 0.5)
-	sub.Position = UDim2.new(0, textX, 0.5, 8)
+	sub.Position = UDim2.fromOffset(textX, mid + cfg.TextGap + 2)
 	sub.Size = title.Size
 	sub.TextXAlignment = Enum.TextXAlignment.Left
 	sub.ZIndex = 3
@@ -104,7 +96,7 @@ function SprintButton.init()
 	local track = Instance.new("Frame")
 	track.Name = "Track"
 	track.AnchorPoint = Vector2.new(1, 0.5)
-	track.Position = UDim2.new(1, -8, 0.5, -2)
+	track.Position = UDim2.new(1, -8, 0, mid)
 	track.Size = UDim2.fromOffset(switchW, cfg.Switch.H)
 	track.ZIndex = 3
 	track.Parent = root
@@ -132,7 +124,6 @@ function SprintButton.init()
 	click.Parent = root
 	Motion.button(click, root)
 
-	local p = pass()
 	local first = true
 	local function refresh()
 		local have = owned()
@@ -155,7 +146,8 @@ function SprintButton.init()
 			sub.Text = "OFF"
 			sub.TextColor3 = rgb(cfg.Yellow)
 		end
-		root.Visible = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
+		root.Visible = localPlayer:GetAttribute("TutorialDone") == true
+			and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
 	end
 
 	-- lugar: logo acima de PULL/SKILL (toque: BurstButton; PC: Keys), rente à direita; lê o retângulo real deles
@@ -199,14 +191,12 @@ function SprintButton.init()
 	click.Activated:Connect(function()
 		if owned() then
 			Remotes.event(Remotes.Names.Events.Sprint):FireServer(not isOn())
-		elseif not p or p.PassId == 0 then
-			InterfaceController.toast("COMING SOON")
 		else
-			MarketplaceService:PromptGamePassPurchase(localPlayer, p.PassId)
+			PassModal.offer(cfg.Key)
 		end
 	end)
 
-	for _, attribute in { "Passes", cfg.Attribute, RewardsConfig.TutorialFlag } do
+	for _, attribute in { "Passes", cfg.Attribute, RewardsConfig.TutorialFlag, "TutorialDone" } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh)
 	end
 	refresh()

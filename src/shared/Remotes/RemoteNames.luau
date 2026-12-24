@@ -25,6 +25,7 @@ return table.freeze({
 		-- cliente -> servidor: () pronto para desenhar; servidor -> cliente: (novas {id,x,y,z,...}, pegas {id}, sumidas {id})
 		Orbs = "Orbs",
 		OrbAlert = "OrbAlert", -- servidor -> cliente: (x, z) Storm Orb nasceu (aviso + setas); () sem posição = acabou
+		OrbDecline = "OrbDecline", -- cliente -> servidor: fechou a janela da orb rara sem comprar (ela volta ao chão)
 		OrbOffer = "OrbOffer", -- servidor -> cliente: (nome do tipo, texto, productId) oferta de compra do buff (UI mostra)
 		Knock = "Knock", -- servidor -> vítima: (vx, vz, segundos) empurrão (sucção); o cliente move o próprio tornado
 	}),
@@ -49,6 +50,7 @@ return table.freeze({
 		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
 		Retention = "Retention",
 		ClaimTornadoSkinReward = "ClaimTornadoSkinReward", -- (skin) -> (sucesso, motivo); relogio e posse no servidor
+		GiftPass = "GiftPass", -- (passe, userId) -> (compra aberta, motivo?) presente; o servidor confere e abre a compra (GiftService)
 		EquipSkin = "EquipSkin", -- (skin) -> (sucesso, motivo?): seleção cosmética; servidor confere o bundle
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),

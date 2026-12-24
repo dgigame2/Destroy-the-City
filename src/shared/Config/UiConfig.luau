@@ -229,11 +229,11 @@ return table.freeze({
 	-- escala = Style.hudScale * Scale, encolhe até não encostar no HUD, nos botões, no anel do analógico e no pulo).
 	-- Layout de cima para baixo: título, nome da forma, imagem da forma, DAMAGE e HP (alturas em px do bloco).
 	LevelUp = table.freeze({
-		W = 440,
-		Title = 56,
-		Name = 40,
-		Image = 290, -- caixa do brilho atrás do tornado
-		Form = 270, -- imagem do tornado dentro do brilho
+		W = 560, -- largura do bloco (título NEW TORNADO UNLOCKED! cabe numa linha)
+		Title = 64,
+		Name = 64, -- nome da forma, grande e dourado
+		Image = 450, -- caixa do brilho atrás do tornado (+40%)
+		Form = 430, -- imagem do tornado dentro do brilho (+40%)
 		Row = 34,
 		Skip = 26, -- "CLICK TO SKIP"
 		Gap = 8,
@@ -241,8 +241,18 @@ return table.freeze({
 		MinScale = 0.25,
 		-- brilho atrás do tornado (cor da forma): discos com transparência (mais forte no meio) e raios girando
 		Glow = table.freeze({ 0.86, 0.78, 0.66 }), -- transparência de cada disco, do maior para o menor
-		Rays = 4, -- barras cruzadas (cada uma vira 2 raios)
-		RayWidth = 26,
+		Rays = 6, -- barras cruzadas (cada uma vira 2 raios)
+		RayWidth = 34,
+		RaysReach = 1.9, -- raios maiores que a caixa do brilho (saem do tornado como no conceito)
+		Evo = 92, -- linha da evolução: ícone da forma anterior > ícone da nova
+		EvoIcon = 84,
+		HideExtra = table.freeze({ "SprintHud", "CrateStrip" }), -- além de Avoid: ScreenGuis escondidas durante a tela
+		Flash = 0.3, -- transparência mínima do clarão da revelação (1 = sem clarão)
+		Count = 0.7, -- s da contagem de DAMAGE/HP até o valor novo
+		Dim = 0.55, -- transparência do escurecimento da cidade (0 = preto)
+		DimIn = 0.35,
+		DimOut = 0.7, -- some aos poucos
+		Blur = 10, -- desfoque da cidade (BlurEffect.Size)
 		SpinSeconds = 14, -- segundos por volta dos raios (um Tween só, sem código por frame)
 		-- anel do analógico em repouso: quadrado no canto de baixo à esquerda, lado = fração do lado menor da tela.
 		-- Só o bloco recebe clique (para pular); evitar a área de toque inteira (UiLayout.touchZones) o deixaria minúsculo.
@@ -263,9 +273,10 @@ return table.freeze({
 		-- Entrada em etapas (segundos desde o início): brilho abre, título bate, tornado salta girando, onda e
 		-- faíscas, nome sobe, linhas estouram uma a uma, "skip" aparece. Regras: docs/UI-GUIA.md, "Animação".
 		Intro = table.freeze({
+			Gather = 0.25, -- vento se concentra, depois clarão e o tornado aparece (tudo abaixo soma este tempo)
 			Glow = table.freeze({ At = 0, Time = 0.35 }),
 			Title = table.freeze({ At = 0.05, Time = 0.2, From = 2.4 }), -- From = escala inicial (bate de grande)
-			Form = table.freeze({ At = 0.2, Time = 0.45, Spin = -35 }), -- Spin = graus de giro na entrada
+			Form = table.freeze({ At = 0, Time = 0.3, Spin = -35 }), -- Spin = graus de giro na entrada
 			Burst = table.freeze({ At = 0.3, Time = 0.55, Grow = 1.6, Sparks = 10, SparkSize = 18, Reach = 200 }),
 			Name = table.freeze({ At = 0.45, Time = 0.25, Rise = 24 }), -- Rise = px que o nome sobe
 			Rows = table.freeze({ At = 0.62, Step = 0.14, Time = 0.32 }), -- Step = intervalo entre linhas
@@ -542,9 +553,9 @@ return table.freeze({
 			New = 48, -- SHOP: bolinha "NEW"
 			NewText = 14,
 			NewAt = table.freeze({ -14, 0 }), -- centro, a partir do canto de cima à direita do botão
-			Count = 28, -- REWARDS: número de prêmios prontos
-			CountText = 18,
-			CountAt = table.freeze({ -10, 6 }),
+			Count = 34, -- REWARDS e OBJECTS: número de avisos (selo vermelho)
+			CountText = 20,
+			CountAt = table.freeze({ -15, 18 }), -- raio ~20: sai só ~4 px do botão (vão mínimo ~5)
 			Dot = 18, -- OBJECTS/INDEX: bolinha sem texto
 			DotAt = table.freeze({ -8, 4 }),
 			Ring = 5, -- contorno preto (diâmetro a mais; ~2 px visíveis em volta do aro)
@@ -554,6 +565,35 @@ return table.freeze({
 			Bottom = "E0101C",
 			Breathe = 1.07,
 			BreatheTime = 2.4, -- ciclo inteiro (vai e volta)
+		}),
+		-- Chamada dos botões REWARDS e OBJECTS quando há algo a fazer (MenuFx.beckon): contorno pulsando, balanço do
+		-- ícone a cada Every s (um botão por vez: OffsetEach s de atraso por posição) e uma chamada forte (Alarm) quando
+		-- surge aviso novo. Quadros: { fração do tempo, sobe (px), giro (graus), escala X, escala Y }.
+		Beckon = table.freeze({
+			Every = 3.2,
+			OffsetEach = 1.6,
+			Hop = table.freeze({
+				Time = 0.8,
+				Frames = table.freeze({
+					table.freeze({ 0.15, -9, -8, 1.08, 1.08 }),
+					table.freeze({ 0.3, 0, 8, 1.08, 1.08 }),
+					table.freeze({ 0.45, -5, -6, 1, 1 }),
+					table.freeze({ 0.6, 0, 5, 1, 1 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			Alarm = table.freeze({
+				Time = 1.1,
+				Frames = table.freeze({
+					table.freeze({ 0.1, -12, -12, 1.18, 1.18 }),
+					table.freeze({ 0.22, 0, 12, 1.18, 1.18 }),
+					table.freeze({ 0.34, -10, -10, 1.12, 1.12 }),
+					table.freeze({ 0.46, 0, 10, 1.12, 1.12 }),
+					table.freeze({ 0.6, -5, -5, 1.05, 1.05 }),
+					table.freeze({ 1, 0, 0, 1, 1 }),
+				}),
+			}),
+			Ring = table.freeze({ Color = { 255, 236, 90 }, Thickness = 3, Bright = 0.05, Dim = 0.7, Time = 0.7 }),
 		}),
 		-- brilho que passa no texto: varredura, pausa, atraso por botão (ordem SHOP, OBJECTS, INDEX, SETTINGS, REWARDS)
 		Gleam = table.freeze({

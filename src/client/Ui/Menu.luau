@@ -35,6 +35,8 @@ export type Window = {
 	SetTabsVisible: (boolean) -> (),
 	ShowTab: (number, boolean) -> (), -- só no SHOP: some com uma aba e as outras ocupam o espaço
 	Mark: (number) -> (), -- só pinta a aba ativa (sem trocar de painel)
+	Header: GuiObject, -- cabeçalho (ícone + título)
+	Tabs: { TextButton },
 }
 
 local gui: ScreenGui? = nil
@@ -221,6 +223,26 @@ function Menu.button(
 	return button
 end
 
+-- Lista com rolagem própria (skins, títulos): do topo até `bottom` px antes do fim do pai, para nada ficar por baixo do
+-- texto e do botão de baixo. Quem usa põe os itens dentro e ajusta CanvasSize pela quantidade (altura da grade).
+function Menu.scrollList(parent: Instance, x: number, w: number, bottom: number): ScrollingFrame
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Position = UDim2.fromOffset(x, 0)
+	list.Size = UDim2.new(0, w, 1, -bottom)
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.ScrollBarThickness = 6
+	list.ScrollBarImageColor3 = Color3.fromRGB(205, 215, 235)
+	list.VerticalScrollBarInset = Enum.ScrollBarInset.None
+	list.CanvasSize = UDim2.new()
+	list.ClipsDescendants = true
+	list.ZIndex = 2
+	list.Parent = parent
+	return list
+end
+
 function Menu.clear(pane: ScrollingFrame)
 	for _, child in pane:GetChildren() do
 		if not child:IsA("UIScale") then -- escala do painel (ShopFx) fica
@@ -237,7 +259,7 @@ local WINDOW_TONES: { [string]: string } = {
 	["FREE REWARDS"] = "windowRewards",
 }
 
-export type Tab = { Name: string, Icon: string, Height: number }
+export type Tab = { Name: string, Icon: string, Height: number, Width: number?, IconOnly: boolean?, Theme: string? } -- Width/IconOnly: só a SHOP (faixa de abas apertada); Theme: cor própria da aba (GIFTS, verde)
 
 -- theme: cor do botão da janela no menu (cabeçalho e aba ativa)
 -- shared = um painel só (o da 1ª aba): clicar numa aba chama window.OnTab(i) em vez de trocar de painel.
@@ -283,7 +305,7 @@ function Menu.window(
 	if shop then -- vitrine: moldura rente e uma linha só no topo (título, abas e X); a altura fica para a oferta
 		back.Position = UDim2.fromOffset(0, 0)
 		back.Size = UDim2.fromScale(1, 1)
-		local header = Menu.block(root, accent, 16, 14, 100, 50, 13, true)
+		local header = Menu.block(root, accent, 16, 14, 92, 50, 13, true) -- 92: sobra espaço para as 7 abas
 		headerFrame, headerIcon = header, Menu.icon(header, icon, 23, Menu.mid(50), 32)
 		Menu.label(header, 40, Menu.mid(50), title, 14, "l", Color3.fromHex(UiPalette.Text))
 	else
@@ -304,7 +326,7 @@ function Menu.window(
 		end
 		marked = index
 		for i, button in buttons do
-			Menu.repaint(button, if i == index then active else inactive, 13)
+			Menu.repaint(button, tabs[i].Theme or (if i == index then active else inactive), 13)
 		end
 	end
 	local function choose(index: number)
@@ -332,9 +354,18 @@ function Menu.window(
 		end
 	end
 	for i, tab in tabs do
-		local button = Menu.button(root, inactive, 32, 100 + (i - 1) * Menu.TabStep, 140, 52, 13, function()
-			choose(i)
-		end)
+		local button = Menu.button(
+			root,
+			tab.Theme or inactive,
+			32,
+			100 + (i - 1) * Menu.TabStep,
+			140,
+			52,
+			13,
+			function()
+				choose(i)
+			end
+		)
 		local flat = tab.Icon == "" -- sem arte: só o nome
 		local tabIcon: ImageLabel? = nil
 		if not flat then
@@ -386,11 +417,11 @@ function Menu.window(
 				button.Visible = tabsVisible and #tabs > 1
 				button.Position = UDim2.fromOffset(32 + tabW / 2 + (i - 1) * (tabW + gap), 98 + 26)
 				if art.Icon then
-					art.Icon.Position = UDim2.fromOffset(tabW / 2, 17)
-					art.Icon.Size = UDim2.fromOffset(26, 26)
+					art.Icon.Position = UDim2.fromOffset(tabW / 2, 15)
+					art.Icon.Size = UDim2.fromOffset(24, 24)
 				end
 				art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
-				art.Caption.Position = UDim2.fromOffset(tabW / 2, if art.Icon then 41 else 26)
+				art.Caption.Position = UDim2.fromOffset(tabW / 2, if art.Icon then 35 else 22) -- a face acaba em 52 - 12 = 40: o texto fica dentro
 				art.Caption.TextXAlignment = Enum.TextXAlignment.Center
 				Menu.fitText(art.Caption, tabW + 4) -- fitText tira 12: sobram 4 px de cada lado
 			else
@@ -412,9 +443,9 @@ function Menu.window(
 		end
 	end
 	local function layoutShop()
-		local x = 122 -- 14 de folga em cima e 16 nos lados: a moldura ocupa 7
+		local x = 114 -- 14 de folga em cima e 16 nos lados: a moldura ocupa 7
 		local function baseWidth(i: number): number
-			return if #tabs[i].Name > 8 then 100 else 85 -- FOREVER XP precisa de mais largura
+			return tabs[i].Width or (if #tabs[i].Name > 8 then 100 else 85)
 		end
 		local free, shown = 0, 0
 		for i, button in buttons do
@@ -434,14 +465,22 @@ function Menu.window(
 			x += tabW + 6
 			local art = tabArt[i]
 			if art.Icon then
-				art.Icon.Position = UDim2.fromOffset(tabW / 2, 18)
-				art.Icon.Size = UDim2.fromOffset(22, 22)
+				art.Icon.Position = UDim2.fromOffset(tabW / 2, 15)
+				art.Icon.Size = UDim2.fromOffset(20, 20)
 			end
 			art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
-			art.Caption.Position = UDim2.fromOffset(tabW / 2, 36)
+			art.Caption.Position = UDim2.fromOffset(tabW / 2, 32)
 			art.Caption.TextXAlignment = Enum.TextXAlignment.Center
 			Menu.fitText(art.Caption, tabW + 4)
 			art.Caption.Size = UDim2.fromOffset(tabW - 8, 17)
+			if tabs[i].IconOnly then -- só o ícone quando a faixa está cheia; com poucas abas visíveis volta o texto
+				local roomy = shown <= 3
+				art.Caption.Visible = roomy
+				if art.Icon and not roomy then
+					art.Icon.Position = UDim2.fromOffset(tabW / 2, 25)
+					art.Icon.Size = UDim2.fromOffset(30, 30)
+				end
+			end
 		end
 	end
 	if shop then
@@ -507,6 +546,8 @@ function Menu.window(
 
 	window.Root = root
 	window.Panes = panes
+	window.Header = headerFrame
+	window.Tabs = buttons
 	function window.Open()
 		if window.OnOpen then
 			window.OnOpen()

@@ -73,7 +73,7 @@ return table.freeze({
 		231000000,
 	}),
 
-	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
+	-- EVOLVE: segundos da animação (a proteção é PvpConfig.Shield.Evolve). FormSeconds = virou outra forma (o tornado para).
 	-- Durante a animação não leva nem dá dano em jogadores; continua destruindo a cidade.
 	Evolve = table.freeze({
 		Seconds = 0.6,

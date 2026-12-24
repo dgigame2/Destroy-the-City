@@ -1,6 +1,6 @@
 --!strict
 -- Passo a passo depois do 1º rebirth, um botão por vez com FOCO (TutorialFocus): OBJECTS -> CRATES -> comprar ->
--- ver o objeto -> EQUIP -> fechar -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` e
+-- ver o objeto -> EQUIP -> fechar -> (QuestsDelay s jogando) -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` e
 -- QuestHud preenche `quests`; aqui só se decide qual vem antes e com que verbo (clique, toque ou controle).
 
 local Players = game:GetService("Players")
@@ -25,6 +25,10 @@ function RebirthGuide.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local focus = TutorialFocus.new(playerGui, "RebirthGuide", 25, TutorialConfig.After.Timeout)
 	local crateFocus = TutorialFocus.new(playerGui, "NewCrateGuide", 25, TutorialConfig.After.Timeout, true)
+	local objectsAt = os.clock() -- último passo de objeto (ou rebirth): as quests esperam a pessoa jogar um pouco
+	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		objectsAt = os.clock()
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(0.1)
@@ -33,7 +37,9 @@ function RebirthGuide.init()
 				if RebirthGuide.objects then
 					key, target = RebirthGuide.objects()
 				end
-				if key == nil and RebirthGuide.quests then
+				if key then
+					objectsAt = os.clock()
+				elseif RebirthGuide.quests and os.clock() - objectsAt >= TutorialConfig.After.QuestsDelay then
 					key, target = RebirthGuide.quests()
 				end
 			end
@@ -45,8 +51,7 @@ function RebirthGuide.init()
 			local text = if key then string.gsub((TutorialConfig.After :: any)[key], "%%s", verb) else ""
 			if key == "NewCrate" or key == "NewCrateTab" or key == "NewCrateBuy" then
 				focus(nil, nil, "")
-				local crateName = RebirthGuide.crateName
-				RebirthGuide.active = crateFocus(key, target, if crateName then crateName .. "\n" .. text else text)
+				RebirthGuide.active = crateFocus(key, target, text) -- pedido: sem o nome da caixa
 			else
 				crateFocus(nil, nil, "")
 				RebirthGuide.active = focus(key, target, text)

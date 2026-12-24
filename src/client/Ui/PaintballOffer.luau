@@ -213,7 +213,7 @@ function Offer.build(onOwned: () -> ()): (Menu.Window, (string?) -> ())
 		ready.Visible = action.Selectable
 		status.Text = if reply ~= ""
 			then reply
-			elseif owned then "INDEX > FORMS > SKINS"
+			elseif owned then "INDEX > FORMS > COSMETICS"
 			elseif seconds == 0 then "REWARD READY. NO ROBUX REQUIRED."
 			else "PLAYTIME COUNTS WHILE IN A MATCH"
 	end
@@ -296,8 +296,9 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 	end
 	local headline, header, headBeat = caption("OfferHeadline", -10, 42, 160, "FREE SKIN")
 	local timePill, state, timeBeat = caption("RewardTimer", 98, 46, 132, "")
-	OfferFx.twinkle(button, { Vector2.new(0.06, 0.24), Vector2.new(0.95, 0.3), Vector2.new(0.9, 0.72) }, 12)
+	OfferFx.twinkle(button, { Vector2.new(0.2, 0.2), Vector2.new(0.84, 0.25), Vector2.new(0.84, 0.62) }, 12)
 	local gleam = Motion.gleam(header)
+	OfferMedallion.move(modelHost, nil, timePill) -- o título já pulsa (headBeat)
 	local beatInfo = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	local beats = {
 		TweenService:Create(headBeat, beatInfo, { Scale = 1.1 }),

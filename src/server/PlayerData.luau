@@ -24,7 +24,9 @@ local Perks = require(Shared.Logic.Perks)
 local FreeReward = require(Shared.Config.FreeSkinRewardConfig).Paintball
 local Settings = require(Shared.Logic.Settings)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
 local Retention = require(Shared.Logic.Retention)
+local Gifts = require(Shared.Logic.Gifts)
 local LevelUp = require(Shared.Logic.LevelUp)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
 local Onboarding = require(Shared.Logic.Onboarding)
@@ -51,6 +53,7 @@ local AUTOSAVE_RETRY_SECONDS = 10 -- autosave que falhou (ou foi pulado) tenta d
 
 export type Data = {
 	Receipts: { string }, -- compras com Robux já entregues (evita entregar duas vezes)
+	GiftTo: { [string]: number }, -- passe ou produto -> UserId de quem vai ganhar o presente que está sendo comprado (GiftService)
 	Level: number, -- tornado
 	Xp: number, -- XP na barra do nível atual
 	Rebirths: number,
@@ -61,6 +64,7 @@ export type Data = {
 	Goals: Retention.Goals, -- metas do dia (UTC) e progresso; save antigo sem o campo = padrão
 	Onboarding: Onboarding.Progress,
 	Tutorial: boolean, -- chegou ao TutorialConfig.RevealLevel (ou rebirth): só sobe (false -> true), nunca volta
+	NoPasses: boolean, -- só o /resetdata liga: ignora game passes e passes presenteados (conta "seca" para testar)
 }
 
 local PlayerData = {}
@@ -139,6 +143,7 @@ end
 local function fresh(): Data
 	return {
 		Receipts = {},
+		GiftTo = {},
 		Level = 1,
 		Xp = 0,
 		Rebirths = 0,
@@ -149,6 +154,7 @@ local function fresh(): Data
 		Goals = Retention.newGoals(),
 		Onboarding = Onboarding.progress(nil, false),
 		Tutorial = false,
+		NoPasses = false,
 	}
 end
 
@@ -170,6 +176,8 @@ local function merge(entry: Data, saved: any): number
 	-- no meio (nível < RevealLevel) continua o tutorial.
 	local flag = if type(saved.Tutorial) == "boolean" then saved.Tutorial else nil
 	entry.Tutorial = Tutorial.doneAtLoad(flag, entry.Level, entry.Rebirths, TutorialConfig.RevealLevel)
+	entry.NoPasses = saved.NoPasses == true
+	entry.GiftTo = Gifts.targets(Gifts.list(ProductConfig), saved.GiftTo)
 	if type(saved.Receipts) == "table" then
 		for _, receipt in saved.Receipts do
 			if type(receipt) == "string" then
@@ -450,6 +458,7 @@ local function release(player: Player, shutdown: number?)
 	if resetOnLeave[player] then
 		resetOnLeave[player] = nil
 		data[player] = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
+		data[player].NoPasses = true
 	end
 	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
 		-- só acontece com o DataStore fora do ar durante todo o prazo: fica o último save que deu certo

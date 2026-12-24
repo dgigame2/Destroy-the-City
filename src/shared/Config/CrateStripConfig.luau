@@ -23,16 +23,18 @@ return table.freeze({
 	Auto = table.freeze({
 		Key = "AutoCrate", -- chave do passe
 		Attribute = "AutoCrate", -- id da caixa ligada (servidor); nil = desligado
-		WideH = 34,
+		WideH = 44, -- a face útil é H - 12: com 34 o texto passava da borda
 		CompactH = 44,
-		CompactMinH = 30,
+		CompactMinH = 38,
 		SwitchW = 42,
 		SwitchH = 22,
 		KnobSize = 18,
 		TextSize = 14,
 		SubSize = 12,
+		Hold = 1.2, -- s que o resultado fica na tela no AUTO OPEN contínuo, até a próxima abertura
 	}),
-	Hide = table.freeze({ W = 96, H = 44, Margin = 12 }), -- botão HIDE no canto de cima à direita da abertura
+	Backdrop = table.freeze({ Pads = { 8, 3 }, Transparency = { 0.8, 0.45 }, Radius = 10 }), -- fundo escuro atrás da faixa
+	Hide = table.freeze({ W = 220, H = 56, CompactW = 170, CompactH = 40, Gap = 8 }), -- botão HIDE da abertura: na faixa do NEXT/BUY AGAIN, logo acima dela
 	OnTrack = { 255, 92, 160 },
 	OffTrack = { 70, 70, 80 },
 	Knob = { 255, 255, 255 },

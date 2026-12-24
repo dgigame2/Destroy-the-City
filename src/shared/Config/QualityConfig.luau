@@ -119,6 +119,7 @@ return table.freeze({
 	-- props de muitas peças viram 1 peça unida (client/City/MergedModels): a partir de MinParts peças,
 	-- Variants versões de cor por modelo
 	Merge = table.freeze({ MinParts = 10, Variants = 4 }),
+	FallBudget = 0.003, -- segundos por quadro para desabamentos; o resto cai nos quadros seguintes
 	-- caixa de longe: tamanho do quadriculado das janelas (laterais) e do telhado (topo), em studs
 	Impostor = table.freeze({ WindowTile = 6, RoofTile = 8, WindowDarken = 0.45 }),
 	-- Entrada no jogo: com a tela de carregamento na frente a montagem usa LoadBudget s por quadro (a tela ainda anima).

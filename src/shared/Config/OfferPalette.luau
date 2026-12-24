@@ -6,6 +6,7 @@ export type Medal = {
 	Field: { string },
 	Stud: string,
 	Rays: { string },
+	Hue: number, -- cor base do sunburst de fora (0..1); o arco-íris abre a partir dela
 }
 
 local legacy: Medal = table.freeze({
@@ -14,6 +15,7 @@ local legacy: Medal = table.freeze({
 	Field = table.freeze({ "E7943C", "994620", "261B31" }),
 	Stud = "F9BB67",
 	Rays = table.freeze({ "FFE8A2", "FFC75D" }),
+	Hue = 0.11,
 })
 
 local starter: Medal = table.freeze({
@@ -22,6 +24,7 @@ local starter: Medal = table.freeze({
 	Field = table.freeze({ "FB9D83", "DC666B", "4B1C43" }),
 	Stud = "FDC2A3",
 	Rays = table.freeze({ "FFE0B8", "FF997F" }),
+	Hue = 0.97,
 })
 
 local skip: Medal = table.freeze({
@@ -30,6 +33,7 @@ local skip: Medal = table.freeze({
 	Field = table.freeze({ "BAA1FF", "7652D6", "27205C" }),
 	Stud = "D3BAFF",
 	Rays = table.freeze({ "ECE2FF", "B09AFF" }),
+	Hue = 0.72,
 })
 
 return table.freeze({

@@ -217,6 +217,60 @@ local function startPurchase(player: Player, bundle: Bundle): (boolean, string?)
 	return true
 end
 
+-- ---- Presente (GiftService): a cópia sai do mesmo estoque limitado, no nome de quem recebe.
+local function giftToken(buyer: number): string
+	return `gift:{buyer}`
+end
+
+-- Reserva a cópia antes de abrir a compra. nil = reservou; senão, o motivo.
+function Service.holdGift(bundleKey: string, buyer: number, userId: number): string?
+	local bundle = byKey(bundleKey)
+	if
+		bundle == nil
+		or not configured(bundle)
+		or not Ledger.enabled(bundle.PassMode, bundle.PassLaunchEnabled, bundle.GamePassId)
+	then
+		return "COMING SOON"
+	end
+	local previous = previousSales(bundle)
+	local reason = "stock_unavailable"
+	local id, token = tostring(userId), giftToken(buyer)
+	local state = if previous
+		then mutate(bundle, previous, function(s, now)
+			reason = Ledger.reserve(s, id, token, now, LEASE_SECONDS, bundle.Limit)
+			return reason == "reserved"
+		end)
+		else nil
+	if reason == "sold_out" then
+		return "SOLD OUT"
+	elseif reason == "owned" then
+		return "ALREADY OWNED"
+	end
+	local hold = if state then state.Holds[id] else nil
+	return if hold and hold.Token == token then nil else "TRY AGAIN IN A MOMENT"
+end
+
+-- Desistiu da compra: devolve a cópia.
+function Service.releaseGift(bundleKey: string, buyer: number, userId: number)
+	local bundle = byKey(bundleKey)
+	if bundle then
+		mutate(bundle, nil, function(state)
+			return Ledger.release(state, tostring(userId), giftToken(buyer))
+		end)
+	end
+end
+
+-- Compra paga: conta a cópia (uma por pessoa, repetir não soma).
+function Service.countGift(bundleKey: string, userId: number)
+	local bundle = byKey(bundleKey)
+	if bundle then
+		mutate(bundle, previousSales(bundle), function(state)
+			Ledger.confirm(state, tostring(userId))
+			return true
+		end)
+	end
+end
+
 local function request(player: Player, requested: unknown): (boolean, string?)
 	local bundle = byKey(requested)
 	if not bundle then

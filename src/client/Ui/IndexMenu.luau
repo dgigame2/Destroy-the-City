@@ -29,6 +29,7 @@ local ObjectGrid = require(script.Parent.ObjectGrid)
 local OfferStage = require(script.Parent.OfferStage)
 local ProgressBar = require(script.Parent.ProgressBar)
 local SkinsMenu = require(script.Parent.SkinsMenu)
+local TitlesMenu = require(script.Parent.TitlesMenu)
 local WindowFx = require(script.Parent.WindowFx)
 
 local icons = MonetizationConfig.Icons
@@ -266,17 +267,17 @@ local function rebirths(pane: ScrollingFrame)
 		local card = Menu.block(pane, colors[r % #colors + 1], 6, 6 + r * 108, PW, 100, 16, true)
 		Menu.label(card, 30, 50, tostring(r), 34)
 		local function chip(x: number, w: number, text: string)
-			local box = Menu.block(card, "windowIndexTile", x, 8, w, 34, 9)
-			Menu.label(box, w / 2, 16, text, 13)
+			local box = Menu.block(card, "windowIndexTile", x, 8, w, 42, 9) -- a face é h - 12: com 34 o texto passava da borda
+			Menu.label(box, w / 2, Menu.mid(42), text, 13)
 		end
 		chip(58, 142, `MAX LVL {max}`)
 		chip(206, 108, `XP {Tornado.xpBonusText(tcfg, r)}x`)
 		chip(320, 110, string.format("DMG %.1fx", Tornado.dps(tcfg, 1, r) / Tornado.dps(tcfg, 1, 0)))
 		local gears = Wind.gearsForRebirth(WindConfig :: any, r, 1)
 		if r > 0 and gears > 0 then
-			local box = Menu.block(card, "windowIndexTile", 436, 8, 88, 34, 9)
-			Menu.icon(box, icons.Gear, 20, 16, 26)
-			Menu.label(box, 56, 16, `+{gears}`, 13)
+			local box = Menu.block(card, "windowIndexTile", 436, 8, 88, 42, 9)
+			Menu.icon(box, icons.Gear, 20, Menu.mid(42), 26)
+			Menu.label(box, 56, Menu.mid(42), `+{gears}`, 13)
 		end
 		local unlocks = {}
 		if r == WindConfig.UnlockRebirths then
@@ -484,7 +485,7 @@ function IndexMenu.build(
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 0 },
-		{ Name = "SKINS", Icon = icons.Skin, Height = 0 },
+		{ Name = "COSMETICS", Icon = icons.Skin, Height = 0 },
 		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Chest, Height = 0 },
@@ -492,18 +493,62 @@ function IndexMenu.build(
 	forms(fixedPane(window.Panes[1], "FormsContent"))
 	local skinsBody = fixedPane(window.Panes[2], "SkinsContent")
 	local wardrobeOnly = false -- aberta só para as skins (tutorial): sem as outras abas
-	local refresh = SkinsMenu.build(skinsBody, function()
-		return window.Root.Visible and skinsBody.Visible
+	-- COSMETICS: duas áreas, SKINS e TITLES, escolhidas pelos botões do topo
+	local TOP = 44
+	local function host(name: string): Frame
+		local frame = Instance.new("Frame")
+		frame.Name = name
+		frame.BackgroundTransparency = 1
+		frame.Position = UDim2.fromOffset(0, TOP)
+		frame.Size = UDim2.new(1, 0, 1, -TOP)
+		frame.ZIndex = skinsBody.ZIndex
+		frame.Parent = skinsBody
+		return frame
+	end
+	local skinsHost = host("SkinsArea")
+	local titlesHost = host("TitlesArea")
+	titlesHost.Visible = false
+	local refresh = SkinsMenu.build(skinsHost, function()
+		return window.Root.Visible and skinsBody.Visible and skinsHost.Visible
 	end, function()
 		return not wardrobeOnly
 	end, openBundle, openFree)
+	local refreshTitles = TitlesMenu.build(titlesHost, 524, function()
+		return window.Root.Visible and skinsBody.Visible and titlesHost.Visible
+	end)
+	local areaTabs: { TextButton } = {}
+	local function showArea(titles: boolean)
+		skinsHost.Visible = not titles
+		titlesHost.Visible = titles
+		Menu.repaint(areaTabs[1], if titles then "windowIndexTile" else "purple", 10)
+		Menu.repaint(areaTabs[2], if titles then "purple" else "windowIndexTile", 10)
+		if titles then
+			refreshTitles()
+		else
+			refresh(nil)
+		end
+	end
+	for n, label in { "SKINS", "TITLES" } do
+		local tab = Menu.button(skinsBody, "windowIndexTile", 6 + (n - 1) * 166, 2, 160, TOP - 8, 10, function()
+			showArea(n == 2)
+		end)
+		Menu.label(tab, 80, Menu.mid(TOP - 8), label, 14)
+		areaTabs[n] = tab
+	end
+	showArea(false)
 	local function restrict(only: boolean)
 		wardrobeOnly = only
+		areaTabs[1].Visible = not only
+		areaTabs[2].Visible = not only
+		if only then
+			showArea(false)
+		end
 		window.SetTabsVisible(not only)
 	end
 	skinsBody:GetPropertyChangedSignal("Visible"):Connect(function()
 		refresh(nil)
 	end)
+	skinsBody:GetPropertyChangedSignal("Visible"):Connect(refreshTitles)
 	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.Root.Visible and wardrobeOnly then
 			restrict(false)

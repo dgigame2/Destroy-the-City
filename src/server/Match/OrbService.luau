@@ -9,7 +9,8 @@
 -- jogador (aviso + setas pelo remote OrbAlert). Pegar dá o buff: atributos BuffXp/BuffBuild (multiplicador) e
 -- BuffXpUntil/BuffBuildUntil (fim, em workspace:GetServerTimeNow()), lidos pelo TornadoService e pelo HUD.
 -- A 1ª orb de buff e a 1ª Storm Orb da sessão são grátis; depois pegar só dá o XP e oferece a compra (OrbOffer).
--- Orb PAGA (tier.Paid): sem amostra, só oferece a compra; só nasce com ProductId no ProductConfig.
+-- Orb PAGA (tier.Paid): sem amostra, só oferece a compra; só nasce com ProductId no ProductConfig. É a ORB RARA:
+-- uma só para o servidor (mesmo lugar para todos, id negativo, fora do campo de cada um), com aviso para todos.
 -- Compra (sessão monetizacao): Grants.give(player, { Kind = "OrbBuff", Id = "<nome do tipo>" }) ou
 -- OrbService.grantBuff(player, "<nome do tipo>").
 
@@ -78,6 +79,22 @@ local function stateOf(player: Player): BuffState
 	return st
 end
 
+type Rare = {
+	Id: number, -- negativo: não colide com os ids do campo
+	Tier: number,
+	X: number,
+	Y: number,
+	Z: number,
+	Until: number,
+	Seen: { [Player]: boolean }, -- o cliente já tem a orb
+	Blocked: { [Player]: boolean }, -- já encostou: só pega de novo depois de sair de cima
+	Holder: Player?, -- está com a janela de compra aberta (a orb some do chão)
+	HeldUntil: number,
+}
+local rare: Rare? = nil
+local rareCount = 0
+local nextRare = workspace:GetServerTimeNow() + bcfg.RareFirst
+
 local function tierIndex(name: string): number?
 	for i, tier in OrbConfig.Tiers do
 		if tier.Name == name then
@@ -131,6 +148,10 @@ function OrbService.grantBuff(player: Player, name: string): string
 	if t == nil then
 		return ""
 	end
+	if rare and rare.Holder == player and rare.Tier == t then -- comprou a orb rara: some de vez
+		rare = nil
+		nextRare = now() + bcfg.RareEvery
+	end
 	return applyBuff(player, t, bcfg.RewardMaxSeconds) -- teto alto: compra nunca perde tempo pago
 end
 
@@ -178,13 +199,6 @@ local function pickOrbTier(field: Orbs.Field, st: BuffState): number
 		end
 	end
 	return Orbs.pickTier(weights, rng:NextNumber())
-end
-
--- Este grupinho novo leva também a orb paga?
-local function rollPaid(field: Orbs.Field, st: BuffState): boolean
-	return rng:NextNumber() < bcfg.PaidChance
-		and Orbs.canSpawnBuff(st.Given, "Paid", product(OrbConfig.Tiers[bcfg.PaidTier]))
-		and groupOnField(field, "Paid") < bcfg.PaidMaxOnField
 end
 
 -- Pegou uma orb de buff: amostra grátis, ou (depois) oferta de compra sem spam.
@@ -250,9 +264,8 @@ local function spawnCluster(field: Orbs.Field, st: BuffState, x: number, z: numb
 	if ax == nil or az == nil or count <= 0 then
 		return
 	end
-	local paid = field.Count + count < OrbConfig.Count and rollPaid(field, st)
-	for i, p in Orbs.cluster(ax, az, if paid then count + 1 else count, c.Spread, c.MinDist, rand) do
-		local t = if i > count then bcfg.PaidTier else pickOrbTier(field, st)
+	for _, p in Orbs.cluster(ax, az, count, c.Spread, c.MinDist, rand) do
+		local t = pickOrbTier(field, st)
 		local y = free(p[1], p[2], OrbConfig.Tiers[t].Size)
 		if y then
 			push(added, Orbs.add(field, p[1], p[2], t), p[1], y, p[2], t)
@@ -361,7 +374,68 @@ function OrbService.collectAt(player: Player, x: number, z: number, reach: numbe
 	return #taken
 end
 
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- Some com a orb rara (acabou o tempo) e, no relógio, põe a próxima perto de um jogador sorteado.
+local function rareStep()
+	local r = rare
+	if r then
+		if r.Holder and (r.Holder.Parent == nil or now() > r.HeldUntil) then
+			r.Holder = nil
+		end
+		if r.Holder == nil and now() > r.Until then
+			for player in r.Seen do
+				remote():FireClient(player, {}, {}, { r.Id })
+			end
+			rare = nil
+			nextRare = now() + bcfg.RareEvery
+		end
+		return
+	end
+	local t = bcfg.RareTiers[rareCount % #bcfg.RareTiers + 1] -- alterna os tipos
+	local tier = OrbConfig.Tiers[t]
+	if now() < nextRare or product(tier) == 0 then
+		return
+	end
+	local roots: { BasePart } = {}
+	for player in fields do
+		local root = rootOf(player)
+		if root and player:GetAttribute("InMatch") then
+			table.insert(roots, root)
+		end
+	end
+	if #roots == 0 then
+		return
+	end
+	local pos = roots[rng:NextInteger(1, #roots)].Position
+	for _ = 1, bcfg.StormTries do
+		local x, z = Orbs.ringPoint(pos.X, pos.Z, bcfg.RareMin, bcfg.RareMax, rng:NextNumber(), rng:NextNumber())
+		local y = free(x, z, tier.Size)
+		if y then
+			rareCount += 1
+			rare = {
+				Id = -rareCount,
+				Tier = t,
+				X = x,
+				Y = y,
+				Z = z,
+				Until = now() + bcfg.RareLife,
+				Seen = {},
+				Blocked = {},
+				Holder = nil,
+				HeldUntil = 0,
+			}
+			Remotes.event(Remotes.Names.Events.OrbAlert):FireAllClients(x, z, t)
+			return
+		end
+	end
+end
+
 local function step()
+	rareStep()
 	for player, field in fields do
 		if player.Parent == nil then
 			fields[player] = nil
@@ -369,6 +443,11 @@ local function step()
 		end
 		if not player:GetAttribute("InMatch") then
 			clear(player, field)
+			local r = rare
+			if r and r.Seen[player] then -- volta a desenhar quando voltar à partida
+				r.Seen[player] = nil
+				remote():FireClient(player, {}, {}, { r.Id })
+			end
 			continue
 		end
 		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
@@ -391,6 +470,30 @@ local function step()
 		local dropped = Orbs.prune(field, pos.X, pos.Z, radius + OrbConfig.Despawn)
 		local added: { number } = {}
 		stormStep(player, field, st, pos, added, dropped)
+		local r = rare
+		if r and r.Holder == nil then
+			if not r.Seen[player] then
+				r.Seen[player] = true
+				push(added, r.Id, r.X, r.Y, r.Z, r.Tier)
+			end
+			local magnet = (player:GetAttribute("PerkOrbReach") :: number?) or 0
+			local reach = radius + OrbConfig.Reach + magnet + extra[r.Tier]
+			if (pos.X - r.X) ^ 2 + (pos.Z - r.Z) ^ 2 > reach * reach then
+				r.Blocked[player] = nil
+			elseif not r.Blocked[player] and player:GetAttribute("Hp") ~= 0 then
+				r.Blocked[player] = true
+				r.Holder, r.HeldUntil = player, now() + bcfg.RareHold
+				for other in r.Seen do
+					if other ~= player then
+						remote():FireClient(other, {}, {}, { r.Id })
+					end
+				end
+				table.clear(r.Seen) -- quando voltar, todos recebem de novo (sem aviso)
+				st.LastOffer = -math.huge -- a rara sempre oferece, mesmo com oferta recente de outra orb
+				reward(player, st, level, { r.Id }, { r.Tier })
+				table.insert(taken, r.Id)
+			end
+		end
 		for _ = 1, OrbConfig.ClustersPerTick do
 			if field.Count + OrbConfig.Cluster.Min > OrbConfig.Count then
 				break
@@ -421,6 +524,18 @@ function OrbService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		fields[player] = nil
 		states[player] = nil
+		if rare then
+			rare.Seen[player] = nil
+			rare.Blocked[player] = nil
+			if rare.Holder == player then
+				rare.Holder = nil
+			end
+		end
+	end)
+	Remotes.event(Remotes.Names.Events.OrbDecline).OnServerEvent:Connect(function(player: Player)
+		if rare and rare.Holder == player then
+			rare.Holder = nil
+		end
 	end)
 	Grants.register("OrbBuff", function(player: Player, grant: Grants.Reward): string
 		return OrbService.grantBuff(player, grant.Id or "")

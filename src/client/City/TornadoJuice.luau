@@ -1,10 +1,11 @@
 --!strict
 -- "Juice" do tornado do jogador local (só som e tremida; números e sons em Config/FeedbackConfig):
 --   * quebrar perto de você: pop com o tom subindo na sequência; construção grande = estrondo grave
---   * XP saindo do tornado (somado), EVOLVE, REBIRTH, levar dano de outro tornado
+--   * XP: um número por construção (GainNumbers), EVOLVE, REBIRTH, levar dano de outro tornado
 --   * vento em loop que fica mais alto e mais grave com o nível
 
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -14,14 +15,16 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 
 local Feedback = require(script.Parent.Parent.Feedback)
-local BigNotice = require(script.Parent.BigNotice)
 local CityClient = require(script.Parent.CityClient)
+local GainNumbers = require(script.Parent.GainNumbers)
+local GainNumbersConfig = require(Shared.Config.GainNumbersConfig)
 
 local TornadoJuice = {}
 
 local cfg = TornadoConfig :: Tornado.Config
 local J = FeedbackConfig.Tornado
 local localPlayer = Players.LocalPlayer
+local showXp: (number, boolean?) -> ()
 
 local function level(): number
 	return (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
@@ -43,6 +46,8 @@ local function above(part: BasePart): Vector3
 	return part.Position + Vector3.new(0, Tornado.radius(cfg, lv) * form.Height * 0.6, 0)
 end
 
+-- destruições suas recentes (posição no mundo): o XP que chega é repartido entre elas, um número por construção
+local recent: { { Position: Vector3, At: number } } = {}
 local streak, streakAt = 0, -math.huge
 local firstDone = false
 
@@ -60,6 +65,10 @@ local function onDestroyed(id: number, position: Vector3)
 	streak = Shake.streak(streak, streakAt, now, J.StreakWindow)
 	streakAt = now
 	local _, height = CityClient.site(id)
+	table.insert(recent, { Position = position + Vector3.new(0, height * 0.5, 0), At = now })
+	if #recent > GainNumbersConfig.Xp.Pending then
+		table.remove(recent, 1)
+	end
 	-- primeira destruição SUA na sessão (o servidor marca): sempre estrondo, com tremida maior
 	local first = not firstDone and localPlayer:GetAttribute("SessionDestroyed") == true
 	firstDone = firstDone or first
@@ -72,7 +81,52 @@ local function onDestroyed(id: number, position: Vector3)
 	})
 end
 
+-- Ponto da tela do tornado (de onde o olhar espera o XP chegar)
+local function tornadoPoint(): Vector2
+	local camera = Workspace.CurrentCamera
+	local me = root()
+	if camera and me then
+		local point, visible = camera:WorldToViewportPoint(above(me))
+		if visible then
+			return Vector2.new(point.X, point.Y)
+		end
+	end
+	return if camera then camera.ViewportSize * 0.5 else Vector2.zero
+end
+
+-- XP novo na barra: um número por construção destruída agora há pouco, cada um com sua parte, voando até o tornado.
+-- O cliente não sabe o XP de cada construção (o servidor decide), então o ganho é repartido em partes iguais.
+-- Sem construção recente (missão, bônus): espera um instante a destruição chegar; se não vier, nenhum número.
+showXp = function(gain: number, retried: boolean?)
+	local x = GainNumbersConfig.Xp
+	local now = os.clock()
+	local picked: { Vector3 } = {}
+	for i = #recent, 1, -1 do
+		local r = recent[i]
+		if now - r.At <= x.Window and #picked < x.Max then
+			table.insert(picked, r.Position)
+			table.remove(recent, i)
+		end
+	end
+	if #picked == 0 then
+		if not retried then
+			task.delay(x.Wait, function()
+				showXp(gain, true)
+			end)
+		end
+		return
+	end
+	while #picked > math.max(1, math.floor(gain)) do -- ganho pequeno: menos números, nenhum "+0"
+		table.remove(picked)
+	end
+	local share = gain / #picked
+	for i, position in picked do
+		GainNumbers.fly(position, share, (i - 1) * x.Stagger, tornadoPoint) -- fora da tela = sem número
+	end
+end
+
 function TornadoJuice.init()
+	GainNumbers.init()
 	CityClient.onDestroyed(onDestroyed)
 	-- o vento em loop agora é do AmbientClient
 
@@ -83,8 +137,20 @@ function TornadoJuice.init()
 		lastXp = xp
 		if gain > 0 then -- caiu = evoluiu ou morreu: sem número
 			Feedback.play("Xp", { NoNumber = true })
-			BigNotice.xp(gain)
+			showXp(gain)
 		end
+	end)
+
+	-- Gears que entram: "+N GEARS" no mesmo estilo, em lugar aleatório da área (sem queda = gasto, sem número)
+	local lastGears = localPlayer:GetAttribute("Gears") :: number?
+	localPlayer:GetAttributeChangedSignal("Gears"):Connect(function()
+		local now = localPlayer:GetAttribute("Gears") :: number?
+		if lastGears ~= nil and now ~= nil and now > lastGears then
+			GainNumbers.area("Gears", now - lastGears, function(total)
+				return `+{math.floor(total + 0.5)} GEARS`
+			end)
+		end
+		lastGears = now
 	end)
 
 	local lastLevel = level()

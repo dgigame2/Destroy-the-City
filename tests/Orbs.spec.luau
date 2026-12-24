@@ -225,7 +225,7 @@ return function(t)
 	end)
 
 	t.test(
-		"buff no chão: 4 tipos do pedido (15 s 2x, 30 s 1,5x, 30 s 2x, 30 s 2x dano) e a Storm dá 2x por 60 s",
+		"buff no chão: 3 de XP (15 s 2x, 30 s 1,5x, 30 s 2x), o de dano é orb rara e a Storm dá 2x por 60 s",
 		function()
 			local seen = {}
 			for _, i in OrbConfig.Buff.BuffTiers do
@@ -233,7 +233,7 @@ return function(t)
 				seen[`{tier.Kind}:{tier.Mult}:{tier.Seconds}`] = true
 				t.equal(tier.Weight, 0) -- nunca sai no sorteio comum
 			end
-			t.truthy(seen["Xp:2:15"] and seen["Xp:1.5:30"] and seen["Xp:2:30"] and seen["Build:2:30"])
+			t.truthy(seen["Xp:2:15"] and seen["Xp:1.5:30"] and seen["Xp:2:30"])
 			local storm = OrbConfig.Tiers[OrbConfig.Buff.StormTier]
 			t.truthy(storm.Storm == true and storm.Kind == "Xp" and storm.Mult == 2 and storm.Seconds == 60)
 			t.equal(OrbConfig.Buff.MaxSeconds, 90)
@@ -249,10 +249,13 @@ return function(t)
 
 	t.test("orb paga: 3x XP por 60 s, fora do sorteio das outras, com produto que dá o próprio buff", function()
 		local B = OrbConfig.Buff
-		local paid = OrbConfig.Tiers[B.PaidTier]
+		local paid = OrbConfig.Tiers[B.RareTiers[1]]
 		t.truthy(paid.Paid and paid.Kind == "Xp" and paid.Mult == 3 and paid.Seconds == 60)
 		t.equal(paid.Weight, 0)
-		t.falsy(table.find(B.BuffTiers :: any, B.PaidTier))
+		for _, i in B.RareTiers do -- raras: pagas e fora do sorteio dos grupinhos
+			t.truthy(OrbConfig.Tiers[i].Paid)
+			t.falsy(table.find(B.BuffTiers :: any, i))
+		end
 		-- sem amostra (grupo já usado): só nasce com produto
 		t.falsy(Orbs.freeSample({ Paid = true }, "Paid"))
 		t.falsy(Orbs.canSpawnBuff({ Paid = true }, "Paid", 0))

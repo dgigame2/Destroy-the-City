@@ -108,7 +108,7 @@ return table.freeze({
 		Fx = "TidalWave", -- onda de malha: client/City/TidalWaveFx
 		VisualModel = table.freeze({ Name = "Tidal_Surge", Impact = "Tidal_Surge_Impact", Spin = 0 }),
 		Color = { 60, 170, 190 },
-		Cooldown = 14,
+		Cooldown = 10, -- 23/12: era 14
 		Move = "Line",
 		Speed = 4,
 		Travel = 5.5, -- 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s

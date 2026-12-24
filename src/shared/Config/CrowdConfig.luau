@@ -19,8 +19,9 @@ return table.freeze({
 	-- células onde dá pra andar (CityGen grid.Kind)
 	WalkKinds = table.freeze({ Walk = true, Plaza = true, Road = true }),
 	StraightChance = 0.75, -- no cruzamento: chance de seguir reto
-	WalkSpeed = 6,
-	RunSpeed = 16,
+	WalkSpeed = 4, -- 24/12: era 6
+	RunSpeed = 10, -- 24/12: era 16 (mais lentas: dá para alcançar e ver sugar)
+	Size = 1.35, -- 24/12: pessoas maiores que o avatar normal (fantasia de sugar gente, como nas thumbs)
 	-- pessoa atingida por uma zona de skill (Q): tomba para longe do centro, fica imóvel e some (o tornado e o PULL
 	-- continuam engolindo). Seconds = tempo da queda, Lie = tempo deitada, Fade = sumindo (total ~3 s)
 	Fall = table.freeze({
@@ -68,10 +69,10 @@ return table.freeze({
 	RespawnDelay = 2, -- pego pelo tornado: some e volta em outro lugar
 	-- engolida: puxada em espiral em volta do eixo do tornado, sobe, encolhe e some dentro
 	Swallow = table.freeze({
-		Duration = 0.9,
-		Turns = 1.5, -- voltas em volta do eixo durante a animação
-		Rise = 6, -- quanto sobe (studs)
-		EndScale = 0.15, -- tamanho no fim (1 = normal)
+		Duration = 1.6, -- 24/12: era 0.9 (sucção mais clara)
+		Turns = 2.5, -- voltas em volta do eixo durante a animação
+		Rise = 14, -- quanto sobe (studs)
+		EndScale = 0.3, -- tamanho no fim (1 = normal)
 		Spin = 3, -- voltas do corpo em volta de si
 		-- animações ao mesmo tempo por qualidade (Low = celular); passou disso a pessoa só some
 		MaxAtOnce = table.freeze({ Low = 4, Medium = 8, High = 14 }),

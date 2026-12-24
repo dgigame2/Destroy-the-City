@@ -32,7 +32,6 @@ return table.freeze({
 		RebirthPad = "PRESS %s FOR REBIRTH",
 		CoreComplete = "BASICS COMPLETE!",
 		RebirthGoal = "REACH LEVEL %d TO UNLOCK REBIRTH", -- nível máximo sem rebirth (TornadoConfig.MaxLevels)
-		RebirthNews = "REBIRTH AT LEVEL %d UNLOCKS %s", -- na última forma antes do 1º rebirth: nível e nome da próxima forma
 		Rebirth = "PRESS %s OR CLICK REBIRTH",
 		HintBuilding = "GO TO THE ARROW",
 	}),
@@ -53,11 +52,12 @@ return table.freeze({
 		PickObject = "%s YOUR OBJECT",
 		Upgrade = "%s TO UPGRADE!\nGEARS MAKE OBJECTS STRONGER",
 		CloseGears = "YOUR OBJECT IS STRONGER!\n%s X TO CLOSE",
-		NewCrate = "NEW CRATE! %s OBJECTS",
+		NewCrate = "NEW CRATE\n%s OBJECTS",
 		NewCrateTab = "%s CRATES",
 		NewCrateBuy = "%s BUY 1 ON THE NEW CRATE",
 		NewCrateSeconds = 8, -- per navigation step, at most three steps
 		NewCrateCooldown = 30, -- avoid another crate hint immediately after dismissing one
+		QuestsDelay = 40, -- segundos jogando, depois do objeto, antes de a seta falar de quests
 		Quests = "%s TO SEE YOUR QUESTS",
 		QuestList = "DO THESE TO EARN PRIZES",
 		QuestListSeconds = 5,
@@ -78,7 +78,6 @@ return table.freeze({
 	SkillHintSeconds = 9, -- menor que Focus.Timeout: a dica termina no foco, sem virar um segundo aviso
 	SkillReach = 6, -- a dica de skill só começa com um alvo quebrável a até tantos raios (a rajada da Breeze passa disso)
 	MilestoneHintSeconds = 6,
-	RebirthNewsDelay = 6, -- o aviso RebirthNews espera a tela NEW LEVEL! sair
 	-- REBIRTH! com foco: segundos que o aviso fica (o foco em si some antes, em Focus.Timeout)
 	RebirthHintSeconds = 10,
 	-- nesta distância (studs) uma orb ganha da construção mais perto (orb é XP mais rápido)
@@ -101,13 +100,16 @@ return table.freeze({
 		GuideRadius = 128, -- a seta procura aqui primeiro
 		FarRadius = 512, -- nada em GuideRadius (ex.: dentro da SAFE ZONE): a seta procura até aqui
 		Every = 0.4,
-		OutlineAlpha = 0,
-		FillAlpha = 0.3,
-		FillPulse = 0.18, -- o preenchimento respira este tanto para mais e para menos
+		OutlineAlpha = 0.25,
+		FillAlpha = 0.65,
+		FillPulse = 0.08, -- o preenchimento respira este tanto para mais e para menos
 		PropRadius = 130, -- cerca, placa, arbusto, carro...: são muitos, só os de perto brilham
 		DoneRadius = 130, -- depois do tutorial: só as que estão perto, e mais leve
-		DoneFillAlpha = 0.62,
-		DoneOutlineAlpha = 0.2,
+		DoneFillAlpha = 0.82,
+		DoneOutlineAlpha = 0.45,
+		-- trilha até o local recomendado: Cone = cosseno da abertura na direção dele (0,8 = ~37° para cada lado);
+		-- fora do cone, 1 a cada Sparse construções e só até Near studs
+		Trail = table.freeze({ Cone = 0.8, Near = 80, Sparse = 4 }),
 	}),
 	-- local recomendado para o nível (Logic/FarmSpot): onde o jogador nasce e, depois do tutorial, brilho e seta até lá
 	Farm = table.freeze({
@@ -136,18 +138,17 @@ return table.freeze({
 	-- no tutorial só ficam: barra do tornado (XP/nível/EVOLVE), HP, skill, ataque, buffs ativos e o local do jogador.
 	-- Quem tem regra própria de aparecer (oferta, kill feed, avisos...) olha o atributo RewardsConfig.TutorialFlag.
 	-- o que some no tutorial e volta nesta ordem: Gui = ScreenGui na PlayerGui; Child = só aquele filho (achado por nome).
-	-- Level = nível em que volta: no RevealLevel (Dust Devil) só o menu curto; o resto espera o 1º rebirth, também para
+	-- Level = nível em que volta: no RevealLevel (Dust Devil) só o menu curto e o SPRINT; o resto espera o 1º rebirth, também para
 	-- quem sai e volta. At = segundos depois do resumo do RevealLevel.
 	Reveal = table.freeze({
 		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- SETTINGS, REWARDS, SHOP e FREE SKIN
+		table.freeze({ Key = "Sprint", Level = 4, At = 0, Gui = "SprintHud" }), -- pedido 23/12: já no nível 4
 		table.freeze({ Key = "Index", Level = REBIRTH, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
 		table.freeze({ Key = "Objects", Level = REBIRTH, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
 		table.freeze({ Key = "Quests", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
 		table.freeze({ Key = "Skip", Level = REBIRTH, At = 0, Gui = "TornadoHud", Child = "SkipEvolveBox" }),
 		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
-		table.freeze({ Key = "Sprint", Level = REBIRTH, At = 0, Gui = "SprintHud" }),
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
-		table.freeze({ Key = "OrbOffer", Level = REBIRTH, At = 0, Gui = "BuffHud", Child = "Offer", Own = true }),
 	}),
 	-- FOCO: mundo cinza e desfocado + resto da UI escurecido em volta do botão + seta grande quicando
 	Focus = table.freeze({
@@ -187,7 +188,6 @@ return table.freeze({
 			table.freeze({ Gui = "MenuButtons", Child = "FreeSkin" }),
 			table.freeze({ Gui = "TornadoHud", Child = "SkipEvolveBox" }),
 			table.freeze({ Gui = "StarterHud", Child = "StarterButton" }),
-			table.freeze({ Gui = "BuffHud", Child = "Offer" }),
 			table.freeze({ Gui = "QuestHud", Child = "Box" }),
 			table.freeze({ Gui = "WindObjects", Child = "Region" }),
 		}),

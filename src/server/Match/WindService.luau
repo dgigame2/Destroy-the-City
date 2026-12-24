@@ -190,9 +190,7 @@ local function announce(player: Player, id: string, result: string)
 		say(player, `NEW OBJECT: {name}!`)
 	elseif result == "star" and owned then
 		say(player, `{name} → {owned.Stars}`, "StarFull")
-	elseif result == "piece" then -- só "new", "star" e "piece" chegam aqui (a cidade não rola objeto no 5★)
-		say(player, `+1 {name} piece`)
-	end
+	end -- "piece" (+1 peça) não tem aviso: o cliente desenha o "+1 NOME PIECE" ao ver a peça no estado (WindClient)
 end
 
 local function aliveInMatch(player: Player): boolean
@@ -283,8 +281,7 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		if Wind.gearsUnlocked(cfg, rebirths) and rng:NextNumber() < cfg.GearsDrop then
 			local gears = perk(player, "PerkGears")
-			w.Gears += gears
-			say(player, `+{gears} GEAR`)
+			w.Gears += gears -- o "+N GEARS" é desenhado pelo cliente ao ver o atributo Gears subir (TornadoJuice)
 			changed = true
 		end
 	end
@@ -457,6 +454,7 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 end
 
 local autoCrates: { [Player]: string } = {} -- AUTO OPEN ligado: caixa escolhida (só nesta sessão)
+local autoAmounts: { [Player]: number } = {} -- quantas por vez (1 ou BuyMany: o botão BUY que ligou)
 
 local function setAutoCrate(player: Player, id: string?)
 	autoCrates[player] = id
@@ -467,7 +465,7 @@ local function rebirthsOf(player: Player): number
 	return (player:GetAttribute("Rebirths") :: number?) or 0
 end
 
-local function autoCrate(player: Player, id: unknown): (boolean, string)
+local function autoCrate(player: Player, id: unknown, amount: unknown): (boolean, string)
 	if not allowed(player) then
 		return false, "Try again"
 	end
@@ -491,11 +489,12 @@ local function autoCrate(player: Player, id: unknown): (boolean, string)
 	elseif state == "done" then
 		return false, "All objects maxed"
 	end
+	autoAmounts[player] = if amount == cfg.BuyMany then cfg.BuyMany else 1
 	setAutoCrate(player, id)
 	return true, "OK"
 end
 
--- Uma caixa por vez de cada jogador com o AUTO ligado. Sem save aqui: o autosave (30 s) grava Scrap e objeto juntos.
+-- Um lote por vez (1 ou BuyMany) de cada jogador com o AUTO ligado; sem Scrap para o lote, espera juntar. Sem save aqui: o autosave (30 s) grava Scrap e objeto juntos.
 local function autoCrateTick()
 	for player, id in autoCrates do
 		local w = PlayerData.wind(player)
@@ -507,7 +506,11 @@ local function autoCrateTick()
 			then Wind.autoCrateState(cfg, w, id, rebirths)
 			else "stop"
 		if state == "open" then
-			local ok, result = Wind.openCrates(cfg, w, id, 1, { math.random() }, rebirths)
+			local rolls = {}
+			for i = 1, cfg.BuyMany do
+				rolls[i] = math.random()
+			end
+			local ok, result = Wind.openCrates(cfg, w, id, autoAmounts[player] or 1, rolls, rebirths)
 			if ok then
 				PlayerData.publishWind(player)
 				Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, id, result)
@@ -687,6 +690,7 @@ function WindService.start()
 		busy[player] = nil
 		buckets[player] = nil
 		autoCrates[player] = nil
+		autoAmounts[player] = nil
 	end)
 	task.spawn(function()
 		while true do

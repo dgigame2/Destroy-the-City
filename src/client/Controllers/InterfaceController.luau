@@ -9,6 +9,8 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local OrbConfig = require(Shared.Config.OrbConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local OfferFxConfig = require(Shared.Config.OfferFxConfig)
@@ -324,7 +326,22 @@ function InterfaceController.init()
 			end
 		end
 	end)
-	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent:Connect(InterfaceController.popup)
+	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent:Connect(function(text: string, icon: string)
+		-- compras com aviso próprio: buff de orb vira uma linha curta; evento de ADMIN já é anunciado para todos pelo
+		-- servidor ("X BOUGHT Y FOR EVERYONE!")
+		for _, tier in OrbConfig.Tiers do
+			if tier.Label and text == "+ " .. tier.Label then
+				InterfaceController.toast("YOU BOUGHT " .. tier.Label)
+				return
+			end
+		end
+		for _, event in MonetizationConfig.Admin do
+			if text == "+ " .. event.Name then
+				return
+			end
+		end
+		InterfaceController.popup(text, icon)
+	end)
 
 	ReplicatedStorage:GetAttributeChangedSignal("MatchState"):Connect(onStateChanged)
 	onStateChanged()

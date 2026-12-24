@@ -39,14 +39,12 @@ local function visibleBox(object: Instance, skip: Instance, box: UiLayout.Rect?)
 	end
 	if object:IsA("GuiObject") and object.AbsoluteSize.X > 0 and object.AbsoluteSize.Y > 0 then
 		local p, s = object.AbsolutePosition, object.AbsoluteSize
-		box = if box
-			then {
-				X0 = math.min(box.X0, p.X),
-				Y0 = math.min(box.Y0, p.Y),
-				X1 = math.max(box.X1, p.X + s.X),
-				Y1 = math.max(box.Y1, p.Y + s.Y),
-			}
-			else UiLayout.rect(p.X, p.Y, s.X, s.Y)
+		if box then -- perf: cresce a mesma caixa em vez de criar uma tabela por descendente
+			box.X0, box.Y0 = math.min(box.X0, p.X), math.min(box.Y0, p.Y)
+			box.X1, box.Y1 = math.max(box.X1, p.X + s.X), math.max(box.Y1, p.Y + s.Y)
+		else
+			box = UiLayout.rect(p.X, p.Y, s.X, s.Y)
+		end
 	end
 	for _, child in object:GetChildren() do
 		box = visibleBox(child, skip, box)
@@ -157,6 +155,7 @@ function StarterHud.init()
 	tag.Position = UDim2.fromOffset(4, 0)
 	tag.ZIndex = 11
 	tag.Parent = nameplate
+	OfferMedallion.move(icon, tag, nameplate)
 
 	-- lugar: procura por varredura (não por conta fixa) o ponto livre mais perto de "embaixo das DAILY GOALS, encostado
 	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido), o SKIP EVOLVE e, no
@@ -211,19 +210,26 @@ function StarterHud.init()
 		origin: Vector2
 	)
 		local best, bestScore = nil, math.huge
-		local step = if UserInputService.TouchEnabled then look.Step / 2 else look.Step -- celular: vão apertado, passo fino
+		local touch = UserInputService.TouchEnabled
+		local step = if touch then look.Step / 2 else look.Step -- celular: vão apertado, passo fino
+		local gap = if touch then 4 else look.Gap
+		local spot = UiLayout.rect(0, 0, w, h)
 		for y = origin.Y, origin.Y + size.Y - h, step do
 			for x = origin.X, origin.X + size.X - w, step do
-				local spot = UiLayout.rect(x, y, w, h)
+				-- perf: a nota vem antes; só confere colisão onde o ponto ainda pode ganhar do melhor
+				local score = (Vector2.new(x, y) - target).Magnitude
+				if score >= bestScore then
+					continue
+				end
+				spot.X0, spot.Y0, spot.X1, spot.Y1 = x, y, x + w, y + h
 				local free = true
 				for _, other in rects do
-					if UiLayout.intersects(spot, other, if UserInputService.TouchEnabled then 4 else look.Gap) then
+					if UiLayout.intersects(spot, other, gap) then
 						free = false
 						break
 					end
 				end
 				if free then
-					local score = (Vector2.new(x, y) - target).Magnitude
 					if UiLayout.intersects(spot, center) then
 						score += 10000 -- só entra no meio (onde fica o tornado) se não houver outro lugar
 					end
@@ -321,7 +327,7 @@ function StarterHud.init()
 	Style.onResize(gui, mark)
 	task.spawn(function()
 		while gui.Parent do
-			if dirty then
+			if dirty and holder.Visible then -- escondido: não procura lugar (sync marca ao voltar)
 				dirty = false
 				place()
 			end
@@ -333,7 +339,7 @@ function StarterHud.init()
 		local last = ""
 		while gui.Parent do
 			local parts = {}
-			for _, rect in blocked() do
+			for _, rect in if holder.Visible then blocked() else {} do
 				table.insert(
 					parts,
 					`{math.floor(rect.X0)},{math.floor(rect.Y0)},{math.floor(rect.X1)},{math.floor(rect.Y1)}`
@@ -351,6 +357,7 @@ function StarterHud.init()
 	local function sync()
 		local hidden = owned() or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
 		holder.Visible = not hidden -- Visible, não Enabled: o Menu.focus liga/desliga a ScreenGui (senão o botão volta com a janela aberta)
+		mark()
 		if hidden and window.IsOpen() then
 			window.Close()
 		end

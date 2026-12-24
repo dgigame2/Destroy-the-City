@@ -322,11 +322,11 @@ return table.freeze({
 	-- Skills (Q) de cada forma: Config/SkillConfig.
 
 	-- Proteção ao recompor (derrota em PvP) ou nascer: Spawn segundos a partir do controle de volta.
-	-- Quem está protegido NÃO ataca jogadores (nem puxa/empurra), mas pode destruir a cidade. O do EVOLVE dura a
-	-- animação (TornadoConfig.Evolve) e também não deixa atacar jogadores.
+	-- Quem está protegido NÃO ataca jogadores (nem puxa/empurra), mas pode destruir a cidade. O do EVOLVE dura
+	-- Evolve segundos (a animação, em TornadoConfig.Evolve, é mais curta) e também não deixa atacar jogadores.
 	-- Na 1ª entrada fica protegido enquanto carrega; o Spawn só conta depois do remote Loaded, ou de LoadMax s sem ele
 	-- (= HOLD_SECONDS do CityClient).
-	Shield = table.freeze({ Spawn = 15, LoadMax = 60 }),
+	Shield = table.freeze({ Spawn = 15, Evolve = 2, LoadMax = 60 }),
 	-- Derrota em PvP: perde DeathXpLoss (fração) do XP já acumulado na barra do nível atual. Nunca cai de nível,
 	-- forma nem rebirth; moedas e coleção ficam. O jogador pode reviver (Revive Here / Revive & Evolve).
 	DeathXpLoss = 0.25,

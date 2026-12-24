@@ -305,10 +305,15 @@ local function trySkip()
 		player:SetAttribute("SkipLoading", true)
 	end
 end
-root.Activated:Connect(trySkip)
 local keys = UserInputService.InputBegan:Connect(function(input)
-	local key = input.KeyCode
-	if key == Enum.KeyCode.ButtonA or key == Enum.KeyCode.Return or key == Enum.KeyCode.Space then
+	local key, kind = input.KeyCode, input.UserInputType
+	if
+		kind == Enum.UserInputType.MouseButton1 -- em qualquer parte da tela
+		or kind == Enum.UserInputType.Touch
+		or key == Enum.KeyCode.ButtonA
+		or key == Enum.KeyCode.Return
+		or key == Enum.KeyCode.Space
+	then
 		trySkip()
 	end
 end)

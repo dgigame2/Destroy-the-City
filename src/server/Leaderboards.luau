@@ -41,6 +41,7 @@ end
 
 function Leaderboards.addKill(player: Player)
 	pendingKills[player] = (pendingKills[player] or 0) + 1
+	player:SetAttribute("SessionKills", ((player:GetAttribute("SessionKills") :: number?) or 0) + 1) -- BadgeAwards
 	local stat = player:FindFirstChild("leaderstats")
 	local kills = stat and stat:FindFirstChild("Kills") :: IntValue?
 	if kills then

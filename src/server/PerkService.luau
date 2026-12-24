@@ -10,9 +10,11 @@ local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Perks = require(Shared.Logic.Perks)
+local Titles = require(Shared.Logic.Titles)
 local Settings = require(Shared.Logic.Settings)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
 local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
@@ -20,6 +22,7 @@ local RateLimit = require(Shared.Logic.RateLimit)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local Remotes = require(Shared.Remotes)
 
+local GiftStore = require(script.Parent.GiftStore)
 local PlayerData = require(script.Parent.PlayerData)
 
 local PerkService = {}
@@ -55,7 +58,9 @@ local function refresh(player: Player)
 	player:SetAttribute("PerkBuffTime", r.BuffTime)
 	player:SetAttribute("PerkGoals", r.Goals)
 	player:SetAttribute("PerkLogin", r.Login)
-	player:SetAttribute("NameTag", r.Tag)
+	-- título escolhido no INDEX > COSMETICS (só vale se o jogador o tem); sem escolha, o de maior prioridade (= r.Tag)
+	local chosen = if entry.Settings then (entry.Settings :: any).Title else nil
+	player:SetAttribute("NameTag", Titles.resolve(Titles.list(MonetizationConfig, effective, owned), chosen))
 	local equipped = entry.Perks.EquippedSkin
 	player:SetAttribute(
 		TornadoSkinConfig.Attribute,
@@ -144,23 +149,58 @@ local function checkPass(player: Player, pass: MonetizationConfig.Pass)
 	warn("[PerkService] could not check game pass after retries", pass.Key, player.UserId)
 end
 
+-- Passes que ganhou de presente (GiftService). Falha de leitura tenta de novo, igual ao checkPass.
+local function checkGifts(player: Player)
+	for attempt = 1, LOAD_TRIES do
+		local gifts = GiftStore.read(player.UserId)
+		if gifts then
+			for key in gifts do
+				PerkService.grantPass(player, key, true)
+			end
+			return
+		end
+		if RunService:IsStudio() then
+			break -- Studio sem acesso ao DataStore: não segura o PassesReady
+		end
+		task.wait(attempt * 3)
+		if player.Parent == nil then
+			return
+		end
+	end
+	warn("[PerkService] could not read gifted passes after retries", player.UserId)
+end
+
 local function loadPasses(player: Player)
-	local pending = 0
+	-- espera o save: depois do /resetdata os passes da conta são ignorados
+	local waited = 0
+	while PlayerData.get(player) == nil and player.Parent and waited < 20 do
+		waited += task.wait(0.2)
+	end
+	local saved = PlayerData.get(player)
+	if saved and saved.NoPasses then
+		player:SetAttribute("PassesReady", true)
+		return
+	end
+	local pending = 1
+	local function done()
+		pending -= 1
+		if pending == 0 then
+			player:SetAttribute("PassesReady", true)
+		end
+	end
 	for _, pass in MonetizationConfig.Passes do
 		if pass.PassId ~= 0 then
 			pending += 1
 			task.spawn(function()
 				checkPass(player, pass)
-				pending -= 1
-				if pending == 0 then
-					player:SetAttribute("PassesReady", true)
-				end
+				done()
 			end)
 		end
 	end
-	if pending == 0 then
-		player:SetAttribute("PassesReady", true)
-	end
+	task.spawn(function()
+		checkGifts(player)
+		done()
+	end)
 end
 
 -- O aviso de compra do pass pode ser forjado pelo cliente: só vale o que o Roblox confirma.
@@ -170,6 +210,10 @@ local function confirmPass(player: Player, key: string, passId: number)
 			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
 		end)
 		if ok and has then
+			local entry = PlayerData.get(player)
+			if entry then
+				entry.NoPasses = false -- comprou de verdade: os passes voltam a valer
+			end
 			PerkService.grantPass(player, key, true)
 			-- cartão de prêmio + som (o cliente toca `Reward`), igual aos dev products
 			for _, pass in MonetizationConfig.Passes do
@@ -190,7 +234,7 @@ local function onPlayer(player: Player)
 		refresh(player)
 	end)
 	refresh(player)
-	loadPasses(player)
+	task.spawn(loadPasses, player)
 end
 
 local function onSettings(player: Player, value: unknown)
@@ -199,6 +243,7 @@ local function onSettings(player: Player, value: unknown)
 	local entry = PlayerData.get(player)
 	if entry and RateLimit.take(bucket, os.clock()) then
 		entry.Settings = Settings.sanitize(value) -- salva junto com o resto do perfil
+		refresh(player) -- o título escolhido muda o name tag na hora
 	end
 end
 

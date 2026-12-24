@@ -16,6 +16,7 @@ local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 
 local Motion = require(script.Parent.Parent.Ui.Motion)
+local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 local Style = require(script.Parent.Parent.Ui.Style)
 local RegionClient = require(script.Parent.RegionClient)
 
@@ -194,12 +195,41 @@ function RegionBanner.init()
 		task.delay(look.In + look.Stagger + look.Hold, hide, mine)
 	end
 
+	-- mesma fila do "YOU GOT" e dos avisos, para nunca ficarem os dois na tela. Região nova com o banner aberto
+	-- reinicia na hora.
+	local latest: any = nil
+	local showing = false
+	local endsAt = 0
+	local function present()
+		show(latest)
+		endsAt = os.clock() + look.In + look.Stagger + look.Hold + look.Out
+	end
+	local function announce(region: any)
+		latest = region
+		if showing then
+			present()
+			return
+		end
+		NoticeQueue.push(function()
+			showing = true
+			present()
+			while os.clock() < endsAt do
+				task.wait()
+			end
+		end, function()
+			showing = false
+			serial += 1
+			stop()
+			root.Visible = false
+		end, "region")
+	end
+
 	local held = false -- região escondida pela 1ª instrução: aparece depois do aviso da 1ª destruição
 	local function offer(region: any)
 		held = localPlayer:GetAttribute("TutorialDone") == false
 			and localPlayer:GetAttribute("TutorialFirstDestroy") ~= true
 		if region and not held then
-			show(region)
+			announce(region)
 		end
 	end
 	localPlayer:GetAttributeChangedSignal("TutorialFirstDestroy"):Connect(function()

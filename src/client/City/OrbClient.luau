@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -287,6 +288,36 @@ local function addHalo(core: BasePart, tier: OrbConfig.Tier, color: { number })
 	center.Parent = core
 end
 
+-- ORB RARA: brilho dourado que pulsa e aparece de longe, por cima dos prédios (é a "marca no mapa" dela).
+local function beacon(core: BasePart, color: Color3)
+	local board = Instance.new("BillboardGui")
+	board.Name = "Beacon"
+	board.AlwaysOnTop = true
+	board.LightInfluence = 0
+	board.Size = UDim2.fromOffset(150, 150)
+	local glow = Instance.new("ImageLabel")
+	glow.BackgroundTransparency = 1
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(1, 1)
+	glow.Image = vis.Halo.Texture
+	glow.ImageColor3 = color
+	glow.ImageTransparency = 0.2
+	glow.Parent = board
+	if not GuiService.ReducedMotionEnabled then
+		glow.Size = UDim2.fromScale(0.65, 0.65)
+		TweenService:Create(glow, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+			Size = UDim2.fromScale(1, 1),
+		}):Play()
+	end
+	board.Parent = core
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 40
+	light.Brightness = 3
+	light.Parent = core
+end
+
 local function add(id: number, x: number, y: number, z: number, t: number)
 	local tier = OrbConfig.Tiers[t] or OrbConfig.Tiers[1]
 	if orbs[id] then
@@ -311,6 +342,9 @@ local function add(id: number, x: number, y: number, z: number, t: number)
 	end
 	if tier.Kind then
 		buffBadge(core, tier)
+	end
+	if tier.Paid then
+		beacon(core, rgb(if tier.Kind == "Build" then tier.Color else vis.BuffBadge.PaidColor))
 	end
 	orbs[id] = {
 		Core = core,
@@ -374,6 +408,10 @@ local function remove(id: number, collected: boolean, withParticles: boolean?)
 	local badge = orb.Core:FindFirstChild("BuffBadge")
 	if badge then
 		badge:Destroy()
+	end
+	local mark = orb.Core:FindFirstChild("Beacon")
+	if mark then
+		mark:Destroy()
 	end
 	local halo = orb.Core:FindFirstChildOfClass("Attachment")
 	if halo then

@@ -371,7 +371,8 @@ local function semanticCaption(label: TextLabel, color: string, outlineHidden: b
 end
 
 function Style.shopCaption(label: TextLabel, buyable: boolean)
-	semanticCaption(label, if buyable then ShopPalette.Ink else ShopPalette.Text, buyable)
+	-- comprável = preço em Robux: branco com contorno preto, nunca tinta escura
+	semanticCaption(label, if buyable then "FFFFFF" else ShopPalette.Text, false)
 end
 
 function Style.ownedCaption(label: TextLabel)

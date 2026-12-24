@@ -75,7 +75,7 @@ local function finish(face: Frame, r: number)
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	g.Parent = gleam
-	for _, side in { 0, 1 } do
+	for _, side in if r < 0 then {} else { 0, 1 } do -- em forma redonda os pontinhos do canto sobravam para fora
 		local dot = Instance.new("TextLabel")
 		dot.Name = "Halftone"
 		dot.BackgroundTransparency = 1

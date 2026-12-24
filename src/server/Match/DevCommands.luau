@@ -7,7 +7,7 @@
 --   /kill         morre (testa a morte)           /shield N  escudo por N segundos (padrão 5)
 --   /cd           zera as recargas (rajada e Q)   /spawn     volta ao ponto de nascimento
 --   /regen        a cidade inteira volta agora
---   /max /all     tudo: rebirth e nível máximos, objetos 5★, 3 slots, Scrap, Gears, skins e compras do Shop
+--   /max /all     tudo: rebirth e nível máximos, objetos 5★ (o último de cada caixa em 4★ para o AUTO OPEN abrir), 3 slots, Scrap, Gears, skins e compras do Shop
 --   /resetdata    zera o SEU save (vale ao sair e entrar de novo)
 --   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
 --   /spd N        velocidade do tornado x N (1 = normal, vale até sair)
@@ -266,6 +266,14 @@ local function everything(player: Player): string
 	for _, object in WindConfig.Objects do
 		w.Owned[object.Id] = { Stars = WindConfig.MaxStars, Pieces = 0 }
 	end
+	-- AUTO OPEN para de abrir quando todos os objetos da caixa estão no máximo ("All objects maxed"): deixa o último de cada
+	-- caixa 1 estrela abaixo, para o passe (que o /max também dá) ter o que abrir
+	for _, crate in WindConfig.Crates do
+		local last = crate.Items[#crate.Items]
+		if last and w.Owned[last.Id] then
+			w.Owned[last.Id] = { Stars = WindConfig.MaxStars - 1, Pieces = 0 }
+		end
+	end
 	w.Slots = WindConfig.MaxSlots
 	w.Scrap = math.max(w.Scrap, 999999999)
 	w.Gears = math.max(w.Gears, 999999999)
@@ -280,6 +288,7 @@ local function everything(player: Player): string
 	end
 	entry.Perks.Starter = true
 	entry.Perks.Forever = #MonetizationConfig.Forever
+	entry.NoPasses = false -- desfaz o /resetdata
 	for _, pass in MonetizationConfig.Passes do
 		PerkService.grantPass(player, pass.Key, true)
 	end

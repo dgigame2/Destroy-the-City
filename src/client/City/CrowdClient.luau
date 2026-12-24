@@ -278,6 +278,8 @@ local function spawnPerson(template: Model): Person?
 	-- fwjelaa-ignore: findfirstchild-chain (idem)
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	root.Anchored = true
+	local hipY = if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + root.Size.Y / 2 -- R6: perna de 2 + metade do tronco
+	model:ScaleTo(cfg.Size)
 	model.Parent = folder -- Animator precisa estar no jogo pra carregar
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = hum
@@ -307,7 +309,7 @@ local function spawnPerson(template: Model): Person?
 		-- fwjelaa-ignore: findfirstchild-chain (opcional; talk() checa nil)
 		Head = model:FindFirstChild("Head") :: BasePart?,
 		Animator = animator,
-		HipY = if r6 then 3 else hum.HipHeight + root.Size.Y / 2, -- R6: perna de 2 + metade do tronco
+		HipY = hipY * cfg.Size,
 		Walk = walk,
 		Run = run,
 		Shoulders = shoulders,
@@ -582,7 +584,7 @@ local function update(dt: number)
 				swallowing -= 1
 				if p.Scale ~= 1 then
 					p.Scale = 1
-					p.Model:ScaleTo(1)
+					p.Model:ScaleTo(cfg.Size)
 				end
 				p.BackAt = now + cfg.RespawnDelay
 				p.Visible = false
@@ -594,7 +596,7 @@ local function update(dt: number)
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
 			if stepped ~= p.Scale then
 				p.Scale = stepped
-				p.Model:ScaleTo(stepped)
+				p.Model:ScaleTo(stepped * cfg.Size)
 			end
 			p.Pos = Vector3.new(c.X + math.cos(a) * r, sw.GroundY + p.HipY * scale + h, c.Z + math.sin(a) * r)
 			p.Root.CFrame = CFrame.new(p.Pos) * CFrame.Angles(0, spin, 0)

@@ -59,10 +59,12 @@ local RegionClient = require(script.Parent.RegionClient)
 local Seen = require(script.Parent.Parent.Ui.Seen)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local CrateStrip = require(script.Parent.CrateStrip)
+local GainNumbers = require(script.Parent.GainNumbers)
 local PassSwitch = require(script.Parent.Parent.Ui.PassSwitch)
+local PassModal = require(script.Parent.Parent.Ui.PassModal)
+local RewardsConfig = require(Shared.Config.RewardsConfig)
+local TUTORIAL_STEPS = { "waiting", "find", "scrap", "buy", "equip", "equipForUpgrade", "gear" } -- passos do coach que ainda são tutorial
 local CrateStripConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.CrateStripConfig)
-local MonetizationConfig =
-	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MonetizationConfig)
 
 local WindClient = {}
 
@@ -657,16 +659,16 @@ local function buildUi()
 		priceBack.Name = "RobuxPriceBack"
 		priceBack.BackgroundTransparency = 1
 		priceBack.AnchorPoint = Vector2.new(0.5, 1)
-		priceBack.Position = UDim2.fromScale(0.5, 0.94)
-		priceBack.Size = UDim2.fromScale(0.9, 0.2)
+		priceBack.Position = UDim2.fromScale(0.5, 0.86)
+		priceBack.Size = UDim2.fromScale(0.76, 0.19)
 		priceBack.ZIndex = 23
 		priceBack.Visible = false
 		Style.paint(priceBack, "shopBuy", 8, false)
 		priceBack.Parent = base
 		local caption = Style.heavy("Caption", `SLOT {i}`, 22)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
-		caption.Position = UDim2.fromScale(0.5, 0.94)
-		caption.Size = UDim2.fromScale(0.9, 0.2)
+		caption.Position = UDim2.fromScale(0.5, 0.86)
+		caption.Size = UDim2.fromScale(0.7, 0.19)
 		caption.TextScaled = true
 		caption.ZIndex = 24
 		caption.Parent = base
@@ -867,19 +869,42 @@ local function buildUi()
 	skipLabel.ZIndex = 49
 	skipLabel.Parent = skipButton
 	skipButton.Parent = overlay
-	skipButton.Activated:Connect(function()
-		if animating then
-			skipped = true
-		end
-	end)
-	overlay.InputBegan:Connect(function(input: InputObject)
+	UserInputService.InputBegan:Connect(function(input: InputObject) -- clique em qualquer parte da tela
 		local kind = input.UserInputType
+		if not (window.Visible and overlay.Visible) then
+			return
+		end
 		if animating and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
 			skipped = true
 		end
 	end)
+	-- AUTO OPEN contínuo: ligar o interruptor só arma; o BUY liga o servidor (1 caixa a cada AutoCrateSeconds) e a janela mostra
+	-- cada abertura com um STOP embaixo. HIDE fecha a janela e o servidor segue; TAP TO VIEW volta para a animação.
+	local armed: { [string]: boolean } = {}
+	local setServerAuto: (any, number?) -> boolean = function()
+		return false
+	end
+	local stopButton, stopText = Style.artButton(
+		"Stop",
+		art.Buy,
+		"STOP",
+		UDim2.fromOffset(220, if compact then WindConfig.Compact.BuyH else 56),
+		34
+	)
+	stopText.TextScaled = true
+	stopText.AnchorPoint = Vector2.new(0.5, 0.5)
+	stopText.Position = UDim2.fromScale(0.5, 0.47)
+	stopText.Size = UDim2.fromScale(0.86, 0.56)
+	stopButton.AnchorPoint = Vector2.new(0.5, 1)
+	stopButton.Position = UDim2.new(0.5, 0, 1, if compact then -8 else -24)
+	stopButton.ZIndex = 46
+	stopText.ZIndex = 47
+	stopButton.Visible = false
+	stopButton.Parent = overlay
 	local function cancelOpening()
-		if not opening then
+		local wasAuto = stopButton.Visible
+		stopButton.Visible = false
+		if not opening and not wasAuto then
 			return
 		end
 		gen += 1
@@ -899,9 +924,24 @@ local function buildUi()
 	end
 	-- HIDE (só com o passe AUTO OPEN): fecha a janela durante a abertura; o servidor já entregou os objetos e a faixa do HUD os mostra
 	local hideBox = CrateStripConfig.Hide
-	local hideButton, hideText = Style.artButton("Hide", art.Other, "HIDE", UDim2.fromOffset(hideBox.W, hideBox.H), 22)
-	hideButton.AnchorPoint = Vector2.new(1, 0)
-	hideButton.Position = UDim2.new(1, -hideBox.Margin, 0, hideBox.Margin)
+	local hideButton, hideText = Style.artButton("Hide", art.Other, "HIDE", UDim2.fromOffset(hideBox.W, hideBox.H), 34)
+	hideText.TextScaled = true
+	hideText.AnchorPoint = Vector2.new(0.5, 0.5)
+	hideText.Position = UDim2.fromScale(0.5, 0.47)
+	hideText.Size = UDim2.fromScale(0.7, 0.56)
+	hideButton.AnchorPoint = Vector2.new(0.5, 1)
+	-- centralizado acima da linha NEXT/BUY AGAIN (mesma altura de botão), onde não cobre cartões, X nem cabeçalho
+	local function placeHide()
+		local rowH = if compact then WindConfig.Compact.BuyH else 56
+		local rowBottom = if compact then 8 else 24
+		hideButton.Size = UDim2.fromOffset(
+			if compact then hideBox.CompactW else hideBox.W,
+			if compact then hideBox.CompactH else hideBox.H
+		)
+		hideButton.Position = UDim2.new(0.5, 0, 1, -(rowBottom + rowH + hideBox.Gap))
+	end
+	placeHide()
+	window:GetPropertyChangedSignal("Visible"):Connect(placeHide)
 	hideButton.ZIndex = 48
 	hideText.ZIndex = 49
 	hideButton.Parent = overlay
@@ -1220,6 +1260,7 @@ local function buildUi()
 	coach.Label.Parent = inner
 	corner(coach.Label, 8)
 
+	local openCrateAgain: (string, number) -> () = function() end -- ligado ao openCrate (definido depois)
 	local function playOpening(crateDef: any, results: { { Id: string, Result: string } }, box: ImageLabel)
 		gen += 1
 		local mine = gen
@@ -1355,6 +1396,94 @@ local function buildUi()
 			end
 			animating = false
 			skipButton.Visible = false
+			-- AUTO OPEN ligado nesta caixa: sem NEXT/BUY AGAIN, só STOP; o resultado fica um instante e a próxima abertura o substitui
+			if localPlayer:GetAttribute("AutoCrate") == crateDef.Id then
+				stopButton.Visible = true
+				task.delay(CrateStripConfig.Auto.Hold, function()
+					if mine == gen then
+						opening = false
+						if localPlayer:GetAttribute("AutoCrate") ~= crateDef.Id then
+							overlay.Visible = false -- o AUTO parou nesse meio tempo: não deixa o resultado preso sem botão
+						end
+					end
+				end)
+				return
+			end
+			-- depois do tutorial: NEXT (fecha, volta para CRATES) e BUY AGAIN (o mesmo BUY da caixa; repete caixa e
+			-- quantidade). No tutorial (e na caixa paga em Robux) fica o botão único "Ok" logo abaixo.
+			local tutorialNow = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+				or (coach.Step ~= nil and table.find(TUTORIAL_STEPS, coach.Step) ~= nil)
+			if not tutorialNow and crateDef.Id ~= WindConfig.OpCrate.Id then
+				local size = UDim2.fromOffset(220, if compact then WindConfig.Compact.BuyH else 56)
+				local bottom = if compact then -8 else -24
+				local nextHit, nextText = Style.artButton("Next", art.Buy, "NEXT", size, 34)
+				nextText.TextScaled = true
+				nextText.AnchorPoint = Vector2.new(0.5, 0.5)
+				nextText.Position = UDim2.fromScale(0.5, 0.47)
+				nextText.Size = UDim2.fromScale(0.86, 0.56)
+				nextHit.AnchorPoint = Vector2.new(1, 1)
+				nextHit.Position = UDim2.new(0.5, -8, 1, bottom)
+				nextHit.ZIndex = 46
+				nextText.ZIndex = 47
+				nextHit.Parent = overlay
+				nextHit.Activated:Once(function()
+					if mine == gen then
+						overlay.Visible = false
+						opening = false
+					end
+				end)
+
+				local cost = crateDef.Price * count
+				local again, againText = Style.artButton("BuyAgain", art.Other, "BUY AGAIN", size, 24)
+				again.AnchorPoint = Vector2.new(0, 1)
+				again.Position = UDim2.new(0.5, 8, 1, bottom)
+				again.ZIndex = 46
+				againText.ZIndex = 47
+				againText.TextScaled = true
+				againText.Position = UDim2.fromOffset(0, 4)
+				againText.Size = UDim2.new(1, 0, 0, 20)
+				againText.TextXAlignment = Enum.TextXAlignment.Center
+				local priceRow = Menu.frame(again, 0, 24, 0, 24)
+				priceRow.Name = "Price"
+				priceRow.Size = UDim2.new(1, 0, 0, 24)
+				priceRow.ZIndex = 47
+				local priceLayout = Instance.new("UIListLayout")
+				priceLayout.FillDirection = Enum.FillDirection.Horizontal
+				priceLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+				priceLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+				priceLayout.SortOrder = Enum.SortOrder.LayoutOrder
+				priceLayout.Padding = UDim.new(0, 5)
+				priceLayout.Parent = priceRow
+				local token = image("ScrapIcon", art.ScrapIcon, UDim2.fromOffset(26, 26), 48)
+				token.Parent = priceRow
+				local formatted = (tostring(cost):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+				local priceText = Style.heavy("ScrapCost", formatted, 18)
+				priceText.Size = UDim2.fromOffset(0, 23)
+				priceText.AutomaticSize = Enum.AutomaticSize.X
+				priceText.LayoutOrder = 1
+				priceText.ZIndex = 48
+				priceText.Parent = priceRow
+				again.Parent = overlay
+				-- mesma arte do BUY: laranja com Scrap suficiente, apagada sem; o saldo muda ao vivo
+				local function sync()
+					again.Image = if ((localPlayer:GetAttribute("Scrap") :: number?) or 0) >= cost
+						then art.Buy
+						else art.Other
+				end
+				local scrapWatch = localPlayer:GetAttributeChangedSignal("Scrap"):Connect(sync)
+				again.Destroying:Once(function()
+					scrapWatch:Disconnect()
+				end)
+				sync()
+				again.Activated:Connect(function()
+					if mine ~= gen or cratePending then
+						return -- uma compra por clique (openCrate soma gen e trava com cratePending)
+					end
+					opening = false
+					task.spawn(openCrateAgain, crateDef.Id, count)
+				end)
+				return
+			end
 			local okHit, okText = Style.artButton(
 				"Ok",
 				art.Buy,
@@ -1518,7 +1647,42 @@ local function buildUi()
 			return
 		end
 		for _, child in overlay:GetChildren() do
-			if child ~= skipButton and child ~= hideButton then
+			if child ~= skipButton and child ~= hideButton and child ~= stopButton then
+				child:Destroy()
+			end
+		end
+		skipped = false
+		animating = true
+		local box = image("Box", crateDef.Icon, UDim2.fromOffset(OPEN_BOX.BoxSize * 0.9, OPEN_BOX.BoxSize * 0.9), 42)
+		box.AnchorPoint = Vector2.new(0.5, 0.5)
+		box.Position = UDim2.fromScale(0.5, 0.45)
+		box.Parent = overlay
+		overlay.Visible = true
+		skipButton.Visible = true
+		task.spawn(playOpening, crateDef, payload, box)
+	end
+
+	-- AUTO OPEN com a janela de caixas aberta (ex.: depois de TAP TO VIEW): cada abertura do servidor roda a animação normal
+	CrateStrip.showAuto = function(crateId: string, payload: any)
+		if opening or cratePending or not window.Visible or not panel.IsOpen() or not cratesPane.Visible then
+			return
+		end
+		if type(payload) ~= "table" or #payload == 0 then
+			return
+		end
+		local crateDef: any
+		for _, def in cfg.Crates do
+			if def.Id == crateId then
+				crateDef = def
+			end
+		end
+		if not crateDef then
+			return
+		end
+		gen += 1
+		opening = true
+		for _, child in overlay:GetChildren() do
+			if child ~= skipButton and child ~= hideButton and child ~= stopButton then
 				child:Destroy()
 			end
 		end
@@ -1534,12 +1698,6 @@ local function buildUi()
 	end
 
 	local autoCfg = CrateStripConfig.Auto
-	local autoPass: any = nil
-	for _, p in MonetizationConfig.Passes do
-		if p.Key == autoCfg.Key then
-			autoPass = p
-		end
-	end
 	local function ownsAuto(): boolean
 		local text = localPlayer:GetAttribute("Passes")
 		local okJson, value = pcall(function()
@@ -1547,33 +1705,86 @@ local function buildUi()
 		end)
 		return type(text) == "string" and okJson and type(value) == "table" and value[autoCfg.Key] == true
 	end
+	-- HIDE só com o AUTO rodando: sem ele a abertura termina só com NEXT / BUY AGAIN
 	local function fitHide()
-		hideButton.Visible = ownsAuto()
+		hideButton.Visible = localPlayer:GetAttribute(autoCfg.Attribute) ~= nil
 	end
 	fitHide()
-	localPlayer:GetAttributeChangedSignal("Passes"):Connect(fitHide)
+	localPlayer:GetAttributeChangedSignal(autoCfg.Attribute):Connect(fitHide)
+	-- liga/desliga o laço do servidor; devolve se o servidor aceitou (recusa vira aviso)
+	setServerAuto = function(wanted: any, amount: number?): boolean
+		local okCall, success, reason = pcall(function()
+			return Remotes.func(Remotes.Names.Functions.AutoCrate):InvokeServer(wanted, amount)
+		end)
+		if okCall and success == false and type(reason) == "string" then
+			InterfaceController.toast(string.upper(reason))
+		end
+		return okCall and success == true
+	end
 	local function autoOpenClick(crateId: string)
 		if localPlayer:GetAttribute("PaidRandomRestricted") == true then
 			return
 		end
 		if not ownsAuto() then
-			if not autoPass or autoPass.PassId == 0 then
-				InterfaceController.toast("COMING SOON")
-			else
-				MarketplaceService:PromptGamePassPurchase(localPlayer, autoPass.PassId)
-			end
+			PassModal.offer(autoCfg.Key)
 			return
 		end
-		local wanted: any = if localPlayer:GetAttribute(autoCfg.Attribute) == crateId then false else crateId
+		if localPlayer:GetAttribute(autoCfg.Attribute) == crateId then -- já rodando: desligar para
+			armed[crateId] = nil
+			setServerAuto(false)
+		elseif armed[crateId] then
+			armed[crateId] = nil
+		else
+			armed[crateId] = true
+			InterfaceController.toast("AUTO OPEN ON - PRESS BUY")
+		end
+		refresh()
+	end
+	-- BUY com o AUTO armado: liga o laço do servidor; a janela espera a 1ª abertura (até AutoCrateSeconds) com STOP embaixo
+	local function startAuto(def: any, amount: number)
+		if opening or cratePending or not ownsAuto() then
+			return
+		end
+		cratePending = true
 		task.spawn(function()
-			local okCall, success, reason = pcall(function()
-				return Remotes.func(Remotes.Names.Functions.AutoCrate):InvokeServer(wanted)
-			end)
-			if okCall and success == false and type(reason) == "string" then
-				InterfaceController.toast(string.upper(reason))
+			local ok = setServerAuto(def.Id, amount)
+			warn("[AUTO] servidor respondeu", ok, "janela", window.Visible)
+			cratePending = false
+			if not ok or not window.Visible then
+				return
 			end
+			armed[def.Id] = nil
+			for _, child in overlay:GetChildren() do
+				if child ~= skipButton and child ~= hideButton and child ~= stopButton then
+					child:Destroy()
+				end
+			end
+			local wait = image("Box", def.Icon, UDim2.fromOffset(OPEN_BOX.BoxSize * 0.9, OPEN_BOX.BoxSize * 0.9), 42)
+			wait.AnchorPoint = Vector2.new(0.5, 0.5)
+			wait.Position = UDim2.fromScale(0.5, 0.45)
+			wait.Parent = overlay
+			overlay.Visible = true
+			stopButton.Visible = true
+			refresh()
 		end)
 	end
+	stopButton.Activated:Connect(function()
+		table.clear(armed)
+		stopButton.Visible = false
+		if not opening then
+			overlay.Visible = false -- sem abertura em andamento: fecha a espera; a que está rodando termina normal
+		end
+		task.spawn(setServerAuto, false)
+		refresh()
+	end)
+	localPlayer:GetAttributeChangedSignal(autoCfg.Attribute):Connect(function()
+		if localPlayer:GetAttribute(autoCfg.Attribute) == nil then -- o servidor parou (sem saldo, tudo no máximo, passe, restrição)
+			stopButton.Visible = false
+			if not opening then
+				overlay.Visible = false
+			end
+		end
+	end)
 	local function syncAuto(view: any, def: any, visible: boolean)
 		if not view.Auto then
 			return
@@ -1583,7 +1794,7 @@ local function buildUi()
 			return
 		end
 		local have = ownsAuto()
-		local on = have and localPlayer:GetAttribute(autoCfg.Attribute) == def.Id
+		local on = have and (localPlayer:GetAttribute(autoCfg.Attribute) == def.Id or armed[def.Id] == true)
 		if have then
 			view.Auto.Set(on, if on then "ON" else "OFF", false)
 		else
@@ -1702,6 +1913,7 @@ local function buildUi()
 		lockText.ZIndex = 26
 		lockText.Parent = card
 		view.Lock = lockText
+		openCrateAgain = openCrate
 		for i, amount in { 1, cfg.BuyMany } do
 			local plannedPrice = if paid then opPrices[amount] else nil
 			local cost = crateDef.Price * amount
@@ -1749,17 +1961,31 @@ local function buildUi()
 			else
 				table.insert(crateButtons, { Button = buy, Cost = cost, Open = false })
 				buy.Activated:Connect(function()
+					warn(
+						"[AUTO] BUY",
+						crateDef.Id,
+						amount,
+						"armed",
+						armed[crateDef.Id],
+						"attr",
+						localPlayer:GetAttribute("AutoCrate"),
+						"opening",
+						opening,
+						"pending",
+						cratePending
+					)
+					if armed[crateDef.Id] and localPlayer:GetAttribute("AutoCrate") ~= crateDef.Id then
+						startAuto(crateDef, amount)
+						return
+					end
 					openCrate(crateDef.Id, amount)
 				end)
 			end
 		end
 		-- AUTO OPEN (passe AutoCrate): vale para esta caixa; sem o passe mostra OFF e o clique abre a compra
 		if paid then
-			local note = Style.label(
-				"PaidNote",
-				"MAX COPY: " .. MonetizationConfig.ScrapPerRobux .. " SCRAP/ROBUX (PER CRATE)",
-				14
-			)
+			local note =
+				Style.label("PaidNote", `MAX COPY: {WindConfig.OpCrateMaxCopyScrap // 1000}K SCRAP (PER CRATE)`, 14)
 			note.TextScaled = true
 			note.TextWrapped = true
 			note.ZIndex = 26
@@ -1877,6 +2103,23 @@ local function buildUi()
 			local auto = if v.Auto then v.Auto.Root else v.PaidNote
 			if not auto then
 				continue
+			end
+			if v.Auto and not c then
+				-- largo: o AUTO OPEN fica DENTRO da parte ressaltada (a arte da caixa), embaixo; a caixa encolhe para dar lugar
+				local strip = autoCfg.WideH + 10
+				auto.Parent = v.Hero
+				auto.AnchorPoint = Vector2.new(0.5, 1)
+				auto.Size = UDim2.fromOffset(K.CardWide - 28, autoCfg.WideH) -- largura do cartão, não só da arte
+				auto.Position = UDim2.new(0.5, 0, 1, -6)
+				v.Icon.Size = UDim2.new(0.94, 0, 1, -strip - 4)
+				v.Icon.Position = UDim2.new(0.5, 0, 0.5, -strip / 2)
+				v.AutoFits = true
+				continue
+			end
+			if v.Auto then -- celular: faixa embaixo, no cartão (a arte volta ao tamanho cheio)
+				auto.Parent = v.Card
+				v.Icon.Size = UDim2.fromScale(0.94, 0.94)
+				v.Icon.Position = UDim2.fromScale(0.5, 0.46)
 			end
 			auto.AnchorPoint = Vector2.new(0.5, 0)
 			if c then
@@ -2155,7 +2398,8 @@ local function buildUi()
 		end
 		local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 		if not Wind.unlocked(cfg, rebirths) then
-			MenuFx.badge(openHit, "dot", 0)
+			MenuFx.badge(openHit, "count", 0)
+			MenuFx.beckon(openHit, openChest, 0, 1)
 			stopCrateOffer()
 			return
 		end
@@ -2180,7 +2424,14 @@ local function buildUi()
 				end
 			end
 		end
-		MenuFx.badge(openHit, "dot", if window.Visible then 0 else count)
+		local notice = if window.Visible then 0 else count
+		MenuFx.badge(openHit, "count", notice)
+		MenuFx.beckon(
+			openHit,
+			openChest,
+			if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then 0 else notice,
+			1
+		)
 		-- First affordable Scrap crate: one nonblocking hint, not a reward banner.
 		local ready = localPlayer:GetAttribute("Entered") == true
 			and localPlayer:GetAttribute("InMatch") == true
@@ -2206,11 +2457,18 @@ local function buildUi()
 		if not ready or panel.IsOpen() or now < coach.OfferCooldown then
 			return
 		end
+		-- o aviso só vale para a PRIMEIRA caixa nova: some para sempre depois da 1ª compra com Scrap (salva) e não repete na sessão
+		local bought = false
+		if type(data.PurchasedCrates) == "table" then
+			for id, done in data.PurchasedCrates do
+				bought = bought or (done == true and id ~= cfg.Crates[1].Id)
+			end
+		end
 		local best = Wind.newCrateGuide(cfg, access :: any, rebirths, coach.Offered)
-		if best then
+		-- a 1ª caixa (NEIGHBORHOOD) o tutorial já mostrou: o aviso é da PUBLIC WORKS para cima
+		if best and best.Id ~= cfg.Crates[1].Id and not bought and next(coach.Offered) == nil then
 			coach.Offered[best.Id] = true
 			coach.OfferCrate = best.Id
-			RebirthGuide.crateName = (best :: any).Name
 			coach.OfferUntil = now + TutorialConfig.After.NewCrateSeconds
 			coach.OfferDeadline = now + TutorialConfig.After.NewCrateSeconds * 3
 		end
@@ -2574,6 +2832,11 @@ local function buildUi()
 		end
 		return nil, nil
 	end
+	window:GetPropertyChangedSignal("Visible"):Connect(function()
+		if window.Visible then
+			CrateStrip.shown()
+		end
+	end)
 	CrateStrip.open = function()
 		if not panel.IsOpen() then
 			toggleWindow()
@@ -2623,6 +2886,37 @@ local function buildUi()
 			window.Visible = false
 		end
 		refresh()
+	end)
+	-- peça de objeto que a cidade deu (+1 piece, sem subir de estrela): "+1 NOME PIECE" amarelo na faixa de cima da tela.
+	-- Com a janela aberta ou o AUTO OPEN rodando as peças já aparecem na abertura da caixa: nada aqui.
+	local lastPieces: { [string]: { Stars: number, Pieces: number } }? = nil
+	localPlayer:GetAttributeChangedSignal("Wind"):Connect(function()
+		local okJson, state = pcall(function()
+			return HttpService:JSONDecode((localPlayer:GetAttribute("Wind") :: string?) or "{}")
+		end)
+		local owned = if okJson and type(state) == "table" and type(state.Owned) == "table" then state.Owned else nil
+		if owned == nil then
+			return
+		end
+		local before = lastPieces
+		local now: { [string]: { Stars: number, Pieces: number } } = {}
+		for id, mine in owned do
+			now[id] = { Stars = mine.Stars or 0, Pieces = mine.Pieces or 0 }
+		end
+		lastPieces = now
+		if before == nil or window.Visible or localPlayer:GetAttribute("AutoCrate") ~= nil then
+			return
+		end
+		for id, mine in now do
+			local old = before[id]
+			local object = Wind.find(cfg, id) :: any
+			if old and object and mine.Stars == old.Stars and mine.Pieces > old.Pieces then
+				local name = string.upper(object.Name)
+				GainNumbers.area("Piece:" .. id, mine.Pieces - old.Pieces, function(total)
+					return `+{math.floor(total + 0.5)} {name} PIECE`
+				end)
+			end
+		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Gears"):Connect(function()
 		if window.Visible or coach.Step == "moreGears" then

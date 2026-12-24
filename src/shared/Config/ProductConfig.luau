@@ -17,7 +17,7 @@ export type Product = {
 local products: { Product } = {
 	{
 		Key = "WindSlot",
-		ProductId = 0,
+		ProductId = 3751057767,
 		PriceLabel = "149",
 		Name = "Object Slot",
 		Icon = "🌀",
@@ -26,7 +26,7 @@ local products: { Product } = {
 	{
 		-- pacote: todos os slots que ainda faltam hoje (MaxSlots - FreeSlots = 2). O que passar do limite vira Scrap.
 		Key = "WindSlotPack",
-		ProductId = 0,
+		ProductId = 3751058409,
 		PriceLabel = "249",
 		Name = "All Object Slots",
 		Icon = "🌀",
@@ -50,7 +50,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Revive",
-		ProductId = 0,
+		ProductId = 3751058431,
 		PriceLabel = "7",
 		Name = "Revive Here",
 		Icon = "💀",
@@ -60,7 +60,7 @@ local products: { Product } = {
 	-- nível está em MonetizationConfig.SkipTiers; a UI oferece Prices.skipKey(nível) e o servidor confere a faixa paga.
 	{
 		Key = "SkipEvolve2",
-		ProductId = 0,
+		ProductId = 3751058455,
 		PriceLabel = "2",
 		Name = "Skip Evolve",
 		Icon = "⏩",
@@ -68,7 +68,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "SkipEvolve3",
-		ProductId = 0,
+		ProductId = 3751058481,
 		PriceLabel = "3",
 		Name = "Skip Evolve",
 		Icon = "⏩",
@@ -76,7 +76,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "SkipEvolve5",
-		ProductId = 0,
+		ProductId = 3751058508,
 		PriceLabel = "5",
 		Name = "Skip Evolve",
 		Icon = "⏩",
@@ -84,7 +84,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "SkipEvolve8",
-		ProductId = 0,
+		ProductId = 3751058532,
 		PriceLabel = "8",
 		Name = "Skip Evolve",
 		Icon = "⏩",
@@ -92,7 +92,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "SkipEvolve12",
-		ProductId = 0,
+		ProductId = 3751058559,
 		PriceLabel = "12",
 		Name = "Skip Evolve",
 		Icon = "⏩",
@@ -100,7 +100,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "SkipEvolve15",
-		ProductId = 0,
+		ProductId = 3751058581,
 		PriceLabel = "15",
 		Name = "Skip Evolve",
 		Icon = "⏩",
@@ -108,7 +108,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "ReviveEvolve",
-		ProductId = 0, -- botão da tela de morte, acima do REVIVE HERE
+		ProductId = 3751058611, -- botão da tela de morte, acima do REVIVE HERE
 		PriceLabel = "15",
 		Name = "Revive & Evolve",
 		Icon = "🌈",
@@ -116,7 +116,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "AdminXp",
-		ProductId = 0,
+		ProductId = 3751058636,
 		PriceLabel = "199",
 		Name = "x5 XP For Everyone",
 		Icon = "⚡",
@@ -124,7 +124,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "AdminScrap",
-		ProductId = 0,
+		ProductId = 3751058673,
 		PriceLabel = "149",
 		Name = "x5 Scrap For Everyone",
 		Icon = "🔩",
@@ -132,7 +132,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "AdminCow",
-		ProductId = 0,
+		ProductId = 3751058694,
 		PriceLabel = "99",
 		Name = "Cow Party For Everyone",
 		Icon = "🐄",
@@ -140,7 +140,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "AdminShark",
-		ProductId = 0,
+		ProductId = 3751058720,
 		PriceLabel = "399",
 		Name = "Shark Attack For Everyone",
 		Icon = "🦈",
@@ -148,7 +148,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "AdminMeteor",
-		ProductId = 0,
+		ProductId = 3751058744,
 		PriceLabel = "299",
 		Name = "Meteor Storm For Everyone",
 		Icon = "☄️",
@@ -156,7 +156,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "AdminParty",
-		ProductId = 0,
+		ProductId = 3751058768,
 		PriceLabel = "449",
 		Name = "Shark & Cow Party For Everyone",
 		Icon = "🦈",
@@ -164,7 +164,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Starter",
-		ProductId = 0,
+		ProductId = 3751058787,
 		PriceLabel = "79",
 		Name = "Starter Pack",
 		Icon = "🎁",
@@ -172,7 +172,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Forever2",
-		ProductId = 0,
+		ProductId = 3751058803,
 		PriceLabel = "49",
 		Name = "Forever 2x XP",
 		Icon = "✨",
@@ -180,7 +180,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Forever3",
-		ProductId = 0,
+		ProductId = 3751058834,
 		PriceLabel = "99",
 		Name = "Forever 3x XP",
 		Icon = "✨",
@@ -188,7 +188,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Forever5",
-		ProductId = 0,
+		ProductId = 3751058855,
 		PriceLabel = "199",
 		Name = "Forever 5x XP",
 		Icon = "✨",
@@ -196,7 +196,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Forever8",
-		ProductId = 0,
+		ProductId = 3751058895,
 		PriceLabel = "399",
 		Name = "Forever 8x XP",
 		Icon = "✨",
@@ -204,7 +204,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Forever12",
-		ProductId = 0,
+		ProductId = 3751058937,
 		PriceLabel = "699",
 		Name = "Forever 12x XP",
 		Icon = "✨",
@@ -212,7 +212,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Forever20",
-		ProductId = 0,
+		ProductId = 3751058970,
 		PriceLabel = "1,199",
 		Name = "Forever 20x XP",
 		Icon = "✨",
@@ -222,7 +222,7 @@ local products: { Product } = {
 	{
 		-- 15 min de TEMPO DE JOGO; soma a cada compra; multiplica por cima de tudo (MonetizationConfig.XpBoost)
 		Key = "XpBoost",
-		ProductId = 0,
+		ProductId = 3751059287,
 		PriceLabel = "29",
 		Name = "2x XP Boost (15 min)",
 		Icon = "⚡",
@@ -231,7 +231,7 @@ local products: { Product } = {
 	{
 		-- pega na hora TODOS os presentes por tempo da sessão (RetentionService.claimAllGifts, sessão retencao)
 		Key = "AllGifts",
-		ProductId = 0,
+		ProductId = 3751059309,
 		PriceLabel = "39",
 		Name = "Claim All Gifts",
 		Icon = "🎁",
@@ -240,7 +240,7 @@ local products: { Product } = {
 	{
 		-- troca uma meta do dia (a escolhida no atributo "RerollPick"; sem escolha, a 1ª não pega)
 		Key = "GoalReroll",
-		ProductId = 0,
+		ProductId = 3751059329,
 		PriceLabel = "19",
 		Name = "New Daily Goal",
 		Icon = "🔄",
@@ -249,7 +249,7 @@ local products: { Product } = {
 	-- buffs-orbs depois da amostra grátis (OrbService.grantBuff, sessão orbs). Key e Id = nome do tipo em OrbConfig.Tiers.
 	{
 		Key = "BuffXp15",
-		ProductId = 0,
+		ProductId = 3751059356,
 		PriceLabel = "3",
 		Name = "2x XP (15 s)",
 		Icon = "🟢",
@@ -257,7 +257,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "BuffXp30x15",
-		ProductId = 0,
+		ProductId = 3751059382,
 		PriceLabel = "3",
 		Name = "1.5x XP (30 s)",
 		Icon = "🟠",
@@ -265,7 +265,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "BuffXp30",
-		ProductId = 0,
+		ProductId = 3751059428,
 		PriceLabel = "3",
 		Name = "2x XP (30 s)",
 		Icon = "🟣",
@@ -273,7 +273,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "BuffBuild30",
-		ProductId = 0,
+		ProductId = 3751059463,
 		PriceLabel = "3",
 		Name = "2x Building Damage (30 s)",
 		Icon = "🔴",
@@ -281,7 +281,7 @@ local products: { Product } = {
 	},
 	{
 		Key = "Storm", -- = nome do tipo em OrbConfig.Tiers (a sessão orbs acha o produto pela chave)
-		ProductId = 0,
+		ProductId = 3751060126,
 		PriceLabel = "5",
 		Name = "Storm Orb",
 		Icon = "🌩️",
@@ -290,13 +290,85 @@ local products: { Product } = {
 	{
 		-- orb premium: nunca dá amostra. Enquanto o ProductId for 0 ela não nasce.
 		Key = "BuffXp3x60",
-		ProductId = 0,
+		ProductId = 3751059494,
 		PriceLabel = "5",
 		Name = "3x XP (60 s)",
 		Icon = "🌟",
 		Grant = { Kind = "OrbBuff", Amount = 1, Id = "BuffXp3x60" },
 	},
 }
+
+-- Pacotes de moeda (SHOP). Quanto maior, mais moeda por Robux; o menor já rende mais que MonetizationConfig.ScrapPerRobux.
+-- Scrap compra caixa (item aleatório pago por via indireta): a loja só vende a quem PaidRandom libera.
+-- { moeda (campo do save e Grant.Kind), quantia, ProductId, preço }
+for _, pack in
+	{
+		{ "Scrap", 3000, 3751059515, "29" },
+		{ "Scrap", 10000, 3751059544, "89" },
+		{ "Scrap", 25000, 3751059570, "199" },
+		{ "Scrap", 70000, 3751059595, "499" },
+		{ "Gears", 40, 3751059622, "29" },
+		{ "Gears", 150, 3751059646, "89" },
+		{ "Gears", 400, 3751059671, "199" },
+		{ "Gears", 1200, 3751059705, "499" },
+	} :: { any }
+do
+	table.insert(products, {
+		Key = pack[1] .. pack[2],
+		ProductId = pack[3],
+		PriceLabel = pack[4],
+		Name = `{pack[2]} {pack[1]}`,
+		Icon = if pack[1] == "Scrap" then "🔩" else "⚙️",
+		Grant = { Kind = pack[1], Amount = pack[2] },
+	})
+end
+
+-- GIFT: tudo da loja, menos ADMIN, tem um produto "Gift_<chave>" com o mesmo preço (GiftService entrega para o outro).
+-- Preço regional DESLIGADO nestes produtos. Passe: { chave, ProductId, preço, nome } (o passe mora em MonetizationConfig).
+-- Resto: { chave, ProductId }, preço e nome vêm do produto normal acima.
+for _, gift in
+	{
+		{ "DoubleScrap", 3751060155, "249", "2x SCRAP" },
+		{ "DoubleGears", 3751060181, "249", "2x GEARS" },
+		{ "LuckyDrops", 3751060227, "299", "LUCKY DROPS" },
+		{ "QuickSkill", 3751060257, "349", "QUICK SKILL" },
+		{ "TurboWind", 3751060294, "199", "SPRINT" },
+		{ "VIP", 3751060323, "399", "VIP" },
+		{ "AutoCrate", 3751060343, "199", "AUTO OPEN" },
+		{ "Starter", 3751060366 },
+		{ "BundleCandy", 0 },
+		{ "BundleDragon", 0 },
+		{ "Forever2", 3751060387 },
+		{ "Forever3", 3751060412 },
+		{ "Forever5", 3751060438 },
+		{ "Forever8", 3751060457 },
+		{ "Forever12", 3751060480 },
+		{ "Forever20", 3751060508 },
+		{ "Scrap3000", 3751060534 },
+		{ "Scrap10000", 3751060560 },
+		{ "Scrap25000", 3751060586 },
+		{ "Scrap70000", 3751060621 },
+		{ "Gears40", 3751060639 },
+		{ "Gears150", 3751060675 },
+		{ "Gears400", 3751060712 },
+		{ "Gears1200", 3751060742 },
+	} :: { any }
+do
+	local base: Product? = nil
+	for _, product in products do
+		if product.Key == gift[1] then
+			base = product
+		end
+	end
+	table.insert(products, {
+		Key = "Gift_" .. gift[1],
+		ProductId = gift[2],
+		PriceLabel = if base then base.PriceLabel else gift[3],
+		Name = "Gift: " .. (if base then base.Name else gift[4]),
+		Icon = "🎁",
+		Grant = { Kind = if base then "Gift" else "GiftPass", Amount = 1, Id = gift[1] },
+	})
+end
 
 for _, product in products do
 	table.freeze(product.Grant)
