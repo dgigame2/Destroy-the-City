@@ -1,7 +1,7 @@
 --!strict
 -- "NEW LEVEL!" ao subir de nível: só texto (com contorno) e a imagem da forma, sem fundo, no centro da tela.
 -- De cima para baixo: NEW LEVEL!, nome da forma, imagem da forma, DAMAGE e HP (antes → depois).
--- Soma à animação de evolução (TornadoClient): aparece quando a forma nova surge e some sozinha.
+-- Vem depois da animação de evolução (TornadoClient + LevelUpFx, com o "LEVEL UP!"), para não cobri-la, e some sozinha.
 -- Entrada em etapas (UiConfig.LevelUp.Intro): brilho, título bate com som, tornado salta girando, onda e faíscas,
 -- nome sobe, linhas estouram uma a uma com som. Tudo por Tween com DelayTime: pular cancela tudo de uma vez.
 -- Movimento reduzido (GuiService.ReducedMotionEnabled): aparece pronta, sem pulos.
@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PvpConfig = require(Shared.Config.PvpConfig)
+local LevelUpFxConfig = require(Shared.Config.LevelUpFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local LevelUp = require(Shared.Logic.LevelUp)
@@ -399,6 +400,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 	-- maior forma já vista (salva no servidor): lida AGORA, antes de qualquer subida desta sessão
 	local seen = (Players.LocalPlayer:GetAttribute("FormBest") :: number?) or 0
 	return function(from: number, to: number, rebirths: number)
+		close(serial) -- a carta anterior sai para não ficar por cima do novo "LEVEL UP!"
 		if Tornado.form(cfg, from) == Tornado.form(cfg, to) then
 			return -- só aparece ao trocar de forma (ex.: Breeze -> Dust Devil), não a cada nível
 		end
@@ -408,8 +410,9 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 		seen = Tornado.form(cfg, to)
 		serial += 1
 		local mine = serial
-		-- espera a forma nova surgir na animação de evolução (TornadoConfig.Evolve)
-		task.delay(Tornado.evolveSeconds(cfg, from, to) * cfg.Evolve.ChangeAt, function()
+		-- espera a forma nova surgir (TornadoConfig.Evolve) e o "LEVEL UP!" sair
+		local wait = Tornado.evolveSeconds(cfg, from, to) * cfg.Evolve.ChangeAt + LevelUpFxConfig.Text.Seconds
+		task.delay(wait, function()
 			if mine ~= serial then
 				return
 			end
@@ -446,7 +449,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 				blockedRects(root),
 				W,
 				H,
-				Style.hudScale(gui) * look.Scale,
+				Style.compact(Style.hudScale(gui) * look.Scale, UiConfig.MinText / look.Skip),
 				look.MinScale,
 				UiConfig.Gap
 			)

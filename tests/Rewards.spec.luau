@@ -1,6 +1,5 @@
 -- Recompensas grátis: relógio, estado dos presentes, bolinha vermelha e lugar do botão.
 local Rewards = require("../src/shared/Logic/Rewards")
-local Settings = require("../src/shared/Logic/Settings")
 local Retention = require("../src/shared/Logic/Retention")
 local Wind = require("../src/shared/Logic/Wind")
 local WindConfig = require("../src/shared/Config/WindConfig")
@@ -129,14 +128,6 @@ return function(t)
 
 	t.test("hasPrize: bônus das metas pronto acende a bolinha", function()
 		t.equal(Rewards.hasPrize({ LoginClaimable = false, Gifts = {}, Goals = {}, BonusReady = true }), true)
-	end)
-
-	t.test("Settings.RewardsDay: padrão 0, guarda o dia e recusa lixo (abre sozinha 1x por dia)", function()
-		t.equal(Settings.default().RewardsDay, 0)
-		t.equal(Settings.sanitize({ RewardsDay = 20433 }).RewardsDay, 20433)
-		t.equal(Settings.sanitize({ RewardsDay = "x" }).RewardsDay, 0)
-		t.equal(Settings.sanitize({ RewardsDay = -5 }).RewardsDay, 0)
-		t.equal(Settings.sanitize({ RewardsDay = 0 / 0 }).RewardsDay, 0)
 	end)
 
 	t.test("DAILY automático só abre em reentrada, carregado, sem tutorial e com prêmio pendente", function()

@@ -596,11 +596,12 @@ function QuestHud.init()
 	local function place()
 		local touch = UserInputService.TouchEnabled
 		local floor = if touch then look.TouchMin else look.MinScale * look.PcK
-		fit.Scale = math.clamp(
+		local full = math.clamp(
 			Style.hudScale(gui) / look.Ref * (if touch then look.TouchK else look.PcK),
 			floor,
 			math.max(floor, gui.AbsoluteSize.X * 0.34 / look.W)
 		)
+		fit.Scale = Style.compact(full, UiConfig.MinText / look.Name)
 		local origin = gui.AbsolutePosition
 		local top = if UserInputService.TouchEnabled then look.TouchTop else look.PcTop * Style.hudScale(gui)
 		local band = gui.AbsoluteSize.X - panel.Size.X.Offset * fit.Scale - 8

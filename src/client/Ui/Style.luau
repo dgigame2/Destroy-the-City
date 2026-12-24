@@ -15,6 +15,7 @@ local IconConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.IconC
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
 
 local WindConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WindConfig)
+local UiLayout = require(ReplicatedStorage:WaitForChild("Shared").Logic.UiLayout)
 
 local Motion = require(script.Parent.Motion)
 local Options = require(script.Parent.Parent.Options)
@@ -497,6 +498,11 @@ function Style.hudScale(gui: ScreenGui): number
 	local wanted = math.clamp((size.Y + UiConfig.TopbarInset) / hud.Ref, hud.MinScale, hud.MaxScale)
 	local chosen = 0.8 + 0.4 * Options.get().UiSize / 100 -- UI SIZE do Settings (50 = normal)
 	return math.max(math.min(wanted * chosen, (size.X - 24) / hud.W), 0.1)
+end
+
+-- hudScale já com o corte geral (UiConfig.Shrink); `floor` = menor escala em que a peça ainda é legível/tocável.
+function Style.compact(value: number, floor: number?): number
+	return UiLayout.shrink(value, UiConfig.Shrink.General, floor)
 end
 
 -- Chama `resize` quando a tela ou o UI SIZE mudam.

@@ -73,7 +73,7 @@ return table.freeze({
 		231000000,
 	}),
 
-	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma (o tornado para).
+	-- EVOLVE: segundos da animação e da proteção. FormSeconds = virou outra forma. O tornado não para.
 	-- Durante a animação não leva nem dá dano em jogadores; continua destruindo a cidade.
 	Evolve = table.freeze({
 		Seconds = 0.6,
@@ -98,6 +98,22 @@ return table.freeze({
 		ShiftLockShift = 0.35, -- shift lock: sobe o foco isso x raio externo (tornado desce, mira fica à frente)
 		ShiftLockPitchShift = 1, -- soma isso x seno da inclinação (olhando de cima precisa subir mais)
 		ShiftLockSharpness = 12, -- rapidez da entrada/saída desse ajuste
+	}),
+
+	-- Construção entre a câmera e o tornado (ou com a câmera dentro) fica transparente (client/City/OcclusionFade)
+	Occlusion = table.freeze({
+		Transparency = 0.85,
+		Interval = 0.05, -- segundos entre checagens
+		FadeSeconds = 0.15,
+		Margin = 4, -- câmera a menos disto (studs) de uma construção: ela some
+		LowSample = 0.45, -- alturas do funil testadas (fração da altura): meio e topo
+		HighSample = 0.75,
+		SideSpread = 1, -- x raio: pontos laterais na altura de cima
+		MinHits = 2, -- de 4 pontos tapados para considerar que cobre o tornado
+		ExitMargin = 1, -- folga para voltar (senão pisca na borda); maior prende o prédio sumido de longe (câmera alta)
+		EndTrim = 0.8, -- x raio do tornado: ignora o que está colado nele ou atrás
+		MinHeight = 8, -- coisas baixas (banco, arbusto) não somem
+		Cell = 64, -- célula da grade de busca
 	}),
 
 	Visual = table.freeze({

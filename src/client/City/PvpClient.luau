@@ -336,16 +336,17 @@ local function buildHud(): () -> ()
 	local touchButtons: { { GuiObject } } = {} -- botão de toque, tamanho e distância do canto (px na tela de referência)
 	local function fitHud()
 		local s = Style.hudScale(gui)
-		keysScale.Scale = math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.23 / 260)
+		keysScale.Scale = Style.compact(math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.23 / 260))
 		keysHolder.Position = if touch
 			then UDim2.new(1, -16 * s, 1, -10 * s) -- celular: perto da borda
 			else UDim2.new(1, -20 * s, 1, -20 * s)
-		hpScale.Scale = math.min(s * (if touch then hud.TouchHp else hud.PcHp), gui.AbsoluteSize.X * 0.43 / 666)
+		local hpFull = math.min(s * (if touch then hud.TouchHp else hud.PcHp), gui.AbsoluteSize.X * 0.43 / 666)
+		hpScale.Scale = Style.compact(hpFull, UiConfig.MinText / 44) -- 44 = texto da vida
 		hpHolder.Position = UDim2.new(0.5, 0, 1, if touch then -6 else -10)
 		-- líder: em cima da vida
 		-- (toque: sai da zona do analógico, que vai até 40,6% da largura; um pouco menor para não bater nos botões)
 		local vpWidth = (Workspace.CurrentCamera :: Camera).ViewportSize.X
-		local crownScale = if touch then 0.8 else 1
+		local crownScale = Style.compact(if touch then 0.8 else 1, UiConfig.MinText / 18) -- 18 = texto do líder
 		leaderScale.Scale = crownScale
 		local crownX = if touch then vpWidth * 0.406 + UiConfig.Gap + 130 * crownScale else vpWidth / 2
 		leader.Position = UDim2.new(0, crownX, 1, -16 - 84 * hpScale.Scale)
@@ -354,7 +355,7 @@ local function buildHud(): () -> ()
 		local t = math.clamp(math.min(vp.X, vp.Y) / hud.Touch.Ref, hud.Touch.Min, hud.Touch.Max)
 		for _, entry in touchButtons do
 			local button, size, corner = entry[1], entry[2] :: any, entry[3] :: any
-			local grow = hud.TouchKeyK
+			local grow = Style.compact(t * hud.TouchKeyK, UiConfig.MinHudTouch / math.min(size.X, size.Y)) / t
 			button.Size = UDim2.fromOffset(size.X * t * grow, size.Y * t * grow)
 			local portrait = vp.X < vp.Y
 			-- celular deitado: rente ao canto de baixo à direita (PULL no canto, SKILL ao lado); o nome cabe embaixo
@@ -365,7 +366,7 @@ local function buildHud(): () -> ()
 			button.Position = UDim2.new(1, -right, 1, -bottom)
 			for _, child in button:GetChildren() do
 				if child:IsA("TextLabel") and string.sub(child.Name, -4) == "Name" then -- nome embaixo da tecla
-					child.TextSize = 15 * t
+					child.TextSize = Style.compact(15 * t, UiConfig.MinText)
 					child.Size = UDim2.fromOffset(90 * t, 24 * t)
 				end
 			end
@@ -442,7 +443,22 @@ local function buildHud(): () -> ()
 		block.Parent = keysHolder
 		local text = Hud.caption(block, name .. "Name", "", 132, 33, 112, 29, 4)
 		text.Text = name
-		local iconSize = if skill then 61 else 70
+		if skill then
+			-- disco escuro atrás do ícone (tornado com raio) para ele saltar do roxo
+			local disc = Instance.new("Frame")
+			disc.Name = "IconDisc"
+			disc.AnchorPoint = Vector2.new(0.5, 0.5)
+			disc.Position = UDim2.fromOffset(220, 33)
+			disc.Size = UDim2.fromOffset(62, 62)
+			disc.BackgroundColor3 = Color3.fromRGB(20, 22, 40)
+			disc.BorderSizePixel = 0
+			disc.ZIndex = 5
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0.5, 0)
+			round.Parent = disc
+			disc.Parent = block
+		end
+		local iconSize = if skill then 58 else 70
 		local icon = Style.art(
 			"Icon",
 			if skill then hudArt.SkillIcon else hudArt.BlastIcon,
@@ -482,6 +498,19 @@ local function buildHud(): () -> ()
 	qHit.Activated:Connect(function()
 		special(true)
 	end)
+	if not touch then
+		-- a plaquinha roxa inteira clica (a tecla Q fica por cima e continua com o próprio botão)
+		local hit = Instance.new("TextButton")
+		hit.Name = "SkillPlateHit"
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = 0
+		hit.Parent = qHit.Parent
+		hit.Activated:Connect(function()
+			special(true)
+		end)
+	end
 	-- mesmo disco escuro e número do ATTACK; no toque o disco cobre a tecla
 	local lp = UiConfig.LowPoly
 	local skillCover = cooldownCover(

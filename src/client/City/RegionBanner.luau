@@ -162,7 +162,7 @@ function RegionBanner.init()
 		local rec = region.Recommended
 		info.Text = if rec and rec ~= "" then `{rec}  ·  {region.Info}` else region.Info
 		info.TextColor3 = if rec and rec ~= "" then YELLOW else LIGHT
-		fit.Scale = math.max(Style.hudScale(gui), look.MinScale)
+		fit.Scale = Style.compact(math.max(Style.hudScale(gui), look.MinScale), UiConfig.MinText / look.Info)
 		local y = anchorY()
 		root.Visible = true
 		if GuiService.ReducedMotionEnabled then

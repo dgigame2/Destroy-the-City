@@ -2442,7 +2442,7 @@ local function buildUi()
 		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
 		local c = full < WindConfig.Compact.Below
 		applyLayout(c, area)
-		panel.Fit(if c then compactScale(area) else full)
+		panel.Fit(Style.compact(if c then compactScale(area) else full, UiConfig.WindowFloor))
 		fitDock()
 	end
 	Style.onResize(gui, resize)

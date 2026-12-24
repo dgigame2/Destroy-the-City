@@ -1,6 +1,7 @@
 --!strict
--- Botão REWARDS no HUD: contador de prêmios. O DAILY só abre automaticamente depois do carregamento completo,
--- numa reentrada de quem já concluiu o tutorial, e somente se houver recompensa diária a resgatar.
+-- Botão REWARDS no HUD (ao lado direito do painel de XP): bolinha vermelha quando há prêmio e contagem do próximo
+-- presente embaixo. A janela REWARDS só abre pelo botão. Some durante o tutorial (atributo
+-- RewardsConfig.TutorialFlag). No menu do Roblox, salva o progresso sem mostrar confirmação.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -10,7 +11,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
-local Rewards = require(Shared.Logic.Rewards)
 
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local Menu = require(script.Parent.Parent.Ui.Menu)
@@ -44,10 +44,6 @@ function RewardsController.init()
 	end)
 	local window = built.Window
 
-	-- Abrir na mão ou automaticamente encerra a tentativa desta sessão. Noutra reentrada, se ainda não resgatou,
-	-- o DAILY pode aparecer outra vez; não gravamos um dia artificialmente como visto.
-	local openedThisSession = false
-
 	-- botão: mesmo tamanho e estilo dos outros da grade (ícone + nome)
 	local holder = Menu.frame(gui, 0, 0, 96, 96)
 	holder.Name = "RewardsButton"
@@ -57,7 +53,6 @@ function RewardsController.init()
 		if window.IsOpen() then
 			window.Close()
 		else
-			openedThisSession = true
 			MenuFx.later(window.Open)
 		end
 	end)
@@ -113,44 +108,6 @@ function RewardsController.init()
 	end)
 
 	task.spawn(RewardsData.welcomeBack)
-
-	-- Espera a carga REAL e a remoção da tela (inclusive no CLICK TO SKIP), sem depender de destruir algo.
-	-- O estado inicial da conta é do servidor; TutorialDone pode mudar nesta sessão mas a elegibilidade não.
-	task.spawn(function()
-		while localPlayer.Parent and not openedThisSession do
-			local returning = localPlayer:GetAttribute("DailyAutoEligible")
-			if returning == false then
-				return
-			end
-			local snapshot = RewardsData.snapshot()
-			if snapshot.Ready and not snapshot.Login.Claimable then
-				return
-			end
-			local progress = localPlayer:GetAttribute("LoadProgress")
-			local loaded = game:IsLoaded()
-				and localPlayer:GetAttribute("Entered") == true
-				and type(progress) == "number"
-				and progress >= 1
-			if
-				Rewards.dailyAutoOpen({
-					Returning = returning == true,
-					Loaded = loaded,
-					LoadingGone = localPlayer:GetAttribute("LoadingScreenFinished") == true
-						and playerGui:FindFirstChild("LoadingScreen") == nil,
-					Tutorial = localPlayer:GetAttribute("TutorialDone") ~= true
-						or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= false,
-					Claimable = snapshot.Ready and snapshot.Login.Claimable,
-					WindowAllowed = gui.Enabled and not window.IsOpen() and not GuiService.MenuIsOpen,
-					AlreadyOpened = openedThisSession,
-				})
-			then
-				openedThisSession = true
-				built.OpenDaily()
-				return
-			end
-			task.wait(0.25)
-		end
-	end)
 
 	-- ESC: faixas rolando (somem junto com o resto no tutorial)
 	local marquee = PauseMarquee.new(playerGui)

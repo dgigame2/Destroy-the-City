@@ -141,6 +141,27 @@ return function(t)
 		t.truthy(hz.Objects.X - (hz.Shop.X + hz.Shop.W) >= 8 + lp.ShopGap)
 	end)
 
+	t.test("shrink: corta, para no piso e não mexe em quem já estava abaixo", function()
+		t.equal(UiLayout.shrink(100, 0.8, 44), 80)
+		t.equal(UiLayout.shrink(50, 0.7, 44), 44)
+		t.equal(UiLayout.shrink(40, 0.7, 44), 40)
+	end)
+
+	t.test("menu da esquerda menor: PC 30% e celular nunca abaixo do alvo de 48 px", function()
+		local lp = c.LowPoly
+		local old = table.clone(lp)
+		old.MenuShrink = 1
+		local pc = UiLayout.hudDock(1920, 1022, 0.95, false, lp)
+		local pcOld = UiLayout.hudDock(1920, 1022, 0.95, false, old)
+		t.truthy(math.abs(pc.Scale - pcOld.Scale * c.Shrink.Shop) < 1e-6)
+		for _, v in { { 667, 317 }, { 844, 332 }, { 1133, 666 } } do
+			local phone = UiLayout.hudDock(v[1], v[2], 0.38, true, lp, 58)
+			local before = UiLayout.hudDock(v[1], v[2], 0.38, true, old, 58)
+			t.truthy(phone.Scale >= math.min(before.Scale, lp.MenuTouchFloor) - 1e-6)
+			t.truthy(phone.Scale <= before.Scale)
+		end
+	end)
+
 	t.test("burst: partícula sai da borda do RETÂNGULO, não de um círculo", function()
 		local function near(a, b)
 			return math.abs(a - b) < 1e-6

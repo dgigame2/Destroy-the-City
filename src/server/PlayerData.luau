@@ -447,9 +447,12 @@ local function release(player: Player, shutdown: number?)
 	tickFreeSkin(player, false, true)
 	closing[player] = true
 	pendingFinal[player.UserId] = true
-	if resetOnLeave[player] then
+	local old = data[player]
+	if resetOnLeave[player] and old then
 		resetOnLeave[player] = nil
-		data[player] = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
+		local entry = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
+		entry.Receipts = old.Receipts -- sem os recibos, compra antiga podia ser entregue de novo
+		data[player] = entry
 	end
 	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
 		-- só acontece com o DataStore fora do ar durante todo o prazo: fica o último save que deu certo

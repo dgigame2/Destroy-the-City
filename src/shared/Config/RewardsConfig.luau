@@ -3,7 +3,7 @@
 -- Os números dos prêmios são da retenção (Config/RetentionConfig, servidor); aqui só o que é da tela.
 
 return table.freeze({
-	-- atributo do jogador que a sessão tutorial liga enquanto o tutorial roda: a UI some e não abre sozinha
+	-- atributo do jogador que a sessão tutorial liga enquanto o tutorial roda: a UI some
 	TutorialFlag = "TutorialActive",
 	BigScrap = 1000, -- card do DAILY: a partir daqui o ícone é a montanha de Scrap (antes do VIP)
 	EscSeconds = 6, -- quanto tempo o aviso "nível salvo" fica depois de fechar o menu do Roblox (ESC)

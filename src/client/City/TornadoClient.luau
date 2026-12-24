@@ -8,6 +8,7 @@
 --     e a janela de confirmação do rebirth.
 
 local GuiService = game:GetService("GuiService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +20,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local UiLayout = require(Shared.Logic.UiLayout)
 local Wind = require(Shared.Logic.Wind)
 local Prices = require(Shared.Logic.Prices)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
@@ -45,6 +47,9 @@ local Menu = require(script.Parent.Parent.Ui.Menu)
 local NativeText = require(script.Parent.Parent.Ui.NativeText)
 local Feedback = require(script.Parent.Parent.Feedback)
 local QualityTier = require(script.Parent.QualityTier)
+local LevelUpFx = require(script.Parent.LevelUpFx)
+local LevelUpFxConfig = require(Shared.Config.LevelUpFxConfig)
+local LevelUp = require(Shared.Logic.LevelUp)
 local LevelUpScreen = require(script.Parent.LevelUpScreen)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Options = require(script.Parent.Parent.Options)
@@ -124,6 +129,11 @@ type Visual = {
 	WindSeconds: number,
 	EvolveAge: number,
 	EvolveSeconds: number, -- 0 = sem animação
+	EvolveChange: number, -- segundos de contração (depois cresce)
+	EvolveFx: LevelUpFx.Fx?, -- só durante a contração
+	EvolveRatio: number, -- altura antiga / nova
+	EvolveBig: boolean, -- virou outra forma
+	Loading: boolean, -- save ainda não chegou: o 1º nível não é subida
 	Orbits: { Orbit },
 	Dust: ParticleEmitter,
 	Debris: ParticleEmitter,
@@ -278,6 +288,11 @@ local function newVisual(own: boolean): Visual
 		WindSeconds = wind.Seconds,
 		EvolveAge = 0,
 		EvolveSeconds = 0,
+		EvolveChange = 0,
+		EvolveFx = nil,
+		EvolveRatio = 1,
+		EvolveBig = false,
+		Loading = true,
 		Orbits = orbits,
 		Dust = dust,
 		Debris = debris,
@@ -327,6 +342,36 @@ local function updateVisibility(v: Visual)
 	end
 end
 
+local function formModel(form: Tornado.Form, skin: unknown): Model?
+	local variant = TornadoSkins.modelName(TornadoSkinConfig, form.Name, skin)
+	return (if variant then VisualModels.cloneSkin(variant) else nil) or VisualModels.clone((form.Name:gsub(" ", "_")))
+end
+
+-- Baixa a próxima forma antes da hora: sem isto o corpo some por um instante bem na transformação.
+local function preloadNext(level: number, skin: unknown)
+	local form = cfg.Forms[Tornado.form(cfg, level) + 1]
+	local model = if form then formModel(form, skin) else nil
+	if model then
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ model })
+			model:Destroy()
+		end)
+	end
+end
+
+-- O Roblox só prepara o desenho de uma malha que está no mundo: durante a contração a forma nova espera sob o chão.
+local function warmForm(v: Visual, form: Tornado.Form, level: number, skin: unknown, seconds: number)
+	local model = formModel(form, skin)
+	if model then
+		local height = Tornado.radius(cfg, level) * form.Height
+		model:ScaleTo(height * (VisualModels.tornadoSizing(model, (form.Name:gsub(" ", "_")))))
+		model:PivotTo(CFrame.new(v.Root.Position - Vector3.yAxis * height * 1.2))
+		model.Name = "NextForm"
+		model.Parent = v.Root
+		task.delay(seconds, model.Destroy, model)
+	end
+end
+
 -- Tamanho, cor e quantidade de partículas: só quando o nível muda (não a cada frame).
 local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 	local form = cfg.Forms[Tornado.form(cfg, level)]
@@ -345,6 +390,9 @@ local function resize(v: Visual, level: number, rebirths: number, skin: unknown)
 	if form ~= v.Form or v.Model == nil or variant ~= v.RequestedVariant or revision ~= v.SkinAssetRevision then
 		v.RequestedVariant = variant
 		v.SkinAssetRevision = revision
+		if v.Own then
+			preloadNext(level, skin)
+		end
 		if v.Model then
 			v.Model:Destroy()
 		end
@@ -538,31 +586,101 @@ local function gust(v: Visual, inward: boolean, seconds: number)
 	v.WindIn, v.WindSeconds, v.WindAge = inward, seconds, 0
 end
 
--- Clarão curto que some sozinho (forma nova e rebirth).
-local function flash(v: Visual)
+-- Clarão que some sozinho no próprio modelo: estouro (branco, apaga) ou contração (cor da forma, acende).
+local function flash(v: Visual, color: Color3, from: number, to: number, seconds: number)
 	local model = v.Model
 	if model == nil or v.CameraClose then
 		return
 	end
 	local light = Instance.new("Highlight")
-	light.FillColor = Color3.new(1, 1, 1)
-	light.FillTransparency = 0.2
+	light.FillColor = color
+	light.FillTransparency = from
 	light.OutlineTransparency = 1
 	light.DepthMode = Enum.HighlightDepthMode.Occluded
 	light.Parent = model
-	local tween = TweenService:Create(light, TweenInfo.new(evolveFx.Flash), { FillTransparency = 1 })
+	local tween = TweenService:Create(light, TweenInfo.new(seconds), { FillTransparency = to })
 	tween.Completed:Once(function()
 		light:Destroy()
 	end)
 	tween:Play()
 end
 
--- Nível mudou: EVOLVE anima (a forma nova só aparece em ChangeAt); rebirth dá o clarão; o resto troca na hora.
+-- Escala momentânea do modelo (1 = tamanho do nível); as peças seguem pelo Unit do TornadoVfx.
+local function setPulse(v: Visual, k: number)
+	if v.Model and v.ModelScalePerHeight then
+		v.Model:ScaleTo(v.Radius * v.Form.Height * v.ModelScalePerHeight * k)
+		if v.Vfx then
+			v.Vfx.Unit = v.Model:GetScale()
+		end
+	end
+end
+
+local function stopEvolve(v: Visual)
+	v.EvolveAge, v.EvolveSeconds = 0, 0
+	if v.EvolveFx then
+		LevelUpFx.cancel(v.EvolveFx)
+		v.EvolveFx = nil
+	end
+	setPulse(v, 1)
+end
+
+-- Anima? O tornado dos outros longe da câmera troca de tamanho sem animar.
+local function evolveVisible(v: Visual): boolean
+	return v.Own or v.Vfx == nil or v.Vfx.Enabled
+end
+
+-- Subiu de nível: contrai, brilha e puxa vento e partículas (o tamanho novo só aparece em EvolveChange).
+local function startEvolve(v: Visual, level: number, skin: unknown)
+	local form = cfg.Forms[Tornado.form(cfg, level)]
+	v.EvolveBig = form ~= v.Form
+	v.EvolveChange = Tornado.evolveSeconds(cfg, v.Level, level) * evolveFx.ChangeAt
+	v.EvolveAge, v.EvolveSeconds = 0, v.EvolveChange + LevelUpFxConfig.Grow
+	gust(v, true, v.EvolveChange)
+	if v.Own and v.EvolveBig then
+		warmForm(v, form, level, skin, v.EvolveSeconds)
+	end
+	local color = LevelUpFxConfig.Forms[form.Name].Color
+	flash(v, Color3.fromRGB(color[1], color[2], color[3]), 1, LevelUpFxConfig.Glow, v.EvolveChange)
+	v.EvolveFx = LevelUpFx.start(
+		v.Root,
+		v.Own,
+		form.Name,
+		v.Radius,
+		v.Radius * v.Form.Height,
+		v.EvolveChange,
+		v.EvolveBig,
+		not v.CameraClose and evolveVisible(v)
+	)
+end
+
+-- Fim da contração: tamanho (e forma) novos com o estouro. Níveis ganhos durante a contração entram juntos aqui.
+local function growEvolve(v: Visual, level: number, rebirths: number, skin: unknown)
+	local before = v.Radius * v.Form.Height
+	v.EvolveBig = Tornado.form(cfg, level) ~= Tornado.form(cfg, v.Level)
+	resize(v, level, rebirths, skin)
+	local height = v.Radius * v.Form.Height
+	v.EvolveRatio = before / height
+	flash(v, Color3.new(1, 1, 1), 0.2, 1, if v.EvolveBig then evolveFx.Flash else LevelUpFxConfig.Flash)
+	if v.EvolveBig then
+		gust(v, false, wind.Seconds)
+	end
+	if v.EvolveFx then
+		LevelUpFx.burst(v.EvolveFx, v.Radius, height, level, v.Form, v.EvolveBig)
+		v.EvolveFx = nil
+	end
+end
+
+-- Nível mudou: subir anima (um efeito por vez: nível que chega durante o crescimento espera a vez); rebirth dá o
+-- clarão; o resto (morte, save carregando) troca na hora.
 local function updateLevel(v: Visual, level: number, rebirths: number, dt: number, skin: unknown)
 	if v.EvolveSeconds > 0 then
 		v.EvolveAge += dt
-		if level < v.Level or v.EvolveAge >= v.EvolveSeconds then
-			v.EvolveAge, v.EvolveSeconds = 0, 0
+		local undone = level < v.Level or rebirths ~= v.Rebirths or (v.EvolveFx ~= nil and level == v.Level)
+		if not undone and v.EvolveFx and v.EvolveAge >= v.EvolveChange then
+			v.EvolveAge = v.EvolveChange
+			growEvolve(v, level, rebirths, skin)
+		elseif undone or v.EvolveAge >= v.EvolveSeconds then
+			stopEvolve(v)
 		end
 	end
 	if level == v.Level and rebirths == v.Rebirths then
@@ -571,22 +689,31 @@ local function updateLevel(v: Visual, level: number, rebirths: number, dt: numbe
 		if variant ~= v.RequestedVariant or revision ~= v.SkinAssetRevision then
 			resize(v, level, rebirths, skin)
 		end
-		return
+	elseif v.EvolveSeconds == 0 then
+		if v.Level > 0 and level > v.Level and rebirths == v.Rebirths and not v.Loading then
+			startEvolve(v, level, skin)
+		else
+			local reborn = v.Rebirths >= 0 and rebirths > v.Rebirths and not v.Loading
+			resize(v, level, rebirths, skin)
+			if reborn then
+				flash(v, Color3.new(1, 1, 1), 0.2, 1, evolveFx.Flash)
+				gust(v, false, wind.Seconds)
+			end
+		end
 	end
-	local changesForm = v.Level > 0 and Tornado.form(cfg, level) ~= Tornado.form(cfg, v.Level)
-	if v.EvolveSeconds == 0 and v.EvolveAge == 0 and v.Level > 0 and level > v.Level and rebirths == v.Rebirths then
-		v.EvolveSeconds = Tornado.evolveSeconds(cfg, v.Level, level)
-		gust(v, true, v.EvolveSeconds * evolveFx.ChangeAt)
-	end
-	local animating = v.EvolveSeconds > 0
-	if animating and changesForm and v.EvolveAge < v.EvolveSeconds * evolveFx.ChangeAt then
-		return -- ainda juntando vento
-	end
-	local reborn = v.Rebirths >= 0 and rebirths > v.Rebirths
-	resize(v, level, rebirths, skin)
-	if reborn or (changesForm and animating) then
-		flash(v)
-		gust(v, false, wind.Seconds)
+	if v.EvolveSeconds > 0 and evolveVisible(v) and not GuiService.ReducedMotionEnabled then
+		local strength = if v.EvolveBig then LevelUpFxConfig.Form else LevelUpFxConfig.Level
+		setPulse(
+			v,
+			LevelUp.pulse(
+				v.EvolveAge,
+				v.EvolveChange,
+				LevelUpFxConfig.Grow,
+				strength.Squeeze,
+				v.EvolveRatio,
+				strength.Overshoot
+			)
+		)
 	end
 end
 
@@ -650,9 +777,11 @@ local function update(dt: number)
 			continue
 		end
 		v.Root.Parent = container()
-		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+		local saved = player:GetAttribute("TornadoLevel") :: number?
+		local level = saved or 1
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		updateLevel(v, level, rebirths, dt, player:GetAttribute(TornadoSkinConfig.Attribute))
+		v.Loading = saved == nil
 		-- meia largura desenhada (formas gordas passam do raio do jogo); o PullFx lê para não ficar miúdo
 		player:SetAttribute("TornadoHalfWidth", v.Radius * v.Form.Height * (v.ModelWidthPerHeight or 0) / 2)
 		local r, form = v.Radius, v.Form
@@ -809,11 +938,14 @@ local function buildHud()
 	holder.Parent = gui
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
+	local uncut = 1 -- escala antiga / nova do painel (o piso de texto pode segurar o corte)
 	local function fitBar()
 		-- menor que o mockup (celular até hud.MinScale)
 		local full = Style.hudScale(gui)
 		if gui.AbsoluteSize.X < gui.AbsoluteSize.Y then
-			scale.Scale = gui.AbsoluteSize.X * UiConfig.LowPoly.PortraitXp / XW
+			local tall = gui.AbsoluteSize.X * UiConfig.LowPoly.PortraitXp / XW
+			scale.Scale = Style.compact(tall, hud.TopMinScale)
+			uncut = tall / scale.Scale
 			holder.Position = UDim2.new(0.5, 0, 0, UiConfig.LowPoly.PortraitTop)
 			return
 		end
@@ -840,6 +972,9 @@ local function buildHud()
 				if THIN then free.Min.X + half else math.max(screenCenter, free.Min.X + half) -- celular: colado nos botões do Roblox
 			)
 			else screenCenter
+		local old = s
+		s = Style.compact(s, hud.TopMinScale)
+		uncut = old / s
 		scale.Scale = s
 		holder.Position = UDim2.fromOffset(x - left, hud.Top * s - UiConfig.TopbarInset)
 	end
@@ -951,8 +1086,9 @@ local function buildHud()
 	local function fitAction()
 		if compact then
 			-- retangular achatado: largura de antes, altura desenhada ~Flat px; ícone à esquerda, nome à direita
-			local width = math.max(hud.EvolveTouch.H, (UiConfig.MinTouch + 2) / scale.Scale) * hud.EvolveTouch.Aspect
-			local height = hud.EvolveTouch.Flat / scale.Scale
+			local base = math.max(hud.EvolveTouch.H, (UiConfig.MinTouch + 2) / scale.Scale)
+			local width = base * UiConfig.Shrink.General * hud.EvolveTouch.Aspect
+			local height = hud.EvolveTouch.Flat * UiConfig.Shrink.General / scale.Scale
 			fitPad(width, height)
 			actionHit.Size = UDim2.fromOffset(width, height)
 			actionHit.Position = if gui.AbsoluteSize.X < gui.AbsoluteSize.Y
@@ -1030,6 +1166,10 @@ local function buildHud()
 	skipBox.Parent = gui
 	local skipScale = Instance.new("UIScale")
 	skipScale.Parent = skipBox
+	local function gridScale(grid: Instance): number
+		local fit = grid:FindFirstChildOfClass("UIScale")
+		return if fit then fit.Scale else 1
+	end
 	local function placeSkip()
 		local origin = gui.AbsolutePosition
 		local panelScale = holder.AbsoluteSize.X / XW
@@ -1037,9 +1177,14 @@ local function buildHud()
 		local left, top = origin.X + 12, origin.Y + 12
 		local objects = gui.Parent and gui.Parent:FindFirstChild("WindObjects")
 		local wallet = objects and objects:FindFirstChild("Currencies") :: Frame?
-		local baseWant = panelScale * 1.5
+		-- tamanho antigo do painel (sem o corte geral): o SKIP aplica só o corte dele, sem encolher duas vezes
+		local baseWant = panelScale * uncut * 1.5
 		if UserInputService.TouchEnabled then
-			local k = math.max(hud.SkipMinTouch / SKIP, math.min(0.64, baseWant))
+			local k = UiLayout.shrink(
+				math.max(hud.SkipMinTouch / SKIP, math.min(0.64, baseWant)),
+				UiConfig.Shrink.Shop,
+				UiConfig.MinHudTouch / SKIP
+			)
 			skipScale.Scale = k
 
 			local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
@@ -1092,16 +1237,12 @@ local function buildHud()
 			local grid = menus and menus:FindFirstChild("Grid") :: GuiObject?
 			if menus and menus:IsA("ScreenGui") and grid then
 				floorY = grid.AbsolutePosition.Y -- a grade sobe no celular curto (UiLayout.menuGrid)
-					- (48 + UiConfig.LowPoly.MenuTop) * Style.hudScale(menus) * UiConfig.LowPoly.GridScale -- + selo NEW
+					- (48 + UiConfig.LowPoly.MenuTop) * gridScale(grid) -- + selo NEW
 					- UiConfig.Gap
 			end
 			-- (a caixa começa 30*k abaixo do topo e tem SKIP + 18: total SKIP + 48)
 			-- ao lado da carteira só para na grade (2 colunas, 222 px de design) se ficar na frente dela
-			if
-				grid
-				and besideLeft
-					< grid.AbsolutePosition.X + 2 * UiConfig.LowPoly.GridStep * Style.hudScale(gui) * UiConfig.LowPoly.GridScale
-			then
+			if grid and besideLeft < grid.AbsolutePosition.X + 2 * UiConfig.LowPoly.GridStep * gridScale(grid) then
 				besideK = math.min(besideK, (floorY - wallet.AbsolutePosition.Y) / (SKIP + 48))
 			end
 			local belowK = math.min((right - left) / box, (floorY - belowTop) / (SKIP + 48))
@@ -1117,11 +1258,11 @@ local function buildHud()
 			end
 		end
 		-- STARTER follows the original fit, not this larger desktop presentation.
-		local reference = math.max(0.1, math.min(baseWant, room))
+		local reference = math.max(0.1, math.min(baseWant * UiConfig.Shrink.Shop, room))
 		if skipBox:GetAttribute("StarterReferenceScale") ~= reference then
 			skipBox:SetAttribute("StarterReferenceScale", reference)
 		end
-		local k = math.max(0.1, math.min(baseWant * desktopGrow, room))
+		local k = math.max(0.1, math.min(baseWant * desktopGrow * UiConfig.Shrink.Shop, room))
 		local function center(lo: number, hi: number, factor: number): number
 			local half = box * factor / 2
 			return math.clamp(lo + (hi - lo) * 0.7, lo + half, math.max(hi - half, lo + half))
@@ -1411,7 +1552,8 @@ local function buildHud()
 		reset.Position = UDim2.fromOffset(18, y + 2)
 		local altura = y + 108
 		local area = gui.AbsoluteSize
-		panel.Fit(math.min(1, (area.X - 16) / W, (area.Y - 16) / altura))
+		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
+		panel.Fit(Style.compact(full, UiConfig.WindowFloor))
 		window.Size = UDim2.fromOffset(W, altura)
 	end
 

@@ -117,7 +117,7 @@ function TornadoService.grantDestroyBoost(player: Player): number
 	return PvpConfig.DestroyBoost.Seconds
 end
 
--- EVOLVE: sobe os níveis pagos (o cliente só pede; o servidor confere). Virou outra forma: para na animação.
+-- EVOLVE: sobe os níveis pagos (o cliente só pede; o servidor confere). Segue andando na velocidade antiga até o fim da animação.
 local function evolve(player: Player): boolean
 	local entry = PlayerData.get(player)
 	if entry == nil or player:GetAttribute("Hp") == 0 or os.clock() < (evolvingUntil[player] or 0) then
@@ -132,11 +132,6 @@ local function evolve(player: Player): boolean
 	evolvingUntil[player] = os.clock() + seconds
 	PlayerData.setTornado(player, level, xp, entry.Rebirths)
 	applySpeed(player)
-	-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid and Tornado.form(cfg, from) ~= Tornado.form(cfg, level) then
-		humanoid.WalkSpeed = 0
-	end
 	task.delay(seconds, applySpeed, player) -- applySpeed acima foi bloqueado pelo evolvingUntil
 	return true
 end
@@ -169,12 +164,7 @@ local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	evolvingUntil[player] = os.clock() + seconds
 	PlayerData.setTornado(player, target, entry.Xp, entry.Rebirths)
 	applySpeed(player)
-	-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.WalkSpeed = 0
-		task.delay(seconds, applySpeed, player)
-	end
+	task.delay(seconds, applySpeed, player)
 	return cfg.Forms[Tornado.form(cfg, target)].Name
 end
 
@@ -227,7 +217,7 @@ local function pay(
 )
 	for who, share in shares do
 		if who.Parent ~= nil then
-			-- o cliente usa: primeira destruição mais forte (TornadoJuice) e abrir REWARDS só depois dela
+			-- o cliente usa: primeira destruição mais forte (TornadoJuice)
 			who:SetAttribute("SessionDestroyed", true)
 			if
 				info.Xp > 0

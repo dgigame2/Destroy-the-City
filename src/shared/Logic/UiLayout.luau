@@ -44,6 +44,7 @@ function UiLayout.place(w: number, h: number, c: UiConfig, desktop: boolean?): L
 	if desktop then
 		s *= c.Desktop.HudScale
 	end
+	s = UiLayout.shrink(s, if c.Shrink then c.Shrink.General else 1, c.MinScale)
 	local m = c.Margin
 
 	-- textos de aviso (não são botões)
@@ -53,6 +54,11 @@ function UiLayout.place(w: number, h: number, c: UiConfig, desktop: boolean?): L
 	local popup = rect((w - popupW) / 2, c.Toast.Y * s + toastH + 20 * s, popupW, popupH)
 
 	return { Scale = s, Toast = toast, Popup = popup }
+end
+
+-- Encolhe uma escala/medida por `factor` sem passar do piso; quem já estava abaixo do piso fica como estava.
+function UiLayout.shrink(value: number, factor: number, floor: number?): number
+	return math.max(value * factor, math.min(value, floor or 0))
 end
 
 -- Áreas dos controles de toque do Roblox (analógico e pulo), em pixels da TELA INTEIRA.
@@ -143,7 +149,11 @@ function UiLayout.hudDock(
 		local wanted = math.min(math.max(preferred, s), math.max(preferred, h / 620))
 		-- A carteira conserva sua escala; só a grade encolhe quando a tela segura fica mais baixa.
 		local walletFit = (w - c.MobileGap * 2) / UiLayout.leftMenu(true, c, true).W
-		local wallet = math.min(math.min(wanted, walletFit) * c.MobileWallet, (w - c.MobileGap * 2) / (c.MobileRow * 3))
+		local wallet = UiLayout.shrink(
+			math.min(math.min(wanted, walletFit) * c.MobileWallet, (w - c.MobileGap * 2) / (c.MobileRow * 3)),
+			c.WalletShrink or 1,
+			c.WalletFloor
+		)
 		local portrait = w < h
 		local compact = not portrait and fullH < c.MobileCompactBelow
 		local grid = UiLayout.leftMenu(false, c, true, compact)
@@ -158,6 +168,7 @@ function UiLayout.hudDock(
 			then math.min(h, fullH * c.StickTop - inset) - c.MobileGap
 			else h - (if math.min(w, fullH) > c.LargeTouchBelow then c.StickVisual * 2 else c.StickVisual) - c.MobileGap
 		local k = math.max(0.01, math.min(wanted, (w - c.MobileGap * 2) / grid.W, (zoneTop - startTop) / columnH))
+		k = UiLayout.shrink(k, c.MenuShrink or 1, c.MenuTouchFloor)
 		local blockH = columnH * k
 		local dockTop = if portrait
 			then startTop
@@ -176,7 +187,9 @@ function UiLayout.hudDock(
 	local step = c.GridStep
 	local columnH = step * 2 + cell + over
 	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / columnH * 0.64)
+	k = UiLayout.shrink(k, c.MenuShrink or 1, c.MenuMouseFloor)
 	local wallet = math.min(s * c.WalletScale, w * 0.19 / c.WalletWidth, h * 0.29 / c.WalletHeight)
+	wallet = UiLayout.shrink(wallet, c.WalletShrink or 1, c.WalletFloor)
 	local top = math.max(10, h * 0.018)
 	-- bloco inteiro (2 colunas x 3 linhas) centrado na vertical, colado à esquerda; nunca sobe sobre a carteira
 	local blockH = columnH * k

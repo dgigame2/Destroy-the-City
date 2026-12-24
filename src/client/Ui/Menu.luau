@@ -472,7 +472,8 @@ function Menu.window(
 		local area = screen().AbsoluteSize
 		local ui = 0.8 + 0.4 * Options.get().UiSize / 100
 		if shop then -- desenho fixo: usa a tela toda no celular; no PC para em SHOP_SCALE_CAP
-			panel.Fit(math.max(math.min((area.X - 12) / w, (area.Y - 4) / h, SHOP_SCALE_CAP * ui), 0.3))
+			local full = math.max(math.min((area.X - 12) / w, (area.Y - 4) / h, SHOP_SCALE_CAP * ui), 0.3)
+			panel.Fit(Style.compact(full, UiConfig.WindowFloor))
 			return
 		end
 		local k = math.min(1, 0.97 * ui)
@@ -499,7 +500,7 @@ function Menu.window(
 		if close then
 			close.Position = UDim2.new(1, -32 - 26, 0, 30 + 28)
 		end
-		panel.Fit(scale)
+		panel.Fit(Style.compact(scale, UiConfig.WindowFloor))
 	end
 	screen():GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Options.onChanged(fit)

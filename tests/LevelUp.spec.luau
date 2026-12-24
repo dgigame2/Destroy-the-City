@@ -3,6 +3,8 @@ local LevelUp = require("../src/shared/Logic/LevelUp")
 local Tornado = require("../src/shared/Logic/Tornado")
 local UiLayout = require("../src/shared/Logic/UiLayout")
 local cfg = require("../src/shared/Config/TornadoConfig")
+local elementFx = require("../src/shared/Config/ElementFxConfig")
+local fxConfig = require("../src/shared/Config/LevelUpFxConfig")
 
 return function(t)
 	t.test("format: sem .0 sobrando, K e M", function()
@@ -84,5 +86,39 @@ return function(t)
 		end
 		t.equal(#shown, #cfg.Forms - 1)
 		t.equal(LevelUp.isNew(seen, 2), false)
+	end)
+
+	t.test("pulse: contrai, troca de nível sem salto, passa um pouco e termina em 1", function()
+		local function at(age)
+			return LevelUp.pulse(age, 0.45, 0.55, 0.7, 0.9, 2)
+		end
+		t.near(at(0), 1)
+		t.near(at(0.45 - 1e-9), 0.7)
+		t.near(at(0.45), 0.7 * 0.9) -- mesmo tamanho visto: a base ficou 1/0.9 maior
+		t.near(at(1), 1)
+		t.near(at(5), 1)
+		local top = 0
+		for i = 0, 100 do
+			top = math.max(top, at(0.45 + 0.55 * i / 100))
+		end
+		t.truthy(top > 1.02 and top < 1.2)
+	end)
+
+	t.test("punch: zero nas pontas, 1 no ataque", function()
+		t.equal(LevelUp.punch(0, 0.2), 0)
+		t.near(LevelUp.punch(0.2, 0.2), 1)
+		t.truthy(LevelUp.punch(0.6, 0.2) < 1)
+		t.equal(LevelUp.punch(1, 0.2), 0)
+	end)
+
+	t.test("LevelUpFxConfig: toda forma tem visual próprio e a forma nova é mais forte", function()
+		for _, form in cfg.Forms do
+			local look = fxConfig.Forms[form.Name]
+			t.truthy(look ~= nil, form.Name)
+			t.truthy(elementFx.Textures[look.Texture] ~= nil, form.Name)
+		end
+		for _, key in { "Pull", "Burst", "Dust", "Waves", "Reach", "Zoom", "Shake" } do
+			t.truthy(fxConfig.Form[key] > fxConfig.Level[key], key)
+		end
 	end)
 end
