@@ -10,14 +10,16 @@ return function(t)
 	local project = serde.decode("json", fs.readFile("default.project.json"))
 	local library = project.tree.ReplicatedStorage.WindMotionClips
 
-	t.test("Objects production: exact twelve supported ids use their original Auto/object-Q buff", function()
-		local count, auto, skill = 0, 0, 0
+	t.test("Objects production: exact sixteen supported ids use their original Auto/object-Q/Burst buff", function()
+		local count, auto, skill, burst = 0, 0, 0, 0
 		for id, kind in Motion.Triggers do
 			count += 1
 			if kind == "Auto" then
 				auto += 1
-			else
+			elseif kind == "Skill" then
 				skill += 1
+			else
+				burst += 1
 			end
 			local object = assert(Wind.find(WindConfig, id), id)
 			local matched = false
@@ -28,10 +30,10 @@ return function(t)
 			t.truthy(library[id])
 			t.equal(manifest.clips[id].trigger, kind)
 		end
-		t.equal(count, 12)
+		t.equal(count, 16)
 		t.equal(auto, 6)
 		t.equal(skill, 6)
-		t.falsy(Motion.supported("Cow"))
+		t.equal(burst, 4)
 		t.falsy(Motion.supported("Ashfall"))
 		t.falsy(Motion.supported("NaturalSand"))
 		t.falsy(
@@ -70,7 +72,7 @@ return function(t)
 			t.truthy(entry.trackCount <= Orbit.ObjectMotion.MaxTracks)
 			t.truthy(entry.triangleCount <= Orbit.ObjectMotion.MaxTriangles)
 		end
-		t.equal(clips, 12)
+		t.equal(clips, 16)
 		t.equal(chunked, 2)
 		t.equal(parts, 5)
 	end)

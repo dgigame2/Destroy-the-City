@@ -470,11 +470,14 @@ local function play(
 					then math.clamp(rootSample[1] + 2.05 + clip.mouth, 0, 4.5)
 					else 0
 				local reach = clip.lunge or 5.2
-				-- Offset of the actor itself; a glued effect starts there and ends on the target.
-				local carried = if from0 > 0 then delta * math.clamp((rootSample[1] + 2.05) / reach, 0, 1) else Vector3.zero
-				local offset = if node.actor
-					then delta * math.clamp(along / reach, 0, 1)
-					else carried + (delta - carried) * math.clamp((along - from0) / (5.2 - from0), 0, 1)
+				-- Offset of the actor itself (first target); a glued effect or load starts there and ends on its own target.
+				local carried = Vector3.zero
+				if clip.mouth then
+					local first = axes[1]:PointToObjectSpace(contacts[1]) - Vector3.new(5.2, -0.07, 0) * unit
+					carried = first * math.clamp((rootSample[1] + 2.05) / reach, 0, 1)
+				end
+				local t = math.clamp((along - from0) / (5.2 - from0), 0, 1)
+				local offset = if node.actor then delta * math.clamp(along / reach, 0, 1) else carried:Lerp(delta, t)
 				local rotation = cf.Rotation
 				-- Stretch individual stream spans between their transformed endpoints.
 				if
@@ -491,7 +494,14 @@ local function play(
 					end
 				end
 				track.part.Size = (track.size * scale * unit):Max(Vector3.one * 0.001)
-				track.part.CFrame = axis * CFrame.new(base * unit + offset) * rotation
+				local position = axis:PointToWorldSpace(base * unit + offset)
+				if clip.mouth and not node.actor and node.dest > 1 then
+					-- Resting on the model it follows the first target's facing; only the flight turns to its own.
+					position = axes[1]
+						:PointToWorldSpace(base * unit + carried)
+						:Lerp(axis:PointToWorldSpace(base * unit + delta), t)
+				end
+				track.part.CFrame = CFrame.new(position) * axis.Rotation * rotation
 			end
 		end
 	end

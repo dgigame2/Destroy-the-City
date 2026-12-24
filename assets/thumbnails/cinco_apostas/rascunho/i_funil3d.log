@@ -1,0 +1,76 @@
+15:57:42 | INFO: Data are loaded, start creating Blender stuff
+15:57:42 | INFO: Blender create Mesh node Hurricane_Base
+15:57:42 | INFO: Blender create Mesh node Hurricane_Debris
+15:57:42 | INFO: Blender create Mesh node Hurricane_Inner
+15:57:42 | INFO: Blender create Mesh node Hurricane_Outer
+15:57:42 | INFO: Blender create Mesh node Hurricane_Rain
+15:57:42 | INFO: Blender create Mesh node Hurricane_Sparks
+15:57:42 | INFO: Blender create Mesh node Hurricane_Wind
+15:57:42 | INFO: glTF import finished in 0.05s
+00:06.047  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Handle1_diff.png'
+00:06.047  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Handle1_diff.png'
+00:06.047  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Handle1_diff.png'
+15:57:43 | INFO: Data are loaded, start creating Blender stuff
+15:57:43 | INFO: Blender create Mesh node M_Cottage_FenceWood
+15:57:43 | INFO: Blender create Mesh node M_Cottage_HouseTrim
+15:57:43 | INFO: Blender create Mesh node M_Cottage_HouseWall
+15:57:43 | INFO: Blender create Mesh node M_Cottage_Leaves
+15:57:43 | INFO: Blender create Mesh node M_Cottage_Light
+15:57:43 | INFO: Blender create Mesh node M_Cottage_PlaneBody
+15:57:43 | INFO: Blender create Mesh node M_Cottage_Steel
+15:57:43 | INFO: Blender create Mesh node M_Cottage_ToyDark
+15:57:43 | INFO: Blender create Mesh node M_Cottage_ToyLeg
+15:57:43 | INFO: Blender create Mesh node M_Cottage_ToyRed
+15:57:43 | INFO: Blender create Mesh node M_Cottage_TruckCab
+15:57:43 | INFO: glTF import finished in 0.06s
+15:57:43 | INFO: Data are loaded, start creating Blender stuff
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_FenceWood
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_HouseTrim
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_HouseWall
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_Leaves
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_PlaneBody
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_RoofOrange
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_Steel
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_ToyDark
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_ToyLeg
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_ToyRed
+15:57:43 | INFO: Blender create Mesh node M_Bungalow_TruckCab
+15:57:43 | INFO: glTF import finished in 0.11s
+15:57:43 | INFO: Data are loaded, start creating Blender stuff
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_ContainerYellow
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_PlaneFlap
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_RoofBrown
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_TowerNavy
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_ToyBlue
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_ToyRed
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_TruckCab
+15:57:43 | INFO: Blender create Mesh node M_ClockTower_WallWhite
+15:57:43 | INFO: glTF import finished in 0.10s
+15:57:43 | INFO: Data are loaded, start creating Blender stuff
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_Light
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_ToyBlue
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_ToyCyan
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_ToyDark
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_ToyMetal
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_ToyRed
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_TruckCab
+15:57:43 | INFO: Blender create Mesh node M_Skyscraper_WallWhite
+15:57:43 | INFO: glTF import finished in 0.05s
+15:57:43 | INFO: Data are loaded, start creating Blender stuff
+15:57:43 | INFO: Blender create Mesh node M_Office_Glass
+15:57:43 | INFO: Blender create Mesh node M_Office_PaleBlue
+15:57:43 | INFO: Blender create Mesh node M_Office_PlaneFlap
+15:57:43 | INFO: Blender create Mesh node M_Office_ToyBlueDark
+15:57:43 | INFO: Blender create Mesh node M_Office_ToyDark
+15:57:43 | INFO: Blender create Mesh node M_Office_ToyMetal
+15:57:43 | INFO: Blender create Mesh node M_Office_TruckCab
+15:57:43 | INFO: Blender create Mesh node M_Office_WallWhite
+15:57:43 | INFO: glTF import finished in 0.07s
+00:07.125  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:16.969  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\icones\_funil.png'
+Info: Packed 3 file(s)
+Info: Saved as "cenario_funil.blend"
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+OBJ import of 'bacon.obj' took 112.46 ms
+
+Blender quit

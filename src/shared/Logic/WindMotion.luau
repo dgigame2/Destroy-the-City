@@ -1,19 +1,23 @@
 --!strict
 local WindMotion = {}
 
-local triggers: { [string]: "Auto" | "Skill" } = table.freeze({
+local triggers: { [string]: "Auto" | "Skill" | "Burst" } = table.freeze({
 	BabyDragon = "Auto",
+	Barrel = "Burst",
 	CargoShip = "Skill",
+	Cow = "Burst",
 	Crane = "Auto",
 	Helicopter = "Auto",
 	Hydrant = "Auto",
 	Jet = "Skill",
+	Meteor = "Burst",
 	MiniBlackHole = "Skill",
 	Plane = "Skill",
 	Rocket = "Skill",
 	Satellite = "Auto",
 	Shark = "Auto",
 	Skyscraper = "Skill",
+	Train = "Burst",
 })
 WindMotion.Triggers = triggers
 

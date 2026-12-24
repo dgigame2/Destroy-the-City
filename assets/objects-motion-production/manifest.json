@@ -5,60 +5,80 @@
   "clips": {
     "BabyDragon": {
       "source": "assets/blender/WindMotion/Studio/BabyDragon.txt",
-      "sha256": "f96edf832e7da9ca85820228172c9f395d6e4165b824651fde222c1973007a41",
-      "bytes": 229286,
+      "sha256": "a6c4b22d0cf6507eec09ee729300dfd232ccbc436b4139eaa7cd76c1c1952e7b",
+      "bytes": 237245,
       "trigger": "Auto",
       "authoredDestinations": 1,
       "meshCount": 12,
-      "triangleCount": 5974,
-      "trackCount": 56,
+      "triangleCount": 5946,
+      "trackCount": 62,
       "parts": [
         {
           "path": "assets/objects-motion-production/BabyDragon/Part001.txt",
-          "sha256": "f40f6ea487d55c7c91a478df491ae5cb5ef083e12adc931aa5a3126cfb160d99",
+          "sha256": "dc493a7318f583c74ba646a3c6c6f20d8803558a2c732db949639269abb22762",
           "bytes": 120000
         },
         {
           "path": "assets/objects-motion-production/BabyDragon/Part002.txt",
-          "sha256": "04531825d202883746a2eb9c8558773699c6782b362e20312efa4f623d9dea63",
-          "bytes": 109286
+          "sha256": "53040d97a11e70a053e127061ea9635d7471945ac3b68b01684205ef60dc4ae6",
+          "bytes": 117245
         }
       ]
     },
+    "Barrel": {
+      "source": "assets/blender/WindMotion/Studio/Barrel.txt",
+      "sha256": "e930b442763942d14ff35bbdc2d0a764a88af1609ac9744270808a5b302a77a2",
+      "bytes": 91787,
+      "trigger": "Burst",
+      "authoredDestinations": 1,
+      "meshCount": 6,
+      "triangleCount": 1930,
+      "trackCount": 42
+    },
     "CargoShip": {
       "source": "assets/blender/WindMotion/Studio/CargoShip.txt",
-      "sha256": "629ad9a868e4009fac6dd36dbd58a70b98ef204db422f8793159c7b76b232365",
-      "bytes": 128568,
+      "sha256": "5b7cf0b925f699a72b35ad07c4cdf28fa9b044f7d3444732967610bc8ae52b6d",
+      "bytes": 141326,
       "trigger": "Skill",
       "authoredDestinations": 3,
       "meshCount": 8,
-      "triangleCount": 2746,
-      "trackCount": 43
+      "triangleCount": 2760,
+      "trackCount": 55
+    },
+    "Cow": {
+      "source": "assets/blender/WindMotion/Studio/Cow.txt",
+      "sha256": "d618df4497993189fd6b2ef1a66b1967f8e788c03ead8685edfc00f0b6437653",
+      "bytes": 81148,
+      "trigger": "Burst",
+      "authoredDestinations": 1,
+      "meshCount": 4,
+      "triangleCount": 1284,
+      "trackCount": 45
     },
     "Crane": {
       "source": "assets/blender/WindMotion/Studio/Crane.txt",
-      "sha256": "4a53c15c2b371bda7bd85bb6d622b67fcdca5360f44aad02e525282fe28e5b9f",
-      "bytes": 70852,
+      "sha256": "544b43b4be4f377927587adf8f689ef71464ee044d30265c43d6bf7e8f041390",
+      "bytes": 95993,
       "trigger": "Auto",
       "authoredDestinations": 1,
-      "meshCount": 7,
-      "triangleCount": 1930,
-      "trackCount": 16
+      "meshCount": 9,
+      "triangleCount": 2024,
+      "trackCount": 36
     },
     "Helicopter": {
       "source": "assets/blender/WindMotion/Studio/Helicopter.txt",
-      "sha256": "3385b78f7a6f7281677fac09e5d27e166139fbd51eab9a0ef1b9f46648ca7357",
-      "bytes": 95232,
+      "sha256": "bda975d8c8dacea27a8c06dbdf456f816aec0e75542bdf776a7e10e347ab5fec",
+      "bytes": 96902,
       "trigger": "Auto",
       "authoredDestinations": 1,
-      "meshCount": 7,
-      "triangleCount": 2228,
-      "trackCount": 55
+      "meshCount": 8,
+      "triangleCount": 2332,
+      "trackCount": 50
     },
     "Hydrant": {
       "source": "assets/blender/WindMotion/Studio/Hydrant.txt",
-      "sha256": "9d0237ef2618c5c0e9c738a4dcca1c12f92a2048545accb22a170bd41e883a27",
-      "bytes": 135655,
+      "sha256": "7e2c47f53dfe1485e596f99bd9cc1c3052619838b0345f2191d298a05413e856",
+      "bytes": 135669,
       "trigger": "Auto",
       "authoredDestinations": 1,
       "meshCount": 10,
@@ -67,90 +87,110 @@
     },
     "Jet": {
       "source": "assets/blender/WindMotion/Studio/Jet.txt",
-      "sha256": "68db36205fdef5d4baab49f22479583f4d0b503ea38bed667a89b87b1f5c8703",
-      "bytes": 97989,
+      "sha256": "fab8eba579aec0aa7a79882b0c358b806cab7ba08068edb9262d5c6467c6a23e",
+      "bytes": 82534,
       "trigger": "Skill",
       "authoredDestinations": 1,
+      "meshCount": 7,
+      "triangleCount": 1812,
+      "trackCount": 53
+    },
+    "Meteor": {
+      "source": "assets/blender/WindMotion/Studio/Meteor.txt",
+      "sha256": "ff28efb1ca0f730d1c2f009054aa23dcd6c31937d5b7787ead79aa86725fb8ab",
+      "bytes": 97137,
+      "trigger": "Burst",
+      "authoredDestinations": 1,
       "meshCount": 6,
-      "triangleCount": 1708,
-      "trackCount": 93
+      "triangleCount": 1582,
+      "trackCount": 60
     },
     "MiniBlackHole": {
       "source": "assets/blender/WindMotion/Studio/MiniBlackHole.txt",
-      "sha256": "b6cc5ef831a23845261c7114bfeb569fde363eb50881737465a35868f0844262",
-      "bytes": 47542,
+      "sha256": "9ac1f426166f7961822ad6070f2fac1e22cf17f094fdc42d8a131ab2b75d0738",
+      "bytes": 85509,
       "trigger": "Skill",
       "authoredDestinations": 1,
-      "meshCount": 4,
-      "triangleCount": 676,
-      "trackCount": 27
+      "meshCount": 10,
+      "triangleCount": 1030,
+      "trackCount": 44
     },
     "Plane": {
       "source": "assets/blender/WindMotion/Studio/Plane.txt",
-      "sha256": "2664495402cd0f80c3db1bedd0ab8b47853dc2c9fc171f86f94025d86c1a573b",
-      "bytes": 311614,
+      "sha256": "49a1d6af16cbbd891f9434f14d6cb5b7f8aa8ab0f802ff9d76bbc0e450ac7e20",
+      "bytes": 289229,
       "trigger": "Skill",
       "authoredDestinations": 3,
-      "meshCount": 8,
-      "triangleCount": 8766,
-      "trackCount": 57,
+      "meshCount": 10,
+      "triangleCount": 8784,
+      "trackCount": 54,
       "parts": [
         {
           "path": "assets/objects-motion-production/Plane/Part001.txt",
-          "sha256": "24129e83d9e88d395090339c831465426ed239e3b3315ec670da98a9cb11cb3f",
+          "sha256": "3e0559e139e69779609997bbd2a0df0953b38184656e69c51519a08b39ed66f3",
           "bytes": 120000
         },
         {
           "path": "assets/objects-motion-production/Plane/Part002.txt",
-          "sha256": "25f82d67fa9a3822bd7249039a0645790d096153f1d1423eac058e12d4665f65",
+          "sha256": "33c5079ce1ecbeb6671e8def4fcb9db11802b5423b57df2446dcc1f727328c3e",
           "bytes": 120000
         },
         {
           "path": "assets/objects-motion-production/Plane/Part003.txt",
-          "sha256": "fc0f42859db869e5da0e60d1a33262c655208aded68b96e61a959f214ccfae3f",
-          "bytes": 71614
+          "sha256": "1e8349ba6fd43b377399b42239b8198a6834b7bc11638e052858cbf93a9e82d7",
+          "bytes": 49229
         }
       ]
     },
     "Rocket": {
       "source": "assets/blender/WindMotion/Studio/Rocket.txt",
-      "sha256": "d5f8bad99643a1e1a9939bc2d333ff46d40eac44f078d0528b494674adf28253",
-      "bytes": 118310,
+      "sha256": "e8eb78f5d0f3814ff8636f8374d5ba4e047062bff7b569392f60d7bf5c414298",
+      "bytes": 113185,
       "trigger": "Skill",
       "authoredDestinations": 1,
       "meshCount": 7,
-      "triangleCount": 2462,
-      "trackCount": 69
+      "triangleCount": 2504,
+      "trackCount": 58
     },
     "Satellite": {
       "source": "assets/blender/WindMotion/Studio/Satellite.txt",
-      "sha256": "28fd5342f2d4e6ae96ad50ada1a8890e2af8dcf021123af2f8198b72f823b94e",
-      "bytes": 97726,
+      "sha256": "522363715932e5a8f718b3505c0f67e67bede7db1f94961777569f7979d2dbb0",
+      "bytes": 116705,
       "trigger": "Auto",
       "authoredDestinations": 1,
-      "meshCount": 9,
-      "triangleCount": 2496,
-      "trackCount": 39
+      "meshCount": 11,
+      "triangleCount": 2600,
+      "trackCount": 43
     },
     "Shark": {
       "source": "assets/blender/WindMotion/Studio/Shark.txt",
-      "sha256": "4f7302462aadc17ace4025b5068c09773acefe8fc25cc57c6612807a8353cc94",
-      "bytes": 128689,
+      "sha256": "82cfa45f35b56e4931f527a7578cb4f2fa25dac5bb9efe6ea43cfb5f6530758c",
+      "bytes": 158360,
       "trigger": "Auto",
       "authoredDestinations": 1,
-      "meshCount": 9,
-      "triangleCount": 3602,
-      "trackCount": 39
+      "meshCount": 12,
+      "triangleCount": 3772,
+      "trackCount": 59
     },
     "Skyscraper": {
       "source": "assets/blender/WindMotion/Studio/Skyscraper.txt",
-      "sha256": "a0def3c8edb16bbc4856ca40374138e1ea37b78d7c32c6b7cf92837716e76423",
-      "bytes": 116637,
+      "sha256": "6ff8f694c777e8b14b4fc2fd2e2575b57da4bdf21faa94f65440233151884abf",
+      "bytes": 135255,
       "trigger": "Skill",
       "authoredDestinations": 3,
-      "meshCount": 6,
-      "triangleCount": 2710,
-      "trackCount": 40
+      "meshCount": 7,
+      "triangleCount": 2752,
+      "trackCount": 53
+    },
+    "Train": {
+      "source": "assets/blender/WindMotion/Studio/Train.txt",
+      "sha256": "5c72936f93a61ede0104bada485f3e86897149445f31cc0053d197520c1dece8",
+      "bytes": 128255,
+      "trigger": "Burst",
+      "authoredDestinations": 1,
+      "meshCount": 8,
+      "triangleCount": 3080,
+      "trackCount": 49
     }
   }
 }

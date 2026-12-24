@@ -15,8 +15,14 @@
 				"BabyDragon": {
 					"$path": "assets/objects-motion-production/BabyDragon"
 				},
+				"Barrel": {
+					"$path": "assets/blender/WindMotion/Studio/Barrel.txt"
+				},
 				"CargoShip": {
 					"$path": "assets/blender/WindMotion/Studio/CargoShip.txt"
+				},
+				"Cow": {
+					"$path": "assets/blender/WindMotion/Studio/Cow.txt"
 				},
 				"Crane": {
 					"$path": "assets/blender/WindMotion/Studio/Crane.txt"
@@ -29,6 +35,9 @@
 				},
 				"Jet": {
 					"$path": "assets/blender/WindMotion/Studio/Jet.txt"
+				},
+				"Meteor": {
+					"$path": "assets/blender/WindMotion/Studio/Meteor.txt"
 				},
 				"MiniBlackHole": {
 					"$path": "assets/blender/WindMotion/Studio/MiniBlackHole.txt"
@@ -47,6 +56,9 @@
 				},
 				"Skyscraper": {
 					"$path": "assets/blender/WindMotion/Studio/Skyscraper.txt"
+				},
+				"Train": {
+					"$path": "assets/blender/WindMotion/Studio/Train.txt"
 				}
 			},
 			"PlaceRole": {

@@ -1,0 +1,29 @@
+15:35:34 | INFO: Data are loaded, start creating Blender stuff
+15:35:34 | INFO: Blender create Mesh node Breeze_Seg1_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Seg2_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Seg3_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Seg4_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Seg5_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Seg6_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Wind1_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Wind2_x
+15:35:34 | INFO: Blender create Mesh node Breeze_Wind3_x
+15:35:34 | INFO: glTF import finished in 0.06s
+15:35:34 | INFO: Data are loaded, start creating Blender stuff
+15:35:34 | INFO: Blender create Mesh node M_Cottage_FenceWood
+15:35:35 | INFO: Blender create Mesh node M_Cottage_HouseTrim
+15:35:35 | INFO: Blender create Mesh node M_Cottage_HouseWall
+15:35:35 | INFO: Blender create Mesh node M_Cottage_Leaves
+15:35:35 | INFO: Blender create Mesh node M_Cottage_Light
+15:35:35 | INFO: Blender create Mesh node M_Cottage_PlaneBody
+15:35:35 | INFO: Blender create Mesh node M_Cottage_Steel
+15:35:35 | INFO: Blender create Mesh node M_Cottage_ToyDark
+15:35:35 | INFO: Blender create Mesh node M_Cottage_ToyLeg
+15:35:35 | INFO: Blender create Mesh node M_Cottage_ToyRed
+15:35:35 | INFO: Blender create Mesh node M_Cottage_TruckCab
+15:35:35 | INFO: glTF import finished in 0.05s
+00:05.047  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:14.640  render           | Saved: 'C:\Users\Win11-User\Documents\DisasterEvolution\assets\thumbnails\cinco_apostas\rascunho\i_casa.png'
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

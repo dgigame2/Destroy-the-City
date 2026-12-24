@@ -56,6 +56,7 @@ local icons = {
 		Gears1200 = "rbxassetid://132951895327776",
 	},
 	Crown = "rbxassetid://122647533744052",
+	VipTornado = "rbxassetid://101973078372656", -- passe VIP: tornado de cartola, sem contorno branco (assets/ui/icons_novos/vip_tornado.svg)
 	Chest = "rbxassetid://76056583989055",
 	Basket = "rbxassetid://125743352968070", -- cesta do Shop, sem contorno branco (janela SHOP e lista de atalhos)
 	ShopSlab = "rbxassetid://79404516875253", -- placa vermelha do botão SHOP, sem texto (assets/ui/icons_novos/shop_slab.png)
@@ -209,7 +210,7 @@ local passes: { Pass } = {
 		PassId = 2132842898,
 		Price = "399",
 		Name = "VIP",
-		Icon = icons.Crown,
+		Icon = icons.VipTornado,
 		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x daily Scrap, +50% buff time",
 		Short = "Gold tag, +10% XP and more perks",
 		Theme = "offerGold",

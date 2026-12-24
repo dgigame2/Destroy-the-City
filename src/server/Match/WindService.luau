@@ -149,7 +149,7 @@ local function objectStrike(
 	z: number,
 	radius: number,
 	seconds: number,
-	limit: number,
+	limit: number?,
 	fxRadius: number
 )
 	-- Only record existing successful hits for visual placement; the strike is unchanged.
@@ -360,8 +360,7 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 				if n >= every then
 					n = 0
 					local radius = radiusOf(player) * (buff.Radius or 1)
-					strike(player, cx, cz, radius, buff.Seconds or 1)
-					fx(player, t.Id, cx, cz, radius)
+					objectStrike(player, t.Id, cx, cz, radius, buff.Seconds or 1, nil, radius)
 				end
 				r.Bursts[t.Id] = n
 			end

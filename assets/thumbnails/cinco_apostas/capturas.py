@@ -5,7 +5,7 @@ from pathlib import Path
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 HOOK = """<script>{const q=new URLSearchParams(location.hash.slice(1));if(q.has('f')){
 if(q.get('p')==='1'){phone=true;const s=document.createElement('style');s.textContent='header,aside,#compact{display:none!important}main{display:block!important}';document.head.append(s)}
-variant=q.get('v')==='all'?ALL:+q.get('v');version=+(q.get('c')||0);setFeed(+q.get('f'));if(q.has('pos')){pos=+q.get('pos');draw()}
+variant=q.get('v')==='all'?ALL:+q.get('v');version=+(q.get('c')||0);setFeed(+q.get('f'));if(q.has('m')){mode=+q.get('m');draw()}if(q.has('pos')){pos=+q.get('pos');draw()}
 if(q.get('g')==='1')document.documentElement.style.filter='grayscale(1)'}}</script>"""
 def main(html, tmp, jobs):
     tmp = Path(tmp); tmp.mkdir(parents=True, exist_ok=True)
