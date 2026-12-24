@@ -337,6 +337,7 @@ return table.freeze({
 	-- Só luta quem tem até LevelGap níveis de diferença. Quem já está brigando continua podendo por FightSeconds
 	-- depois do último golpe (evoluir não serve para fugir). NoticeEvery = intervalo do aviso na tela.
 	LevelGap = 3, -- inclusive, nos dois sentidos
+	FreeFightLevel = 20, -- os dois neste nível ou acima: LevelGap não vale (RebirthGap continua)
 	RebirthGap = 2, -- diferença máxima de rebirths (proposta; mesmo nível com muito mais rebirth rende mais dano de cidade)
 	FightSeconds = 10,
 	NoticeEvery = 3,

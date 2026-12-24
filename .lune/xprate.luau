@@ -104,13 +104,13 @@ end
 
 local total = 0
 for r = 0, Tornado.maxRebirths(cfg) do
-	local top = Tornado.maxLevel(cfg, r)
+	local top = Tornado.tierLevel(cfg, r)
 	local minutes, returning = 0, 0
 	for level = 1, top do
 		local base = rate(level, r)
 		local spent = Tornado.xpToNext(cfg, level) / (base * Tornado.xpFor(cfg, 1, r))
 		minutes += spent
-		if r > 0 and level <= Tornado.maxLevel(cfg, r - 1) then
+		if r > 0 and level <= Tornado.tierLevel(cfg, r - 1) then
 			returning += spent
 		end
 		print(string.format("  r%d L%-2d  %8.0f XP/min base  %6.2f min", r, level, base, spent))

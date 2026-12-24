@@ -34,11 +34,13 @@ export type Config = {
 	RebirthGap: number,
 	DeathXpLoss: number,
 	LevelGap: number,
+	FreeFightLevel: number,
 	FightSeconds: number,
 	NoticeEvery: number,
 }
 
 -- Os dois podem lutar? Diferença máxima de LevelGap níveis e RebirthGap rebirths (inclusive, nos dois sentidos).
+-- Com os dois em FreeFightLevel ou acima, a diferença de nível não importa.
 -- fightLeft = segundos que ainda restam da briga em andamento (<= 0: nenhuma). Servidor e tag na tela usam esta regra.
 function Pvp.canFight(
 	cfg: Config,
@@ -48,8 +50,8 @@ function Pvp.canFight(
 	rebirthsA: number?,
 	rebirthsB: number?
 ): boolean
-	return (math.abs(a - b) <= cfg.LevelGap and math.abs((rebirthsA or 0) - (rebirthsB or 0)) <= cfg.RebirthGap)
-		or fightLeft > 0
+	local levels = math.abs(a - b) <= cfg.LevelGap or math.min(a, b) >= cfg.FreeFightLevel
+	return (levels and math.abs((rebirthsA or 0) - (rebirthsB or 0)) <= cfg.RebirthGap) or fightLeft > 0
 end
 
 -- Tutorial não terminado (done == false; nil = ainda sem save, não protege): não apanha nem ataca jogadores.

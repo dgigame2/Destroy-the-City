@@ -147,7 +147,8 @@ return function(t)
 			t.equal(def.Burst, nil)
 			t.equal(def.CityRate, tickRate)
 			t.equal(if def.Orbs then def.Orbs.Cap else 0, orbCap)
-			local elapsed = 4.8
+			local duration = Skills.duration(def)
+			local elapsed = duration - 0.2
 			local zone = Skills.zones(def, elapsed, 0, 0, 0, 0, 1, 0, 1)[1]
 			local oldConfig = table.clone(SkillConfig)
 			local oldDef = table.clone(def)
@@ -166,7 +167,7 @@ return function(t)
 			t.equal(now.orb, if orbCap > 0 then 1 else 0)
 			local activeDamage, activeCalls, activeOrbs = now.damage, now.calls, now.orb
 			-- At exact expiry replace the active target with a late entrant at the old burst center.
-			for _, at in { 5, 5.2, 5.4 } do
+			for _, at in { duration, duration + 0.2, duration + 0.4 } do
 				tick(at, targetX, targetZ)
 				tickOld(at, targetX, targetZ)
 			end

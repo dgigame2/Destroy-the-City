@@ -176,7 +176,7 @@ local function grant(player: Player, xpBar: number, scrap: number): (boolean, nu
 	if entry == nil then
 		return false, 0
 	end
-	local xp = Retention.xpOf(Tornado.xpToNext(tcfg, entry.Level), xpBar)
+	local xp = Retention.xpOf(Tornado.rewardBar(tcfg, entry.Level), xpBar)
 	if xp > 0 then
 		TornadoService.give(player, xp)
 	end

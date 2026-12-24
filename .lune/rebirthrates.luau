@@ -107,7 +107,7 @@ end
 local fs = require("@lune/fs")
 local lines = {}
 for r = 0, Tornado.maxRebirths(cfg) do
-	for level = 1, Tornado.maxLevel(cfg, r) do
+	for level = 1, Tornado.tierLevel(cfg, r) do
 		table.insert(lines, string.format("%d %d %.1f", r, level, rate(level, r)))
 	end
 end

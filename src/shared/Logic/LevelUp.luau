@@ -11,9 +11,15 @@ export type Row = { Name: string, Text: string }
 
 -- 7.6 / 30 / 1.2K / 3.4M (sem ".0" sobrando).
 function LevelUp.format(n: number): string
-	if n >= 1e6 then
-		return (string.gsub(string.format("%.1fM", n / 1e6), "%.0M$", "M"))
-	elseif n >= 1e3 then
+	if n >= 1e21 then
+		return string.format("%.1e", n)
+	end
+	for _, unit in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } } do
+		if n >= unit[1] then
+			return (string.gsub(string.format("%.1f", n / unit[1]), "%.0$", "")) .. unit[2]
+		end
+	end
+	if n >= 1e3 then
 		return (string.gsub(string.format("%.1fK", n / 1e3), "%.0K$", "K"))
 	elseif n >= 100 then
 		return tostring(math.floor(n + 0.5))

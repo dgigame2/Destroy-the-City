@@ -44,7 +44,7 @@ return function(t)
 
 	t.test("every Neighborhood drop affords its first star from 10 Gears with zero pieces", function()
 		local ids = { "Car", "Cone", "Mailbox" }
-		for i, roll in { 0.05, 0.35, 0.75 } do
+		for i, roll in { 0.05, 0.6, 0.9 } do
 			local wind = Wind.new(Config)
 			wind.Scrap = Rewards.FirstRebirthScrap
 			local ok, results = Wind.openCrates(Config, wind, "Neighborhood", 1, { roll }, 1)

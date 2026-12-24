@@ -20,7 +20,8 @@ return function(t)
 		-- forma 4 (raio, recarga 4,5 s, dano 15x), forma 6 (onda -40% de distância) e forma 9 (cinzas -35% de duração)
 		-- e formas 12 (Crosswind Collapse) e 13 (Fang Storm): recargas menores nas formas 10, 11, 14, pedido do Carlos 17/12
 		-- (dano e recarga delas não mudaram; ficaram abaixo do poder das formas 10/11 sem a exceção)
-		local exempt = { [4] = true, [6] = true, [9] = true, [12] = true, [13] = true }
+		-- forma 10: Black Hole (forma 8) com recarga 18 -> 11 s passou o poder dela (pedido 24/12)
+		local exempt = { [4] = true, [6] = true, [9] = true, [10] = true, [12] = true, [13] = true }
 		for index, s in skills do
 			if exempt[index] then
 				continue
@@ -104,7 +105,8 @@ return function(t)
 		for _, bad in { 0 / 0, math.huge, "5", false } do
 			t.equal(Skills.aimPoint(s, 0, 0, 2, bad, 0), nil)
 		end
-		t.equal(Skills.aimPoint(find("Black Hole"), 0, 0, 2, 1, 1), nil) -- skill sem Aim
+		t.equal(Skills.aimPoint(find("Wind Burst"), 0, 0, 2, 1, 1), nil) -- skill sem Aim
+		t.equal(find("Black Hole").Aim.Range, s.Aim.Range) -- Black Hole mira igual ao Magma Titan
 		local zone = Skills.zones(Skills.aimed(s), 1, 50, 60, 7, 8, 1, 0, 2)[1]
 		t.near(zone.X, 7)
 		t.near(zone.Z, 8)

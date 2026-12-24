@@ -2,7 +2,7 @@
 -- Matemática do tornado (pura): XP por nível, evoluir, tamanho, dano, velocidade, forma e rebirth.
 -- Números em Config/TornadoConfig.
 -- Subir de nível é na mão (EVOLVE): o XP junta além da barra e um EVOLVE sobe todos os níveis pagos.
--- Nível máximo = MaxLevels[rebirths + 1]. No máximo, com a barra cheia, libera o rebirth.
+-- Nível máximo = MaxLevels[rebirths + 1]; no último teto vale Infinite.MaxLevel. No máximo, com a barra cheia, libera o rebirth.
 
 local Tornado = {}
 
@@ -32,21 +32,45 @@ export type Config = {
 	Friend: { XpPerFriend: number, MaxFriends: number },
 	Rebirth: { XpFactor: number, DamageBonus: number, WalkSpeedStep: number, WalkSpeedMax: number },
 	Forms: { Form },
+	Infinite: {
+		MaxLevel: number,
+		XpFactor: number,
+		Radius: { Growth: number, Max: number },
+		WalkSpeed: { Growth: number, Max: number },
+	},
 }
 
 -- XP para sair do nível `level` (limiar da barra, não teto de XP).
 function Tornado.xpToNext(cfg: Config, level: number): number
-	return cfg.Xp[level]
+	local last = #cfg.Xp
+	if level <= last then
+		return cfg.Xp[level]
+	end
+	return cfg.Xp[last] * cfg.Infinite.XpFactor ^ (level - last)
+end
+
+-- Barra usada nos prêmios que valem "uma fração da barra": para no último nível da tabela, senão o prêmio dobraria junto.
+function Tornado.rewardBar(cfg: Config, level: number): number
+	return cfg.Xp[math.min(level, #cfg.Xp)]
 end
 
 -- Barra em que as orbs baseiam o XP (Share x barra): fixa, para subir a barra de XP não encher as orbs.
 function Tornado.orbBar(cfg: Config, level: number): number
-	return (cfg.OrbBar or cfg.Xp)[level]
+	local bars = cfg.OrbBar or cfg.Xp
+	return bars[math.min(level, #bars)]
 end
 
--- Nível máximo com estes rebirths.
-function Tornado.maxLevel(cfg: Config, rebirths: number): number
+-- Teto "de rebirth" (o que a tela mostra e o que libera o rebirth).
+function Tornado.tierLevel(cfg: Config, rebirths: number): number
 	return cfg.MaxLevels[math.min(rebirths + 1, #cfg.MaxLevels)]
+end
+
+-- Nível máximo com estes rebirths: o teto do rebirth; no último deles, a trava de segurança dos níveis infinitos.
+function Tornado.maxLevel(cfg: Config, rebirths: number): number
+	if rebirths >= #cfg.MaxLevels - 1 then
+		return cfg.Infinite.MaxLevel
+	end
+	return Tornado.tierLevel(cfg, rebirths)
 end
 
 -- Menor quantidade de rebirths que deixa chegar neste nível.
@@ -120,8 +144,23 @@ function Tornado.friendXp(cfg: Config, friends: number): number
 	return 1 + cfg.Friend.XpPerFriend * math.clamp(friends, 0, cfg.Friend.MaxFriends)
 end
 
+-- Cresce `growth` por nível até o último nível da tabela de XP; depois `post.Growth`, parando em `post.Max`.
+local function grow(
+	cfg: Config,
+	base: number,
+	growth: number,
+	post: { Growth: number, Max: number },
+	level: number
+): number
+	local last = #cfg.Xp
+	if level <= last then
+		return base * (1 + growth) ^ (level - 1)
+	end
+	return math.min(post.Max, base * (1 + growth) ^ (last - 1) * (1 + post.Growth) ^ (level - last))
+end
+
 function Tornado.radius(cfg: Config, level: number): number
-	return cfg.Radius.Base * (1 + cfg.Radius.Growth) ^ (level - 1)
+	return grow(cfg, cfg.Radius.Base, cfg.Radius.Growth, cfg.Infinite.Radius, level)
 end
 
 -- A esfera cobre o funil mesmo quando a câmera gira ou inclina.
@@ -139,7 +178,7 @@ end
 -- Velocidade do nível + o perk permanente dos rebirths (+0,5 cada, teto +2).
 function Tornado.walkSpeed(cfg: Config, level: number, rebirths: number?): number
 	local perk = math.min(cfg.Rebirth.WalkSpeedStep * (rebirths or 0), cfg.Rebirth.WalkSpeedMax)
-	return cfg.WalkSpeed.Base * (1 + cfg.WalkSpeed.Growth) ^ (level - 1) + perk
+	return grow(cfg, cfg.WalkSpeed.Base, cfg.WalkSpeed.Growth, cfg.Infinite.WalkSpeed, level) + perk
 end
 
 -- SKIP EVOLVE (Robux): nível em que começa a próxima forma, se os rebirths já deixam chegar lá. nil = não dá.

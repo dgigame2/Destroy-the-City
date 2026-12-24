@@ -1417,7 +1417,7 @@ local function buildHud()
 		if n > 0 and n < 1 then
 			return string.format("%.2g", n)
 		elseif n >= 1e6 then
-			return string.format("%.1fM", n / 1e6)
+			return LevelUp.format(n)
 		elseif n >= 1e3 then
 			return string.format("%.1fK", n / 1e3)
 		end
@@ -1520,7 +1520,7 @@ local function buildHud()
 	-- Textos e altura da janela conforme as linhas que valem
 	local function layout()
 		local _, _, r = progress()
-		local fromMax, toMax = Tornado.maxLevel(cfg, r), Tornado.maxLevel(cfg, r + 1)
+		local fromMax, toMax = Tornado.tierLevel(cfg, r), Tornado.tierLevel(cfg, r + 1)
 		local unlocked: string? = nil
 		for _, f in cfg.Forms do
 			if f.From > fromMax and f.From <= toMax then
@@ -1535,7 +1535,9 @@ local function buildHud()
 			1 + cfg.Rebirth.DamageBonus * r,
 			1 + cfg.Rebirth.DamageBonus * (r + 1)
 		)
-		rows[4].Text.Text = `MAX LEVEL {fromMax} → {toMax}`
+		rows[4].Text.Text = if r + 1 >= Tornado.maxRebirths(cfg)
+			then `MAX LEVEL {fromMax} → NO LIMIT`
+			else `MAX LEVEL {fromMax} → {toMax}`
 		rows[5].Text.Text = if unlocked then `NEW: {string.upper(unlocked)}!` else ""
 		rows[5].Icon.Image = if unlocked then UiConfig.FormIcons[unlocked] or "" else ""
 		-- a última linha avisa os OBJECTS no 1º rebirth que os abre; depois mostra os Gears

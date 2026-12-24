@@ -91,7 +91,7 @@ do
 		if entry == nil then
 			return 0
 		end
-		local xp = Retention.xpOf(Tornado.xpToNext(TornadoConfig :: any, entry.Level), share)
+		local xp = Retention.xpOf(Tornado.rewardBar(TornadoConfig :: any, entry.Level), share)
 		TornadoService.give(player, xp)
 		return xp
 	end
