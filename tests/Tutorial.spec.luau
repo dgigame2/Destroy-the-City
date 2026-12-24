@@ -177,43 +177,15 @@ return function(t)
 		t.equal(#Tutorial.intros(list, 2, 2), 0)
 	end)
 
-	t.test("focusRects: 4 faixas cobrem a tela menos o buraco, sem sobrepor", function()
-		for _, c in
-			{ { 1280, 720, 500, 100, 200, 60 }, { 667, 375, 600, 300, 100, 100 }, { 800, 600, -20, -20, 60, 60 } }
-		do
-			local hole, shades = Tutorial.focusRects(c[1], c[2], c[3], c[4], c[5], c[6], 10)
-			local area = hole.W * hole.H
-			for _, r in shades do
-				t.truthy(r.W >= 0 and r.H >= 0)
-				area += r.W * r.H
-				local hr = UiLayout.rect(hole.X, hole.Y, hole.W, hole.H)
-				if r.W > 0 and r.H > 0 then
-					t.falsy(UiLayout.intersects(UiLayout.rect(r.X, r.Y, r.W, r.H), hr, -0.01))
-				end
-			end
-			t.truthy(math.abs(area - c[1] * c[2]) < 0.01)
-		end
-	end)
-
-	t.test("focusRects: alvo com escala usa a mesma borda inteira entre as faixas", function()
-		local hole, shades = Tutorial.focusRects(1463, 720, 577.25, 105.6, 292.8, 33.75, 10)
+	t.test("focusHole: alvo com escala vira caixa em pixels inteiros, cortada na tela", function()
+		local hole = Tutorial.focusHole(1463, 720, 577.25, 105.6, 292.8, 33.75, 10)
 		t.equal(hole.X, 567)
 		t.equal(hole.Y, 95)
 		t.equal(hole.X + hole.W, 881)
 		t.equal(hole.Y + hole.H, 150)
-		t.equal(shades[1].Y + shades[1].H, shades[3].Y)
-		t.equal(shades[3].Y + shades[3].H, shades[2].Y)
-		t.equal(shades[4].Y + shades[4].H, shades[2].Y)
-		t.equal(shades[3].X + shades[3].W, hole.X)
-		t.equal(shades[4].X, hole.X + hole.W)
-		local area = hole.W * hole.H
-		for _, r in shades do
-			for _, value in { r.X, r.Y, r.W, r.H } do
-				t.equal(value, math.floor(value))
-			end
-			area += r.W * r.H
-		end
-		t.equal(area, 1463 * 720)
+		local corner = Tutorial.focusHole(800, 600, -20, -20, 60, 60, 10)
+		t.equal(corner.X, 0)
+		t.equal(corner.Y, 0)
 	end)
 
 	t.test("focusArrow: seta e legenda dentro da tela e fora do buraco", function()
@@ -224,7 +196,7 @@ return function(t)
 			{ 667, 375, 10, 20, 90, 330 }, -- painel alto na esquerda
 		}
 		for _, c in cases do
-			local hole = Tutorial.focusRects(c[1], c[2], c[3], c[4], c[5], c[6], f.Pad)
+			local hole = Tutorial.focusHole(c[1], c[2], c[3], c[4], c[5], c[6], f.Pad)
 			local ax, ay, _, cx, cy =
 				Tutorial.focusArrow(c[1], c[2], hole, f.Arrow * 0.6, f.CaptionW * 0.6, f.CaptionH * 0.6, f.Gap)
 			local hr = UiLayout.rect(hole.X, hole.Y, hole.W, hole.H)
@@ -242,7 +214,7 @@ return function(t)
 		local f = TutorialConfig.Focus
 		local k = f.MinScale
 		local w, h = f.CaptionW * k, f.CaptionH * k * (1 + f.CaptionLine)
-		local hole = Tutorial.focusRects(667, 375, 560, 290, 80, 70, f.Pad)
+		local hole = Tutorial.focusHole(667, 375, 560, 290, 80, 70, f.Pad)
 		local _, _, _, cx, cy = Tutorial.focusArrow(667, 375, hole, f.Arrow * k, w, h, f.Gap)
 		t.truthy(cx - w / 2 >= 0 and cx + w / 2 <= 667 and cy - h / 2 >= 0 and cy + h / 2 <= hole.Y)
 		t.truthy(TutorialConfig.SkillHintSeconds < f.Timeout)

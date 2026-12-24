@@ -16,7 +16,7 @@ end
 
 function Fall.opacity(t: number, progress: number, fadeSeconds: number): number
 	local attack = 0.76 + 0.24 * math.clamp(t / 0.20, 0, 1)
-	local endFraction = fadeSeconds / 3.9
+	local endFraction = fadeSeconds / 5.9 -- = Duration do Ashfall no SkillConfig
 	return attack * math.clamp((1 - progress) / endFraction, 0, 1)
 end
 

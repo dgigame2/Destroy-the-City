@@ -766,7 +766,7 @@ local function buildUi()
 	for _, item in WindConfig.OpCrate.Items do
 		crateOf[item.Id] = crateOf[item.Id] or WindConfig.OpCrate.Id
 	end
-	local crateButtons: { { Button: ImageButton, Cost: number, Open: boolean } } = {}
+	local crateButtons: { { Button: ImageButton, Id: string, Cost: number, Open: boolean } } = {}
 	local opPrices = WindConfig.OpCratePrices
 	local shownNewest = 0
 	local focusNewest: () -> () = function() end
@@ -1747,7 +1747,7 @@ local function buildUi()
 				buy.Active = false
 				buy.Selectable = false
 			else
-				table.insert(crateButtons, { Button = buy, Cost = cost, Open = false })
+				table.insert(crateButtons, { Button = buy, Id = crateDef.Id, Cost = cost, Open = false })
 				buy.Activated:Connect(function()
 					openCrate(crateDef.Id, amount)
 				end)
@@ -2139,8 +2139,11 @@ local function buildUi()
 	end
 
 	-- selo (bolinha, MenuFx.badge) do botão OBJECTS: objeto novo ainda não visto (até abrir a janela), objeto que dá para subir
-	-- de estrela com os Gears que o jogador tem, ou caixa que dá para comprar com o Scrap. Só na sessão (Ui/Seen).
-	local seenObjects = Seen.new()
+	-- de estrela com os Gears que o jogador tem, ou caixa que dá para comprar com o Scrap. Abrir a janela marca TUDO como
+	-- visto: a bolinha só volta com novidade (objeto, estrela ou caixa que ainda não estava ao alcance). Só na sessão.
+	local seen = { Objects = Seen.new(), Todo = Seen.new() }
+	seen.Todo.mark({}) -- sem linha de base: o que já dá para fazer ao entrar também avisa
+	local todo: { string } = {}
 	local lastOwned: { string } = {}
 	local function attention()
 		local text = localPlayer:GetAttribute("Wind")
@@ -2163,24 +2166,26 @@ local function buildUi()
 		local scrap = (localPlayer:GetAttribute("Scrap") :: number?) or 0
 		local gears = (localPlayer:GetAttribute("Gears") :: number?) or 0
 		table.clear(lastOwned)
-		local count = 0
+		table.clear(todo)
 		for id, mine in owned do
 			table.insert(lastOwned, id)
 			local cost = if mine.Stars < cfg.MaxStars then Wind.gearCost(cfg, id, mine.Stars) else nil
 			if Wind.gearsUnlocked(cfg, rebirths) and cost ~= nil and gears >= cost then
-				count += 1
+				table.insert(todo, `gear:{id}:{mine.Stars}`)
 			end
 		end
-		count += seenObjects.count(lastOwned)
 		if localPlayer:GetAttribute("PaidRandomRestricted") ~= true then
 			for _, buy in crateButtons do
 				if buy.Open and scrap >= buy.Cost then
-					count += 1
-					break
+					table.insert(todo, "crate:" .. buy.Id)
 				end
 			end
 		end
-		MenuFx.badge(openHit, "dot", if window.Visible then 0 else count)
+		if window.Visible then
+			seen.Objects.mark(lastOwned)
+			seen.Todo.mark(todo)
+		end
+		MenuFx.badge(openHit, "dot", seen.Objects.count(lastOwned) + seen.Todo.count(todo))
 		-- First affordable Scrap crate: one nonblocking hint, not a reward banner.
 		local ready = localPlayer:GetAttribute("Entered") == true
 			and localPlayer:GetAttribute("InMatch") == true
@@ -2479,7 +2484,6 @@ local function buildUi()
 			local function show()
 				panel.Show()
 				localPlayer:SetAttribute("TutorialObjectsOpened", true)
-				seenObjects.mark(lastOwned)
 				refresh()
 				if coach.Step == "buy" or coach.Step == "scrap" then
 					setTab("crates")

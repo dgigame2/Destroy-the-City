@@ -129,7 +129,7 @@ return table.freeze({
 			Spin = 3,
 		}),
 		Color = { 255, 120, 40 },
-		Cooldown = 15,
+		Cooldown = 10, -- 24/12: era 15
 		Move = "Line",
 		Speed = 1.6,
 		Travel = 4,
@@ -148,9 +148,10 @@ return table.freeze({
 		Fx = "BlackHole", -- buraco negro de malha: client/City/BlackHoleFx (sem a malha no place, usa o Look)
 		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Black_Hole_Impact", Spin = 3 }),
 		Color = { 120, 60, 170 },
-		Cooldown = 18,
+		Cooldown = 11, -- 24/12: era 18
 		Move = "Fixed",
 		Ahead = 3,
+		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada como a do Magma Titan (24/12); sem ponto vale o Ahead
 		Duration = 5,
 		Size = 1,
 		Grow = 2,
@@ -166,7 +167,7 @@ return table.freeze({
 		Color = { 90, 90, 100 },
 		Cooldown = 16,
 		Move = "Self",
-		Duration = 3.9, -- 16/12: x0,65 (era 6 s); raio e dano por segundo iguais, dano total da nuvem -35%
+		Duration = 5.9, -- 24/12: +2 s (era 3,9)
 		Size = 3,
 		CityRate = 1.7,
 		Burst = { Size = 3, City = 2.7, Cap = 60, PerItem = 0.03 },
@@ -217,7 +218,7 @@ return table.freeze({
 		Color = { 32, 178, 170 },
 		Cooldown = 18,
 		Move = "Orbit",
-		Duration = 4.5,
+		Duration = 6.5, -- 24/12: +2 s (era 4,5)
 		Count = 2,
 		Orbit = 4,
 		Spin = 2.6,
@@ -234,7 +235,7 @@ return table.freeze({
 		Color = { 138, 43, 190 },
 		Cooldown = 16,
 		Move = "Orbit",
-		Duration = 5,
+		Duration = 6, -- 24/12: +1 s (era 5)
 		Count = 5,
 		Orbit = 2.2,
 		Spin = 3.2,

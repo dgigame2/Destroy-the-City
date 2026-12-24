@@ -9,6 +9,15 @@
 
 return table.freeze({
 	MaxLevels = table.freeze({ 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 }), -- por quantidade de rebirths (0 a 10)
+	-- Níveis infinitos: quem tem o último teto (24, 10 rebirths) continua além dele. A barra do nível L > 24 é a do 24
+	-- x XpFactor^(L-24); raio e velocidade passam a crescer devagar e param no Max (mapa e câmera). Forma = a do 24.
+	-- MaxLevel é a trava de segurança dos números (barra do 100 ~3,6e31, nada vira inf).
+	Infinite = table.freeze({
+		MaxLevel = 100,
+		XpFactor = 2,
+		Radius = table.freeze({ Growth = 0.03, Max = 90 }), -- L24 = 56; chega no teto perto do L40
+		WalkSpeed = table.freeze({ Growth = 0.01, Max = 80 }), -- L24 = 60; sem o perk de rebirth (+2)
+	}),
 	Tick = 0.2, -- segundos entre cada checagem de contato (servidor)
 	MaxTargets = 24, -- construções atingidas por tick, no máximo
 

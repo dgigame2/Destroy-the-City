@@ -11,7 +11,7 @@ function LeaderboardMath.short(n: number): string
 	if n < 1000 then
 		return tostring(n)
 	end
-	for _, unit in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+	for _, unit in { { 1e18, "Qi" }, { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
 		local v = n / unit[1]
 		if v >= 1 then
 			local digits = if v >= 100 then 0 elseif v >= 10 then 1 else 2
@@ -39,7 +39,8 @@ function LeaderboardMath.totalXp(cfg: Tornado.Config, level: number, xp: number,
 	for l = 1, level - 1 do
 		total += Tornado.xpToNext(cfg, l)
 	end
-	return math.floor(total + math.max(0, xp))
+	-- o OrderedDataStore só guarda int64 (~9,2e18); as barras dobradas passam disso perto do nível 58
+	return math.floor(math.min(total + math.max(0, xp), 9e18))
 end
 
 -- Centro da placa na elipse da praça (bounds = {x0, z0, x1, z1} em studs): ring = fração do raio, angle em graus

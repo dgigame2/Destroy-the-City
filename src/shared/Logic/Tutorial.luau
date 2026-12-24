@@ -309,28 +309,11 @@ end
 
 export type Rect = { X: number, Y: number, W: number, H: number }
 
--- FOCO: buraco = alvo (x, y, w, h) + pad, cortado na tela. Devolve o buraco e as 4 faixas que escurecem o resto
--- (cima, baixo, esquerda, direita), sem se sobrepor.
-function Tutorial.focusRects(
-	vw: number,
-	vh: number,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	pad: number
-): (Rect, { Rect })
-	-- Snap the shared edges outward to whole pixels so scaled HUD targets cannot leave a seam between shades.
+-- FOCO: caixa do anel = alvo (x, y, w, h) + pad, cortada na tela e em pixels inteiros.
+function Tutorial.focusHole(vw: number, vh: number, x: number, y: number, w: number, h: number, pad: number): Rect
 	local x0, y0 = math.clamp(math.floor(x - pad), 0, vw), math.clamp(math.floor(y - pad), 0, vh)
 	local x1, y1 = math.clamp(math.ceil(x + w + pad), x0, vw), math.clamp(math.ceil(y + h + pad), y0, vh)
-	local hole = { X = x0, Y = y0, W = x1 - x0, H = y1 - y0 }
-	return hole,
-		{
-			{ X = 0, Y = 0, W = vw, H = y0 },
-			{ X = 0, Y = y1, W = vw, H = vh - y1 },
-			{ X = 0, Y = y0, W = x0, H = y1 - y0 },
-			{ X = x1, Y = y0, W = vw - x1, H = y1 - y0 },
-		}
+	return { X = x0, Y = y0, W = x1 - x0, H = y1 - y0 }
 end
 
 -- Seta do FOCO (centro ax, ay; rotação do "▼": 0 aponta para baixo, 180 para cima, 90 para a esquerda, -90 para a

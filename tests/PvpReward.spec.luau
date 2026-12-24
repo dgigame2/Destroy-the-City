@@ -62,7 +62,7 @@ return function(t)
 		local maxLevel = Tornado.maxLevel(tcfg, maxRebirths)
 		local full = Tornado.xpToNext(tcfg, maxLevel)
 		t.truthy(Reward.capped(tcfg, maxLevel, full, maxRebirths))
-		t.equal(Reward.capped(tcfg, maxLevel, full - 1, maxRebirths), false)
+		t.equal(Reward.capped(tcfg, maxLevel, full / 2, maxRebirths), false)
 		t.equal(Reward.capped(tcfg, maxLevel - 1, full, maxRebirths), false)
 		t.equal(Reward.capped(tcfg, maxLevel, full, maxRebirths - 1), false) -- ainda dá rebirth: XP conta
 		t.equal(Reward.boostUntil(cfg, 0, 5, true), nil)

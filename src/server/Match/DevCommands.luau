@@ -270,7 +270,7 @@ local function everything(player: Player): string
 	w.Scrap = math.max(w.Scrap, 999999999)
 	w.Gears = math.max(w.Gears, 999999999)
 	local rebirths = Tornado.maxRebirths(cfg)
-	local level = Tornado.maxLevel(cfg, rebirths)
+	local level = Tornado.tierLevel(cfg, rebirths)
 	setProgress(player, level, Tornado.xpToNext(cfg, level), rebirths)
 	entry.Perks.FreeSkins.Paintball = true
 	entry.Perks.FreeSkinSeconds = FreeReward.Seconds

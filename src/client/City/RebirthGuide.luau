@@ -24,7 +24,7 @@ function RebirthGuide.init()
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	local focus = TutorialFocus.new(playerGui, "RebirthGuide", 25, TutorialConfig.After.Timeout)
-	local crateFocus = TutorialFocus.new(playerGui, "NewCrateGuide", 25, TutorialConfig.After.Timeout, true)
+	local crateFocus = TutorialFocus.new(playerGui, "NewCrateGuide", 25, TutorialConfig.After.Timeout)
 	task.spawn(function()
 		while true do
 			task.wait(0.1)

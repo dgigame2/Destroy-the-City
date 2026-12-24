@@ -255,7 +255,7 @@ local function rebirths(pane: ScrollingFrame)
 	local colors = { "gray", "cyan", "green", "orange", "purple" }
 	local previousMax = 0
 	for r = 0, MAX_REBIRTH_ROWS do
-		local max = Tornado.maxLevel(tcfg, r)
+		local max = Tornado.tierLevel(tcfg, r)
 		local new = {}
 		for _, form in TornadoConfig.Forms do
 			if form.From > previousMax and form.From <= max then

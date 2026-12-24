@@ -149,14 +149,9 @@ return table.freeze({
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
 		table.freeze({ Key = "OrbOffer", Level = REBIRTH, At = 0, Gui = "BuffHud", Child = "Offer", Own = true }),
 	}),
-	-- FOCO: mundo cinza e desfocado + resto da UI escurecido em volta do botão + seta grande quicando
+	-- FOCO: anel no botão + seta grande quicando + texto (a tela não escurece)
 	Focus = table.freeze({
 		DisplayOrder = 15, -- acima do HUD (<= 6), abaixo das janelas (Menus 20)
-		Dim = 0.45, -- transparência das faixas pretas
-		Blur = 10,
-		Saturation = -0.75,
-		Brightness = -0.08,
-		Fade = 0.25,
 		Timeout = 10, -- segundos no mesmo alvo: depois o foco some (aviso e pulso continuam)
 		Pad = 10, -- folga em volta do alvo (px)
 		Arrow = 84, -- px de design (escala pelo viewport)

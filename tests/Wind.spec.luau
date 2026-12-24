@@ -137,7 +137,7 @@ return function(t)
 		end
 	end)
 
-	t.test("caixa: cobra Scrap, sorteia pelo peso (20/30/50) e só aceita comprar 1 ou 3", function()
+	t.test("caixa: cobra Scrap, sorteia pelo peso (50/30/20) e só aceita comprar 1 ou 3", function()
 		local data = Wind.new(cfg)
 		local ok = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0 }, 10)
 		t.equal(ok, false) -- sem Scrap
@@ -145,14 +145,14 @@ return function(t)
 		local bought, results = Wind.openCrates(cfg, data, "Neighborhood", 1, { 0.1 }, 10)
 		t.equal(bought, true)
 		t.near(data.Scrap, 100)
-		t.equal(results[1].Id, "Car") -- 0.1 cai nos 20% do 1º
+		t.equal(results[1].Id, "Car") -- 0.1 cai nos 50% do 1º
 		t.equal(results[1].Result, "new")
 		t.equal((Wind.openCrates(cfg, data, "Neighborhood", 2, { 0, 0 }, 10)), false) -- só 1 ou 3
 		t.equal((Wind.openCrates(cfg, data, "Nada", 1, { 0 }, 10)), false)
 		data.Scrap = 1500
-		local _, three = Wind.openCrates(cfg, data, "Neighborhood", 3, { 0.25, 0.6, 0.99 }, 10)
+		local _, three = Wind.openCrates(cfg, data, "Neighborhood", 3, { 0.6, 0.85, 0.99 }, 10)
 		t.equal(data.Scrap, 0)
-		t.equal(three[1].Id, "Cone") -- 0.25 = 25% do total: passa dos 20% e cai nos 30% do 2º
+		t.equal(three[1].Id, "Cone") -- 0.6 = passa dos 50% e cai nos 30% do 2º
 		t.equal(three[2].Id, "Mailbox")
 		t.equal(three[3].Id, "Mailbox")
 	end)
@@ -358,7 +358,7 @@ return function(t)
 			end
 			t.near(sum, 100)
 		end
-		t.near(Wind.crateOdds(cfg.Crates[1])[1].Percent, 20) -- Neighborhood: Car 20/30/50
+		t.near(Wind.crateOdds(cfg.Crates[1])[1].Percent, 50) -- Neighborhood: Car 50/30/20
 		local rarity = Wind.rarityOdds({ { Rarity = "Common", Weight = 3 }, { Rarity = "Rare", Weight = 1 } })
 		t.near(rarity[1].Percent, 75)
 		t.near(rarity[2].Percent, 25)
@@ -421,7 +421,7 @@ return function(t)
 		t.equal(n, 30)
 	end)
 
-	t.test("caixas novas: 55/30/15; as 3 antigas seguem 20/30/50; chances somam 100", function()
+	t.test("caixas novas: 55/30/15; as 3 antigas 50/30/20; chances somam 100", function()
 		for i, crate in cfg.Crates do
 			local odds = Wind.crateOdds(crate)
 			local sum = 0
@@ -430,8 +430,9 @@ return function(t)
 			end
 			t.near(sum, 100)
 			if i <= 3 then
-				t.near(odds[1].Percent, 20)
-				t.near(odds[3].Percent, 50)
+				t.near(odds[1].Percent, 50)
+				t.near(odds[2].Percent, 30)
+				t.near(odds[3].Percent, 20)
 			else
 				t.near(odds[1].Percent, 55)
 				t.near(odds[2].Percent, 30)

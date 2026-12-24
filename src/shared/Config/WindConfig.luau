@@ -52,7 +52,7 @@ export type Object = {
 	Buffs: { Buff },
 }
 
--- Caixa de Scrap (08/12): sorteia um dos Items pelo peso (20/30/50). Comprar BuyMany de uma vez custa Price x BuyMany.
+-- Caixa de Scrap (08/12): sorteia um dos Items pelo peso (antigas 50/30/20, novas 55/30/15; o mais raro nunca é o mais comum). Comprar BuyMany de uma vez custa Price x BuyMany.
 export type Crate = {
 	Id: string,
 	Name: string,
@@ -73,7 +73,7 @@ local crates: { Crate } = {
 		Rebirth = 1,
 		Legacy = true,
 		Color = { 60, 140, 255 },
-		Items = { { Id = "Car", Weight = 20 }, { Id = "Cone", Weight = 30 }, { Id = "Mailbox", Weight = 50 } },
+		Items = { { Id = "Car", Weight = 50 }, { Id = "Cone", Weight = 30 }, { Id = "Mailbox", Weight = 20 } },
 	},
 	{
 		Id = "PublicWorks",
@@ -83,7 +83,7 @@ local crates: { Crate } = {
 		Rebirth = 2,
 		Legacy = true,
 		Color = { 255, 140, 40 },
-		Items = { { Id = "Barrel", Weight = 20 }, { Id = "Hydrant", Weight = 30 }, { Id = "Truck", Weight = 50 } },
+		Items = { { Id = "Barrel", Weight = 50 }, { Id = "Hydrant", Weight = 30 }, { Id = "Truck", Weight = 20 } },
 	},
 	{
 		Id = "Airport",
@@ -94,9 +94,9 @@ local crates: { Crate } = {
 		Legacy = true,
 		Color = { 60, 200, 190 },
 		Items = {
-			{ Id = "IceCreamStand", Weight = 20 },
+			{ Id = "IceCreamStand", Weight = 50 },
 			{ Id = "FoodCart", Weight = 30 },
-			{ Id = "Plane", Weight = 50 },
+			{ Id = "Plane", Weight = 20 },
 		},
 	},
 	{
