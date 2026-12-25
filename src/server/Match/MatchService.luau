@@ -238,6 +238,8 @@ local function onCharacter(player: Player, character: Model)
 	end
 end
 
+local STUCK_SECONDS = 10 -- além do RespawnTime
+
 local function onPlayerReady(player: Player)
 	while not ready and player.Parent do
 		task.wait(0.2)
@@ -249,7 +251,22 @@ local function onPlayerReady(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
 	end)
-	player:LoadCharacter()
+	pcall(player.LoadCharacter, player)
+	-- vigia: se o corpo não carregou (ou sumiu sem disparar Died), tenta de novo; senão a pessoa ficaria presa até sair
+	local aliveAt = os.clock()
+	while player.Parent do
+		task.wait(2)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local alive = humanoid and humanoid.Health > 0 and humanoid.RootPart ~= nil
+		if alive or not player:GetAttribute("InMatch") then
+			aliveAt = os.clock()
+		elseif os.clock() - aliveAt > Players.RespawnTime + STUCK_SECONDS then
+			aliveAt = os.clock()
+			warn("[MatchService] sem personagem, carregando de novo:", player.UserId)
+			pcall(player.LoadCharacter, player)
+		end
+	end
 end
 
 function MatchService.init()
@@ -269,7 +286,9 @@ function MatchService.init()
 			return "XP restored" -- já renasceu antes de a compra chegar: só devolve o XP
 		end
 		reviveAt[player] = death.CFrame
-		player:LoadCharacter()
+		task.spawn(function() -- à parte: a entrega da compra não pode esperar (o recibo é marcado logo depois)
+			player:LoadCharacter()
+		end)
 		return "Revived"
 	end)
 	Players.PlayerRemoving:Connect(function(player)

@@ -104,6 +104,11 @@ return function(t)
 		t.equal(#all, 3)
 		t.equal(all[1], 1)
 		t.equal(#SpatialGrid.queryCircle(g, 0, 0, 400, 2), 2)
+		-- posição absurda (exploit) volta vazio em vez de travar o servidor
+		for _, bad in { math.huge, -math.huge, 3e17, 0 / 0 } do
+			t.equal(#SpatialGrid.queryCircle(g, bad, 0, 10), 0)
+			t.equal(#SpatialGrid.queryCircle(g, 0, bad, 10), 0)
+		end
 		SpatialGrid.remove(g, 1)
 		t.equal(#SpatialGrid.queryCircle(g, 5, 5, 3), 0)
 		t.equal(#SpatialGrid.queryCircle(g, 5, 5, 0 / 0), 0)

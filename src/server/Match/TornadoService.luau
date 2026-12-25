@@ -31,6 +31,7 @@ local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local Loop = require(script.Parent.Parent.Loop)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
 local Grants = require(script.Parent.Parent.Grants)
 local ReviveState = require(script.Parent.Parent.ReviveState)
@@ -433,12 +434,7 @@ function TornadoService.start()
 		evolvingUntil[player] = nil
 		skillContacts[player] = nil
 	end)
-	task.spawn(function()
-		while true do
-			task.wait(cfg.Tick)
-			step()
-		end
-	end)
+	Loop.every("TornadoService", cfg.Tick, step)
 end
 
 return TornadoService

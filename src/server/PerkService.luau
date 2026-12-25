@@ -25,6 +25,7 @@ local Remotes = require(Shared.Remotes)
 local GiftStore = require(script.Parent.GiftStore)
 local Grants = require(script.Parent.Grants)
 local PlayerData = require(script.Parent.PlayerData)
+local Loop = require(script.Parent.Loop)
 
 local PerkService = {}
 
@@ -302,28 +303,25 @@ function PerkService.start()
 		sprintBuckets[player] = nil
 		sprintOff[player] = nil
 	end)
-	task.spawn(function()
-		-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)
-		local last = os.clock()
-		while true do
-			task.wait(BOOST_CHECK)
-			local now = os.clock()
-			local dt = now - last
-			last = now
-			for _, player in Players:GetPlayers() do
-				local entry = PlayerData.get(player)
-				if entry and entry.Perks.BoostLeft > 0 then
-					entry.Perks.BoostLeft = Perks.tickBoost(entry.Perks.BoostLeft, dt)
-					if entry.Perks.BoostLeft == 0 then
-						PlayerData.publishPerks(player) -- muda o atributo: refresh recalcula
-					end
+	-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)
+	local last = os.clock()
+	Loop.every("PerkService", BOOST_CHECK, function()
+		local now = os.clock()
+		local dt = now - last
+		last = now
+		for _, player in Players:GetPlayers() do
+			local entry = PlayerData.get(player)
+			if entry and entry.Perks.BoostLeft > 0 then
+				entry.Perks.BoostLeft = Perks.tickBoost(entry.Perks.BoostLeft, dt)
+				if entry.Perks.BoostLeft == 0 then
+					PlayerData.publishPerks(player) -- muda o atributo: refresh recalcula
 				end
-				-- Boost x2 XP pago: mesmo relógio de tempo de jogo
-				if entry and entry.Perks.XpBoostLeft > 0 then
-					entry.Perks.XpBoostLeft = Perks.tickBoost(entry.Perks.XpBoostLeft, dt)
-					if entry.Perks.XpBoostLeft == 0 then
-						PlayerData.publishPerks(player)
-					end
+			end
+			-- Boost x2 XP pago: mesmo relógio de tempo de jogo
+			if entry and entry.Perks.XpBoostLeft > 0 then
+				entry.Perks.XpBoostLeft = Perks.tickBoost(entry.Perks.XpBoostLeft, dt)
+				if entry.Perks.XpBoostLeft == 0 then
+					PlayerData.publishPerks(player)
 				end
 			end
 		end

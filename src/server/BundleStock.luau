@@ -11,6 +11,7 @@ local BundleInventory = require(Shared.Logic.BundleInventory)
 local Remotes = require(Shared.Remotes)
 
 local CACHE_SECONDS = 20
+local REPLY_SECONDS = 10
 
 local BundleStock = {}
 local LimitedBundlePass = require(script.Parent.LimitedBundlePassService)
@@ -64,8 +65,28 @@ function BundleStock.sold(key: string)
 	end
 end
 
+-- Uma leitura para o servidor todo a cada REPLY_SECONDS (mesmo se falhar): spam do cliente não gasta a cota do DataStore.
+local reply: { [string]: number } = {}
+local replyAt = -math.huge
+local reading = false
+local function answer(): { [string]: number }
+	while reading do
+		task.wait(0.1)
+	end
+	if os.clock() - replyAt > REPLY_SECONDS then
+		reading = true
+		local ok, result = pcall(BundleStock.remaining)
+		if ok then
+			reply = result
+		end
+		replyAt = os.clock()
+		reading = false
+	end
+	return reply
+end
+
 function BundleStock.init()
-	Remotes.func(Remotes.Names.Functions.BundleStock).OnServerInvoke = BundleStock.remaining
+	Remotes.func(Remotes.Names.Functions.BundleStock).OnServerInvoke = answer
 end
 
 return BundleStock

@@ -100,6 +100,20 @@ function NameTags.init()
 		end
 	end)
 	RunService.RenderStepped:Connect(update)
+	-- sugestões ao digitar "/": só para quem tem os comandos de teste (os do Roblox, como /e, seguem valendo digitados)
+	local function suggest(command: Instance)
+		if command:IsA("TextChatCommand") then
+			command.AutocompleteVisible = Players.LocalPlayer:GetAttribute("DevCommands") == true
+		end
+	end
+	local function suggestAll()
+		for _, command in TextChatService:GetDescendants() do
+			suggest(command)
+		end
+	end
+	TextChatService.DescendantAdded:Connect(suggest)
+	Players.LocalPlayer:GetAttributeChangedSignal("DevCommands"):Connect(suggestAll)
+	suggestAll()
 	TextChatService.OnIncomingMessage = function(message: TextChatMessage)
 		local source = message.TextSource
 		local sender = source and Players:GetPlayerByUserId(source.UserId)

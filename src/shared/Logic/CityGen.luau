@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Gera a cidade de um mapa a partir de uma planta (Config/CityPlans). Função pura e determinística:
 -- a mesma planta sempre gera a mesma cidade (testável fora do Roblox).
 --
@@ -482,7 +483,7 @@ end
 -- Terra: retângulo arredondado (afastado Inset da borda) com a costa ondulada. Depois tira lagos presos
 -- na terra e ilhotas soltas (só fica a ilha principal, ligada).
 local function landMask(width: number, depth: number, coast: Coast): { boolean }
-	local land: { boolean } = {}
+	local land: { boolean } = table.create(width * depth, false)
 	local cx, cz = width / 2, depth / 2
 	local hx, hz = width / 2 - coast.Inset, depth / 2 - coast.Inset
 	local r = math.min(coast.Radius, hx, hz)
@@ -503,27 +504,42 @@ local function landMask(width: number, depth: number, coast: Coast): { boolean }
 		end
 	end
 	-- mar ligado à borda (o que não estiver ligado vira terra)
-	local around = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
-	local function flood(start: { number }, passable: (number) -> boolean): { [number]: boolean }
-		local seen: { boolean } = table.create(width * depth, false)
-		local queue = start
+	-- células com land == want ligadas às de `queue` (4 vizinhos escritos um a um: roda ~600 mil vezes por entrada)
+	local cells = width * depth
+	local function flood(queue: { number }, want: boolean): { boolean }
+		local seen: { boolean } = table.create(cells, false)
+		local count = #queue
 		for _, i in queue do
 			seen[i] = true
 		end
 		local head = 1
-		while head <= #queue do
+		while head <= count do
 			local i = queue[head]
 			head += 1
-			local x, z = (i - 1) % width, (i - 1) // width
-			for _, d in around do
-				local nx, nz = x + d[1], z + d[2]
-				if nx >= 0 and nz >= 0 and nx < width and nz < depth then
-					local j = nz * width + nx + 1
-					if not seen[j] and passable(j) then
-						seen[j] = true
-						table.insert(queue, j)
-					end
-				end
+			local x = (i - 1) % width
+			local j = i - width
+			if j >= 1 and not seen[j] and land[j] == want then
+				seen[j] = true
+				count += 1
+				queue[count] = j
+			end
+			j = i + width
+			if j <= cells and not seen[j] and land[j] == want then
+				seen[j] = true
+				count += 1
+				queue[count] = j
+			end
+			j = i - 1
+			if x > 0 and not seen[j] and land[j] == want then
+				seen[j] = true
+				count += 1
+				queue[count] = j
+			end
+			j = i + 1
+			if x < width - 1 and not seen[j] and land[j] == want then
+				seen[j] = true
+				count += 1
+				queue[count] = j
 			end
 		end
 		return seen
@@ -545,21 +561,13 @@ local function landMask(width: number, depth: number, coast: Coast): { boolean }
 			end
 		end
 	end
-	local sea = flood(border, function(j)
-		return not land[j]
-	end)
+	local sea = flood(border, false)
 	for i = 1, width * depth do
 		land[i] = not sea[i]
 	end
 	-- só a ilha principal (a que tem o centro)
 	local center = math.floor(cz) * width + math.floor(cx) + 1
-	local main = flood({ center }, function(j)
-		return land[j]
-	end)
-	for i = 1, width * depth do
-		land[i] = main[i] == true
-	end
-	return land
+	return flood({ center }, true)
 end
 
 -- Para cada célula: existe célula marcada em `hit` a até `r` células (quadrado, dentro da grade)?
@@ -620,20 +628,26 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 		Occupied = table.create(gridCells),
 	}
 	local land = landMask(plan.Width, plan.Depth, plan.Coast)
-	for i = 1, plan.Width * plan.Depth do
-		grid.Kind[i] = if land[i] then "Lot" else "Sea"
-		grid.Height[i] = if land[i] then cfg.Heights.Lot else cfg.Heights.Sea
-		grid.Zone[i] = if land[i] then #plan.Zones else 0
-		grid.Step[i] = 0
-		grid.District[i] = if land[i] then plan.DefaultDistrict else ""
-		grid.Edge[i] = false
-		grid.Occupied[i] = false
+	do
+		local kinds, heights, zones = grid.Kind, grid.Height, grid.Zone
+		local stepOf, districts, edge, occupied = grid.Step, grid.District, grid.Edge, grid.Occupied
+		local lotY, seaY, lastZone, district = cfg.Heights.Lot, cfg.Heights.Sea, #plan.Zones, plan.DefaultDistrict
+		for i = 1, gridCells do
+			local isLand = land[i]
+			kinds[i] = if isLand then "Lot" else "Sea"
+			heights[i] = if isLand then lotY else seaY
+			zones[i] = if isLand then lastZone else 0
+			stepOf[i] = 0
+			districts[i] = if isLand then district else ""
+			edge[i] = false
+			occupied[i] = false
+		end
 	end
 
 	-- 0. orla: terra a até Shore células do mar (contando diagonais) vira areia
 	local shore = plan.Coast.Shore
 	if shore > 0 then
-		local sea: { boolean } = {}
+		local sea: { boolean } = table.create(gridCells, false)
 		for i = 1, grid.Width * grid.Depth do
 			sea[i] = not land[i]
 		end
@@ -677,13 +691,14 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 	end
 	-- 3. calçadas: grama no chão (sem morro) encostada numa rua, inclusive na diagonal
 	local cells = grid.Width * grid.Depth
-	local road: { boolean } = {}
+	local kinds, heights = grid.Kind, grid.Height
+	local road: { boolean } = table.create(cells, false)
 	for i = 1, cells do
-		road[i] = grid.Kind[i] == "Road"
+		road[i] = kinds[i] == "Road"
 	end
 	local nearRoad = nearAny(grid.Width, grid.Depth, cfg.WalkCells, road)
 	for i = 1, cells do
-		if nearRoad[i] and grid.Kind[i] == "Lot" and grid.Height[i] == cfg.Heights.Lot then
+		if nearRoad[i] and kinds[i] == "Lot" and heights[i] == cfg.Heights.Lot then
 			grid.Kind[i] = "Walk"
 			grid.Height[i] = cfg.Heights.Walk
 		end
@@ -708,9 +723,9 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 	end
 	-- 3a. margem de pedra (cais) em volta de rios, lagos e portos: o rio fica mais baixo que o chão
 	-- (CityConfig.Heights.Water) e a margem mais alta, como um canal de cidade
-	local water: { boolean } = {}
+	local water: { boolean } = table.create(cells, false)
 	for i = 1, cells do
-		water[i] = grid.Kind[i] == "Water"
+		water[i] = kinds[i] == "Water"
 	end
 	local nearWater = nearAny(grid.Width, grid.Depth, 1, water)
 	for i = 1, cells do
@@ -724,31 +739,33 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 	-- acabam antes do mar. Rio, orla, pista e pátios ficam (o rio continua até o mar).
 	local wild = plan.Coast.Wild
 	if wild then
-		local dist: { number } = {}
-		local queue = {}
-		for i = 1, grid.Width * grid.Depth do
+		local dist: { number } = table.create(cells) -- tamanho certo: preenchida fora de ordem, {} viraria hash
+		local queue: { number } = {}
+		local count = 0
+		for i = 1, cells do
 			if not land[i] then
 				dist[i] = 0
-				table.insert(queue, i)
+				count += 1
+				queue[count] = i
 			end
 		end
+		local w, d, reach = grid.Width, grid.Depth, wild.Max
 		local head = 1
-		while head <= #queue do
+		while head <= count do
 			local i = queue[head]
 			head += 1
-			if dist[i] > wild.Max then
+			local here = dist[i]
+			if here > reach then
 				continue
 			end
-			local x, z = (i - 1) % grid.Width, (i - 1) // grid.Width
-			for dx = -1, 1 do
-				for dz = -1, 1 do
-					local nx, nz = x + dx, z + dz
-					if nx >= 0 and nz >= 0 and nx < grid.Width and nz < grid.Depth then
-						local j = nz * grid.Width + nx + 1
-						if dist[j] == nil then
-							dist[j] = dist[i] + 1
-							table.insert(queue, j)
-						end
+			local x, z = (i - 1) % w, (i - 1) // w
+			for nz = math.max(z - 1, 0), math.min(z + 1, d - 1) do
+				local base = nz * w + 1
+				for j = base + math.max(x - 1, 0), base + math.min(x + 1, w - 1) do
+					if dist[j] == nil then
+						dist[j] = here + 1
+						count += 1
+						queue[count] = j
 					end
 				end
 			end
@@ -757,15 +774,15 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 		for z = 0, grid.Depth - 1 do
 			for x = 0, grid.Width - 1 do
 				local i = z * grid.Width + x + 1
-				local d = dist[i]
+				local away = dist[i]
 				local flat = grid.Height[i] == cfg.Heights[grid.Kind[i]] -- morro (Lot mais alto) fica
 				-- ruído só onde ele decide (é caro)
-				if not (land[i] and d and natural[grid.Kind[i]] and flat) then
+				if not (land[i] and away and natural[grid.Kind[i]] and flat) then
 					continue
 				end
 				local band = wild.Min
 					+ (wild.Max - wild.Min) * CityGen.coastNoise(x, z, wild.Wavelength, plan.Coast.Seed + 5)
-				if d <= band then
+				if away <= band then
 					grid.Kind[i] = "Wild"
 					grid.Height[i] = cfg.Heights.Wild
 				end
@@ -836,22 +853,15 @@ local function newGrid(plan: Plan, cfg: Config): (Grid, { StepInfo })
 			grid.Step[i] = firstStep[zoneIndex] + (chosen[i] or #plan.Zones[zoneIndex].Steps) - 1
 		end
 	end
-	for z = 0, grid.Depth - 1 do
-		for x = 0, grid.Width - 1 do
-			local i = z * grid.Width + x + 1
-			for _, d in DIRS do
-				local nx, nz = x + d[1], z + d[2]
-				if
-					nx >= 0
-					and nz >= 0
-					and nx < grid.Width
-					and nz < grid.Depth
-					and grid.Zone[nz * grid.Width + nx + 1] ~= grid.Zone[i]
-				then
-					grid.Edge[i] = true
-					break
-				end
-			end
+	-- borda de zona: compara só com a direita e com a de baixo e marca as duas células
+	local zones, edge, w = grid.Zone, grid.Edge, grid.Width
+	for i = 1, cells do
+		local zone = zones[i]
+		if i % w ~= 0 and zones[i + 1] ~= zone then
+			edge[i], edge[i + 1] = true, true
+		end
+		if i + w <= cells and zones[i + w] ~= zone then
+			edge[i], edge[i + w] = true, true
 		end
 	end
 	return grid, steps
@@ -872,17 +882,18 @@ end
 local function fits(grid: Grid, r: Rect, ground: string?, district: string?): boolean
 	local height, step = nil, nil
 	local w, d = grid.Width, grid.Depth
-	for x = r[1], r[3] - 1 do
-		for z = r[2], r[4] - 1 do
-			-- index() inline (chamado muitas vezes)
-			if x < 0 or z < 0 or x >= w or z >= d then
+	local x0, z0, x1, z1 = r[1], r[2], r[3], r[4]
+	if x1 > x0 and z1 > z0 and (x0 < 0 or z0 < 0 or x1 > w or z1 > d) then
+		return false
+	end
+	local occupied, edge, kinds, heights, steps = grid.Occupied, grid.Edge, grid.Kind, grid.Height, grid.Step
+	for x = x0, x1 - 1 do
+		for z = z0, z1 - 1 do
+			local i = z * w + x + 1 -- index() inline (chamado muitas vezes)
+			if occupied[i] or edge[i] then
 				return false
 			end
-			local i = z * w + x + 1
-			if grid.Occupied[i] or grid.Edge[i] then
-				return false
-			end
-			local kind = grid.Kind[i]
+			local kind = kinds[i]
 			if
 				(ground and kind ~= ground) or (ground == nil and (kind == "Road" or kind == "Walk" or kind == "Sea"))
 			then
@@ -891,9 +902,9 @@ local function fits(grid: Grid, r: Rect, ground: string?, district: string?): bo
 			if district and grid.District[i] ~= district then
 				return false
 			end
-			height = height or grid.Height[i]
-			step = step or grid.Step[i]
-			if (ground and grid.Height[i] ~= height) or grid.Step[i] ~= step then
+			height = height or heights[i]
+			step = step or steps[i]
+			if (ground and heights[i] ~= height) or steps[i] ~= step then
 				return false
 			end
 		end
@@ -1429,22 +1440,20 @@ local function fillFrontage(layout: Layout, fill: Fill, templates: { [string]: T
 	local grid = layout.Grid
 	local filter = buildingFilter(layout)
 	local fronts = {}
-	for z = 0, grid.Depth - 1 do
-		for x = 0, grid.Width - 1 do
-			local i = z * grid.Width + x + 1
-			if grid.Kind[i] ~= "Walk" then
-				for dirIndex, d in DIRS do
-					local nx, nz = x + d[1], z + d[2]
-					if
-						nx >= 0
-						and nz >= 0
-						and nx < grid.Width
-						and nz < grid.Depth
-						and grid.Kind[nz * grid.Width + nx + 1] == "Walk"
-					then
-						table.insert(fronts, { x, z, dirIndex })
-						break
-					end
+	local kinds, w, depth = grid.Kind, grid.Width, grid.Depth
+	for z = 0, depth - 1 do
+		for x = 0, w - 1 do
+			local i = z * w + x + 1
+			if kinds[i] ~= "Walk" then
+				-- mesma ordem de DIRS
+				local dirIndex = if z > 0 and kinds[i - w] == "Walk"
+					then 1
+					elseif z < depth - 1 and kinds[i + w] == "Walk" then 2
+					elseif x > 0 and kinds[i - 1] == "Walk" then 3
+					elseif x < w - 1 and kinds[i + 1] == "Walk" then 4
+					else nil
+				if dirIndex then
+					table.insert(fronts, { x, z, dirIndex })
 				end
 			end
 		end
@@ -1511,11 +1520,15 @@ local function fillBlocks(layout: Layout, fill: Fill, templates: { [string]: Tem
 	local grid = layout.Grid
 	local filter = buildingFilter(layout)
 	local reach = if layout.Planner then layout.Planner.BlockReach else 20
+	local kinds, occupied, districts = grid.Kind, grid.Occupied, grid.District
 	for z = 0, grid.Depth - 1 do
 		for x = 0, grid.Width - 1 do
 			local i = z * grid.Width + x + 1
-			local spec = fill.Districts[grid.District[i]]
-			if spec and not grid.Occupied[i] and grid.Kind[i] == spec.Ground and rng:next() < spec.BlockFill then
+			if occupied[i] then
+				continue
+			end
+			local spec = fill.Districts[districts[i]]
+			if spec and kinds[i] == spec.Ground and rng:next() < spec.BlockFill then
 				local dirIndex = nearestWalk(grid, x, z, reach)
 				if dirIndex == nil and layout.Planner then
 					continue
@@ -1569,12 +1582,13 @@ local function scatter(
 	district: string?
 )
 	local grid = layout.Grid
+	local kinds, occupied, w = grid.Kind, grid.Occupied, grid.Width
 	for z = 0, grid.Depth - 1 do
-		for x = 0, grid.Width - 1 do
-			local i = z * grid.Width + x + 1
+		for x = 0, w - 1 do
+			local i = z * w + x + 1
 			if
-				grid.Kind[i] == ground
-				and not grid.Occupied[i]
+				kinds[i] == ground
+				and not occupied[i]
 				and (district == nil or grid.District[i] == district)
 				and rng:next() < chance
 			then
@@ -1666,10 +1680,11 @@ local function placeGroups(
 	local function notTree(name: string): boolean
 		return not isTree(name)
 	end
+	local kinds, occupied, edge, w = grid.Kind, grid.Occupied, grid.Edge, grid.Width
 	for z = 0, grid.Depth - 1 do
-		for x = 0, grid.Width - 1 do
-			local i = z * grid.Width + x + 1
-			if grid.Kind[i] ~= ground or grid.Occupied[i] or grid.Edge[i] then
+		for x = 0, w - 1 do
+			local i = z * w + x + 1
+			if kinds[i] ~= ground or occupied[i] or edge[i] then
 				continue
 			end
 			local mix = mixFor(i)
@@ -1733,30 +1748,49 @@ local function fillGroups(layout: Layout, fill: Fill, templates: { [string]: Tem
 end
 
 -- Distância (em células) de cada célula até a água (mar, rio, porto): busca em largura a partir da água.
-local function waterDistance(grid: Grid): { number }
-	local dist = {}
-	local queue = {}
-	for i = 1, grid.Width * grid.Depth do
-		local kind = grid.Kind[i]
+-- Só até `reach` células: mais longe fica nil (quem usa trata como longe demais).
+local function waterDistance(grid: Grid, reach: number): { number }
+	local kinds, w = grid.Kind, grid.Width
+	local cells = w * grid.Depth
+	local dist: { number } = table.create(cells) -- tamanho certo: preenchida fora de ordem, {} viraria hash
+	local queue: { number } = {}
+	local count = 0
+	for i = 1, cells do
+		local kind = kinds[i]
 		if kind == "Sea" or kind == "Water" then
 			dist[i] = 0
-			table.insert(queue, i)
+			count += 1
+			queue[count] = i
 		end
 	end
 	local head = 1
-	while head <= #queue do
+	while head <= count do
 		local i = queue[head]
 		head += 1
-		local x, z = (i - 1) % grid.Width, (i - 1) // grid.Width
-		for _, d in DIRS do
-			local nx, nz = x + d[1], z + d[2]
-			if nx >= 0 and nz >= 0 and nx < grid.Width and nz < grid.Depth then
-				local j = nz * grid.Width + nx + 1
-				if dist[j] == nil then
-					dist[j] = dist[i] + 1
-					table.insert(queue, j)
-				end
-			end
+		local step = dist[i] + 1
+		if step > reach then
+			break -- a fila sai em ordem de distância
+		end
+		local x = (i - 1) % w
+		if i > w and dist[i - w] == nil then
+			dist[i - w] = step
+			count += 1
+			queue[count] = i - w
+		end
+		if i + w <= cells and dist[i + w] == nil then
+			dist[i + w] = step
+			count += 1
+			queue[count] = i + w
+		end
+		if x > 0 and dist[i - 1] == nil then
+			dist[i - 1] = step
+			count += 1
+			queue[count] = i - 1
+		end
+		if x < w - 1 and dist[i + 1] == nil then
+			dist[i + 1] = step
+			count += 1
+			queue[count] = i + 1
 		end
 	end
 	return dist
@@ -1767,7 +1801,7 @@ local function fillBeach(layout: Layout, templates: { [string]: Template }, rng:
 	local planner = layout.Planner :: Planner
 	local beach = planner.Beach
 	local grid = layout.Grid
-	local dist = waterDistance(grid)
+	local dist = waterDistance(grid, beach.NearWater)
 	local catalog = planner.Catalog
 	for z = 0, grid.Depth - 1 do
 		for x = 0, grid.Width - 1 do

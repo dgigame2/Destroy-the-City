@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Gerador pseudoaleatório determinístico (LCG) para gerar mapas iguais em qualquer lugar,
 -- inclusive nos testes fora do Roblox.
 

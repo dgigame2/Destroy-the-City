@@ -47,10 +47,17 @@ local function giftReceipt(player: Player, pass: string, receipt): boolean
 	return true
 end
 
+local LOAD_WAIT = 30 -- segundos esperando o save carregar
+
 -- Compras com Robux (Developer Products).
 local function processReceipt(receipt): Enum.ProductPurchaseDecision
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	if player == nil or PlayerData.get(player) == nil then
+	-- recibo pendente chega assim que a pessoa volta, com o save ainda carregando: espera em vez de deixar para outro dia
+	local deadline = os.clock() + LOAD_WAIT
+	while player and player.Parent and PlayerData.get(player) == nil and os.clock() < deadline do
+		task.wait(0.5)
+	end
+	if player == nil or player.Parent == nil or PlayerData.get(player) == nil then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local product = nil

@@ -37,7 +37,6 @@ local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local HudFxConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.HudFxConfig)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
-local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
 
 local PvpClient = {}

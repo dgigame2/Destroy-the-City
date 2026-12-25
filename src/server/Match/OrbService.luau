@@ -29,6 +29,7 @@ local Remotes = require(Shared.Remotes)
 local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
 local Grants = require(script.Parent.Parent.Grants)
+local Loop = require(script.Parent.Parent.Loop)
 
 local OrbService = {}
 
@@ -563,12 +564,7 @@ function OrbService.start()
 	Grants.register("OrbBuff", function(player: Player, grant: Grants.Reward): string
 		return OrbService.grantBuff(player, grant.Id or "")
 	end)
-	task.spawn(function()
-		while true do
-			task.wait(OrbConfig.Tick)
-			step()
-		end
-	end)
+	Loop.every("OrbService", OrbConfig.Tick, step)
 end
 
 return OrbService

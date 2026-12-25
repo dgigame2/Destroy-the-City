@@ -354,17 +354,22 @@ function Feedback.init()
 	numberGui.Parent = playerGui
 	-- baixa antes as variações de destruição: sem isso a primeira de cada uma sai atrasada
 	task.spawn(function()
-		local ids = {}
+		local sounds: { Instance } = {} -- id solto é pedido como imagem e falha; o Sound diz o tipo
+		local function add(id: string)
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			table.insert(sounds, sound)
+		end
 		for _, spec in FeedbackConfig.Kinds do
 			local variants = spec.Variants
 			if variants then
-				table.insert(ids, spec.Sound.Id)
+				add(spec.Sound.Id)
 				for _, variant in variants do
-					table.insert(ids, variant.Id)
+					add(variant.Id)
 				end
 			end
 		end
-		ContentProvider:PreloadAsync(ids)
+		ContentProvider:PreloadAsync(sounds)
 	end)
 	Motion.onPanel = function(kind: string)
 		Feedback.play(kind, { NoNumber = true })

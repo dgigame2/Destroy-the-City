@@ -465,33 +465,65 @@ local EFFECTS: { [string]: (Context) -> () } = {
 		end
 	end,
 	Mailbox = function(c)
-		stream(
-			c,
-			c.At + Vector3.new(0, 4, 0),
-			c.From + Vector3.new(0, c.Tornado, 0),
-			6,
-			math.max(c.Tornado * 0.18, 1),
-			rgb(255, 255, 255),
-			0.6,
-			c.Tornado * 2
-		)
-	end,
-	FoodCart = function(c)
-		-- cura: "+" verdes subindo em volta do tornado
-		for i = 1, 4 do
-			local angle = i * math.pi / 2
-			local base = c.From + Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.Tornado * 1.1
-			local s = math.max(c.Tornado * 0.4, 2)
-			for _, size in { Vector3.new(s, s * 0.3, s * 0.3), Vector3.new(s * 0.3, s, s * 0.3) } do
-				local p = part(size, rgb(80, 240, 90), CFrame.new(base), Enum.Material.Neon, nil)
+		-- "cartas": quadradinhos brancos pulam do entulho, fazem um arco e somem dentro do tornado
+		local goal = c.From + Vector3.new(0, c.Tornado, 0)
+		local s = math.max(c.Tornado * 0.22, 1.1)
+		for i = 1, 10 do
+			local angle = i * 2.4
+			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+			local start = c.At + out * s * 1.5 + Vector3.new(0, 1, 0)
+			local lifted = start + out * s + Vector3.new(0, s * (2 + i % 3), 0)
+			task.delay(i * 0.035, function()
+				local p = part(Vector3.one * s, rgb(255, 255, 255), CFrame.new(start), Enum.Material.Neon, nil)
 				p.Parent = c.Folder
-				animate(0.8, function(a)
-					p.CFrame = CFrame.new(base + Vector3.new(0, a * c.Tornado * 2, 0))
-					p.Transparency = a
+				animate(0.9, function(a)
+					local pos: Vector3
+					if a < 0.25 then
+						pos = start:Lerp(lifted, math.sin(a / 0.25 * math.pi / 2))
+					else
+						local t = (a - 0.25) / 0.75
+						local swirl = Vector3.new(math.cos(angle + t * 9), 0, math.sin(angle + t * 9))
+						pos = lifted:Lerp(goal, t * t)
+							+ Vector3.new(0, math.sin(t * math.pi) * s * 5, 0)
+							+ swirl * c.Tornado * 0.8 * math.sin(t * math.pi)
+					end
+					p.CFrame = CFrame.new(pos) * CFrame.Angles(a * 7, a * 5, 0)
+					p.Size = Vector3.one * s * (if a < 0.8 then 1 else (1 - a) * 5)
+					p.Transparency = math.max(a - 0.8, 0) * 5
 				end, function()
 					p:Destroy()
 				end)
-			end
+			end)
+		end
+		task.delay(0.85, function()
+			ring(c, goal, math.max(c.Tornado * 1.2, 4), rgb(255, 255, 255), 0.4)
+		end)
+	end,
+	FoodCart = function(c)
+		-- cura (Food Cart e Cruise Ship): "+" verdes sobem em volta do tornado, crescem e somem
+		local green = rgb(80, 240, 90)
+		local camera = workspace.CurrentCamera
+		ring(c, c.From - Vector3.new(0, 1, 0), math.max(c.Tornado * 1.4, 5), green, 0.7)
+		for i = 1, 6 do
+			local angle = i * math.pi / 3
+			local base = c.From + Vector3.new(math.cos(angle), 0, math.sin(angle)) * c.Tornado * 1.25
+			local s = math.max(c.Tornado * (if i % 2 == 0 then 0.65 else 0.4), 1.6)
+			-- de frente para a câmera, senão o "+" vira um risco visto de lado
+			local facing = if camera then camera.CFrame.Rotation else CFrame.identity
+			task.delay(i * 0.07, function()
+				for _, shape in { Vector3.new(1, 0.34, 0.34), Vector3.new(0.34, 1, 0.34) } do
+					local p = part(shape * s * 0.3, green, CFrame.new(base) * facing, Enum.Material.Neon, nil)
+					p.Parent = c.Folder
+					animate(0.9, function(a)
+						local grow = math.min(a * 4, 1) + a * 0.25
+						p.Size = shape * s * math.max(grow, 0.3)
+						p.CFrame = CFrame.new(base + Vector3.new(0, a * c.Tornado * 2.4, 0)) * facing
+						p.Transparency = math.max(a - 0.55, 0) / 0.45
+					end, function()
+						p:Destroy()
+					end)
+				end
+			end)
 		end
 	end,
 	IceCreamStand = function(c)

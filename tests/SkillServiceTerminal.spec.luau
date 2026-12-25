@@ -115,7 +115,17 @@ local function serverCast(form, config)
 				return assert(services[name], "servico inesperado: " .. name)
 			end,
 		},
-		script = { Parent = { OrbService = "orbs", PvpService = "pvpService", TornadoService = "tornadoService" } },
+		script = {
+			Parent = {
+				Parent = { Loop = "loop" },
+				OrbService = "orbs",
+				PvpService = "pvpService",
+				TornadoService = "tornadoService",
+			},
+		},
+		warn = function(...)
+			error(table.concat({ ... }, " ")) -- o Loop engole o erro do passo; no teste ele tem que aparecer
+		end,
 		require = function(name)
 			return assert(modules[name], name)
 		end,
@@ -126,6 +136,7 @@ local function serverCast(form, config)
 			wait = coroutine.yield,
 		},
 	}
+	modules.loop = luau.load(fs.readFile("src/server/Loop.luau"), { environment = env })()
 	local svc = luau.load(source, { environment = env })()
 	svc.start()
 	assert(coroutine.resume(loop))

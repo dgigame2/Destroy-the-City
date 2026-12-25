@@ -1,6 +1,7 @@
 --!strict
 -- Comandos de chat para TESTE. Só funcionam no Studio ou para os donos do jogo (usuário, ou rank 254+ no grupo).
 -- Digite /help no chat para ver a lista. A resposta aparece como aviso na tela (remote Notice).
+-- Quem pode usar ganha o atributo DevCommands; sem ele, o cliente (NameTags) não sugere comando nenhum ao digitar "/".
 --   /lvl N        nível N (barra zerada)          /max       TUDO no máximo (igual /all)
 --   /xp N         ganha N de XP (com o bônus dos rebirths)
 --   /rebirths N   quantidade de rebirths          /heal      vida cheia
@@ -365,7 +366,15 @@ add("help", function()
 	return table.concat(order, "  ")
 end)
 
+local function mark(player: Player)
+	player:SetAttribute("DevCommands", allowed(player))
+end
+
 function DevCommands.start()
+	Players.PlayerAdded:Connect(mark)
+	for _, player in Players:GetPlayers() do
+		task.spawn(mark, player)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "DevCommands"
 	folder.Parent = TextChatService
@@ -373,6 +382,7 @@ function DevCommands.start()
 		local command = Instance.new("TextChatCommand")
 		command.Name = "Dev_" .. name
 		command.PrimaryAlias = "/" .. name
+		command.AutocompleteVisible = false
 		command.Parent = folder
 		command.Triggered:Connect(function(source: TextSource, message: string)
 			local player = Players:GetPlayerByUserId(source.UserId)

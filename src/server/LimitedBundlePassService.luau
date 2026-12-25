@@ -22,6 +22,7 @@ local Service = {}
 local LEASE_SECONDS = 600
 local RECHECK_SECONDS = 90
 local CACHE_SECONDS = 20
+local CONFIRM_TRIES = 5
 local pending: { [Player]: Pending } = {}
 local busy: { [Player]: boolean } = {}
 local rate: { [Player]: RateLimit.Bucket } = {}
@@ -127,7 +128,7 @@ local function mutate(bundle: Bundle, baseline: number?, write: (Ledger.State, n
 end
 
 local function record(player: Player, bundle: Bundle)
-	if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then
+	if player:GetAttribute("DevCommands") then -- vale também com o jogo no grupo
 		return -- o dono testando não gasta o estoque
 	end
 	local known = tallied[player]
@@ -328,6 +329,13 @@ function Service.start()
 			end
 			local hold = pending[player]
 			local owns = ownership(player, passId)
+			for attempt = 1, CONFIRM_TRIES do -- pagou: o Roblox pode levar uns segundos para confirmar
+				if not purchased or owns or player.Parent == nil then
+					break
+				end
+				task.wait(attempt)
+				owns = ownership(player, passId)
+			end
 			if owns ~= nil then
 				confirm(player, bundle, owns)
 			end

@@ -32,6 +32,7 @@ local RetentionConfig = require(Shared.Config.RetentionConfig)
 local Onboarding = require(Shared.Logic.Onboarding)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local Tutorial = require(Shared.Logic.Tutorial)
+local Loop = require(script.Parent.Loop)
 
 local IS_STUDIO = RunService:IsStudio()
 -- Studio grava em outro store: teste nunca mexe no save dos jogadores de verdade.
@@ -617,12 +618,9 @@ function PlayerData.init(onReady: (Player) -> ())
 	for _, player in Players:GetPlayers() do
 		task.spawn(added, player)
 	end
-	task.spawn(function()
-		while true do
-			task.wait(1)
-			for player in data do
-				tickFreeSkin(player, true)
-			end
+	Loop.every("PlayerData.freeSkin", 1, function()
+		for player in data do
+			tickFreeSkin(player, true)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)

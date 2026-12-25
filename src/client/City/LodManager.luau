@@ -279,12 +279,7 @@ function LodManager.dead(id: number): boolean
 	return rec ~= nil and rec.Dead
 end
 
-local function step()
-	local at = focus()
-	if at == nil or stepping then
-		return
-	end
-	stepping = true
+local function updateChunks(at: Vector3)
 	-- chunks que mudaram de faixa, mais perto primeiro
 	local changed: { { Chunk: Chunk, Band: Quality.Band, D: number } } = {}
 	for _, chunk in chunkList do
@@ -316,7 +311,20 @@ local function step()
 			end
 		end
 	end
+end
+
+local function step()
+	local at = focus()
+	if at == nil or stepping then
+		return
+	end
+	stepping = true
+	-- erro num modelo não pode deixar `stepping` preso: a cidade pararia de carregar até sair do jogo
+	local ok, err = pcall(updateChunks, at)
 	stepping = false
+	if not ok then
+		warn("[LodManager]", err)
+	end
 end
 
 -- Quantas peças cada faixa está mostrando agora (DevBench / medição).

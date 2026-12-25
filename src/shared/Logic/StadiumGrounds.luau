@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Quadra do estádio: tudo o que fica em volta do Stadium dentro dos bairros "Stadium" e "StadiumParking"
 -- (CityPlans). Medido em células na quadra real (CityConfig.StadiumGrounds), então não estica com a
 -- dificuldade: vagas do estacionamento, carros parados, guarita e cancela na entrada (leste), fonte com bola e

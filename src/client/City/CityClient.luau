@@ -807,11 +807,7 @@ local function applyEntries(entries: { Protocol.Entry }, animate: boolean, seq: 
 	end
 end
 
-local function resync()
-	if resyncing then
-		return
-	end
-	resyncing = true
+local function readSnapshot()
 	local remote = Remotes.func(Remotes.Names.Functions.CitySnapshot)
 	local snap: Protocol.Snapshot? = nil
 	for _ = 1, 20 do
@@ -852,7 +848,19 @@ local function resync()
 	else
 		warn("[CityClient] snapshot da cidade não chegou")
 	end
+end
+
+local function resync()
+	if resyncing then
+		return
+	end
+	resyncing = true
+	-- erro ao aplicar não pode deixar `resyncing` preso: os lotes seguintes ficariam em `pending` para sempre
+	local ok, err = pcall(readSnapshot)
 	resyncing = false
+	if not ok then
+		warn("[CityClient] falha ao sincronizar a cidade:", err)
+	end
 end
 
 local function onDelta(payload: unknown)

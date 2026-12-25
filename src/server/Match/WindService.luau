@@ -29,6 +29,7 @@ local TornadoService = require(script.Parent.TornadoService)
 local SkillService = require(script.Parent.SkillService)
 local OrbService = require(script.Parent.OrbService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local Loop = require(script.Parent.Parent.Loop)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
 local PaidRandom = require(script.Parent.Parent.PaidRandom)
 local PerkService = require(script.Parent.Parent.PerkService)
@@ -695,18 +696,8 @@ function WindService.start()
 		autoCrates[player] = nil
 		autoAmounts[player] = nil
 	end)
-	task.spawn(function()
-		while true do
-			task.wait(WindConfig.AutoCrateSeconds)
-			autoCrateTick()
-		end
-	end)
-	task.spawn(function()
-		while true do
-			task.wait(AUTO_TICK)
-			autoTick()
-		end
-	end)
+	Loop.every("WindService.autoCrate", WindConfig.AutoCrateSeconds, autoCrateTick)
+	Loop.every("WindService.auto", AUTO_TICK, autoTick)
 end
 
 return WindService

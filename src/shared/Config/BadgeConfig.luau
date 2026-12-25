@@ -55,7 +55,7 @@ local badges: { Badge } = {
 	},
 	{
 		Key = "Hurricane",
-		BadgeId = 0,
+		BadgeId = 65614578968838,
 		Attribute = "FormBest",
 		Min = 5,
 		Name = "Hurricane",
@@ -63,7 +63,7 @@ local badges: { Badge } = {
 	},
 	{
 		Key = "VoidStorm",
-		BadgeId = 0,
+		BadgeId = 3560367342038797,
 		Attribute = "FormBest",
 		Min = 12,
 		Name = "Void Storm",
@@ -71,7 +71,7 @@ local badges: { Badge } = {
 	},
 	{
 		Key = "Rebirth5",
-		BadgeId = 0,
+		BadgeId = 103302792979789,
 		Attribute = "Rebirths",
 		Min = 5,
 		Name = "Rebirth Expert",
@@ -79,7 +79,7 @@ local badges: { Badge } = {
 	},
 	{
 		Key = "MagmaTitan",
-		BadgeId = 0,
+		BadgeId = 165966491044474,
 		Attribute = "FormBest",
 		Min = 14,
 		Name = "Magma Titan",
@@ -87,7 +87,7 @@ local badges: { Badge } = {
 	},
 	{
 		Key = "Rebirth10",
-		BadgeId = 0,
+		BadgeId = 51623513693130,
 		Attribute = "Rebirths",
 		Min = 10,
 		Name = "Rebirth Master",

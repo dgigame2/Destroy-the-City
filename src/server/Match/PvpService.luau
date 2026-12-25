@@ -28,6 +28,7 @@ local TornadoService = require(script.Parent.TornadoService)
 local Leaderboards = require(script.Parent.Parent.Leaderboards)
 local ReviveState = require(script.Parent.Parent.ReviveState)
 local PlayerData = require(script.Parent.Parent.PlayerData)
+local Loop = require(script.Parent.Parent.Loop)
 
 local PvpService = {}
 
@@ -506,11 +507,7 @@ function PvpService.start()
 	Remotes.event(Remotes.Names.Events.Burst).OnServerEvent:Connect(onBurst)
 	Remotes.event(Remotes.Names.Events.PullCharge).OnServerEvent:Connect(onPullCharge)
 	Remotes.event(Remotes.Names.Events.Loaded).OnServerEvent:Connect(onLoaded)
-	task.spawn(function()
-		while true do
-			step(task.wait(TornadoConfig.Tick))
-		end
-	end)
+	Loop.every("PvpService", TornadoConfig.Tick, step)
 end
 
 return PvpService

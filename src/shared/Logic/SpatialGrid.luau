@@ -60,10 +60,13 @@ function SpatialGrid.remove(grid: Grid, id: number)
 	end
 end
 
+local MAX_COORD = 1e6 -- studs
+
 -- Ids cujo footprint cruza o círculo (x, z, raio), até `limit` (os mais perto primeiro).
 function SpatialGrid.queryCircle(grid: Grid, x: number, z: number, radius: number, limit: number?): { number }
 	local found: { { number } } = {}
-	if not (radius >= 0) then
+	-- posição vem do cliente: valor absurdo (exploit) faria o laço das células nunca acabar e congelar o servidor
+	if not (radius >= 0 and math.abs(x) < MAX_COORD and math.abs(z) < MAX_COORD) then
 		return {}
 	end
 	grid.Stamp += 1

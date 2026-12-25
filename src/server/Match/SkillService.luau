@@ -21,6 +21,7 @@ local Remotes = require(Shared.Remotes)
 local OrbService = require(script.Parent.OrbService)
 local PvpService = require(script.Parent.PvpService)
 local TornadoService = require(script.Parent.TornadoService)
+local Loop = require(script.Parent.Parent.Loop)
 
 local SkillService = {}
 
@@ -308,11 +309,7 @@ function SkillService.start()
 		boostToken[player] = nil
 	end)
 	Remotes.func(Remotes.Names.Functions.Special).OnServerInvoke = onSkill
-	task.spawn(function()
-		while true do
-			step(task.wait(TornadoConfig.Tick))
-		end
-	end)
+	Loop.every("SkillService", TornadoConfig.Tick, step)
 end
 
 return SkillService

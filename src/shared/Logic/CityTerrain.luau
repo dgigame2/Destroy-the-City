@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Chão da cidade como dados puros (testável fora do Roblox): cada tipo de célula vira blocos (juntando
 -- células vizinhas iguais num bloco só), faixas brancas nas ruas e na pista, a terra embaixo e o mar:
 --   * a terra (formato da costa da Logic/CityGen) fica em cima de uma base, que aparece como uma beirada

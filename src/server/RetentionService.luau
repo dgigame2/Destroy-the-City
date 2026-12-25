@@ -25,6 +25,7 @@ local ProductConfig = require(Shared.Config.ProductConfig)
 local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
+local Loop = require(script.Parent.Loop)
 local TornadoService = require(script.Parent.Match.TornadoService)
 local SkillService = require(script.Parent.Match.SkillService)
 local OrbService = require(script.Parent.Match.OrbService)
@@ -477,33 +478,30 @@ function RetentionService.start()
 		runtime[player] = nil
 	end)
 	-- relógio de jogo + publicação agrupada
-	task.spawn(function()
-		local last = os.clock()
-		while true do
-			task.wait(PUBLISH_EVERY)
-			local now = os.clock()
-			local dt = now - last
-			last = now
-			for player, r in runtime do
-				if inMatch(player) then
-					addProgress(player, "Minutes", dt / 60)
-				end
-				if counting(player) then
-					local before = r.Played
-					r.Played += dt
-					for _, gift in cfg.Gifts do -- presente ficou pronto agora: a UI fica sabendo já
-						if before < gift.Minutes * 60 and r.Played >= gift.Minutes * 60 then
-							r.Dirty = true
-						end
+	local last = os.clock()
+	Loop.every("RetentionService", PUBLISH_EVERY, function()
+		local now = os.clock()
+		local dt = now - last
+		last = now
+		for player, r in runtime do
+			if inMatch(player) then
+				addProgress(player, "Minutes", dt / 60)
+			end
+			if counting(player) then
+				local before = r.Played
+				r.Played += dt
+				for _, gift in cfg.Gifts do -- presente ficou pronto agora: a UI fica sabendo já
+					if before < gift.Minutes * 60 and r.Played >= gift.Minutes * 60 then
+						r.Dirty = true
 					end
 				end
-				local w = PlayerData.wind(player)
-				if w and (w.LoginDay ~= r.LoginDay or r.PublishedDay ~= today()) then
-					r.Dirty = true -- atualização no CLAIM ou na virada UTC, inclusive sem jogar
-				end
-				if r.Dirty and PlayerData.get(player) ~= nil then
-					publish(player)
-				end
+			end
+			local w = PlayerData.wind(player)
+			if w and (w.LoginDay ~= r.LoginDay or r.PublishedDay ~= today()) then
+				r.Dirty = true -- atualização no CLAIM ou na virada UTC, inclusive sem jogar
+			end
+			if r.Dirty and PlayerData.get(player) ~= nil then
+				publish(player)
 			end
 		end
 	end)

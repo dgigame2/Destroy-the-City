@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Regras espaciais do gerador planejado (puro, testável no Lune). Usa o catálogo (Config/ModelCatalog):
 --   * categoria de cada modelo e onde ele pode ficar (chão, bairro);
 --   * distância mínima entre modelos do mesmo grupo (índice espacial: não varre a cidade inteira);
