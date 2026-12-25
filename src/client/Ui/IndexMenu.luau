@@ -485,22 +485,23 @@ function IndexMenu.build(
 	local skillsHeight = (#TornadoConfig.Forms + 1) * 104 + 12
 	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 0 },
-		{ Name = "COSMETICS", Icon = icons.Skin, Height = 0 },
-		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
-		{ Name = "SKILLS", Icon = icons.Damage, Height = skillsHeight },
-		{ Name = "OBJECTS", Icon = icons.Chest, Height = 0 },
+		{ Name = "COSMETICS", Icon = UiConfig.ShopArt.CandySwirl, Height = 0 },
+		{ Name = "REBIRTHS", Icon = UiConfig.Icons.RebirthArrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
+		{ Name = "SKILLS", Icon = icons.Power, Height = skillsHeight },
+		{ Name = "OBJECTS", Icon = icons.Basket, Height = 0 },
 	}, 760, 584, "purple")
 	forms(fixedPane(window.Panes[1], "FormsContent"))
 	local skinsBody = fixedPane(window.Panes[2], "SkinsContent")
 	local wardrobeOnly = false -- aberta só para as skins (tutorial): sem as outras abas
 	-- COSMETICS: duas áreas, SKINS e TITLES, escolhidas pelos botões do topo
-	local TOP = 44
+	local C = IndexConfig.Cosmetics
+	local LEFT = C.Rail + C.Gap
 	local function host(name: string): Frame
 		local frame = Instance.new("Frame")
 		frame.Name = name
 		frame.BackgroundTransparency = 1
-		frame.Position = UDim2.fromOffset(0, TOP)
-		frame.Size = UDim2.new(1, 0, 1, -TOP)
+		frame.Position = UDim2.fromOffset(LEFT, 0)
+		frame.Size = UDim2.new(0, PW - LEFT, 1, 0)
 		frame.ZIndex = skinsBody.ZIndex
 		frame.Parent = skinsBody
 		return frame
@@ -513,26 +514,32 @@ function IndexMenu.build(
 	end, function()
 		return not wardrobeOnly
 	end, openBundle, openFree)
-	local refreshTitles = TitlesMenu.build(titlesHost, 524, function()
+	local refreshTitles = TitlesMenu.build(titlesHost, function()
 		return window.Root.Visible and skinsBody.Visible and titlesHost.Visible
 	end)
 	local areaTabs: { TextButton } = {}
 	local function showArea(titles: boolean)
 		skinsHost.Visible = not titles
 		titlesHost.Visible = titles
-		Menu.repaint(areaTabs[1], if titles then "windowIndexTile" else "purple", 10)
-		Menu.repaint(areaTabs[2], if titles then "purple" else "windowIndexTile", 10)
+		Menu.repaint(areaTabs[1], if titles then "windowIndexTile" else "purple", 12)
+		Menu.repaint(areaTabs[2], if titles then "purple" else "windowIndexTile", 12)
 		if titles then
 			refreshTitles()
 		else
 			refresh(nil)
 		end
 	end
-	for n, label in { "SKINS", "TITLES" } do
-		local tab = Menu.button(skinsBody, "windowIndexTile", 6 + (n - 1) * 166, 2, 160, TOP - 8, 10, function()
+	-- coluna à esquerda: os dois botões dividem a altura do painel
+	for n, area in { { "SKINS", UiConfig.FormIcons.Breeze }, { "TITLES", icons.NameTag } } do
+		local tab = Menu.button(skinsBody, "windowIndexTile", 0, 0, C.Rail, C.Rail, 12, function()
 			showArea(n == 2)
 		end)
-		Menu.label(tab, 80, Menu.mid(TOP - 8), label, 14)
+		tab.Position = UDim2.new(0, 6 + C.Rail / 2, (n - 1) / 2 + 0.25, if n == 1 then -2 else 2)
+		tab.Size = UDim2.new(0, C.Rail, 0.5, -4)
+		local art = Menu.icon(tab, area[2], 0, 0, 36)
+		art.Position = UDim2.new(0.5, 0, 0.5, -13)
+		local caption = Menu.label(tab, 0, 0, area[1], 12)
+		caption.Position = UDim2.new(0.5, 0, 0.5, 17)
 		areaTabs[n] = tab
 	end
 	showArea(false)
@@ -542,6 +549,9 @@ function IndexMenu.build(
 		areaTabs[2].Visible = not only
 		if only then
 			showArea(false)
+		end
+		for _, frame in { skinsHost, titlesHost } do
+			frame.Position = UDim2.fromOffset(if only then LEFT / 2 else LEFT, 0) -- sem a coluna, centraliza
 		end
 		window.SetTabsVisible(not only)
 	end

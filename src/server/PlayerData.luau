@@ -458,8 +458,11 @@ local function release(player: Player, shutdown: number?)
 	pendingFinal[player.UserId] = true
 	if resetOnLeave[player] then
 		resetOnLeave[player] = nil
-		data[player] = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
-		data[player].NoPasses = true
+		local old = data[player]
+		local entry = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
+		entry.Receipts = old and old.Receipts or entry.Receipts -- sem os recibos, compra antiga era entregue de novo
+		entry.NoPasses = true
+		data[player] = entry
 	end
 	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
 		-- só acontece com o DataStore fora do ar durante todo o prazo: fica o último save que deu certo
@@ -501,6 +504,18 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 	player:SetAttribute("TornadoLevel", level)
 	player:SetAttribute("TornadoXp", xp)
 	player:SetAttribute("Rebirths", rebirths)
+end
+
+-- Só o /skiptutorial (teste) chama. O atributo TutorialSkipped faz o cliente largar o tutorial na hora.
+function PlayerData.skipTutorial(player: Player): boolean
+	local entry = editable(player)
+	if entry == nil then
+		return false
+	end
+	entry.Tutorial = true
+	player:SetAttribute("TutorialDone", true)
+	player:SetAttribute("TutorialSkipped", true)
+	return true
 end
 
 -- Esta compra com Robux já foi entregue (está nos recibos)?

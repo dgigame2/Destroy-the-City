@@ -33,22 +33,27 @@ return table.freeze({
 			table.freeze({ 200, 90, 255 }), -- tamanho
 		}),
 	}),
-	-- SKINS: prévia à esquerda (setas dos lados); à direita opções em 2 colunas, estado e botão embaixo
-	Skins = table.freeze({
-		Arrow = 48,
-		Edge = 8, -- borda da prévia
-		PreviewSide = 110, -- modelo (painel de 166 menos as 2 linhas)
-		Line = 28, -- linha do nome (em cima) e do aviso (embaixo)
-		Cols = 2,
-		OptionH = 48,
-		Gap = 4,
-		OptionIcon = 34,
+	-- COSMETICS: coluna SKINS/TITLES, detalhe (com o botão embaixo) e grade de cartões com a altura toda.
+	-- Rail + Gap + Detail + Gap + lista = 536. Menor altura de painel = 166.
+	Cosmetics = table.freeze({
+		Rail = 92,
+		Gap = 8,
+		Detail = 204,
 		ActionH = 48,
-		StateH = 18, -- linha de estado logo acima do botão
-		ScrollBar = 10, -- largura reservada à barra de rolagem das listas (SKINS e TITLES)
+		Arrow = 48,
+		Edge = 6, -- borda da prévia até a seta
+		Line = 14, -- margem do modelo em cima (linha do nome); embaixo são 28
+		PreviewSide = 72, -- arte 2D / Paintball na prévia (painel de 114 menos as linhas)
+		Cols = 2,
+		CardGap = 6,
+		Pad = 3, -- folga na lista para o contorno e o crescimento no mouse não cortarem
+		ScrollBar = 8,
+		SkinRows = 2, -- linhas visíveis (mais que isso rola)
+		SkinMaxH = 124,
+		TitleRows = 3,
+		TitleMaxH = 76,
+		Lock = 18,
 	}),
-	-- TITLES (aba COSMETICS): cartões em 2 colunas; botão EQUIP/UNEQUIP embaixo
-	Titles = table.freeze({ Cols = 2, CellH = 60, Gap = 6, ActionH = 48, StateH = 22, NameSize = 15, HowSize = 10 }),
 	Rarity = table.freeze({
 		Common = "gray",
 		Uncommon = "green",

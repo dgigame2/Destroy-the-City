@@ -39,6 +39,11 @@ function IndexLayout.grid(width: number, count: number, cols: number, cellH: num
 	return cells, if rows == 0 then 0 else rows * cellH + (rows - 1) * gap
 end
 
+-- Altura do cartão para `rows` linhas encherem `h`; acima de `max` para de crescer.
+function IndexLayout.cardHeight(h: number, rows: number, gap: number, max: number): number
+	return math.min((h - gap * (rows - 1)) / rows, max)
+end
+
 -- Grade com rolagem vertical: células quadradas de lado >= c.Tile, encostadas na barra. Devolve células e altura total.
 function IndexLayout.scrollTiles(w: number, count: number, c: Tiles): ({ Rect }, number)
 	local usable = w - 2 * (c.ScrollBar or 0) -- barra + o mesmo respiro

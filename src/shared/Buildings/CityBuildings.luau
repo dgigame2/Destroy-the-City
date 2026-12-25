@@ -549,13 +549,59 @@ function CityBuildings.FireStation(V)
 	local boxes = {
 		box(20, 9, 14, 0, 0, 0, "Red"),
 		box(21, 0.6, 15, 0, 9, 0, "Trim"),
-		box(5, 7, 5, 6, 9.6, 3, "Red"),
-		box(6, 0.6, 6, 6, 16.6, 3, "Roof"),
-		box(5.4, 5.4, 0.4, -5, 0, -7.2, "Garage"),
-		box(5.4, 5.4, 0.4, 2, 0, -7.2, "Garage"),
+		-- laje escura e parapeito vermelho com capa branca
+		box(19.2, 0.2, 13.2, 0, 9.6, 0, "Metal"),
+		box(20.6, 1, 0.7, 0, 9.6, -6.95, "Red"),
+		box(20.6, 1, 0.7, 0, 9.6, 6.95, "Red"),
+		box(0.7, 1, 13.2, -9.95, 9.6, 0, "Red"),
+		box(0.7, 1, 13.2, 9.95, 9.6, 0, "Red"),
+		box(21, 0.3, 0.9, 0, 10.6, -6.95, "Trim"),
+		box(21, 0.3, 0.9, 0, 10.6, 6.95, "Trim"),
+		box(0.9, 0.3, 13, -9.95, 10.6, 0, "Trim"),
+		box(0.9, 0.3, 13, 9.95, 10.6, 0, "Trim"),
+		-- torre de mangueiras: fuste com janelas estreitas, mirante e telhado em degraus
+		box(5, 4.2, 5, 6, 9.8, 3, "Red"),
+		box(1.2, 2.6, 0.3, 6, 10.8, 0.35, "Window"),
+		box(0.3, 2.6, 1.2, 3.35, 10.8, 3, "Window"),
+		box(0.3, 2.6, 1.2, 8.65, 10.8, 3, "Window"),
+		box(5.6, 0.4, 5.6, 6, 14, 3, "Trim"),
+		box(3.8, 1.4, 3.8, 6, 14.4, 3, "Window"),
+		box(5.8, 0.5, 5.8, 6, 15.8, 3, "Trim"),
+		box(5, 0.5, 5, 6, 16.3, 3, "Red"),
+		box(3, 0.4, 3, 6, 16.8, 3, "Red"),
+		-- porta de gente, janela em cima e placa
 		box(2, 3.4, 0.4, 7.8, 0, -7.2, "Door"),
-		box(12, 1.6, 0.4, -1.5, 6.4, -7.2, "Sign"),
+		box(2, 1.6, 0.3, 7.8, 4.4, -7.15, "Window"),
+		box(12, 1.6, 0.4, -1.5, 6.4, -7.2, "WallWhite"),
 	}
+	for _, x in { -3.7, -1.5, 0.7 } do
+		table.insert(boxes, box(1.6, 0.8, 0.1, x, 6.8, -7.45, "Red"))
+	end
+	for _, x in { 3.7, 8.3 } do
+		V.add(boxes, box(0.6, 1.4, 0.6, x, 14.4, 0.7, "Red"), box(0.6, 1.4, 0.6, x, 14.4, 5.3, "Red"))
+	end
+	-- portas de garagem em faixas brancas e vermelhas, com moldura branca
+	for _, x in { -5, 2 } do
+		for i = 0, 5 do
+			local role = if i % 2 == 0 then "WallWhite" else "Red"
+			table.insert(boxes, box(5.4, 0.9, 0.4, x, i * 0.9, -7.2, role))
+		end
+		V.add(
+			boxes,
+			box(0.4, 5.4, 0.5, x - 2.9, 0, -7.25, "Trim"),
+			box(0.4, 5.4, 0.5, x + 2.9, 0, -7.25, "Trim"),
+			box(6.2, 0.4, 0.5, x, 5.4, -7.25, "Trim")
+		)
+	end
+	-- janelas nas laterais e nos fundos
+	for _, k in { -4, 0, 4 } do
+		V.add(
+			boxes,
+			box(0.3, 2.4, 2, -10.15, 3.6, k, "Window"),
+			box(0.3, 2.4, 2, 10.15, 3.6, k, "Window"),
+			box(2.4, 2.4, 0.3, k * 1.5, 3.6, 7.15, "Window")
+		)
+	end
 	return { Name = "FireStation", Tier = 5, Boxes = boxes }
 end
 

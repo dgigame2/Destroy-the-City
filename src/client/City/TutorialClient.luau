@@ -636,6 +636,10 @@ local function run(player: Player, playerGui: Instance)
 		accum = 0
 
 		local level, xp, rebirths = progress()
+		local skipped = player:GetAttribute("TutorialSkipped") == true
+		if skipped and not done then
+			done, revealAt = true, -math.huge
+		end
 		if level > lastLevel and not done then
 			evolved, evolvedAt = true, t
 		end
@@ -695,7 +699,7 @@ local function run(player: Player, playerGui: Instance)
 		if not revealed then
 			local since = if revealAt then t - revealAt - C.RecapSeconds else -1
 			local open = {}
-			for _, key in Tutorial.unlocked(C.Reveal, since, if rebirths > 0 then math.huge else level) do
+			for _, key in Tutorial.unlocked(C.Reveal, since, if rebirths > 0 or skipped then math.huge else level) do
 				open[key] = true
 			end
 			local missing = false

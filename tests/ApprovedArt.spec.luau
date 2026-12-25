@@ -6,7 +6,7 @@ local OrbitModels = require("../src/shared/Config/OrbitModels")
 local WindConfig = require("../src/shared/Config/WindConfig")
 
 return function(t)
-	t.test("102 art prefabs correspond exactly to existing city templates", function()
+	t.test("101 art prefabs correspond exactly to existing city templates", function()
 		local count = 0
 		for name, key in City do
 			t.equal(key, "DE_City_" .. name)
@@ -14,7 +14,7 @@ return function(t)
 			t.truthy(#Templates[name].Boxes > 0)
 			count += 1
 		end
-		t.equal(count, 102)
+		t.equal(count, 101)
 		t.equal(City.Hydrant, "DE_City_Hydrant")
 		t.equal(City.Lounger, "DE_City_Lounger")
 		t.equal(City.Seesaw, "DE_City_Seesaw")
