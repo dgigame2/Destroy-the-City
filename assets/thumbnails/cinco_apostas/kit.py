@@ -161,7 +161,7 @@ def camera(loc, alvo, lente=35, rolar=0):
     bpy.context.scene.camera = c
 
 
-def render(saida, larg=640, amostras=24, quadrado=False):
+def render(saida, larg=640, amostras=24, quadrado=False, meia=False, cru=False):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     p = bpy.context.preferences.addons["cycles"].preferences
@@ -170,11 +170,12 @@ def render(saida, larg=640, amostras=24, quadrado=False):
     for d in p.devices:
         d.use = d.type != "CPU"
     s.cycles.device = "GPU"
-    s.cycles.samples, s.cycles.use_denoising = amostras, True
+    s.cycles.samples, s.cycles.use_denoising = amostras, not cru
+    s.cycles.filter_width = .01 if cru else 1.5
     s.cycles.max_bounces = 4
     s.cycles.transparent_max_bounces = 12
-    s.view_settings.view_transform = "Standard"
-    s.render.resolution_x, s.render.resolution_y = larg, larg if quadrado else larg * 9 // 16
+    s.view_settings.view_transform = "Raw" if cru else "Standard"
+    s.render.resolution_x, s.render.resolution_y = larg // 2 if meia else larg, larg if quadrado else larg * 9 // 16
     s.render.image_settings.file_format = "PNG"
     s.render.filepath = str(saida)
     bpy.ops.render.render(write_still=True)
