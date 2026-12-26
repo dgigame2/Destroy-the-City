@@ -11,6 +11,8 @@
 --   /max /all     tudo: rebirth e nível máximos, objetos 5★ (o último de cada caixa em 4★ para o AUTO OPEN abrir), 3 slots, Scrap, Gears, skins e compras do Shop
 --   /resetdata    zera o SEU save (vale ao sair e entrar de novo)
 --   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
+--   /group        faz de conta que você não está no grupo (o pop-up aparece parado por 10 s; volta ao reentrar)
+--   /restricted   liga/desliga: faz de conta que o Roblox bloqueia caixa paga para você (e que nunca comprou Scrap)
 --   /spd N        velocidade do tornado x N (1 = normal, vale até sair)
 
 local Players = game:GetService("Players")
@@ -38,6 +40,7 @@ local WindService = require(script.Parent.WindService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local PerkService = require(script.Parent.Parent.PerkService)
 local Grants = require(script.Parent.Parent.Grants)
+local PaidRandom = require(script.Parent.Parent.PaidRandom)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
 
 local DevCommands = {}
@@ -126,6 +129,21 @@ add("rebirths", function(player, arg)
 		return "Use: /rebirths 2"
 	end
 	return setProgress(player, nil, nil, count)
+end)
+
+add("group", function(player)
+	player:SetAttribute("GroupXp", 1)
+	return "Stand still to see the group pop-up"
+end)
+
+add("restricted", function(player)
+	local on = not PaidRandom.confirmed(player)
+	local entry = PlayerData.get(player)
+	if entry and on then
+		entry.Perks.PaidScrap = false -- conta bloqueada que nunca comprou Scrap
+	end
+	PaidRandom.simulate(player, on)
+	return if on then "Paid random items: RESTRICTED" else "Paid random items: allowed"
 end)
 
 add("heal", function(player)

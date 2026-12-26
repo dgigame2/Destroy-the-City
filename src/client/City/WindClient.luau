@@ -9,6 +9,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Track = require(script.Parent.Parent.Track)
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
@@ -30,6 +31,7 @@ local UiLayout = require(Shared.Logic.UiLayout)
 local Prices = require(Shared.Logic.Prices)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
+local SfxConfig = require(Shared.Config.SfxConfig)
 local CrateOpenConfig = require(Shared.Config.CrateOpenConfig)
 local OnboardingConfig = require(Shared.Config.OnboardingConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
@@ -319,7 +321,7 @@ local function onFx(userId: number, id: string, x: number, z: number, radius: nu
 	end
 	local own = userId == localPlayer.UserId
 	if own then
-		Feedback.play("WindFx", { NoNumber = true })
+		Feedback.play(SfxConfig.Objects[id] or "WindFx", { NoNumber = true })
 	end
 	local visual = visuals[owner]
 	local object = objectOf(id)
@@ -538,6 +540,7 @@ local function buildUi()
 	window.Active = true
 	window.ZIndex = 20
 	Style.paint(window, "windowObjects", 26)
+	Style.flat(window)
 	window.Parent = gui
 	local windowLook, attachStage = WindowFx.stage()
 	local panel = Motion.panel(window, windowLook)
@@ -713,6 +716,7 @@ local function buildUi()
 	local picked: string? = nil -- objeto que o jogador tocou na grade (a seta das Gears espera por isso)
 	local grid = ObjectGrid.build(tiles, look.Tiles, false, function(id)
 		picked = id
+		Track.send("Guide", "Picked object")
 		selectObject(id)
 		refresh()
 	end)
@@ -800,6 +804,9 @@ local function buildUi()
 		list.Visible = name == "inventory"
 		cratesPane.Visible = name == "crates"
 		if name == "crates" then
+			if window.Visible then
+				Track.send("Menu", "CRATES")
+			end
 			task.defer(focusNewest)
 		end
 		for tabName, tab in tabButtons do
@@ -1197,10 +1204,7 @@ local function buildUi()
 			name.TextXAlignment = Enum.TextXAlignment.Left
 		end
 		name.TextScaled = true
-		local nameLimit = name:FindFirstChildOfClass("UITextSizeConstraint")
-		if nameLimit then
-			nameLimit.MaxTextSize = if rows then 22 else 26
-		end
+		Style.capText(name, if rows then 22 else 26)
 		name.ZIndex = 44
 		name.Parent = card
 		local tag = Style.heavy(
@@ -1216,10 +1220,7 @@ local function buildUi()
 			tag.TextXAlignment = Enum.TextXAlignment.Left
 		end
 		tag.TextScaled = true
-		local tagLimit = tag:FindFirstChildOfClass("UITextSizeConstraint")
-		if tagLimit then
-			tagLimit.MaxTextSize = if rows then 22 else 26
-		end
+		Style.capText(tag, if rows then 22 else 26)
 		tag.ZIndex = 44
 		tag.Parent = card
 		decorate(card, icon, result.Result, rows, instant, tint, result.Id)
@@ -1471,6 +1472,7 @@ local function buildUi()
 				end
 				return
 			end
+			Track.send("Guide", "Crate animation done")
 			if scene then
 				scene.Finish()
 				placed = count
@@ -1525,6 +1527,7 @@ local function buildUi()
 				nextHit.Parent = overlay
 				nextHit.Activated:Once(function()
 					if mine == gen then
+						Track.send("Guide", "Passed crate result")
 						overlay.Visible = false
 						opening = false
 					end
@@ -1599,6 +1602,7 @@ local function buildUi()
 			okHit.Parent = overlay
 			okHit.Activated:Once(function()
 				if mine == gen then
+					Track.send("Guide", "Passed crate result")
 					overlay.Visible = false
 					opening = false
 					if (localPlayer:GetAttribute("Rebirths") or 0) == cfg.UnlockRebirths or coach.Step == "equip" then
@@ -1693,8 +1697,8 @@ local function buildUi()
 			return
 		end
 		-- Attributes drive the hint. Only WindCrate decides payment; a stale balance cannot block it.
-		if localPlayer:GetAttribute("PaidRandomRestricted") == true then
-			InterfaceController.toast("CRATES ARE NOT AVAILABLE FOR YOU")
+		if localPlayer:GetAttribute("CratesBlocked") == true then
+			InterfaceController.toast(WindConfig.CrateBlocked)
 			return
 		end
 		-- The opening animation and skip button stay hidden until the server confirms.
@@ -1847,7 +1851,7 @@ local function buildUi()
 		return okCall and success == true
 	end
 	local function autoOpenClick(crateId: string)
-		if localPlayer:GetAttribute("PaidRandomRestricted") == true then
+		if localPlayer:GetAttribute("CratesBlocked") == true then
 			return
 		end
 		if not ownsAuto() then
@@ -1939,6 +1943,7 @@ local function buildUi()
 		Lock: TextLabel,
 		Chips: { { Chip: Frame, Icon: ImageLabel, Text: TextLabel, Rarity: TextLabel } },
 		Buys: { ImageButton },
+		Blocked: ImageButton,
 		Auto: PassSwitch.Switch?,
 		PaidNote: TextLabel?,
 		AutoFits: boolean?,
@@ -2111,6 +2116,23 @@ local function buildUi()
 				end)
 			end
 		end
+		-- item aleatório pago proibido para este jogador: no lugar dos BUY, um botão apagado que diz por quê
+		local blocked, blockedText =
+			Style.artButton("Blocked", art.Other, WindConfig.CrateBlocked, UDim2.new(1, -16, 0, 56), 20)
+		blocked.AnchorPoint = Vector2.new(0.5, 1)
+		blocked.Position = UDim2.new(0.5, 0, 1, -8)
+		blocked.ZIndex = 25
+		blocked.Interactable = false
+		blocked.Visible = false
+		blockedText.ZIndex = 26
+		blockedText.AnchorPoint = Vector2.new(0.5, 0.5)
+		blockedText.Position = UDim2.fromScale(0.5, 0.5)
+		blockedText.Size = UDim2.new(1, -20, 1, -12)
+		blockedText.TextScaled = true
+		blockedText.TextWrapped = true
+		blockedText.TextXAlignment = Enum.TextXAlignment.Center
+		blocked.Parent = card
+		view.Blocked = blocked
 		-- AUTO OPEN (passe AutoCrate): vale para esta caixa; sem o passe mostra OFF e o clique abre a compra
 		if paid then
 			local note =
@@ -2126,12 +2148,6 @@ local function buildUi()
 			auto.Hit.Activated:Connect(function()
 				autoOpenClick(crateDef.Id)
 			end)
-		end
-		-- sem studs no fundo do cartão (e na barra do AUTO OPEN): esconde a textura; o brilho (Glint) é filho dela
-		for _, d in card:GetDescendants() do
-			if d.Name == "Studs" and d:IsA("ImageLabel") then
-				d.ImageTransparency = 1
-			end
 		end
 		table.insert(crateViews, view)
 	end
@@ -2225,6 +2241,8 @@ local function buildUi()
 				entry.Text.TextSize = if c then 17 else 20
 				entry.Rarity.TextSize = if c then 11 else 12
 			end
+			v.Blocked.Size = UDim2.new(1, -16, 0, if c then K.BuyH else m.BuyH)
+			v.Blocked.Position = UDim2.new(0.5, 0, 1, -m.Bottom)
 			for _, buy in v.Buys do
 				buy.Size = UDim2.new(buy.Size.X.Scale, buy.Size.X.Offset, 0, if c then K.BuyH else m.BuyH)
 				buy.Position = UDim2.new(buy.Position.X.Scale, buy.Position.X.Offset, 1, -m.Bottom)
@@ -2328,11 +2346,7 @@ local function buildUi()
 		label.Size = UDim2.new(1, -textX - look.Pad, 0, look.NameH)
 		label.TextWrapped = false
 		label.TextScaled = true
-		local nameLimit = label:FindFirstChildOfClass("UITextSizeConstraint")
-		if nameLimit then
-			nameLimit.MinTextSize = 13
-			nameLimit.MaxTextSize = 28
-		end
+		Style.capText(label, 28, 13)
 		label.ZIndex = 25
 		label.Parent = row
 		local ar = UiConfig.EmojiArt
@@ -2388,11 +2402,7 @@ local function buildUi()
 		sub.ZIndex = 25
 		sub.TextWrapped = true
 		sub.TextScaled = true
-		local subMax = sub:FindFirstChildOfClass("UITextSizeConstraint")
-		if subMax then
-			subMax.MinTextSize = 13
-			subMax.MaxTextSize = 22
-		end
+		Style.capText(sub, 22, 13)
 		sub.Parent = row
 		local pieces = Style.heavy("Pieces", "", 15)
 		pieces.TextXAlignment = Enum.TextXAlignment.Left
@@ -2511,7 +2521,7 @@ local function buildUi()
 		Style.shopCaption(row.Text, id == art.RobuxBuy)
 	end
 
-	-- selo (bolinha, MenuFx.badge) do botão OBJECTS: objeto novo ainda não visto (até abrir a janela), objeto que dá para subir
+	-- selo (número, MenuFx.badge) do botão OBJECTS: objeto novo ainda não visto (até abrir a janela), objeto que dá para subir
 	-- de estrela com os Gears que o jogador tem, ou caixa que dá para comprar com o Scrap. Abrir a janela marca TUDO como
 	-- visto: a bolinha só volta com novidade (objeto, estrela ou caixa que ainda não estava ao alcance). Só na sessão.
 	local seen = { Objects = Seen.new(), Todo = Seen.new() }
@@ -2548,7 +2558,7 @@ local function buildUi()
 				table.insert(todo, `gear:{id}:{mine.Stars}`)
 			end
 		end
-		if localPlayer:GetAttribute("PaidRandomRestricted") ~= true then
+		if localPlayer:GetAttribute("CratesBlocked") ~= true then
 			for _, buy in crateButtons do
 				if buy.Open and scrap >= buy.Cost then
 					table.insert(todo, "crate:" .. buy.Id)
@@ -2559,14 +2569,14 @@ local function buildUi()
 			seen.Objects.mark(lastOwned)
 			seen.Todo.mark(todo)
 		end
-		MenuFx.badge(openHit, "dot", seen.Objects.count(lastOwned) + seen.Todo.count(todo))
+		MenuFx.badge(openHit, "count", seen.Objects.count(lastOwned) + seen.Todo.count(todo))
 		-- First affordable Scrap crate: one nonblocking hint, not a reward banner.
 		local ready = localPlayer:GetAttribute("Entered") == true
 			and localPlayer:GetAttribute("InMatch") == true
 			and ((localPlayer:GetAttribute("Hp") :: number?) or 0) > 0
 			and localPlayer:GetAttribute("TutorialDone") == true
 			and localPlayer:GetAttribute("TutorialActive") ~= true
-			and localPlayer:GetAttribute("PaidRandomRestricted") == false
+			and localPlayer:GetAttribute("CratesBlocked") == false
 			and localPlayer:GetAttribute("AutoCrate") == nil
 			and (coach.Step == nil or coach.Step == "complete")
 		local access = { Legacy = data.Legacy == true, Scrap = scrap, PurchasedCrates = data.PurchasedCrates }
@@ -2645,8 +2655,8 @@ local function buildUi()
 			view.Caption.Text = if buyable then `{Style.Robux} {priceOf(slotProduct)}` else `SLOT {i}`
 			Style.shopCaption(view.Caption, view.PriceBack.Visible)
 		end
-		-- sem permissão para caixa paga (PolicyService, servidor): o BUY some (as ODDS continuam à vista)
-		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
+		-- sem permissão para caixa paga (PolicyService, servidor): Blocked no lugar do BUY (as ODDS continuam à vista)
+		local restricted = localPlayer:GetAttribute("CratesBlocked") == true
 		local rebirthsNow = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 		local access = { Legacy = data.Legacy == true }
 		for index, view in crateViews do
@@ -2655,11 +2665,14 @@ local function buildUi()
 			local open = Wind.canBuy(cfg, access :: any, def, rebirthsNow)
 			view.Lock.Visible = not open
 			syncAuto(view, def, open and not restricted)
+			local blocked = restricted
+			if paid then -- OP CRATE: paga com Robux, vale a regra do Roblox direto
+				blocked = localPlayer:GetAttribute("PaidRandomRestricted") ~= false
+			end
+			view.Blocked.Visible = open and blocked
 			view.Icon.ImageColor3 = if open then Color3.new(1, 1, 1) else Color3.fromRGB(120, 120, 130)
 			for _, buy in view.Buys do
-				buy.Visible = open
-					and not restricted
-					and (not paid or localPlayer:GetAttribute("PaidRandomRestricted") == false)
+				buy.Visible = open and not blocked
 			end
 			for _, entry in crateButtons do
 				if entry.Button.Parent == view.Card then
@@ -2675,7 +2688,7 @@ local function buildUi()
 			data,
 			scrap,
 			gears,
-			localPlayer:GetAttribute("PaidRandomRestricted"),
+			localPlayer:GetAttribute("CratesBlocked"),
 			cratesPane.Visible,
 			level,
 			picked
@@ -2811,8 +2824,7 @@ local function buildUi()
 		scrapLine.Size = UDim2.fromOffset(width, dock.WalletRow)
 		gearLine.Size = UDim2.fromOffset(width, dock.WalletRow)
 		local owned, seconds = PaintballOffer.state()
-		local dockY, _, dockScale =
-			PaintballOffer.desktopDock(area.Y, d, dock, not touch and not owned and seconds ~= nil)
+		local dockY, _, dockScale = PaintballOffer.desktopDock(area.Y, d, dock, not touch and (owned or seconds ~= nil))
 		openScale.Scale = dockScale
 		local r = UiLayout.leftMenu(d.Horizontal, dock, touch, d.Compact).Objects
 		openHit.Position =
@@ -2826,7 +2838,7 @@ local function buildUi()
 		if area.X <= 0 or area.Y <= 0 then
 			return
 		end
-		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / H)
+		local full = math.min((area.X - 16) / W, (area.Y - 16) / H) -- tela grande: a janela cresce junto
 		local c = full < WindConfig.Compact.Below
 		applyLayout(c, area)
 		panel.Fit(Style.compact(if c then compactScale(area) else full, UiConfig.WindowFloor))
@@ -2852,7 +2864,7 @@ local function buildUi()
 			-- diz também para que serve o Scrap (no rebirth 0 ele ainda não aparece); sem caixa paga, só o requisito
 			Feedback.play("Denied", { NoNumber = true })
 			InterfaceController.toast(
-				if localPlayer:GetAttribute("PaidRandomRestricted") == true
+				if localPlayer:GetAttribute("CratesBlocked") == true
 					then `REQUIRES REBIRTH {cfg.UnlockRebirths}`
 					else `REBIRTH {cfg.UnlockRebirths} OPENS OBJECTS: BUY THEM WITH SCRAP`,
 				nil,
@@ -2864,6 +2876,7 @@ local function buildUi()
 			hideObjects()
 		else
 			local function show()
+				Track.send("Menu", "OBJECTS")
 				panel.Show()
 				localPlayer:SetAttribute("TutorialObjectsOpened", true)
 				refresh()
@@ -2947,12 +2960,12 @@ local function buildUi()
 			end
 			for index, def in cfg.Crates do
 				if def.Id == coach.OfferCrate then
-					local buy = crateViews[index].Buys[1]
-					local x, width = buy.AbsolutePosition.X, buy.AbsoluteSize.X
+					local buy, card = crateViews[index].Buys[1], crateViews[index].Card -- o anel contorna o card inteiro
+					local x, width = card.AbsolutePosition.X, card.AbsoluteSize.X
 					local left = cratesPane.AbsolutePosition.X
 					local right = left + cratesPane.AbsoluteWindowSize.X
 					if buy.Visible and x >= left and x + width <= right then
-						return crateOfferStep("NewCrateBuy", buy)
+						return crateOfferStep("NewCrateBuy", card)
 					end
 					break -- player can scroll away; never point through clipped cards
 				end
@@ -2981,6 +2994,7 @@ local function buildUi()
 	end)
 	window:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.Visible then
+			Track.send("Guide", "Closed OBJECTS")
 			if coach.OfferOpened then
 				stopCrateOffer()
 			end
@@ -2994,6 +3008,7 @@ local function buildUi()
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("PaidRandomRestricted"):Connect(refresh)
+	localPlayer:GetAttributeChangedSignal("CratesBlocked"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal(CrateStripConfig.Auto.Attribute):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("Passes"):Connect(refresh)
 	localPlayer:GetAttributeChangedSignal("InMatch"):Connect(refresh)

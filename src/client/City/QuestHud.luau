@@ -24,6 +24,7 @@ local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local Track = require(script.Parent.Parent.Track)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 
 local look = UiConfig.QuestHud
@@ -346,6 +347,11 @@ function QuestHud.init()
 	arrow.Name = "Toggle"
 	arrow.ZIndex = 7
 	local tab = Hud.block(arrow, "Tab", "orange", 0, 0, look.Tab, look.HeaderH, 10, 1)
+	for _, d in tab:GetDescendants() do
+		if d.Name == "Halftone" then -- na aba pequena os pontinhos pareciam "..."
+			d:Destroy()
+		end
+	end
 	local tabIcon = Menu.icon(arrow, look.HeaderIcon, look.Tab * 0.64, look.HeaderH / 2, look.HeaderH - 5)
 	tabIcon.ZIndex = 8
 	local back = rounded(arrow, look.Arrow, look.Arrow, Color3.fromRGB(20, 22, 40), 8)
@@ -454,6 +460,7 @@ function QuestHud.init()
 		collapsed = not collapsed
 		if not collapsed then
 			localPlayer:SetAttribute("TutorialQuestsOpened", true)
+			Track.send("Guide", "Opened QUESTS")
 		end
 		applyCollapse(true)
 	end)

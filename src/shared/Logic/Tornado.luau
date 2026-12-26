@@ -164,6 +164,17 @@ function Tornado.radius(cfg: Config, level: number): number
 	return grow(cfg, cfg.Radius.Base, cfg.Radius.Growth, cfg.Infinite.Radius, level)
 end
 
+-- Tamanho de pessoas/orbs para este tornado: Min no nível 1, Max no raio máximo (em escala log: cada nível soma igual).
+function Tornado.worldScale(cfg: any, radius: number): number
+	local u = math.log(radius / cfg.Radius.Base) / math.log(cfg.Infinite.Radius.Max / cfg.Radius.Base)
+	return cfg.WorldScale.Min + (cfg.WorldScale.Max - cfg.WorldScale.Min) * math.clamp(u, 0, 1)
+end
+
+-- anda de `current` até `target` sem passar de `maxStep`
+function Tornado.approach(current: number, target: number, maxStep: number): number
+	return current + math.clamp(target - current, -maxStep, maxStep)
+end
+
 -- A esfera cobre o funil mesmo quando a câmera gira ou inclina.
 function Tornado.cameraDistance(halfHeight: number, outerRadius: number, verticalFov: number, aspect: number): number
 	local verticalSlope = math.tan(math.rad(verticalFov) / 2)
@@ -182,7 +193,7 @@ function Tornado.walkSpeed(cfg: Config, level: number, rebirths: number?): numbe
 	return grow(cfg, cfg.WalkSpeed.Base, cfg.WalkSpeed.Growth, cfg.Infinite.WalkSpeed, level) + perk
 end
 
--- SKIP EVOLVE (Robux): nível em que começa a próxima forma, se os rebirths já deixam chegar lá. nil = não dá.
+-- REVIVE & EVOLVE (Robux): nível em que começa a próxima forma, se os rebirths já deixam chegar lá. nil = não dá.
 function Tornado.skipTarget(cfg: Config, level: number, rebirths: number): number?
 	local upcoming = cfg.Forms[Tornado.form(cfg, level) + 1]
 	if upcoming == nil or upcoming.From > Tornado.maxLevel(cfg, rebirths) then
@@ -191,15 +202,22 @@ function Tornado.skipTarget(cfg: Config, level: number, rebirths: number): numbe
 	return upcoming.From
 end
 
--- O que o SKIP EVOLVE (compra) faz: "Evolve" (vai para o nível `Target`), "Fill" (forma bloqueada por rebirth: enche a
--- barra até `Xp`) ou "None" (barra já cheia e nada a pular: quem chama paga em Scrap, a compra nunca entrega zero).
+-- O que a compra faz: "Evolve" (vai para o nível `Target`), "Fill" (preso no rebirth: enche a barra até `Xp`) ou
+-- "None" (barra já cheia e nada a pular: quem chama paga em Scrap, a compra nunca entrega zero).
+-- SKIP LVL sobe 1 nível; `wholeForm` (REVIVE & EVOLVE) vai direto para a próxima forma.
 function Tornado.skipPlan(
 	cfg: Config,
 	level: number,
 	xp: number,
-	rebirths: number
+	rebirths: number,
+	wholeForm: boolean?
 ): { Kind: string, Target: number?, Xp: number? }
-	local target = Tornado.skipTarget(cfg, level, rebirths)
+	local target: number? = nil
+	if wholeForm then
+		target = Tornado.skipTarget(cfg, level, rebirths)
+	elseif level < Tornado.maxLevel(cfg, rebirths) then
+		target = level + 1
+	end
 	if target ~= nil then
 		return { Kind = "Evolve", Target = target }
 	end
@@ -208,6 +226,13 @@ function Tornado.skipPlan(
 		return { Kind = "Fill", Xp = need }
 	end
 	return { Kind = "None" }
+end
+
+-- O SKIP LVL aparece? Em todo nível; no máximo do rebirth, só enquanto encher a barra libera o REBIRTH.
+function Tornado.skipOffered(cfg: Config, level: number, xp: number, rebirths: number): boolean
+	local plan = Tornado.skipPlan(cfg, level, xp, rebirths)
+	return plan.Kind == "Evolve"
+		or (plan.Kind == "Fill" and Tornado.canRebirth(cfg, level, plan.Xp :: number, rebirths))
 end
 
 -- Índice da forma do nível (1 = a primeira).

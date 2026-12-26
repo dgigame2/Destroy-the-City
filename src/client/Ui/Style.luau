@@ -175,6 +175,7 @@ type Skin = {
 	Lip: Color3,
 	Radius: number,
 	Glint: boolean,
+	Keep: boolean, -- botão verde de compra: fica com studs até nas janelas flat
 }
 
 local function hex(code: string): Color3
@@ -218,6 +219,8 @@ local THEMES: { [string]: { string } } = {
 	windowSettingsTile = WindowPalette.SettingsTile,
 	windowRewards = WindowPalette.Rewards,
 	windowRewardsTile = WindowPalette.RewardsTile,
+	windowRewardsDay = WindowPalette.RewardsDay,
+	windowRewardsBig = WindowPalette.RewardsBig,
 	freeReward = UiPalette.FreeReward,
 	orange = { "FFD826", "FF7E00", "FFF6B8", "FF3D00", "8A3200" },
 	gold = { "FFB300", "E85D00", "FFF6B8", "FFD24A", "8A3200" },
@@ -244,6 +247,7 @@ local function skinOf(themeName: string, radius: number, glint: boolean?): Skin
 		Lip = hex(t[5]),
 		Radius = radius,
 		Glint = glint ~= false,
+		Keep = themeName == "shopBuy",
 	}
 end
 
@@ -333,6 +337,7 @@ local function draw(target: GuiObject, s: Skin): Frame
 	face.Position = UDim2.fromOffset(3, 3)
 	face.Size = UDim2.new(1, -6, 1, -6)
 	vertical(face, s.Top, s.Bottom)
+	face:SetAttribute("KeepStuds", s.Keep) -- antes dos studs: Style.flat olha na hora em que eles entram
 	local studs = Style.studs(face, round(7), z)
 	if s.Glint then
 		-- dois brilhos diagonais retos
@@ -360,6 +365,23 @@ local function draw(target: GuiObject, s: Skin): Frame
 		bands.Parent = glint
 	end
 	return root
+end
+
+-- Janelas e pop-ups (25/12): estilo flat do pop-up de oferta. Some com studs, faixas diagonais paradas (Glint é filho
+-- dos studs) e listras de tudo que está ou entrar em `root`; cores, bordas, animações e ícones não mudam.
+-- O HUD não chama isto: continua com studs.
+local FLAT_HIDES = { Studs = true, Drift = true, Stripes = true }
+function Style.flat(root: Instance)
+	local function hide(d: Instance)
+		local parent = d.Parent -- pode já ter saído da árvore (sinal adiado)
+		if FLAT_HIDES[d.Name] and d:IsA("GuiObject") and not (parent and parent:GetAttribute("KeepStuds")) then
+			d.Visible = false
+		end
+	end
+	for _, d in root:GetDescendants() do
+		hide(d)
+	end
+	root.DescendantAdded:Connect(hide)
 end
 
 -- Pinta um Frame qualquer com o bloco (o conteúdo vai com ZIndex maior).
@@ -478,6 +500,26 @@ function Style.label(name: string, text: string, textSize: number?): TextLabel
 	limit.MaxTextSize = 96
 	limit.Parent = label
 	return label
+end
+
+-- Teto do texto com TextScaled, em px de desenho. O Roblox conta o teto em px de tela: sem multiplicar pela escala
+-- da janela, em tela grande a janela crescia e o texto não. Em tela pequena o teto não encolhe (a caixa já limita).
+function Style.capText(label: TextLabel, max: number, min: number?)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = min or limit.MinTextSize
+	local function update()
+		local k = 1
+		local node: Instance? = label
+		while node and node:IsA("GuiObject") do
+			local scale = node:FindFirstChildOfClass("UIScale")
+			k *= if scale then scale.Scale else 1
+			node = node.Parent
+		end
+		limit.MaxTextSize = max * math.max(k, 1)
+	end
+	update()
+	limit.Parent = label
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
 end
 
 -- Imagem da arte do HUD (UiConfig.HudArt), esticada no tamanho dado.

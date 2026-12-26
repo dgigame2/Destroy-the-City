@@ -158,7 +158,7 @@ function StarterHud.init()
 	OfferMedallion.move(icon, tag, nameplate)
 
 	-- lugar: procura por varredura (não por conta fixa) o ponto livre mais perto de "embaixo das DAILY GOALS, encostado
-	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido), o SKIP EVOLVE e, no
+	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido), o SKIP LVL e, no
 	-- toque, o analógico e o pulo. Tenta a escala cheia e vai encolhendo até MinScale; sem vão, fica no ponto-alvo.
 	local function blocked(): { UiLayout.Rect }
 		local rects = {}
@@ -284,7 +284,7 @@ function StarterHud.init()
 		local floor = look.MinScale
 		-- o STARTER segue o SKIP, mas com o corte geral (20%), não o do SKIP (30%)
 		local skipBack = UiConfig.Shrink.General / UiConfig.Shrink.Shop
-		-- mesmo tamanho do botão SKIP EVOLVE (celular e PC) (a caixa dele tem a mesma largura de desenho que a nossa)
+		-- mesmo tamanho do botão SKIP LVL (celular e PC) (a caixa dele tem a mesma largura de desenho que a nossa)
 		local skip = playerGui:FindFirstChild("TornadoHud")
 		skip = skip and skip:FindFirstChild("SkipEvolveBox")
 		if skip and skip:IsA("GuiObject") then

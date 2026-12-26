@@ -28,6 +28,7 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
 local Remotes = require(Shared.Remotes)
 local Options = require(script.Parent.Parent.Options)
+local Track = require(script.Parent.Parent.Track)
 
 local CityClient = require(script.Parent.CityClient)
 local QualityTier = require(script.Parent.QualityTier)
@@ -41,6 +42,7 @@ local TutorialFocus = require(script.Parent.TutorialFocus)
 local TutorialLocalization = require(script.Parent.TutorialLocalization)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
+local GroupMenu = require(script.Parent.Parent.Ui.GroupMenu)
 
 local TutorialClient = {}
 
@@ -81,7 +83,7 @@ local function screenGui(playerGui: Instance, name: string, order: number, inset
 end
 
 -- Mostra/esconde um item de C.Reveal (ScreenGui inteira ou um filho achado por nome). Escondido fica trancado: o dono
--- da peça (ex.: SKIP EVOLVE a cada XP) não a traz de volta antes da hora. Devolve se achou a peça.
+-- da peça não a traz de volta antes da hora. Devolve se achou a peça.
 local locks: { [Instance]: RBXScriptConnection } = {}
 local function setShown(playerGui: Instance, item: any, shown: boolean): boolean
 	local gui = playerGui:FindFirstChild(item.Gui)
@@ -199,6 +201,7 @@ local function run(player: Player, playerGui: Instance)
 	local hintSent = false
 	local rebirthReadyLeft: number? = nil
 	local pullLeft = C.SkillHintSeconds
+	local pullShown = false -- só para a métrica da lição
 	local skillLeft = C.SkillHintSeconds
 	local nextGoalLeft = C.MilestoneHintSeconds
 	local still = 0
@@ -670,7 +673,8 @@ local function run(player: Player, playerGui: Instance)
 			if done and playing and farmLevel ~= level and RegionClient.at(0, 0) then
 				farm, farmLevel = CityClient.farm(level, RegionClient.at), level
 			end
-			targets(pos.X, pos.Z, level, playing and not busy)
+			-- tela de evolução aberta: o Highlight fica nítido por cima do desfoque, então apaga
+			targets(pos.X, pos.Z, level, playing and not busy and player:GetAttribute("LevelUpHold") ~= true)
 			if not done and not skillShown then
 				local at = CityClient.nearestTarget(pos.X, pos.Z, level)
 				local near = dist2d(at, pos.X, pos.Z)
@@ -865,6 +869,16 @@ local function run(player: Player, playerGui: Instance)
 			end
 		end
 
+		GroupMenu.tick(
+			still,
+			done
+				and playing
+				and not busy
+				and not coaching
+				and not revealing
+				and orbTip == nil
+				and player:GetAttribute("LevelUpHold") ~= true
+		)
 		-- depois do tutorial: seta grande só para quem está parado há muito tempo
 		if root and done and playing and not busy and not inSafe and orbTip == nil and still >= C.IdleSeconds then
 			if t >= nextLeg then
@@ -903,6 +917,9 @@ local function run(player: Player, playerGui: Instance)
 				text = C.Text.CoreComplete
 			elseif useSkill then
 				skillLeft = math.max(0, skillLeft - step)
+				if not skillShown then
+					Track.send("Guide", "SKILL shown")
+				end
 				skillShown = true
 				local T = C.Text
 				local mouse = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
@@ -943,6 +960,10 @@ local function run(player: Player, playerGui: Instance)
 				text = C.Text.Fill
 			elseif usePull then
 				pullLeft = math.max(0, pullLeft - step)
+				if not pullShown then
+					pullShown = true
+					Track.send("Guide", "PULL shown")
+				end
 				local pvp = playerGui:FindFirstChild("PvpHud")
 				local burst = pvp and pvp:FindFirstChild("BurstButton", true)
 				-- celular: botão PULL com foco; PC: clicar em qualquer lugar (não há botão)
@@ -965,6 +986,7 @@ local function run(player: Player, playerGui: Instance)
 end
 
 function TutorialClient.init()
+	GroupMenu.init()
 	local player = Players.LocalPlayer
 	TutorialLocalization.init(player)
 	task.spawn(run, player, player:WaitForChild("PlayerGui"))

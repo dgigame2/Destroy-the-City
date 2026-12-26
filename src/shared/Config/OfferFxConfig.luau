@@ -32,5 +32,7 @@ return table.freeze({
 		PulseTime = 1.3,
 	}),
 	Gloss = table.freeze({ Time = 0.7, Rest = 1.5 }), -- brilho que passa pelo selo
+	-- botão arco-íris (REVIVE & EVOLVE): as cores andam; Lap = s por volta, Step = s entre trocas
+	Rainbow = table.freeze({ Lap = 5, Step = 0.05, Sat = 0.78, Value = 0.92, EdgeSat = 0.35, LipValue = 0.42 }),
 	Float = table.freeze({ Rise = 3, Tilt = 3, Time = 1.1, Beat = 1.07 }), -- ícone, título e faixa de baixo
 })

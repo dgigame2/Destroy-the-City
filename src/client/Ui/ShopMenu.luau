@@ -12,10 +12,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local AdminDrop = require(Shared.Logic.AdminDrop)
 local BundleInventory = require(Shared.Logic.BundleInventory)
 local Ledger = require(Shared.Logic.LimitedPassLedger)
 local Prices = require(Shared.Logic.Prices)
 local UiMotion = require(Shared.Logic.UiMotion)
+local Wind = require(Shared.Logic.Wind)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local ShopFxConfig = require(Shared.Config.ShopFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
@@ -306,7 +308,7 @@ local function priceButton(
 				return
 			end
 			cancelConfirm(true) -- a etiqueta de outra oferta some animada enquanto a nova aparece
-			if blockedText == "SOLD OUT" then
+			if blockedText == "SOLD OUT" or blockedText == WindConfig.CrateBlocked then
 				onClick() -- esgotado / sem estoque confirmado: aviso direto, sem etiqueta
 				return
 			end
@@ -355,7 +357,7 @@ local function priceButton(
 			end)
 		end
 		button.Activated:Connect(function()
-			if blockedText == "SOLD OUT" then
+			if blockedText == "SOLD OUT" or blockedText == WindConfig.CrateBlocked then
 				onClick()
 			else
 				buy()
@@ -796,6 +798,69 @@ local function ordinal(n: number): string
 	return if n == 1 then "1st" elseif n == 2 then "2nd" elseif n == 3 then "3rd" else `{n}th`
 end
 -- gift: modo presente (todos os passes, inclusive os ShopHidden; o botão escolhe o jogador). 6 cartões por página a partir de first.
+-- Folha do botão "i": cobre a página com `title` e o que `fill` montar. Devolve a função que abre.
+local function infoSheet(pane: Instance, title: string, fill: (Frame) -> ()): () -> ()
+	local sheet = Menu.block(pane, "shopShell", 6, CARD_Y, PW, CARD_H, 16, false)
+	sheet.ZIndex = 6
+	sheet.Visible = false
+	local body: Frame? = nil -- montado ao abrir e destruído ao fechar: os cartões só animam com a janela à vista
+	local function hide()
+		cancelConfirm()
+		sheet.Visible = false
+		if body then
+			body:Destroy()
+			body = nil
+		end
+	end
+	return function()
+		if body then
+			return
+		end
+		sheet.Visible = true
+		local b = Menu.frame(sheet, 0, 0, PW, CARD_H)
+		body = b
+		Menu.label(b, PW / 2, 24, title, 22)
+		local close = Menu.button(b, "shopNav", PW - 50, 8, 38, 38, 12, hide)
+		close.Name = "Close" -- a etiqueta CLICK AGAIN TO BUY! deixa este canto livre
+		Menu.label(close, 19, Menu.mid(38), "X", 17)
+		fill(b)
+	end
+end
+
+-- Alvo de toque de pelo menos 44 px em volta de um botão pequeno.
+local function hitArea(button: GuiObject, w: number, h: number, onClick: () -> ())
+	local hit = Instance.new("TextButton")
+	hit.Text = ""
+	hit.BackgroundTransparency = 1
+	hit.AnchorPoint = Vector2.new(0.5, 0.5)
+	hit.Position = UDim2.fromScale(0.5, 0.5)
+	hit.Size = UDim2.fromOffset(math.max(44, w), math.max(44, h))
+	hit.ZIndex = button.ZIndex + 4
+	hit.Activated:Connect(onClick)
+	hit.Parent = button
+end
+
+-- Quadro da folha (grade 3 x 2): ícone, valor grande e legenda.
+local function infoTile(
+	body: Frame,
+	scroll: ScrollingFrame,
+	theme: string,
+	key: string,
+	cell: number,
+	image: string,
+	big: string,
+	small: string
+)
+	local cw = (PW - 28 - 2 * VIP_GAP) // 3
+	local x, y = 14 + (cell % 3) * (cw + VIP_GAP), VIP_TOP + (cell // 3) * (VIP_H + VIP_GAP)
+	local tile = Menu.block(body, theme, x, y, cw, VIP_H, 14, false)
+	local art = Menu.icon(tile, image, 34, VIP_H / 2, 42)
+	Menu.fitText(Menu.label(tile, 122, 22, big, 24), cw - 76)
+	Menu.fitText(Menu.label(tile, 122, VIP_H - 16, small, 12), cw - 76)
+	local fx = ShopFx.card(tile, art, { Key = key, Seed = cell + 1, Icons = {}, OnSale = false })
+	ShopMotion.bind(scroll, tile, { Icons = {}, Live = fx })
+end
+
 local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: boolean?, first: number?)
 	local from = first or 1
 	for k = from, math.min(from + 5, #MonetizationConfig.Passes) do
@@ -853,29 +918,7 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 			priceButton(card, 12, 60, 172, 44, price, have, sale, buy, key, nil, if gift then "GIFT" else nil)
 		enliven(scroll, card, icon, key, pass.Key, k, sale and not have, button, label)
 		if pass.Short then -- "i": VIP PERKS, grade 3 x 2 com os números do config, e a compra no pé da janela
-			local sheet = Menu.block(pane, "shopShell", 6, CARD_Y, PW, CARD_H, 16, false) -- cobre a página
-			sheet.ZIndex = 6
-			sheet.Visible = false
-			local body: Frame? = nil -- montado ao abrir e destruído ao fechar: os cartões só animam com a janela à vista
-			local function hide()
-				cancelConfirm()
-				sheet.Visible = false
-				if body then
-					body:Destroy()
-					body = nil
-				end
-			end
-			local function show()
-				if body then
-					return
-				end
-				sheet.Visible = true
-				local b = Menu.frame(sheet, 0, 0, PW, CARD_H)
-				body = b
-				Menu.label(b, PW / 2, 24, "VIP PERKS", 22)
-				local close = Menu.button(b, "shopNav", PW - 50, 8, 38, 38, 12, hide)
-				close.Name = "Close" -- a etiqueta CLICK AGAIN TO BUY! deixa este canto livre
-				Menu.label(close, 19, Menu.mid(38), "X", 17)
+			local show = infoSheet(pane, "VIP PERKS", function(body)
 				local vip = MonetizationConfig.Vip
 				local goals = RetentionConfig.GoalCount + vip.ExtraGoals
 				local perks = {
@@ -886,31 +929,13 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 					{ icons.Star, ordinal(goals), "DAILY GOAL" },
 					{ icons.Crown, "GOLD", "TAG + CHAT" },
 				}
-				local cw, ch, gap = (PW - 28 - 2 * VIP_GAP) // 3, VIP_H, VIP_GAP
 				for i, perk in perks do
-					local cell = i - 1
-					local tile = Menu.block(
-						b,
-						pass.Theme,
-						14 + (cell % 3) * (cw + gap),
-						VIP_TOP + (cell // 3) * (ch + gap),
-						cw,
-						ch,
-						14,
-						false
-					)
-					local art = Menu.icon(tile, perk[1], 34, ch / 2, 42)
-					local value = Menu.label(tile, 122, 22, perk[2], 24)
-					Menu.fitText(value, cw - 76)
-					local caption = Menu.label(tile, 122, ch - 16, perk[3], 12)
-					Menu.fitText(caption, cw - 76)
-					local fx = ShopFx.card(tile, art, { Key = "VIP", Seed = i, Icons = {}, OnSale = false })
-					ShopMotion.bind(scroll, tile, { Icons = {}, Live = fx })
+					infoTile(body, scroll, pass.Theme, "VIP", i - 1, perk[1], perk[2], perk[3])
 				end
 				priceButton(
-					b,
+					body,
 					(PW - VIP_BUY_W) / 2,
-					VIP_TOP + 2 * (ch + gap) + 2,
+					VIP_TOP + 2 * (VIP_H + VIP_GAP) + 2,
 					VIP_BUY_W,
 					44,
 					price,
@@ -921,24 +946,17 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 					nil,
 					if gift then "GIFT" else nil
 				)
-			end
-			local more = Menu.button(card, "cyan", PASS_W - 39, 10, 26, 26, 13, show)
+			end)
+			local more = Menu.button(card, "cyan", PASS_W - 39, 10, 26, 26, 13, nil)
 			more.Name = "Info"
 			Menu.label(more, 13, Menu.mid(26), "i", 15)
-			local hit = Instance.new("TextButton") -- alvo de 44 px em volta da bolinha
-			hit.Text = ""
-			hit.BackgroundTransparency = 1
-			hit.Position = UDim2.fromOffset(-9, -9)
-			hit.Size = UDim2.fromOffset(44, 44)
-			hit.ZIndex = more.ZIndex + 4
-			hit.Activated:Connect(show)
-			hit.Parent = more
+			hitArea(more, 26, 26, show)
 		end
 	end
 end
 
 -- Pacotes de moeda (ProductConfig, Grant.Kind Scrap/Gears): uma fileira de cada, ícone que cresce com a quantia.
--- Scrap só a partir do rebirth das caixas e só se o item pago aleatório é liberado; Gears a partir do rebirth deles.
+-- Scrap só a partir do rebirth das caixas; conta restrita (item aleatório pago) nem vê a fileira dele; Gears a partir do rebirth deles.
 local PACK_W, PACK_H, PACK_GAP = 144, 122, 6
 local function thousands(n: number): string
 	return (string.reverse(string.gsub(string.reverse(tostring(n)), "(%d%d%d)", "%1,")):gsub("^,", ""))
@@ -946,7 +964,7 @@ end
 local function packs(pane: Instance, scroll: ScrollingFrame)
 	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 	local restricted = localPlayer:GetAttribute("PaidRandomRestricted") ~= false
-	for row, coin in { "Scrap", "Gears" } do
+	for row, coin in if restricted then { "Gears" } else { "Scrap", "Gears" } do
 		local i = 0
 		for _, product in ProductConfig do
 			if product.Grant.Kind ~= coin then
@@ -954,18 +972,9 @@ local function packs(pane: Instance, scroll: ScrollingFrame)
 			end
 			i += 1
 			local lock: string? = nil
-			if giftActive then -- presente: as travas de rebirth são de quem recebe (o servidor responde); só a minha conta restrita bloqueia Scrap
-				if coin == "Scrap" and restricted then
-					lock = "NOT AVAILABLE"
-				end
-			elseif coin == "Scrap" then
-				if rebirths < WindConfig.UnlockRebirths then
-					lock = `REBIRTH {WindConfig.UnlockRebirths}`
-				elseif restricted then
-					lock = "NOT AVAILABLE"
-				end
-			elseif rebirths < WindConfig.GearsUnlock then
-				lock = `REBIRTH {WindConfig.GearsUnlock}`
+			local need = if coin == "Scrap" then WindConfig.UnlockRebirths else WindConfig.GearsUnlock
+			if not giftActive and rebirths < need then -- presente: a trava de rebirth é de quem recebe (o servidor responde)
+				lock = `REBIRTH {need}`
 			end
 			local sale = lock == nil and productOnSale(product.Key)
 			local card = Menu.block(
@@ -1013,6 +1022,38 @@ end
 -- Cartão de evento (3 por página): ícone e nome em cima, etiqueta, texto e o botão na largura toda.
 -- Vale para o servidor inteiro (por isso a etiqueta).
 local ADMIN_W, ADMIN_PER_PAGE = 196, 3
+
+-- Prêmios de um golpe do objeto `id` para ESTE jogador (o que ele já tem ou não abriu sai da conta): ícone, chance, nome.
+local function eventOdds(id: string): { { string } }
+	local drop = MonetizationConfig.EventDrop
+	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+	local objects = decoded("Wind").Owned
+	local owned = type(objects) == "table" and objects[id] ~= nil
+	local object = Wind.find(WindConfig :: any, id) :: any
+	local looks: { [string]: { string } } = {
+		Object = { object.Icon, string.upper(object.Name) },
+		Gears = { icons.Gear, if drop.Gears == 1 then "1 GEAR" else `{drop.Gears} GEARS` },
+		Scrap = { icons.ScrapBig, `{drop.Scrap} SCRAP` },
+		XpBar = { icons.Xp, `{percent(drop.XpBar)} XP BAR` },
+		XpBuff = { UiConfig.BuffHud.Icons.XpLow, `{drop.XpMult}x XP {drop.XpSeconds}s` },
+	}
+	local out = {}
+	if owned then -- já tem: não sai de novo, e a lista diz por quê
+		table.insert(out, { looks.Object[1], "OWNED", looks.Object[2] })
+	end
+	for _, odd in
+		AdminDrop.odds(
+			drop,
+			owned,
+			Wind.unlocked(WindConfig :: any, rebirths),
+			Wind.gearsUnlocked(WindConfig :: any, rebirths)
+		)
+	do
+		table.insert(out, { looks[odd.Kind][1], string.format("%g%%", odd.Chance * 100), looks[odd.Kind][2] })
+	end
+	return out
+end
+
 local function admin(pane: Instance, scroll: ScrollingFrame, first: number)
 	for k = first, math.min(first + ADMIN_PER_PAGE - 1, #MonetizationConfig.Admin) do
 		local event = MonetizationConfig.Admin[k]
@@ -1021,13 +1062,47 @@ local function admin(pane: Instance, scroll: ScrollingFrame, first: number)
 		local icon = Menu.icon(card, event.Icon, 36, 36, 52)
 		local name = Menu.paragraph(card, 68, 8, ADMIN_W - 76, 56, event.Name, 10.5)
 		name.TextYAlignment = Enum.TextYAlignment.Center
-		local tag = Menu.block(card, "shopGalaxyTile", 12, 68, ADMIN_W - 24, 28, 8)
-		Menu.fitText(Menu.label(tag, (ADMIN_W - 24) / 2, Menu.mid(28), "WHOLE SERVER", 11), ADMIN_W - 24)
+		local prizes: { string }? = (event :: any).Objects -- evento com sorteio: divide a linha com o botão das chances
+		if prizes then -- abre espaço para o "i" no canto
+			name.Size = UDim2.fromOffset(ADMIN_W - 114, 56)
+		end
+		local tagW = ADMIN_W - 24
+		local tag = Menu.block(card, "shopGalaxyTile", 12, 68, tagW, 28, 8)
+		Menu.fitText(Menu.label(tag, tagW / 2, Menu.mid(28), "WHOLE SERVER", 11), tagW)
 		Menu.paragraph(card, 12, 101, ADMIN_W - 24, 76, event.Text, 9.5)
-		local sale = productOnSale(event.Key)
-		local button, label = priceButton(card, 12, 178, ADMIN_W - 24, 44, event.Price, false, sale, function()
-			buyProduct(event.Key)
-		end, event.Key)
+		-- conta restrita (item aleatório pago) vê o aviso no lugar do BUY
+		local blocked = prizes ~= nil and localPlayer:GetAttribute("PaidRandomRestricted") ~= false
+		local sale = not blocked and productOnSale(event.Key)
+		local function buyButton(parent: Instance, x: number, y: number, w: number)
+			local button, label = priceButton(parent, x, y, w, 44, event.Price, false, sale, function()
+				if blocked then
+					InterfaceController.toast(WindConfig.CrateBlocked)
+				else
+					buyProduct(event.Key)
+				end
+			end, event.Key, if blocked then WindConfig.CrateBlocked else nil)
+			if blocked then -- texto comprido: duas linhas
+				label.Size = UDim2.fromOffset(w - 12, 34)
+				label.TextWrapped = true
+			end
+			return button, label
+		end
+		local button, label = buyButton(card, 12, 178, ADMIN_W - 24)
+		if prizes then -- regra do Roblox: todas as chances antes da compra, e o "i" sozinho não vale (precisa da palavra)
+			local show = infoSheet(pane, "ODDS PER HIT", function(body)
+				for row, id in prizes do
+					for i, odd in eventOdds(id) do
+						infoTile(body, scroll, "offerViolet", event.Key, (row - 1) * 3 + i - 1, odd[1], odd[2], odd[3])
+					end
+				end
+				buyButton(body, (PW - VIP_BUY_W) / 2, VIP_TOP + 2 * (VIP_H + VIP_GAP) + 2, VIP_BUY_W)
+			end)
+			local more = Menu.button(card, "cyan", ADMIN_W - 39, 10, 26, 26, 13, nil) -- mesmo "i" redondo do VIP
+			more.Name = "Info"
+			Menu.label(more, 13, Menu.mid(26), "i", 15)
+			Menu.label(card, ADMIN_W - 26, 44, "ODDS", 9) -- a palavra fica: chance paga não pode só o "i"
+			hitArea(more, 26, 26, show)
+		end
 		enliven(scroll, card, icon, event.Key, event.Key, k, sale, button, label)
 	end
 end
@@ -1357,7 +1432,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		end
 		return have
 	end
-	for _, attribute in { "Rebirths", "PaidRandomRestricted" } do -- trava dos pacotes de moeda
+	for _, attribute in { "Rebirths", "PaidRandomRestricted" } do -- trava dos pacotes de moeda e dos eventos com sorteio
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(function()
 			if window.IsOpen() then
 				refresh()

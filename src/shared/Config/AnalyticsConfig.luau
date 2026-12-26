@@ -1,76 +1,68 @@
 --!strict
--- Métricas (AnalyticsService): funil do início ao rebirth 10 e economia de Scrap/Gears.
+-- Métricas (AnalyticsService): funis na ordem dos acontecimentos, do carregamento ao rebirth 10, e economia de Scrap/Gears.
 -- Só o servidor envia, e só em jogo publicado (no Studio some sem erro). Limite do Roblox: 120 + 20 x CCU eventos/min.
--- Contadores: passo "<nome><n>" quando o jogador faz a ação pela n-ésima vez na sessão.
-local function counter(name: string, prefix: string, marks: { number })
-	local steps = {}
-	for _, mark in marks do
-		table.insert(steps, prefix .. mark)
+local minutes = table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 90, 120 })
+
+local start = { "Joined", "Loading done", "First building", "Level 2", "Level 3", "Level 4" }
+table.insert(start, "New tornado closed") -- fechou a carta NEW TORNADO UNLOCKED! do nível 4
+table.insert(start, "Rewards closed") -- fechou a janela que abre sozinha no fim do tutorial
+for level = 5, 14 do
+	table.insert(start, "Level " .. level)
+end
+table.insert(start, "Rebirth 1")
+
+-- Todo nível de todo rebirth (nível máximo = 14 + rebirths): 195 passos. O teto é 100 por funil, então são dois.
+local first, second = {}, {}
+for rebirth = 1, 10 do
+	for level = 1, 14 + rebirth do
+		table.insert(if #first < 100 then first else second, `R{rebirth} Lv{level}`)
 	end
-	return table.freeze({ Name = name, Counter = prefix, Steps = table.freeze(steps) })
 end
 
-local minutes = table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 90, 120 })
--- Progress: 100 passos (o teto do Roblox por funil), na ORDEM em que o jogo obriga: entrada, barra do nível 1,
--- cada nível, cada rebirth. Passo fora de ordem não entra aqui: o Roblox marca os anteriores e o número mente.
-local progress = { "Joined", "SaveLoaded", "Spawned", "GameplayReady", "FirstMove", "FirstDamage", "FirstDestroy" }
-for _, name in { "Xp25", "Xp50", "Xp75", "BarFull" } do
-	table.insert(progress, name)
+local function funnel(name: string, steps: { string })
+	return table.freeze({ Name = name, Steps = table.freeze(steps) })
 end
-for level = 2, 14 do
-	table.insert(progress, "Level" .. level)
-	if level <= 5 then
-		table.insert(progress, `Level{level} Half`)
-	end
-end
-for rebirth = 1, 10 do
-	table.insert(progress, "Rebirth" .. rebirth)
-	if rebirth <= 4 then -- nível máximo = 14 + rebirths
-		for level = 2, 14 + rebirth do
-			table.insert(progress, `R{rebirth} Level{level}`)
-		end
-	end
-end
-table.freeze(progress)
 
 return table.freeze({
-	-- Funis (uma vez por jogador). Ordem = número do passo; passar um passo marca os anteriores.
-	-- O Roblox aceita NO MÁXIMO 10 funis (100 passos cada) e os 10 estão usados: ação nova vai como passo ou como
-	-- "First" (abaixo), não como funil. FirstCrate é à parte: quem não compra caixa também chega ao rebirth 2.
+	-- Funis (uma vez por jogador), numerados na ordem em que acontecem. O Roblox aceita NO MÁXIMO 10 funis de 100 passos:
+	-- estes 9 + Crates usam os 10. Pular um passo marca os anteriores como feitos, por isso ação que dá para pular (PULL,
+	-- skill, caixa, Gears, quest) tem funil próprio, e o servidor só manda um passo quando o anterior aconteceu.
 	Funnels = table.freeze({
-		table.freeze({ Name = "Progress", Steps = progress }),
-		-- Só quem nunca jogou (veterano não conta): onde o novato para nos primeiros minutos. Cada passo sai também como
-		-- evento TutorialStep, com os segundos desde a entrada, o aparelho e TutorialConfig.Version.
-		table.freeze({
-			Name = "Newcomer",
-			Newcomer = true,
-			Steps = table.freeze({
-				"SaveLoaded",
-				"Spawned",
-				"GameplayReady",
-				"FirstMove",
-				"FirstDamage",
-				"FirstDestroy",
-				"BarFull",
-				"Level2",
-				"Level4",
-				"Level5",
-				"Level6",
-				"Level8",
-				"Level10",
-				"Level12",
-				"Rebirth1",
-			}),
+		funnel("1 Start", start),
+		funnel("2 PULL lesson", { "PULL shown", "PULL used" }),
+		funnel("3 SKILL lesson", { "SKILL shown", "SKILL used" }),
+		funnel("4 Objects guide", {
+			"Rebirth 1",
+			"Opened OBJECTS",
+			"Bought crate",
+			"Crate animation done",
+			"Passed crate result", -- clicou em SEE MY OBJECT (ou NEXT)
+			"Equipped object",
+			"Closed OBJECTS",
 		}),
-		table.freeze({ Name = "FirstCrate", Steps = table.freeze({ "Rebirth1", "FirstCrate" }) }),
+		funnel("5 First quest", { "Rebirth 1", "Opened QUESTS", "Quest collected" }),
+		funnel("6 Levels R1 to R6", first),
+		funnel(
+			"7 Gears guide",
+			{ "Rebirth 2", "Opened OBJECTS", "Picked object", "Upgraded object", "Closed OBJECTS" }
+		),
+		funnel("9 Levels R6 to R10", second),
 		-- loja: abriu uma janela ou oferta -> o Roblox abriu a compra -> comprou
-		table.freeze({ Name = "Shop", Steps = table.freeze({ "Looked", "Prompted", "Bought" }) }),
-		counter("Playtime", "Min", minutes), -- minutos na 1ª visita
-		counter("Destroys", "Destroy", { 1, 3, 5, 10, 15, 25, 50, 75, 100, 150, 250, 500, 1000, 2500, 5000 }),
-		counter("Skills", "Skill", { 1, 2, 3, 5, 10, 15, 25, 50, 75, 100 }),
-		counter("Pulls", "Pull", { 1, 2, 3, 5, 10, 25, 50, 100, 250 }),
-		counter("Orbs", "Orb", { 1, 3, 5, 10, 25, 50, 100, 250, 500 }),
-		counter("Kills", "Kill", { 1, 2, 3, 5, 10, 25, 50, 100 }),
+		funnel("Shop", { "Looked", "Prompted", "Bought" }),
+	}),
+	-- A caixa de cada rebirth: uma volta do funil por caixa. No painel, separar por Custom Field 1 ("R3 Airport").
+	Crates = funnel("8 Crates", { "Unlocked", "Bought" }),
+	-- Passos que só o cliente vê (remote Track, "Guide"): só valem logo depois do passo anterior do funil.
+	ClientSteps = table.freeze({
+		"PULL shown",
+		"SKILL shown",
+		"New tornado closed",
+		"Rewards closed",
+		"Crate animation done",
+		"Passed crate result",
+		"Opened QUESTS",
+		"Picked object",
+		"Closed OBJECTS",
 	}),
 	-- "First": a 1ª vez de CADA ação na sessão (botão, menu, tipo de construção, nível...), com os segundos desde a
 	-- entrada. Fora as ações contadas, vale a 1ª mudança destes atributos do jogador:
@@ -86,7 +78,7 @@ return table.freeze({
 	}),
 	FirstPerMinute = 60, -- fila do "First" (+ FirstPerPlayer por jogador): segura o limite de 120 + 20 x CCU
 	FirstPerPlayer = 8,
-	PlayMinutes = minutes,
+	PlayMinutes = minutes, -- marcas do "First Minute"
 	-- contadores soltos (menu aberto, oferta, compra, skill...): saem juntos; o teto segura o limite de eventos
 	CountSeconds = 60,
 	CountMax = 8, -- eventos diferentes por jogador a cada envio

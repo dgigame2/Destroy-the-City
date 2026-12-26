@@ -73,6 +73,7 @@ function Screens.build(parent: Instance): Refs
 	add(status)
 	local popup, popupFace = Style.panel("Popup", Style.Themes.Yellow, 22)
 	Style.stripes(popupFace)
+	Style.flat(popup)
 	sized(popup, C.Popup.W, C.Popup.H, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, C.Toast.Y + C.Toast.H + 20))
 	popup.Visible = false
 	local popupIcon = Style.label("Icon", "🎁")

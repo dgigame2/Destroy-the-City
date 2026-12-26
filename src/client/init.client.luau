@@ -8,15 +8,21 @@ local InterfaceController = require(script.Controllers.InterfaceController)
 local CameraController = require(script.Controllers.CameraController)
 local MovementController = require(script.Controllers.MovementController)
 
--- chat começa fechado (o jogador abre pelo botão); SetCore só existe depois que o CoreGui registra, então tenta de novo
-task.spawn(function()
-	for _ = 1, 20 do
-		if pcall(game:GetService("StarterGui").SetCore, game:GetService("StarterGui"), "ChatActive", false) then
-			return
+-- chat começa fechado (o jogador abre pelo botão) e o menu do Roblox não oferece "Reset Character";
+-- SetCore só existe depois que o CoreGui registra, então tenta de novo
+local function setCore(name: string, value: any)
+	task.spawn(function()
+		local starterGui = game:GetService("StarterGui")
+		for _ = 1, 20 do
+			if pcall(starterGui.SetCore, starterGui, name, value) then
+				return
+			end
+			task.wait(0.5)
 		end
-		task.wait(0.5)
-	end
-end)
+	end)
+end
+setCore("ChatActive", false)
+setCore("ResetButtonCallback", false)
 
 Options.init() -- opções salvas (menu Settings)
 Feedback.init()
@@ -61,4 +67,3 @@ require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
 require(script.City.CrateStrip).init() -- faixa dos últimos objetos ganhos (caixas), acima do SPRINT
 require(script.City.SprintButton).init() -- botão SPRINT (liga/desliga ou compra) acima de PULL/SKILL
 require(script.City.MachineFx).init() -- Máquina Climática da praça: funil, partículas, core e anéis dos canhões
-require(script.City.PowerTags).init() -- PODER (espada + dano/s) em cima de cada tornado

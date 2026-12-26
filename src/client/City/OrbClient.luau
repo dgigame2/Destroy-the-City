@@ -41,6 +41,7 @@ end
 local vis = OrbConfig.Visual
 local snd = OrbConfig.Sound
 local localPlayer = Players.LocalPlayer
+local WorldScale = require(script.Parent.WorldScale)
 
 type Piece = {
 	Part: BasePart,
@@ -60,6 +61,7 @@ type Orb = {
 	BobSeconds: number,
 	Phase: number,
 	Tier: number,
+	Scale: number, -- fator do WorldScale já aplicado nas peças
 }
 local orbs: { [number]: Orb } = {}
 local folder: Folder
@@ -179,7 +181,7 @@ local function makePieces(tier: OrbConfig.Tier, diameter: number, rings: boolean
 end
 
 -- Lugar de uma peça no instante t: orb * movimento * offset. `face` = orb virada (-Z) para a câmera.
-local function pieceFrame(piece: Piece, at: CFrame, face: CFrame, t: number): CFrame
+local function pieceFrame(piece: Piece, at: CFrame, face: CFrame, t: number, scale: number): CFrame
 	local m = piece.Motion
 	local cf = if m.Face then face else at
 	if m.Axis and m.Spin then
@@ -192,20 +194,21 @@ local function pieceFrame(piece: Piece, at: CFrame, face: CFrame, t: number): CF
 		local out = if u < 1 / 6 then u * 6 else (1 - u) * 1.2 -- vai rápido, volta devagar
 		cf *= CFrame.new(0, 0, -m.Punch * piece.Size.Z / m.Size[3] * out)
 	end
-	return cf * piece.Offset
+	return cf * (piece.Offset.Rotation + piece.Offset.Position * scale)
 end
 
 -- Núcleo que pulsa e clarão dos raios (mexem no tamanho: só de perto).
-local function resizePiece(piece: Piece, t: number)
+local function resizePiece(piece: Piece, t: number, scale: number)
 	local m = piece.Motion
+	local size = piece.Size * scale
 	if m.Pulse and m.PulseSeconds then
-		piece.Part.Size = piece.Size * (1 + m.Pulse * math.sin(2 * math.pi * t / m.PulseSeconds))
+		piece.Part.Size = size * (1 + m.Pulse * math.sin(2 * math.pi * t / m.PulseSeconds))
 	elseif m.FlashEvery and m.FlashSeconds then
 		if t >= piece.NextFlash + m.FlashSeconds then
 			piece.NextFlash = t + m.FlashEvery[1] + math.random() * (m.FlashEvery[2] - m.FlashEvery[1])
-			piece.Part.Size = piece.Size
+			piece.Part.Size = size
 		elseif t >= piece.NextFlash then
-			piece.Part.Size = piece.Size * vis.FlashScale
+			piece.Part.Size = size * vis.FlashScale
 		end
 	end
 end
@@ -372,7 +375,7 @@ local function add(id: number, x: number, y: number, z: number, t: number)
 	core.Position = base
 	local at = CFrame.new(base)
 	for _, piece in pieces do
-		piece.Part.CFrame = pieceFrame(piece, at, at, 0)
+		piece.Part.CFrame = pieceFrame(piece, at, at, 0, 1)
 		piece.Part.Parent = folder
 	end
 	core.Parent = folder
@@ -398,6 +401,7 @@ local function add(id: number, x: number, y: number, z: number, t: number)
 		BobSeconds = motion.BobSeconds,
 		Phase = math.random() * math.pi * 2,
 		Tier = t,
+		Scale = 1,
 	}
 end
 
@@ -658,6 +662,7 @@ function OrbClient.init()
 		local camPos, look = camera.CFrame.Position, camera.CFrame.LookVector
 		local parts: { BasePart } = {}
 		local frames: { CFrame } = {}
+		local world = WorldScale.get()
 		for _, orb in orbs do
 			local to = orb.Base - camPos
 			if to:Dot(look) <= -orb.Core.Size.X then
@@ -673,7 +678,11 @@ function OrbClient.init()
 			end
 			local clock = t + orb.Phase
 			local y = if near then math.sin(2 * math.pi * clock / orb.BobSeconds) * orb.Bob else 0
-			local cf = CFrame.new(orb.Base + Vector3.new(0, y, 0))
+			-- maior: sobe a metade do que cresceu, para não enterrar
+			local lift = (world - 1) * OrbConfig.Tiers[orb.Tier].Size * vis.ShellScale / 2
+			local cf = CFrame.new(orb.Base + Vector3.new(0, y + lift, 0))
+			local rescale = world ~= orb.Scale
+			orb.Scale = world
 			-- a frente (-Z) sempre encara a câmera: o brilho da esfera e os números são feitos para essa vista
 			local face = cf * camera.CFrame.Rotation * CFrame.Angles(0, math.pi, 0)
 			local flip = near ~= orb.RingsOn
@@ -682,12 +691,15 @@ function OrbClient.init()
 				if flip and piece.Ring then
 					piece.Part.Transparency = if near then piece.Alpha else 1
 				end
-				if near then
-					resizePiece(piece, clock)
+				if rescale then
+					piece.Part.Size = piece.Size * world
 				end
-				if near or (flip or piece.Motion.Face) and not piece.Ring then
+				if near then
+					resizePiece(piece, clock, world)
+				end
+				if near or rescale or (flip or piece.Motion.Face) and not piece.Ring then
 					table.insert(parts, piece.Part)
-					table.insert(frames, pieceFrame(piece, cf, face, if near then clock else 0))
+					table.insert(frames, pieceFrame(piece, cf, face, if near then clock else 0, world))
 				end
 			end
 		end

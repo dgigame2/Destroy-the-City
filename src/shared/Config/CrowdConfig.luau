@@ -15,7 +15,7 @@ return table.freeze({
 	-- dentro da tela só pode aparecer a partir desta distância (perto: só fora do campo de visão)
 	SpawnVisibleDist = 110, -- 24/12: era 220 (quase todo respawn era recusado e a cidade ficava vazia)
 	-- avatares diferentes (amigos do jogador); sem amigos = Bacon Hair
-	MaxFriendAvatars = 8,
+	MaxFriendAvatars = 16,
 	-- células onde dá pra andar (CityGen grid.Kind)
 	WalkKinds = table.freeze({ Walk = true, Plaza = true, Road = true }),
 	StraightChance = 0.75, -- no cruzamento: chance de seguir reto
@@ -67,13 +67,14 @@ return table.freeze({
 	PanicRadius = 70,
 	PanicHold = 3, -- continua correndo um pouco depois que o tornado se afasta
 	RespawnDelay = 2, -- pego pelo tornado: some e volta em outro lugar
-	-- engolida: puxada em espiral em volta do eixo do tornado, sobe, encolhe e some dentro
+	-- engolida: resiste, deita com os pés para o tornado, se debate e é puxada em espiral até o meio do funil
 	Swallow = table.freeze({
-		Duration = 1.6, -- 24/12: era 0.9 (sucção mais clara)
-		Turns = 2.5, -- voltas em volta do eixo durante a animação
-		Rise = 14, -- quanto sobe (studs)
+		Duration = 2, -- 25/12: era 1.6 (dá para ver o desespero)
+		Turns = 2, -- voltas em volta do eixo durante a animação
+		Rise = 14, -- unidade da curva de subida (a altura real vem de RiseHeight)
+		RiseHeight = 0.35, -- altura no fim = altura do funil x isto (dentro dele, abaixo do topo)
 		EndScale = 0.3, -- tamanho no fim (1 = normal)
-		Spin = 3, -- voltas do corpo em volta de si
+		Tilt = 1.75, -- quanto o corpo deita (rad): cabeça para fora, pés puxados
 		-- animações ao mesmo tempo por qualidade (Low = celular); passou disso a pessoa só some
 		MaxAtOnce = table.freeze({ Low = 4, Medium = 8, High = 14 }),
 		ScaleStep = 0.1, -- encolhe em degraus (ScaleTo por frame no R15 era caro)
@@ -129,13 +130,13 @@ return table.freeze({
 		Asset = "rbxassetid://9114012583", -- Crowd Panic 2 (Pro Sound Effects, licenciado pelo Roblox)
 		NearDist = 20, -- até aqui: volume máximo
 		FarDist = 180, -- daqui pra frente: silêncio
-		MinVolume = 0.1, -- volume na beira de FarDist
-		MaxVolume = 0.4,
-		PerExtra = 0.04, -- cada pessoa a mais gritando perto soma isso (limitado a MaxVolume)
+		MinVolume = 0.06, -- volume na beira de FarDist
+		MaxVolume = 0.2,
+		PerExtra = 0.02, -- cada pessoa a mais gritando perto soma isso (limitado a MaxVolume)
 		ExtraCap = 4,
 		-- fundo de multidão: câmera longe (níveis altos) não deixa mais o grito sumir. Além de FarDist o volume
-		-- desce de MinVolume até Floor em FloorDist e fica em Floor (fixo) enquanto alguém corre gritando.
-		Floor = 0.06,
+		-- desce de MinVolume até Floor em FloorDist e fica em Floor (fixo) enquanto alguém está sendo engolido.
+		Floor = 0.035,
 		FloorDist = 380,
 		-- tom do loop varia devagar (nada de agudo repetitivo): PlaybackSpeed = Base + Wobble * seno
 		Pitch = table.freeze({ Base = 0.95, Wobble = 0.07, Rate = 0.35 }),

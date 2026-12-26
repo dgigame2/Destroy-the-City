@@ -50,6 +50,7 @@ local nextSpecial = 0 -- só para mostrar a recarga; quem confere é o servidor
 local crownHolder: Frame? = nil
 local crownLabel: TextLabel? = nil
 local crownLevel: TextLabel? = nil
+local crownLook: ((self: boolean, userId: number) -> ())? = nil -- fundo, faixa e foto do melhor do servidor
 
 local function myRoot(): BasePart?
 	local character = localPlayer.Character
@@ -316,7 +317,10 @@ local function buildHud(): () -> ()
 	shieldArt.Visible = false
 	shieldArt.Parent = heart -- entra e balança junto com o coração
 	local hpText = Hud.caption(hpHolder, "HpText", "", 365, 42, 500, 44, 5)
-	local leader = Style.block("Crown", "navy", UDim2.fromOffset(260, 46), 3, 16)
+	local leader = Instance.new("Frame") -- cartão "BEST IN SERVER"
+	leader.Name = "Crown"
+	leader.BackgroundTransparency = 1
+	leader.Size = UDim2.fromOffset(260, 58)
 	leader.AnchorPoint = Vector2.new(0.5, 1)
 	leader.Visible = false
 	local leaderScale = Instance.new("UIScale")
@@ -377,17 +381,58 @@ local function buildHud(): () -> ()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHud)
 	fitHud()
 	leader.Parent = gui
+	-- outro na frente: cartão azul com faixa dourada; você na frente: o contrário
+	local function pair(name: string, size: UDim2, z: number, radius: number, theme: string, mine: string)
+		local other = Style.block(name, theme, size, z, radius, false)
+		local own = Style.block(name .. "Own", mine, size, z, radius, false)
+		for _, f in { other, own } do
+			f.AnchorPoint = Vector2.new(0.5, 0)
+			f.Position = UDim2.fromScale(0.5, 0)
+		end
+		return other, own
+	end
+	local card, ownCard = pair("Card", UDim2.fromScale(1, 1), 3, 16, "navy", "gold")
+	card.Parent, ownCard.Parent = leader, leader
+	local ribbon, ownRibbon = pair("Ribbon", UDim2.fromOffset(212, 28), 7, 10, "gold", "navy")
+	ribbon.Position = UDim2.new(0.5, 0, 0, -16)
+	ownRibbon.Position = ribbon.Position
+	ribbon.Parent, ownRibbon.Parent = leader, leader
+	local title = Style.heavy("Title", "", 15)
+	title.Size = UDim2.fromOffset(172, 24)
+	title.Position = UDim2.fromOffset(60, -14)
+	title.ZIndex = 8
+	title.Parent = leader
+	local crownIcon = Style.art("CrownIcon", UiConfig.Icons.Crown, UDim2.fromOffset(30, 30), 9)
+	crownIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	crownIcon.Position = UDim2.new(0.5, -86, 0, -4)
+	crownIcon.Parent = leader
+	local face = Instance.new("ImageLabel")
+	face.Name = "Face"
+	face.Size = UDim2.fromOffset(40, 40)
+	face.Position = UDim2.fromOffset(10, 11)
+	face.BackgroundColor3 = Color3.fromRGB(133, 183, 235)
+	face.ZIndex = 5
+	local faceRound = Instance.new("UICorner")
+	faceRound.CornerRadius = UDim.new(0.5, 0)
+	faceRound.Parent = face
+	local rim = Instance.new("UIStroke")
+	rim.Thickness = 2
+	rim.Color = Color3.fromRGB(255, 210, 31)
+	rim.Parent = face
+	face.Parent = leader
 	local crown = Style.heavy("Leader", "", 18)
-	crown.Position = UDim2.fromOffset(52, 0)
-	crown.Size = UDim2.new(1, -146, 1, -6)
+	crown.Position = UDim2.fromOffset(58, 9)
+	crown.Size = UDim2.new(1, -154, 0, 42)
 	crown.TextXAlignment = Enum.TextXAlignment.Left
 	crown.TextTruncate = Enum.TextTruncate.AtEnd
 	crown.ZIndex = 5
 	crown.Parent = leader
-	local crownIcon = Style.art("CrownIcon", UiConfig.Icons.Crown, UDim2.fromOffset(50, 50), 6)
-	crownIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	crownIcon.Position = UDim2.new(0, 24, 0.5, -4)
-	crownIcon.Parent = leader
+	crownLook = function(self: boolean, userId: number)
+		card.Visible, ribbon.Visible = not self, not self
+		ownCard.Visible, ownRibbon.Visible = self, self
+		title.Text = if self then "YOU'RE THE BEST!" else "BEST IN SERVER"
+		face.Image = `rbxthumb://type=AvatarHeadShot&id={userId}&w=48&h=48`
+	end
 	local pill = Style.block("Level", "orange", UDim2.fromOffset(84, 30), 5, 10, false)
 	pill.AnchorPoint = Vector2.new(1, 0.5)
 	pill.Position = UDim2.new(1, -9, 0.5, -3)
@@ -650,6 +695,9 @@ local function updateTags()
 		crownHolder.Visible = leader ~= nil and localPlayer:GetAttribute("TutorialActive") ~= true
 		if leader then
 			crownLabel.Text = leader.DisplayName
+			if crownLook then
+				crownLook(leader == localPlayer, leader.UserId)
+			end
 			if crownLevel then
 				crownLevel.Text = `LV {(leader:GetAttribute("TornadoLevel") :: number?) or 1}`
 			end

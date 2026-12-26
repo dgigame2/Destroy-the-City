@@ -78,10 +78,12 @@ function MenuController.init()
 	openFree = openReward
 	local freeSkin, setFreeSkinRoom = PaintballOffer.shortcut(gui, function()
 		openFree(nil)
+	end, function()
+		manageSkin("Paintball", not index.Visible)
 	end)
 	local freeScale = Instance.new("UIScale")
 	freeScale.Parent = freeSkin
-	local diameter = PaintballOffer.Diameter
+	local bannerW, bannerH = PaintballOffer.Width, PaintballOffer.Height
 	local shopWindow, open = ShopMenu.build(manageSkin)
 	openBundle = open
 	local windows = {
@@ -187,14 +189,17 @@ function MenuController.init()
 		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, lp, -screen.Min.Y, screen.Height)
 		local owned, seconds = PaintballOffer.state()
 		local dockY, freeY, dockScale, badgeScale =
-			PaintballOffer.desktopDock(area.Y, d, lp, not touch and not owned and seconds ~= nil)
+			PaintballOffer.desktopDock(area.Y, d, lp, not touch and (owned or seconds ~= nil))
 		scale.Scale = dockScale
 		grid.Position = UDim2.fromOffset(if touch then 6 else 10, dockY)
 		if not touch then
 			freeScale.Scale = math.max(0.1, badgeScale)
-			local half = diameter * badgeScale / 2
-			freeSkin.Position = UDim2.fromOffset(14 + half, freeY + half)
-			setFreeSkinRoom(not owned and seconds ~= nil)
+			-- borda esquerda igual à do SHOP (grade em x = 10, SHOP em MenuPad)
+			freeSkin.Position = UDim2.fromOffset(
+				10 + lp.MenuPad * dockScale + bannerW * badgeScale / 2,
+				freeY + bannerH * badgeScale / 2
+			)
+			setFreeSkinRoom(owned or seconds ~= nil)
 		end
 		local m = UiLayout.leftMenu(d.Horizontal, lp, touch, d.Compact)
 		-- antes do 1º rebirth não há OBJECTS nem INDEX: SETTINGS e REWARDS sobem para o lugar deles
@@ -243,14 +248,14 @@ function MenuController.init()
 		local limit = math.min(area.Y * 0.56, area.Y - 100)
 		local leftEdge = math.max(4, area.X * 0.48)
 		local preferred = math.clamp(math.min(area.X, area.Y) / 560, 0.62, 0.85)
-		local floor = UiConfig.MinHudTouch / diameter
-		for _, full in { preferred, math.min(preferred, 0.55), 0.40 } do
+		local floor = UiConfig.MinHudTouch / bannerH
+		for _, full in { preferred * 1.25, preferred, math.min(preferred, 0.55), 0.40 } do
 			local k = UiLayout.shrink(full, UiConfig.Shrink.Shop, floor)
-			local size = diameter * k
-			local right = area.X - size - 8
-			for y = 7, limit - size, 6 do
+			local w, h = bannerW * k, bannerH * k
+			local right = area.X - w - 8
+			for y = 7, limit - h, 6 do
 				for left = right, leftEdge, -8 do
-					local candidate = UiLayout.rect(left, y, size, size)
+					local candidate = UiLayout.rect(left, y, w, h)
 					local clear = true
 					for _, other in blocked do
 						if UiLayout.intersects(candidate, other, 6) then
@@ -260,7 +265,7 @@ function MenuController.init()
 					end
 					if clear then
 						freeScale.Scale = k
-						freeSkin.Position = UDim2.fromOffset(left + size / 2, y + size / 2)
+						freeSkin.Position = UDim2.fromOffset(left + w / 2, y + h / 2)
 						setFreeSkinRoom(true)
 						return
 					end

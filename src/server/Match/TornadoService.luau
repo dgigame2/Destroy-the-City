@@ -137,8 +137,8 @@ local function evolve(player: Player): boolean
 	return true
 end
 
--- SKIP EVOLVE (compra): vai direto para a próxima forma, guardando o XP. Se a forma ainda depende de rebirth
--- (comprou no limite), enche a barra do nível para não perder a compra.
+-- SKIP LVL (compra, com `reward`): sobe 1 nível, guardando o XP. REVIVE & EVOLVE (sem `reward`): vai para a próxima
+-- forma. No limite do rebirth, os dois enchem a barra do nível para não perder a compra.
 local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	local entry = PlayerData.get(player)
 	if entry == nil then
@@ -152,7 +152,7 @@ local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	then
 		return Grants.compensate(player)
 	end
-	local plan = Tornado.skipPlan(cfg, entry.Level, entry.Xp, entry.Rebirths)
+	local plan = Tornado.skipPlan(cfg, entry.Level, entry.Xp, entry.Rebirths, reward == nil)
 	if plan.Kind == "None" then
 		return Grants.compensate(player) -- nada a pular e a barra já está cheia: paga em Scrap, nunca entrega zero
 	elseif plan.Kind == "Fill" then
@@ -166,7 +166,7 @@ local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	PlayerData.setTornado(player, target, entry.Xp, entry.Rebirths)
 	applySpeed(player)
 	task.delay(seconds, applySpeed, player)
-	return cfg.Forms[Tornado.form(cfg, target)].Name
+	return if reward then `Level {target}` else cfg.Forms[Tornado.form(cfg, target)].Name
 end
 
 -- Volta ao nível 1 com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
@@ -232,6 +232,7 @@ local function pay(
 			local wind = (who:GetAttribute("WindXp") :: number?) or 0
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
 			perk *= (who:GetAttribute("FriendXp") :: number?) or 1 -- amigos no servidor (FriendBoost)
+			perk *= (who:GetAttribute("GroupXp") :: number?) or 1 -- membro do grupo (GroupBoost)
 			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
 			event *= (who:GetAttribute("BuffXp") :: number?) or 1 -- orb de buff / Storm Orb (Match/OrbService)
 			-- bônus de XP de destruição por derrubar um tornado (PvP): só nesta fonte, nunca em Scrap/Gears/outras

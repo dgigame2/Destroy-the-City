@@ -157,19 +157,22 @@ function Crowd.inPull(
 	return nil
 end
 
-export type SwallowConfig = { Turns: number, Rise: number, EndScale: number, Spin: number }
+export type SwallowConfig = { Turns: number, Rise: number, EndScale: number, Tilt: number }
 
 -- Engolida pelo tornado, genérico (serve pra qualquer coisa puxada em espiral): `t` em [0,1].
 -- Começa no ângulo/raio onde foi pega; acelera (t²) fechando a espiral até o eixo.
--- Retorna: ângulo em volta do eixo (rad), raio, altura extra, escala e giro do próprio corpo (rad).
+-- Primeiro resiste no chão enquanto o corpo deita; depois sai do chão.
+-- Retorna: ângulo em volta do eixo (rad), raio, altura extra, escala e inclinação do corpo (rad).
 function Crowd.swallow(cfg: SwallowConfig, t: number, startAngle: number, startRadius: number)
 	t = math.clamp(t, 0, 1)
 	local e = t * t
+	local tip = math.clamp((t - 0.1) / 0.4, 0, 1)
+	local lift = math.clamp((t - 0.2) / 0.8, 0, 1)
 	return startAngle + cfg.Turns * 2 * math.pi * e,
 		startRadius * (1 - e),
-		cfg.Rise * t,
+		cfg.Rise * lift * lift * (3 - 2 * lift),
 		1 + (cfg.EndScale - 1) * e,
-		cfg.Spin * 2 * math.pi * t
+		cfg.Tilt * tip * tip * (3 - 2 * tip)
 end
 
 export type FallConfig = {

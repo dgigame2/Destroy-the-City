@@ -277,6 +277,36 @@ function WindowFx.stage()
 	return look, attach
 end
 
+-- Raios atrás de um prêmio (centro x, y). Devolve o conjunto, para quem quiser girar.
+function WindowFx.rays(parent: Instance, x: number, y: number, reach: number, color: Color3): Frame
+	local holder = Instance.new("Frame")
+	holder.Name = "Rays"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromOffset(x, y)
+	holder.Size = UDim2.fromOffset(reach, reach)
+	for i = 0, 5 do
+		local ray = Instance.new("Frame")
+		ray.AnchorPoint = Vector2.new(0.5, 0.5)
+		ray.Position = UDim2.fromScale(0.5, 0.5)
+		ray.Size = UDim2.new(0, 18, 1, 0)
+		ray.Rotation = i * 30
+		ray.BorderSizePixel = 0
+		ray.BackgroundColor3 = color
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = ray
+		ray.Parent = holder
+	end
+	holder.Parent = parent
+	return holder
+end
+
 local free: { Frame } = {}
 
 -- Rajada em volta de `target`: só depois de o servidor confirmar (resgate, equipar).

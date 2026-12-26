@@ -57,9 +57,11 @@ local function offerFor(key: string): (string?, string?, string?, (() -> ())?)
 	end
 	local perks = decoded("Perks")
 	local wanted = key
-	if string.find(key, "^SkipEvolve") then
+	if string.find(key, "^Scrap") and localPlayer:GetAttribute("PaidRandomRestricted") ~= false then
+		return nil -- conta restrita (item aleatório pago) não compra Scrap com Robux
+	elseif string.find(key, "^SkipEvolve") then
 		local level = number("TornadoLevel", 1)
-		if Tornado.skipTarget(TornadoConfig :: any, level, number("Rebirths", 0)) == nil then
+		if not Tornado.skipOffered(TornadoConfig :: any, level, number("TornadoXp", 0), number("Rebirths", 0)) then
 			return nil
 		end
 		wanted = Prices.skipKey(MonetizationConfig.SkipTiers, level)
@@ -98,6 +100,7 @@ function SocialBanner.init()
 	gui.DisplayOrder = 6
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	Style.flat(gui)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
 	local current: Frame? = nil

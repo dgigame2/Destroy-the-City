@@ -11,4 +11,6 @@ return table.freeze({
 	SettingsTile = table.freeze({ "43464A", "2D2F32", "7F8388", "383A3E", "141516" }),
 	Rewards = table.freeze({ "645D4B", "474133", "A89C7C", "544D3C", "221F17" }),
 	RewardsTile = table.freeze({ "4E4838", "353025", "968A6A", "423C2E", "191710" }),
+	RewardsDay = table.freeze({ "2F7FD6", "1C559C", "9AD0FF", "17447E", "0A1F3D" }), -- DAY 1-6 (login)
+	RewardsBig = table.freeze({ "F2A312", "B96A00", "FFE9A6", "8F5200", "3D2200" }), -- último dia: prêmio grande
 })

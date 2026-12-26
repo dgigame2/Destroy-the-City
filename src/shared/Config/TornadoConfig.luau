@@ -97,6 +97,8 @@ return table.freeze({
 	Radius = table.freeze({ Base = 6, Growth = 0.102 }), -- studs; +10,2% por nível sobre o anterior (17/12; antes +1,6 fixo: L24 42,8 -> 56)
 	Dps = table.freeze({ Base = 30, Growth = 1.25 }), -- dano por segundo
 	WalkSpeed = table.freeze({ Base = 22.4, Growth = 0.044 }), -- +4,4% por nível sobre o anterior (17/12; antes +1,12 fixo: L24 48,2 -> 60,3)
+	-- 25/12: pessoas e orbs crescem de leve com o SEU tornado (só visual). PerSecond baixo: a volta no rebirth mal se nota.
+	WorldScale = table.freeze({ Min = 0.85, Max = 1.3, Step = 0.02, PerSecond = 0.04 }),
 	RootToGround = 3, -- studs entre a raiz do personagem e o pé do funil
 
 	Camera = table.freeze({

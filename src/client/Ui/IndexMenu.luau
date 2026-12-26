@@ -30,6 +30,7 @@ local OfferStage = require(script.Parent.OfferStage)
 local ProgressBar = require(script.Parent.ProgressBar)
 local SkinsMenu = require(script.Parent.SkinsMenu)
 local TitlesMenu = require(script.Parent.TitlesMenu)
+local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 
 local icons = MonetizationConfig.Icons
@@ -404,11 +405,7 @@ local function objects(tab: ScrollingFrame)
 		local label = Menu.paragraph(body, 0, 0, 0, 0, text, max)
 		label.TextColor3 = color
 		label.TextScaled = true
-		local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
-		if limit then
-			limit.MinTextSize = D.TextMin
-			limit.MaxTextSize = max
-		end
+		Style.capText(label, max, D.TextMin)
 		return label
 	end
 

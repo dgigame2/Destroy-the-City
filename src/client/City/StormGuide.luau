@@ -19,8 +19,7 @@ local StormGuide = {}
 
 local TEXT = "STORM ORB NEARBY! Grab it: 2x XP"
 
-local stormTier = OrbConfig.Tiers[OrbConfig.Buff.StormTier]
-local stormColor = Color3.fromRGB(stormTier.Color[1], stormTier.Color[2], stormTier.Color[3])
+local stormColor = Color3.fromRGB(table.unpack(OrbConfig.Notice.StormColor))
 
 local player = Players.LocalPlayer
 local storm: Vector3? = nil
@@ -47,7 +46,15 @@ function StormGuide.init()
 		end
 		storm = if x and z then Vector3.new(x, 0, z) else nil
 		if storm and not player:GetAttribute("TutorialActive") then
-			InterfaceController.toast(TEXT, stormColor, true, "StormOrb", "\u{26A1}")
+			InterfaceController.toast(
+				TEXT,
+				stormColor,
+				true,
+				"StormOrb",
+				"\u{26A1}",
+				nil,
+				OrbConfig.Notice.StormSeconds
+			)
 		end
 	end)
 end

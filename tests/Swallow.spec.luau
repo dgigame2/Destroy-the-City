@@ -33,6 +33,18 @@ return function(t)
 		t.near((Swallow.at(-1, 20, 0, 10, cfg)), 20)
 	end)
 
+	t.test("destroçado: telhado larga antes da base e toda peça termina junto", function()
+		local torn = WreckConfig.Torn
+		t.truthy(Swallow.delay(1, 0.5, torn) < Swallow.delay(0, 0.5, torn))
+		local last = Swallow.delay(0, 1, torn)
+		t.truthy(last < 0.8)
+		t.near(Swallow.progress(last, last), 0)
+		t.near(Swallow.progress(1, last), 1)
+		t.near(Swallow.progress(1, 0), 1)
+		t.near(Swallow.shardScale(0.5, torn), 1)
+		t.near(Swallow.shardScale(1, torn), torn.EndScale)
+	end)
+
 	t.test("objeto alto engole mais rápido", function()
 		t.equal(Swallow.seconds(cfg.BigHeight, cfg), cfg.BigSeconds)
 		t.equal(Swallow.seconds(5, cfg), cfg.Seconds)

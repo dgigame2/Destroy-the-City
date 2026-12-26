@@ -1,22 +1,38 @@
 --!strict
--- Regras puras das métricas (testadas em tests/Analytics.spec.luau): passo do funil e soma de ganhos/gastos.
+-- Regras puras das métricas (testadas em tests/Analytics.spec.luau): passos do funil e soma de ganhos/gastos.
 
 export type Config = { Steps: { string } }
+-- At = último passo cumprido; Held = passos que aconteceram antes da hora
+export type Track = { At: number, Held: { [number]: boolean } }
 export type Wallet = { Last: number?, Earned: number, Spent: number }
 
 local Analytics = {}
 
--- Número do passo `name` (1..n) na 1ª vez em que aparece para este jogador; nil se já passou ou não existe.
-function Analytics.step(cfg: Config, done: { [string]: boolean }, name: string): number?
-	if done[name] then
-		return nil
-	end
+-- Anda no funil até o passo `name` e devolve os números a enviar (vazio = nada novo).
+--   sem `mode`: aconteceu com certeza; os passos pulados saem junto (senão ficam sem nome no painel do Roblox)
+--   "next": só vale se for o próximo passo (abrir/fechar janela: antes da hora não conta)
+--   "hold": antes da hora fica guardado e sai quando o anterior acontecer
+function Analytics.advance(cfg: Config, track: Track, name: string, mode: ("next" | "hold")?): { number }
+	local out = {}
 	local index = table.find(cfg.Steps, name)
-	if index == nil then
-		return nil
+	if index == nil or index <= track.At then
+		return out
 	end
-	done[name] = true
-	return index
+	if mode and index ~= track.At + 1 then
+		if mode == "hold" then
+			track.Held[index] = true
+		end
+		return out
+	end
+	for n = track.At + 1, index do
+		table.insert(out, n)
+	end
+	track.At = index
+	while track.Held[track.At + 1] do
+		track.At += 1
+		table.insert(out, track.At)
+	end
+	return out
 end
 
 -- Nunca jogou: save carregado (atributos existem), nível 1 zerado, sem destruição, sem rebirth e tutorial por fazer.
@@ -86,36 +102,20 @@ function Analytics.drain(bag: Bag, max: number): { { Name: string, Detail: strin
 	return out
 end
 
--- Passos do Progress que o estado atual já cumpriu. `ratio` = XP da barra / XP do nível.
-function Analytics.reached(level: number, ratio: number, rebirths: number): { string }
+-- Passos de nível e rebirth cumpridos desde a última leitura (um EVOLVE pode subir vários níveis de uma vez).
+function Analytics.climbed(lastLevel: number, lastRebirths: number, level: number, rebirths: number): { string }
 	local out = {}
-	if rebirths > 0 then
-		for n = 1, rebirths do
-			table.insert(out, "Rebirth" .. n)
-		end
-		if level >= 2 then
-			table.insert(out, `R{rebirths} Level{level}`)
-		end
-		return out
+	for n = lastRebirths + 1, rebirths do
+		table.insert(out, "Rebirth " .. n)
 	end
-	if level <= 1 then
-		for _, mark in { 25, 50, 75 } do
-			if ratio >= mark / 100 then
-				table.insert(out, "Xp" .. mark)
-			end
-		end
-		if ratio >= 1 then
-			table.insert(out, "BarFull")
-		end
-		return out
-	end
-	for n = 2, level do
-		table.insert(out, "Level" .. n)
-	end
-	if level <= 5 and ratio >= 0.5 then
-		table.insert(out, `Level{level} Half`)
+	for n = if rebirths == lastRebirths then lastLevel + 1 else 1, level do
+		table.insert(out, Analytics.levelName(n, rebirths))
 	end
 	return out
+end
+
+function Analytics.levelName(level: number, rebirths: number): string
+	return if rebirths == 0 then "Level " .. level else `R{rebirths} Lv{level}`
 end
 
 return Analytics

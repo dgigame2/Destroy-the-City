@@ -18,6 +18,14 @@ end
 -- sem número na tela (o som é o feedback); o resto segue a regra "som + tremida + número"
 local NONE: FeedbackConfig.Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true }
 
+-- skill de um object (WindFx): som curto do próprio object. Pro Sound Effects (Creator Store, licenciados pelo Roblox).
+-- Volumes medidos com AudioAnalyzer (25/12) para todos soarem iguais; Start pula o silêncio, Length corta com fade.
+local function object(id: number, volume: number, pitch: number, start: number?, length: number?): FeedbackConfig.Kind
+	local spec = sound(id, volume, pitch, 0.06, 0.35) :: any
+	spec.Start, spec.Length = start, length
+	return { Sound = spec, Shake = { Camera = 0.03, Seconds = 0.1 }, Number = NONE }
+end
+
 local kinds: { [string]: FeedbackConfig.Kind } = {
 	-- você soltou a rajada (E / botão): whoosh seco; muda um pouco a cada uso
 	BurstCast = {
@@ -90,6 +98,18 @@ local kinds: { [string]: FeedbackConfig.Kind } = {
 		Shake = { Camera = 0.3, Seconds = 0.3 },
 		Number = NONE,
 	},
+	-- skills dos objects (qual usa qual: Objects, no fim do arquivo)
+	ObjectSplat = object(9113663566, 0.3, 1.15), -- Cake Wet Splats 4
+	ObjectMoo = object(9113627811, 0.45, 1.15, 0.45), -- Bull Bellows 11
+	ObjectSplash = object(9117823374, 0.75, 1.1), -- Pool Jumps Splashes 4
+	ObjectFire = object(9114446277, 0.32, 1, 0.18), -- Fire Whoosh 6
+	ObjectFly = object(9119380071, 0.38, 1.3, 1.1, 0.9), -- Solar Whoosh 3
+	ObjectMetal = object(9116541944, 0.28, 0.9), -- Metal Clanks 2
+	ObjectTrain = object(9120248311, 1, 1.1, 0.25, 0.9), -- Train Horn 2
+	ObjectShip = object(9120287545, 1, 1.1, 0.3, 1), -- Tugboat Horn 2
+	ObjectCoins = object(9113849492, 1, 1), -- Coins Or Keys Jingle 6
+	ObjectHeal = object(9126073001, 0.8, 0.8), -- Synth Sparkle Tone
+	ObjectSuck = object(9119668350, 0.3, 1, 0.8, 0.9), -- Suction Deep Rumbling 11
 }
 
 return table.freeze({
@@ -106,6 +126,36 @@ return table.freeze({
 		Rebirth = 2,
 		Death = 2,
 		FormChange = 2,
+	}),
+	-- object -> tipo de som da skill dele (sem linha aqui = WindFx do FeedbackConfig)
+	Objects = table.freeze({
+		IceCreamStand = "ObjectSplat",
+		Cow = "ObjectMoo",
+		Hydrant = "ObjectSplash",
+		Shark = "ObjectSplash",
+		Buoy = "ObjectSplash",
+		Submarine = "ObjectSplash",
+		Barrel = "ObjectFire",
+		OilTank = "ObjectFire",
+		BabyDragon = "ObjectFire",
+		Meteor = "ObjectFire",
+		Rocket = "ObjectFire",
+		Plane = "ObjectFly",
+		Jet = "ObjectFly",
+		Helicopter = "ObjectFly",
+		Satellite = "ObjectFly",
+		Crane = "ObjectMetal",
+		Container = "ObjectMetal",
+		Skyscraper = "ObjectMetal",
+		Train = "ObjectTrain",
+		CargoShip = "ObjectShip",
+		CruiseShip = "ObjectShip",
+		Mailbox = "ObjectCoins",
+		ATM = "ObjectCoins",
+		BankVault = "ObjectCoins",
+		Excavator = "ObjectCoins",
+		FoodCart = "ObjectHeal",
+		MiniBlackHole = "ObjectSuck",
 	}),
 	-- num mesmo clique só um som: se um destes tocar junto, o Click fica mudo
 	OverClick = table.freeze({ Open = true, Close = true, Equip = true, Reward = true, Denied = true }),

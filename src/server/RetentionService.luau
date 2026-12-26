@@ -32,6 +32,7 @@ local OrbService = require(script.Parent.Match.OrbService)
 local WindService = require(script.Parent.Match.WindService)
 local Wind = require(Shared.Logic.Wind)
 local PaidRandom = require(script.Parent.PaidRandom)
+local Grants = require(script.Parent.Grants)
 local PvpService = require(script.Parent.Match.PvpService)
 
 local RetentionService = {}
@@ -196,7 +197,7 @@ end
 
 -- Buff, Gears e caixa de um presente (o XP/Scrap saem no grant). Devolve o que veio da caixa ("NEW PLANE") ou nil.
 -- `paid` = veio do produto AllGifts: caixa sorteada comprada com Robux é item aleatório pago, então quem a política
--- do Roblox bloqueia recebe o preço dela em Scrap.
+-- do Roblox bloqueia recebe o valor dela em 2x XP (Grants.paidScrap).
 local function giveExtras(player: Player, gift: Retention.Gift, paid: boolean): string?
 	local buff = gift.Buff
 	if buff then
@@ -214,7 +215,7 @@ local function giveExtras(player: Player, gift: Retention.Gift, paid: boolean): 
 	if paid and PaidRandom.restricted(player) then
 		for _, crate in WindConfig.Crates do
 			if crate.Id == gift.Crate then
-				w.Scrap += crate.Price
+				Grants.paidScrap(player, w, crate.Price)
 			end
 		end
 	else
@@ -288,7 +289,12 @@ function RetentionService.claimAllGifts(player: Player): number?
 		giveExtras(player, gift, true)
 	end
 	if #gifts > 0 then
-		grant(player, xpBar, scrap)
+		grant(player, xpBar, 0)
+		local w = PlayerData.wind(player)
+		if w and scrap > 0 then
+			Grants.paidScrap(player, w, scrap)
+			PlayerData.publishWind(player)
+		end
 		rt(player).Dirty = true
 	end
 	return #gifts
@@ -351,6 +357,20 @@ local ACTIONS: { [string]: number } = table.freeze({
 	reroll = cfg.GoalCount,
 })
 
+-- Quem quer saber de resgate (métricas): recebe "ClaimGift", "ClaimQuest" ou "ClaimLogin".
+local claimed: { (Player, string) -> () } = {}
+function RetentionService.onClaim(callback: (Player, string) -> ())
+	table.insert(claimed, callback)
+end
+
+local function announce(player: Player, name: string, ok: boolean)
+	if ok then
+		for _, callback in claimed do
+			task.spawn(callback, player, name)
+		end
+	end
+end
+
 local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	if not RateLimit.take(rt(player).Bucket, os.clock()) then
 		return false, "slow down"
@@ -366,9 +386,13 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	if action == "state" then
 		return true, RetentionService.state(player)
 	elseif action == "gift" then
-		return claimGift(player, arg)
+		local ok, info = claimGift(player, arg)
+		announce(player, "ClaimGift", ok)
+		return ok, info
 	elseif action == "goal" then
-		return claimGoal(player, arg)
+		local ok, info = claimGoal(player, arg)
+		announce(player, "ClaimQuest", ok)
+		return ok, info
 	elseif action == "login" then
 		-- CLAIM explícito: WindService valida perfil, tutorial e o dia já resgatado.
 		local streak, got = WindService.claimLogin(player)
@@ -377,6 +401,7 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 			return false, "not ready"
 		end
 		publish(player) -- sem esperar o laço de 1 s: o CLAIM some no clique
+		announce(player, "ClaimLogin", true)
 		return true, got or {}
 	elseif action == "save" then
 		return saveNow(player)

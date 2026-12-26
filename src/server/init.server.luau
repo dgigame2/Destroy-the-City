@@ -63,6 +63,7 @@ task.spawn(MatchService.run)
 TornadoService.start()
 PvpService.start()
 require(script.FriendBoost).start() -- +10% de XP por amigo no servidor
+require(script.GroupBoost).start() -- bônus de XP de quem está no grupo
 require(script.Leaderboards).start() -- placas Most Kills / Most Rebirths na SAFE ZONE
 require(script.BadgeAwards).start() -- badges do Roblox (BadgeConfig)
 require(script.Analytics).start() -- métricas: funil dos primeiros minutos e economia (AnalyticsService)

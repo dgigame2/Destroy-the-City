@@ -93,11 +93,7 @@ function ProgressBar.new(parent: Instance, x: number, y: number, w: number, h: n
 	label.Size = UDim2.fromOffset(w - h * 0.7, h)
 	label.TextWrapped = false
 	label.ZIndex = layer + 1
-	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
-	if limit then
-		limit.MinTextSize = 1
-		limit.MaxTextSize = label.TextSize
-	end
+	Style.capText(label, label.TextSize, 1)
 	label.TextScaled = true
 	local stroke = label:FindFirstChildOfClass("UIStroke")
 	if stroke then

@@ -39,6 +39,16 @@ function Rewards.dailyCanClaim(claimed: boolean, hasBuff: boolean, aliveInMatch:
 	return not claimed and (not hasBuff or aliveInMatch)
 end
 
+-- Número do cartão da REWARDS: Scrap ou multiplicador do buff. Caixa fala pela imagem ("").
+function Rewards.short(prize: { Scrap: number?, Crate: string?, Buff: any? }): string
+	if prize.Crate then
+		return ""
+	elseif (prize.Scrap or 0) > 0 then
+		return tostring(prize.Scrap)
+	end
+	return if prize.Buff then `{prize.Buff.Mult}x` else ""
+end
+
 -- "m:ss" (2:14). Negativo vira 0:00.
 function Rewards.clock(seconds: number): string
 	local total = math.max(0, math.ceil(seconds))

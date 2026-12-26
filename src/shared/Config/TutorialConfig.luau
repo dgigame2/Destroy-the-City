@@ -52,8 +52,8 @@ return table.freeze({
 		PickObject = "%s YOUR OBJECT",
 		Upgrade = "%s TO UPGRADE!\nGEARS MAKE OBJECTS STRONGER",
 		CloseGears = "YOUR OBJECT IS STRONGER!\n%s X TO CLOSE",
-		NewCrate = "NEW CRATE\n%s OBJECTS",
-		NewCrateTab = "%s CRATES",
+		NewCrate = "NEW CRATE!\n%s OBJECTS > CRATES",
+		NewCrateTab = "NEW CRATE!\n%s CRATES",
 		NewCrateBuy = "%s BUY 1 ON THE NEW CRATE",
 		NewCrateSeconds = 8, -- per navigation step, at most three steps
 		NewCrateCooldown = 30, -- avoid another crate hint immediately after dismissing one
@@ -100,13 +100,13 @@ return table.freeze({
 		GuideRadius = 128, -- a seta procura aqui primeiro
 		FarRadius = 512, -- nada em GuideRadius (ex.: dentro da SAFE ZONE): a seta procura até aqui
 		Every = 0.4,
-		OutlineAlpha = 0.25,
-		FillAlpha = 0.65,
+		OutlineAlpha = 0,
+		FillAlpha = 0.55,
 		FillPulse = 0.08, -- o preenchimento respira este tanto para mais e para menos
 		PropRadius = 130, -- cerca, placa, arbusto, carro...: são muitos, só os de perto brilham
 		DoneRadius = 130, -- depois do tutorial: só as que estão perto, e mais leve
-		DoneFillAlpha = 0.82,
-		DoneOutlineAlpha = 0.45,
+		DoneFillAlpha = 0.68,
+		DoneOutlineAlpha = 0,
 		-- trilha até o local recomendado: Cone = cosseno da abertura na direção dele (0,8 = ~37° para cada lado);
 		-- fora do cone, 1 a cada Sparse construções e só até Near studs
 		Trail = table.freeze({ Cone = 0.8, Near = 80, Sparse = 4 }),
@@ -135,7 +135,7 @@ return table.freeze({
 	}),
 	-- fim do resumo = BASICS COMPLETE! (REWARDS aparece); só daí em diante as outras UIs entram, uma a uma
 	RevealDone = 0,
-	-- no tutorial só ficam: barra do tornado (XP/nível/EVOLVE), HP, skill, ataque, buffs ativos e o local do jogador.
+	-- no tutorial só ficam: barra do tornado (XP/nível/EVOLVE), HP, skill, ataque, buffs ativos, SKIP LVL e o local do jogador.
 	-- Quem tem regra própria de aparecer (oferta, kill feed, avisos...) olha o atributo RewardsConfig.TutorialFlag.
 	-- o que some no tutorial e volta nesta ordem: Gui = ScreenGui na PlayerGui; Child = só aquele filho (achado por nome).
 	-- Level = nível em que volta: no RevealLevel (Dust Devil) só o menu curto e o SPRINT; o resto espera o 1º rebirth, também para
@@ -146,7 +146,6 @@ return table.freeze({
 		table.freeze({ Key = "Index", Level = REBIRTH, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
 		table.freeze({ Key = "Objects", Level = REBIRTH, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
 		table.freeze({ Key = "Quests", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
-		table.freeze({ Key = "Skip", Level = REBIRTH, At = 0, Gui = "TornadoHud", Child = "SkipEvolveBox" }),
 		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
 	}),

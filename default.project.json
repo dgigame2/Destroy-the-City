@@ -82,7 +82,8 @@
 			"$properties": {
 				"CharacterUseJumpPower": true,
 				"CharacterJumpPower": 0,
-				"DevCameraOcclusionMode": "Zoom"
+				"DevCameraOcclusionMode": "Zoom",
+				"EnableMouseLockOption": false
 			},
 			"StarterPlayerScripts": {
 				"Client": {

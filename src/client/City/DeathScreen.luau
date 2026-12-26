@@ -55,10 +55,11 @@ local function build()
 	gui.DisplayOrder = 40
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- botões pintados (Menu.button) ficam por cima do painel
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	Style.flat(gui)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 	holder = Style.block("Death", "navy", UDim2.fromOffset(SIZE.X, SIZE.Y), 2, 22)
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
-	holder.Position = UDim2.fromScale(0.5, 0.56) -- abaixo do HUD do topo (EVOLVE e SKIP EVOLVE)
+	holder.Position = UDim2.fromScale(0.5, 0.56) -- abaixo do HUD do topo (EVOLVE e SKIP LVL)
 	holder.Visible = false
 	holder.Parent = gui
 	-- celular curto: encolhe para caber (10/12). Abaixo do HUD (topo ~70 px) e acima da borda, sem passar de 1x
@@ -169,6 +170,9 @@ local function build()
 	local reviveCost = Menu.label(revive, 220, 47, "SOON · GET YOUR LEVEL BACK", UiConfig.DeathOffer.Price)
 	Style.shopCaption(reviveText, reviveAvailable)
 	Style.shopCaption(reviveCost, reviveAvailable)
+	if evolveAvailable then
+		OfferFx.rainbow(evolve)
+	end
 	for button, available in { [evolve] = evolveAvailable, [revive] = reviveAvailable } do
 		ShopFx.button(button)
 		if available then

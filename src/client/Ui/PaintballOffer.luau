@@ -11,12 +11,13 @@ local Ui = require(Shared.Config.UiConfig)
 local UiPalette = require(Shared.Config.UiPalette)
 local Remotes = require(Shared.Remotes)
 local Menu = require(script.Parent.Menu)
+local MenuFx = require(script.Parent.MenuFx)
+local HudFx = require(script.Parent.HudFx)
 local Motion = require(script.Parent.Motion)
 local OfferFx = require(script.Parent.OfferFx)
 local ShopFx = require(script.Parent.ShopFx)
 local ProgressBar = require(script.Parent.ProgressBar)
 local Hud = require(script.Parent.HudStyle)
-local OfferMedallion = require(script.Parent.OfferMedallion)
 local Preview = require(script.Parent.PaintballPreview)
 local BigNotice = require(script.Parent.Parent.City.BigNotice)
 
@@ -28,8 +29,10 @@ local Gold = Color3.fromHex(UiPalette.Progress)
 local Text = Color3.fromHex(UiPalette.Text)
 local Ink = Color3.fromRGB(7, 26, 18)
 local Width = 536
-local Diameter = 140
-Offer.Diameter = Diameter
+-- faixa deitada do canto: mesma largura do SHOP (2 células) e altura de uma célula, para alinhar com a coluna
+local BannerW, BannerH = Ui.LowPoly.GridStep + Ui.LowPoly.Cell, Ui.LowPoly.Cell
+Offer.Width, Offer.Height = BannerW, BannerH
+local Grow = 1.3 -- faixa maior que a coluna de botões (chama mais atenção); borda esquerda continua alinhada
 Offer.Icon = Ui.FormIcons.Breeze
 Offer.SecondsAttribute = secondsAttribute
 Offer.OwnedAttribute = ownedAttribute
@@ -57,9 +60,9 @@ function Offer.desktopDock(screenH: number, dock: any, cfg: any, visible: boolea
 	end
 	local first = walletBottom + 8
 	local room = screenH - 18 - first
-	local badgeScale = math.clamp(room / (Diameter * 3), 0.35, 0.78) * (cfg.MenuShrink or 1)
-	local reserved = Diameter * badgeScale + 8
-	local scale = math.max(0.1, math.min(dock.Scale, (screenH - 10 - first - reserved) / height))
+	local scale = math.max(0.1, math.min(dock.Scale, (room - 8) / (height + BannerH * Grow)))
+	local badgeScale = scale * Grow
+	local reserved = BannerH * badgeScale + 8
 	local last = math.max(first, screenH - 10 - reserved - height * scale)
 	local top = math.clamp(menuTop - reserved, first, last)
 	return top + reserved + above * scale, top, scale, badgeScale
@@ -117,23 +120,34 @@ local errors: { [string]: string } = {
 	rate_limited = "PLEASE WAIT AND TRY AGAIN.",
 }
 
+-- resgate direto (botão do canto e janela); true = liberou
+local claiming = false
+local function claim(): (boolean, string?)
+	local owned, seconds = Offer.state()
+	if owned or claiming or seconds ~= 0 then
+		return false, nil
+	end
+	claiming = true
+	local ok, allowed, reason = pcall(function()
+		return Remotes.func(Remotes.Names.Functions.ClaimTornadoSkinReward):InvokeServer("Paintball")
+	end)
+	claiming = false
+	return ok and allowed == true, tostring(reason)
+end
+
 function Offer.build(onOwned: () -> ()): (Menu.Window, (string?) -> ())
-	local window = Menu.window(
-		"FREE REWARDS",
-		Offer.Icon,
-		{ { Name = "SKIN", Icon = Offer.Icon, Height = 450 } },
-		760,
-		584,
-		"purple"
-	)
+	local window =
+		Menu.window("FREE SKIN", Offer.Icon, { { Name = "SKIN", Icon = Offer.Icon, Height = 450 } }, 608, 584, "purple")
+	window.SetTabsVisible(false) -- uma aba só: o painel ocupa a janela toda
 	local pane = window.Panes[1]
-	local card = Menu.block(pane, "rewardPanel", 6, 6, Width, 432, 18)
+	pane.Position = UDim2.fromOffset(32, 96)
+	pane.Size = UDim2.new(0, 544, 1, -124)
+	local card = Menu.block(pane, "rewardPanel", 0, 6, Width, 432, 18)
 	card.Name = "PaintballReward"
-	label(card, Width / 2, 24, "PAINTBALL", 25, 342, Gold)
-	label(card, Width / 2, 50, "PLAY 10 MINUTES TO UNLOCK THIS SKIN", 12, Width - 34, Text)
-	local preview = Preview.new(card, 14, 67, 508, 224)
-	local current = label(card, Width / 2, 318, "", 17, 304, Text)
-	local modelStatus = label(card, 268, 179, "3D PREVIEW UNAVAILABLE", 13, 390, Text)
+	local preview = Preview.new(card, 14, 14, 508, 278)
+	label(card, Width / 2, 314, "PAINTBALL", 25, 342, Gold)
+	local current = label(card, Width / 2, 340, "", 13, 304, Text)
+	local modelStatus = label(card, 268, 153, "3D PREVIEW UNAVAILABLE", 13, 390, Text)
 	local selected = 1
 	local function showForm()
 		local form = Forms[selected]
@@ -142,82 +156,60 @@ function Offer.build(onOwned: () -> ()): (Menu.Window, (string?) -> ())
 			modelStatus.Visible = not preview.Show(form.Name)
 		end
 	end
-	for _, dir in { -1, 1 } do
-		local pager = Menu.button(card, "rewardData", if dir < 0 then 20 else 434, 294, 82, 50, 10, function()
+	for _, dir in { -1, 1 } do -- setas nas laterais do preview
+		local pager = Menu.button(card, "rewardData", if dir < 0 then 20 else 434, 128, 82, 50, 10, function()
 			selected = ((selected + dir - 1) % #Forms) + 1
 			showForm()
 		end)
+		pager.ZIndex = 5
 		ShopFx.button(pager)
 		drawArrow(pager, dir < 0)
 	end
-	local meter = ProgressBar.new(card, 34, 345, 468, 15, ProgressBar.color("FreeSkin"))
-	local status = label(card, Width / 2, 369, "", 11, 486, Text)
-	local waiting = false
+	-- contando: barra com o tempo no lugar do botão
+	local meter = ProgressBar.new(card, 34, 362, 468, 54, ProgressBar.color("FreeSkin"))
 	local reply = ""
 	local theme = ""
 	local caption: TextLabel
 	local refresh: () -> ()
-	local action = Menu.button(card, "shopBlocked", 142, 383, 252, 44, 11, function()
-		local owned, seconds = Offer.state()
-		if owned then
+	local status = label(card, Width / 2, 424, "", 11, 486, Text)
+	local action = Menu.button(card, "freeReward", 34, 362, 468, 54, 12, function()
+		if Offer.state() then
 			onOwned()
 			return
 		end
-		if waiting or seconds ~= 0 then
-			return
-		end
-		waiting = true
-		reply = ""
-		refresh()
 		task.spawn(function()
-			local ok, allowed, reason = pcall(function()
-				return Remotes.func(Remotes.Names.Functions.ClaimTornadoSkinReward):InvokeServer("Paintball")
-			end)
-			waiting = false
-			if ok and allowed then
+			reply = ""
+			local ok, reason = claim()
+			if ok then
 				OfferFx.burst(card, UDim2.fromScale(0.5, 0.8))
+			elseif reason then
+				reply = errors[reason] or "COULD NOT CLAIM. TRY AGAIN."
 			end
-			reply = if ok and allowed
-				then "SKIN UNLOCKED"
-				else errors[tostring(reason)] or "COULD NOT CLAIM. TRY AGAIN."
 			refresh()
 		end)
 	end)
-	caption = label(action, 126, Menu.mid(44), "", 14, 242)
+	caption = label(action, 234, Menu.mid(54), "", 26, 440)
 	ShopFx.button(action)
 	local ready = OfferFx.shine(action, UDim.new(0, 11))
-	local digits = label(action, 126, 14, "", 22, 148, Ink)
-	local timeLabel = label(action, 126, 33, "TIME LEFT", 9, 128, Ink)
-	captionInk(digits, false)
-	captionInk(timeLabel, false)
 	refresh = function()
 		local owned, seconds = Offer.state()
 		local duration = RewardConfig.Seconds
-		local progress = if owned then 1 else if seconds then math.clamp(1 - seconds / duration, 0, 1) else 0
-		meter.Set(progress)
 		local counting = not owned and seconds ~= nil and seconds > 0
-		local nextTheme = if owned then "purple" elseif seconds ~= nil then "freeReward" else "shopBlocked"
+		meter.Root.Visible = counting or (not owned and seconds == nil)
+		action.Visible = owned or seconds == 0
+		meter.Set(
+			if seconds then math.clamp(1 - seconds / duration, 0, 1) else 0,
+			if seconds then `PLAY {Offer.timer(seconds)}` else "LOADING..."
+		)
+		local nextTheme = if owned then "cyan" else "freeReward"
 		if nextTheme ~= theme then
 			theme = nextTheme
 			Menu.repaint(action, theme, 11)
 		end
 		captionInk(caption, false)
-		caption.Visible = not counting
-		digits.Visible = counting
-		timeLabel.Visible = counting
-		digits.Text = if counting and seconds then Offer.timer(seconds) else ""
-		caption.Text = if owned
-			then "VIEW IN INDEX"
-			elseif waiting then "CLAIMING..."
-			elseif seconds == 0 then "CLAIM FREE SKIN"
-			else "LOADING..."
-		action.Selectable = not waiting and (owned or seconds == 0)
-		ready.Visible = action.Selectable
-		status.Text = if reply ~= ""
-			then reply
-			elseif owned then "INDEX > FORMS > COSMETICS"
-			elseif seconds == 0 then "REWARD READY. NO ROBUX REQUIRED."
-			else "PLAYTIME COUNTS WHILE IN A MATCH"
+		caption.Text = if owned then "SEE MY SKIN" else "CLAIM!"
+		ready.Visible = action.Visible
+		status.Text = reply
 	end
 	player:GetAttributeChangedSignal(secondsAttribute):Connect(refresh)
 	player:GetAttributeChangedSignal(ownedAttribute):Connect(refresh)
@@ -254,67 +246,115 @@ function Offer.build(onOwned: () -> ()): (Menu.Window, (string?) -> ())
 		end
 end
 
-function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) -> ())
+function Offer.shortcut(gui: ScreenGui, open: () -> (), see: () -> ()): (TextButton, (boolean) -> ())
 	local button = Instance.new("TextButton")
 	button.Text = ""
 	button.BackgroundTransparency = 1
 	button.AutoButtonColor = false
-	button.Size = UDim2.fromOffset(Diameter, Diameter)
+	button.Size = UDim2.fromOffset(BannerW, BannerH)
 	button.Name = "FreeSkin"
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	button.ZIndex = 6
 	button.Visible = false
-	Hud.paint(button, "offer", -1, 1)
+	Hud.paint(button, "green", Ui.LowPoly.Radius, 1) -- estilo dos botões do menu, em verde
 	button.Parent = gui
 	button.Activated:Connect(open)
-	OfferMedallion.mount(button, button, gui, Diameter)
 
-	local modelHost = Menu.frame(button, 0, 0, Diameter, Diameter)
+	-- faixa deitada: skin à esquerda; à direita o título e, embaixo, barra do tempo / CLAIM! / SEE MY SKIN
+	-- decorado como os botões do menu: marca d'água, brilho que passa e a skin grande saindo pela borda, balançando
+	MenuFx.mark(button, Offer.Icon)
+	HudFx.sheen(button, Ui.LowPoly.Radius, 5)
+	local modelHost = Menu.frame(button, 24, 38, 180, 180)
 	modelHost.ZIndex = 7
 	modelHost.AnchorPoint = Vector2.new(0.5, 0.5)
-	modelHost.Position = UDim2.fromScale(0.5, 0.5)
 	-- a escala do botão é do MenuController: hover/aperto e mola ficam no modelo e nas placas
 	ShopFx.button(button)
 	Motion.button(button, modelHost)
-	local preview = Preview.new(modelHost, 4, 4, 132, 132, true)
+	local preview = Preview.new(modelHost, 0, 0, 180, 180, true)
+	HudFx.idle(modelHost)
 	preview.Root.BackgroundTransparency = 1
-	-- textos brancos direto sobre a medalha: título em cima, tempo embaixo
-	local function caption(name: string, y: number, h: number, w: number, text: string): (Frame, TextLabel, UIScale)
-		local holder = Menu.frame(button, (Diameter - w) / 2, y, w, h)
+	local function caption(name: string, y: number, h: number): (Frame, TextLabel, UIScale)
+		local holder = Menu.frame(button, 66, y, 126, h)
 		holder.Name = name
 		holder.ZIndex = 10
-		local value = Menu.label(holder, w / 2, h / 2, text, 34, nil, Text)
+		local value = Menu.label(holder, 63, h / 2, "", 30, nil, Text)
+		value.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 		value.AutomaticSize = Enum.AutomaticSize.None
-		value.Size = UDim2.fromOffset(w, h)
+		value.Size = UDim2.fromOffset(122, h)
 		value.TextScaled = true
 		value.ZIndex = 11
 		local outline = value:FindFirstChildOfClass("UIStroke")
 		if outline then
-			outline.Thickness = 4
+			outline.Thickness = 3
 		end
 		local beat = Instance.new("UIScale")
 		beat.Parent = value
 		return holder, value, beat
 	end
-	local headline, header, headBeat = caption("OfferHeadline", -10, 42, 160, "FREE SKIN")
-	local timePill, state, timeBeat = caption("RewardTimer", 98, 46, 132, "")
-	OfferFx.twinkle(button, { Vector2.new(0.2, 0.2), Vector2.new(0.84, 0.25), Vector2.new(0.84, 0.62) }, 12)
+	local headline, header, headBeat = caption("OfferHeadline", 6, 34)
+	local timePill, state, timeBeat = caption("RewardTimer", 44, 40)
 	local gleam = Motion.gleam(header)
-	-- contagem numa placa cheia, para ler de longe; liberada: placa verde "CLAIM!" e aro dourado pulsando
-	local back = Menu.frame(timePill, 8, 5, 116, 36)
-	back.BackgroundTransparency = 0.1
-	back.ZIndex = 10
-	local backRound = Instance.new("UICorner")
-	backRound.CornerRadius = UDim.new(0.5, 0)
-	backRound.Parent = back
-	local ring = Menu.frame(button, -3, -3, Diameter + 6, Diameter + 6)
+	local function round(target: GuiObject)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = target
+	end
+	local back = Menu.frame(timePill, 0, 0, 126, 40)
+	back.BackgroundTransparency = 0
+	back.ZIndex = 9
+	round(back)
+	local fill = Menu.frame(back, 0, 0, 0, 40)
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = Color3.new(1, 1, 1) -- a cor vem do degradê dourado (destaca no verde)
+	fill.ZIndex = 9
+	round(fill)
+	-- pontas em meia-lua na barra e no preenchimento
+	for _, piece in { back, fill } do
+		(piece:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(1, 0)
+	end
+	-- acabamento: contorno preto grosso, ouro em degradê e um filete de brilho no alto do preenchimento
+	local rim = Instance.new("UIStroke")
+	rim.Color = Color3.new(0, 0, 0)
+	rim.Thickness = 3
+	rim.Parent = back
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 150)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 190, 30)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(226, 108, 0)),
+	})
+	shade.Parent = fill
+	local glint = Menu.frame(fill, 0, 0, 0, 7)
+	glint.Position = UDim2.fromOffset(12, 5)
+	glint.Size = UDim2.new(1, -24, 0, 7)
+	glint.BackgroundColor3 = Color3.new(1, 1, 1)
+	glint.BackgroundTransparency = 0.45
+	glint.ZIndex = 9
+	round(glint);
+	(glint:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(1, 0)
+	-- CLAIM! / SEE MY SKIN direto na placa; o resto da faixa abre a janela
+	local direct = Instance.new("TextButton")
+	direct.Name = "Direct"
+	direct.Text = ""
+	direct.BackgroundTransparency = 1
+	direct.Size = UDim2.fromScale(1, 1)
+	direct.ZIndex = 12
+	direct.Activated:Connect(function()
+		if Offer.state() then
+			see()
+		elseif claim() then
+			OfferFx.burst(button, UDim2.fromScale(0.5, 0.5))
+		end
+	end)
+	direct.Parent = timePill
+	local ring = Menu.frame(button, -3, -3, BannerW + 6, BannerH + 6)
 	ring.Name = "ReadyRing"
 	ring.ZIndex = 6
-	local ringRound = backRound:Clone()
-	ringRound.Parent = ring
+	round(ring)
 	local ringLine = Instance.new("UIStroke")
 	ringLine.Color = Color3.fromRGB(255, 226, 60)
-	ringLine.Thickness = 7
+	ringLine.Thickness = 6
 	ringLine.Parent = ring
 	TweenService:Create(
 		ringLine,
@@ -322,11 +362,10 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 		{ Transparency = if GuiService.ReducedMotionEnabled then 0 else 0.7 }
 	):Play()
 	local announced: { [boolean]: boolean } = {} -- avisos grandes: um ao entrar e um quando libera
-	OfferMedallion.move(modelHost, nil, timePill) -- o título já pulsa (headBeat)
 	local beatInfo = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 	local beats = {
-		TweenService:Create(headBeat, beatInfo, { Scale = 1.1 }),
-		TweenService:Create(timeBeat, beatInfo, { Scale = 1.1 }),
+		TweenService:Create(headBeat, beatInfo, { Scale = 1.06 }),
+		TweenService:Create(timeBeat, beatInfo, { Scale = 1.06 }),
 	}
 	local alive = 0
 
@@ -358,21 +397,43 @@ function Offer.shortcut(gui: ScreenGui, open: () -> ()): (TextButton, (boolean) 
 	local function loadModel()
 		if button.Visible and not loaded then
 			loaded = preview.Show("Breeze")
+			local viewport = preview.Root:FindFirstChild("PaintballViewport")
+			if loaded and viewport and viewport:IsA("ViewportFrame") then
+				-- ViewportFrame não aceita UIStroke: contorno = cópias pretas do modelo, deslocadas, atrás dele
+				for i = 0, 7 do
+					local angle = i * math.pi / 4
+					local copy = viewport:Clone()
+					copy.Name = "Outline"
+					copy.ImageColor3 = Color3.new(0, 0, 0)
+					copy.ZIndex = viewport.ZIndex - 1
+					copy.Position += UDim2.fromOffset(3 * math.cos(angle), 3 * math.sin(angle))
+					copy.Parent = preview.Root
+				end
+			end
 		end
 	end
 	local function refresh()
 		local owned, seconds = Offer.state()
-		button.Visible = hasRoom and not owned and seconds ~= nil and not GuiService.MenuIsOpen -- já pegou: o botão some (a skin fica no INDEX)
+		button.Visible = hasRoom and (owned or seconds ~= nil) and not GuiService.MenuIsOpen -- já pegou: continua, como CLAIMED
+		local ready = not owned and seconds == 0
+		header.Text = if owned then "✓ CLAIMED" elseif ready then "FREE SKIN!" else "FREE SKIN IN"
+		header.TextColor3 = Color3.new(1, 1, 1)
 		state.Text = if owned
-			then ""
-			elseif seconds == 0 then "CLAIM!"
-			elseif seconds then `IN {Offer.timer(seconds)}`
+			then "SEE MY SKIN"
+			elseif ready then "CLAIM!"
+			elseif seconds then Offer.timer(seconds)
 			else ""
-		local ready = seconds == 0
 		ring.Visible = ready
-		back.BackgroundColor3 = if ready then Color3.fromRGB(46, 190, 72) else Color3.fromRGB(20, 22, 38)
-		state.TextColor3 = if ready then Color3.new(1, 1, 1) else Color3.fromRGB(255, 232, 90)
-		if button.Visible and seconds and not announced[ready] then
+		direct.Visible = ready or owned
+		fill.Visible = not owned and not ready and seconds ~= nil
+		-- nunca mais estreito que a altura, senão a ponta redonda vira um risco
+		local done = if seconds then math.clamp(1 - seconds / RewardConfig.Seconds, 0, 1) else 0
+		fill.Size = UDim2.fromOffset(math.max(40, done * 126), 40)
+		back.BackgroundColor3 = if ready
+			then Color3.fromRGB(46, 190, 72)
+			elseif owned then Color3.fromRGB(24, 95, 165)
+			else Color3.fromRGB(38, 33, 92)
+		if button.Visible and not owned and seconds and not announced[ready] then
 			announced[ready] = true
 			BigNotice.show(
 				MonetizationConfig.Icons.Gift,

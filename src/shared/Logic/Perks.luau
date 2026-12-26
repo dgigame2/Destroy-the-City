@@ -13,8 +13,10 @@ export type Data = {
 	PassBundleGrants: { [string]: boolean }, -- deduplica extras permanentes; não é prova de posse ativa
 	EquippedSkin: string?, -- nil = original; uma compra por si só nunca equipa
 	Starter: boolean,
+	PaidScrap: boolean, -- já recebeu Scrap vindo de Robux: conta restrita com isto não abre caixa (server/PaidRandom)
 	Forever: number, -- degrau comprado (0 = nenhum)
 	BoostLeft: number, -- segundos de TEMPO DE JOGO que ainda faltam do 2x XP do starter (só desce com o jogador no servidor)
+	TripleLeft: number, -- idem, do 3x XP do starter sem Scrap; enquanto dura, vale no lugar do 2x, que fica parado
 	XpBoostLeft: number, -- idem, do dev product Boost x2 XP (soma com o do starter: multiplica por cima)
 }
 
@@ -43,8 +45,10 @@ function Perks.new(): Data
 		FreeSkins = {},
 		FreeSkinSeconds = 0,
 		Starter = false,
+		PaidScrap = false,
 		Forever = 0,
 		BoostLeft = 0,
+		TripleLeft = 0,
 		XpBoostLeft = 0,
 	}
 end
@@ -85,6 +89,8 @@ function Perks.sanitize(cfg: any, saved: any): Data
 		end
 	end
 	data.Starter = saved.Starter == true
+	-- save de antes deste campo: o Starter Pack sempre deu Scrap
+	data.PaidScrap = saved.PaidScrap == true or (saved.PaidScrap == nil and data.Starter)
 	local forever = tonumber(saved.Forever) or 0
 	if forever == forever then
 		data.Forever = math.clamp(math.floor(forever), 0, #cfg.Forever)
@@ -97,11 +103,20 @@ function Perks.sanitize(cfg: any, saved: any): Data
 	if left == left and left < math.huge then
 		data.BoostLeft = math.clamp(math.floor(left), 0, cfg.Starter.BoostSeconds * 10)
 	end
+	local triple = tonumber(saved.TripleLeft) or 0
+	if triple == triple and triple < math.huge then
+		data.TripleLeft = math.clamp(math.floor(triple), 0, cfg.Starter.NoScrapBoost.Seconds)
+	end
 	local xpLeft = tonumber(saved.XpBoostLeft) or 0
 	if xpLeft == xpLeft and xpLeft < math.huge then
 		data.XpBoostLeft = math.clamp(math.floor(xpLeft), 0, cfg.XpBoost.MaxSeconds)
 	end
 	return data
+end
+
+-- Conta com item aleatório pago restrito: o Scrap de uma compra vira segundos de 2x XP, pelo mesmo valor em Robux.
+function Perks.scrapAsBoost(cfg: any, scrap: number): number
+	return math.ceil(scrap * cfg.XpBoost.Seconds / cfg.XpBoost.Scrap)
 end
 
 function Perks.tickFreeSkin(data: Data, dt: number)
@@ -167,7 +182,10 @@ function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, _now
 	end
 	local step = cfg.Forever[data.Forever]
 	local ladder = if step then step.Mult else 1
-	local boost = if data.BoostLeft > 0 then cfg.Starter.BoostMult else 1
+	local boost = if data.TripleLeft > 0
+		then cfg.Starter.NoScrapBoost.Mult
+		elseif data.BoostLeft > 0 then cfg.Starter.BoostMult
+		else 1
 	local paidBoost = if data.XpBoostLeft > 0 then cfg.XpBoost.Mult else 1
 	local vip = passes.VIP == true
 	return {

@@ -10,9 +10,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local OrbConfig = require(Shared.Config.OrbConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local OfferFxConfig = require(Shared.Config.OfferFxConfig)
+local WindConfig = require(Shared.Config.WindConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Place = require(Shared.Place)
 local Remotes = require(Shared.Remotes)
@@ -144,7 +146,8 @@ local function renderToast(
 	silent: boolean?,
 	icon: string?,
 	glyph: string?,
-	suffix: boolean?
+	suffix: boolean?,
+	seconds: number?
 )
 	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
 		return
@@ -193,7 +196,7 @@ local function renderToast(
 		)
 	end
 	-- dica do guia (silent) é frase: fica o tempo de ler
-	local hold = if silent then math.max(look.Hold, #text * look.ReadPerChar) else look.Hold
+	local hold = seconds or if silent then math.max(look.Hold, #text * look.ReadPerChar) else look.Hold
 	task.wait(hold)
 	local info = TweenInfo.new(look.Exit, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	play(label, info, {
@@ -216,13 +219,14 @@ function InterfaceController.toast(
 	silent: boolean?,
 	icon: string?,
 	glyph: string?,
-	suffix: boolean?
+	suffix: boolean?,
+	seconds: number? -- tempo na tela (nil = pelo tamanho do texto)
 )
 	if localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true then
 		return
 	end
 	NoticeQueue.push(function()
-		renderToast(text, color, silent, icon, glyph, suffix)
+		renderToast(text, color, silent, icon, glyph, suffix, seconds)
 	end, function()
 		refs.Toast.Visible = false
 		for _, tween in toastTweens do
@@ -328,6 +332,22 @@ function InterfaceController.init()
 						return
 					end
 				end
+			end
+			-- objeto novo: cartão grande com a imagem dele
+			local found = string.match(text, "^NEW OBJECT: (.+)!$")
+			if found then
+				for _, object in WindConfig.Objects do
+					if string.upper(object.Name) == found then
+						local look = OrbConfig.Notice
+						BigNotice.show(object.Icon, "NEW OBJECT!", found, look.ObjectColor, look.ObjectSeconds)
+						return
+					end
+				end
+			end
+			if string.sub(text, 1, 16) == "You can't attack" then
+				local warn = UiConfig.Toast.Warn
+				InterfaceController.toast(text, Style.rgb(warn.Color), nil, nil, nil, nil, warn.Seconds)
+				return
 			end
 			if icon == "StarFull" then
 				InterfaceController.toast(text, Style.Colors.Gold, nil, icon, "\u{2605}", true)

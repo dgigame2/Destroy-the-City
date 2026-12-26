@@ -6,7 +6,7 @@ return table.freeze({
 		Close = 0.2,
 		From = 0.72, -- escala inicial ao abrir
 		To = 0.08, -- ao fechar: encolhe até sumir
-		Dim = 0.45, -- transparência do fundo escuro
+		Dim = 0.35, -- transparência do fundo escuro
 		PieceFrom = 0.55, -- título, abas e X
 		PieceTime = 0.2,
 		Stagger = 0.02,

@@ -20,6 +20,7 @@ local Models = require(script.Parent.Parent.City.VisualModels)
 local Menu = require(script.Parent.Menu)
 local PaintballOffer = require(script.Parent.PaintballOffer)
 local PaintballPreview = require(script.Parent.PaintballPreview)
+local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 
 local SkinsMenu = {}
@@ -180,11 +181,7 @@ function SkinsMenu.build(
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		name.TextYAlignment = Enum.TextYAlignment.Center
 		name.TextScaled = true
-		local limit = name:FindFirstChildOfClass("UITextSizeConstraint")
-		if limit then
-			limit.MinTextSize = 10
-			limit.MaxTextSize = 15
-		end
+		Style.capText(name, 15, 10)
 		WindowFx.card(card, i)
 		cards[i] = card
 	end

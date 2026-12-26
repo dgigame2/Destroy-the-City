@@ -36,10 +36,7 @@ function PassSwitch.new(parent: Instance, title: string, z: number): Switch
 	name.Position = UDim2.new(0, 10, 0.5, -3) -- -3: centro da face (a faixa de baixo tira 5, a borda 7)
 	name.Size = UDim2.new(1, -(a.SwitchW + 22), 1, -18) -- só a face -- o rótulo usa tudo até o interruptor: nunca passa por baixo dele
 	name.TextScaled = true
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = a.TextSize
-	cap.MinTextSize = 8
-	cap.Parent = name
+	Style.capText(name, a.TextSize, 8)
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.ZIndex = z + 2
 	name.Parent = root

@@ -5,7 +5,7 @@
 
 -- Tela menos poluída (22/12): fatores sobre o tamanho antigo, aplicados UMA vez em cada peça com UiLayout.shrink
 -- (o piso segura toque/texto: a peça que já está no mínimo não encolhe). General = todo o HUD, avisos e janelas;
--- Shop = SKIP EVOLVE, SHOP e os botões embaixo dela.
+-- Shop = SKIP LVL, SHOP e os botões embaixo dela.
 local SHRINK = table.freeze({ General = 0.8, Shop = 0.7 })
 
 return table.freeze({
@@ -72,6 +72,7 @@ return table.freeze({
 			cyan = { "A5FDFF", "42DAFF", "008BFF", "0045AB" },
 			gray = { "F2F4FA", "B4BCCF", "6A738C", "3A4055" }, -- SETTINGS
 			orange = { "FFEC93", "FFB523", "FF6200", "C23400" },
+			green = { "D4FFA0", "6FE03A", "17A636", "0A5A1E" }, -- faixa FREE SKIN
 			purple = { "F3AEFF", "CE66FF", "872BFF", "5113B6" },
 			pink = { "FFB8FF", "FB53ED", "BF16D7", "7103AF" },
 			skill = { "F9ACFF", "E457FF", "9323F8", "5704BA" },
@@ -95,7 +96,7 @@ return table.freeze({
 	Hud = table.freeze({
 		Ref = 1136,
 		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
-		SkipMinTouch = 56, -- SKIP EVOLVE: diâmetro mínimo desenhado do disco (px)
+		SkipMinTouch = 56, -- SKIP LVL: diâmetro mínimo desenhado do disco (px)
 		MaxScale = 1.3,
 		XpScale = 0.87, -- celular
 		PcXpScale = 0.72, -- PC: painel de XP ~17% menor (mais fino e mais estreito)
@@ -189,7 +190,7 @@ return table.freeze({
 		RowRed = "rbxassetid://108791477376582",
 		RowBlue = "rbxassetid://113494820052116",
 	}),
-	RebirthMenu = table.freeze({ W = 440, H = 373 }),
+	RebirthMenu = table.freeze({ W = 540, H = 560 }),
 	-- arte dos pacotes de skin no SHOP (City ainda sem os modelos 3D das skins)
 	ShopMotion = table.freeze({
 		Enter = 0.36,
@@ -237,8 +238,6 @@ return table.freeze({
 	MinTouch = 44,
 	Margin = 16,
 	TopbarInset = 58,
-	-- botão SKIP EVOLVE (Robux) só aparece depois de tantos segundos na mesma forma (09/12, a calibrar)
-	SkipEvolveAfter = 30,
 	-- "NEW LEVEL!" ao subir de nível: só texto e imagem, sem fundo, no centro da tela (px do mockup do HUD;
 	-- escala = Style.hudScale * Scale, encolhe até não encostar no HUD, nos botões, no anel do analógico e no pulo).
 	-- Layout de cima para baixo: título, nome da forma, imagem da forma, DAMAGE e HP (alturas em px do bloco).
@@ -263,10 +262,10 @@ return table.freeze({
 		HideExtra = table.freeze({ "SprintHud", "CrateStrip" }), -- além de Avoid: ScreenGuis escondidas durante a tela
 		Flash = 0.3, -- transparência mínima do clarão da revelação (1 = sem clarão)
 		Count = 0.7, -- s da contagem de DAMAGE/HP até o valor novo
-		Dim = 0.55, -- transparência do escurecimento da cidade (0 = preto)
+		Dim = 0.4, -- transparência do escurecimento da cidade (0 = preto)
 		DimIn = 0.35,
 		DimOut = 0.7, -- some aos poucos
-		Blur = 10, -- desfoque da cidade (BlurEffect.Size)
+		Blur = 12, -- desfoque da cidade (BlurEffect.Size)
 		SpinSeconds = 14, -- segundos por volta dos raios (um Tween só, sem código por frame)
 		-- anel do analógico em repouso: quadrado no canto de baixo à esquerda, lado = fração do lado menor da tela.
 		-- Só o bloco recebe clique (para pular); evitar a área de toque inteira (UiLayout.touchZones) o deixaria minúsculo.
@@ -436,29 +435,17 @@ return table.freeze({
 			table.freeze({ 0.92, 0.84, 0.1 }),
 		}),
 	}),
-	-- janela REWARDS (Ui/RewardsMenu): raridade do presente pela posição na fila (cor do cartão + tamanho do ícone)
+	-- janela REWARDS (Ui/RewardsMenu)
 	RewardsMenu = table.freeze({
-		-- cor do cartão por faixa de prêmio: roxo (tema da janela) para tempo/XP/Scrap, laranja com caixa, dourado o maior
-		Band = table.freeze({ Base = "purple", Crate = "orange", Big = "gold" }),
-		-- FREE GIFTS (13/12): o cartão mostra só a imagem do presente (a recompensa vem no aviso ao pegar)
-		Gift = table.freeze({
-			Icon = 52, -- imagem igual em todos, num quadrado th x th (margem igual); o texto fica no resto do cartão
-			Waiting = 0.35, -- transparência da imagem enquanto conta o tempo (apagado)
-			Opened = 0.6, -- transparência do presente já aberto
-			Phase = 0.9, -- defasagem (rad) entre presentes prontos, por posição
-			Speed = 6, -- rad/s do pulso
-			Pulse = 0.12, -- aumento máximo de escala
-			Sway = 6, -- balanço máx. (graus); 0 no tier Low
-			HaloSize = 1.45, -- halo atrás do presente pronto (x imagem)
-			HaloMin = 0.72, -- transparência do halo no ponto mais fraco/forte
-			HaloMax = 0.9,
-			HaloColor = table.freeze({ 255, 226, 110 }),
-		}),
+		Claimed = 0.65, -- transparência do prêmio já pego, atrás do ✓
+		Beat = 1.12, -- pulso do prêmio que dá para pegar
+		-- ao pegar (s): o prêmio salta (Pop), fica (Hold), desce (Leave) e o ✓ carimba (Stamp)
+		Claim = table.freeze({ Flash = 0.35, Pop = 0.28, Hold = 0.4, Leave = 0.3, Stamp = 0.3, Scale = 1.5, Rise = 34 }),
 	}),
 	-- botão do STARTER PACK (City/StarterHud): embaixo das DAILY GOALS (ou ao lado, se não couber acima do SKILL),
-	-- no estilo do SKIP EVOLVE: W x H do botão (px de design), pílula do preço, escala mínima p/ o rótulo ficar >= 12 px
+	-- no estilo do SKIP LVL: W x H do botão (px de design), pílula do preço, escala mínima p/ o rótulo ficar >= 12 px
 	StarterHud = table.freeze({
-		W = 140, -- botão redondo: W = H (mesmas medidas do SKIP EVOLVE)
+		W = 140, -- botão redondo: W = H (mesmas medidas do SKIP LVL)
 		H = 140,
 		Top = 14, -- sobra em cima para o nome, que passa da borda do disco
 		Gap = 8,
@@ -468,17 +455,6 @@ return table.freeze({
 		TouchRaise = 12, -- celular: o ponto-alvo inicial sobe tantos px (a varredura ainda evita tudo)
 		Step = 8, -- passo da varredura (px)
 		Center = table.freeze({ 0.42, 0.28, 0.58, 0.85 }), -- X0,Y0,X1,Y1 em fração da tela: tornado
-	}),
-	-- PODER em cima de cada tornado (City/PowerTags): só ícone e número, dano/s (Tornado.dps, o mesmo DAMAGE da NEW LEVEL).
-	-- Fica logo ABAIXO da etiqueta "LV n" + vida do PvpClient (110x34, centrada no topo do tornado).
-	PowerTag = table.freeze({
-		W = 130,
-		H = 52, -- px fixos na tela (BillboardGui não escala com a distância): ícone em cima, número embaixo
-		IconSize = 28,
-		Below = 1, -- quantas alturas da ficha abaixo do topo do tornado (vão de ~8 px até a etiqueta de nível)
-		MaxDistance = 450, -- studs: longe disso some (custo e poluição)
-		Icon = "rbxassetid://117106869734513", -- ícone da espada. Vazio = espada desenhada
-		Every = 0.25, -- segundos entre atualizações
 	}),
 	-- dicas da tela de morte, em rodízio (só mecânicas que existem no jogo)
 	DeathTips = table.freeze({
@@ -506,6 +482,7 @@ return table.freeze({
 		IconGap = 6,
 		Color = { 255, 216, 0 }, -- amarelo principal dos avisos (toast, COMING SOON, dicas)
 		OutlineThickness = 4, -- contorno preto (cor em Screens.luau)
+		Warn = { Color = { 255, 45, 45 }, Seconds = 3.5 }, -- "You can't attack players...": vermelho vivo, dá tempo de ler
 	},
 	Combo = { W = 320, H = 60 },
 	TouchPad = 8, -- folga em volta do botão de pulo do celular (px)

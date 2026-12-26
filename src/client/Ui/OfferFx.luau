@@ -146,6 +146,47 @@ function OfferFx.shine(target: GuiObject, radius: UDim, inset: number?, time: nu
 	return frame
 end
 
+local function rainbow(shift: number, sat: number, value: number): ColorSequence
+	local keys = {}
+	for i = 0, 6 do -- volta inteira do matiz: as duas pontas têm a mesma cor
+		table.insert(keys, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 6 + shift) % 1, sat, value)))
+	end
+	return ColorSequence.new(keys)
+end
+
+-- Pinta um botão já montado (Menu.button) de arco-íris andando: face, borda clara e faixa de baixo escura.
+function OfferFx.rainbow(button: GuiObject)
+	local R = C.Rainbow
+	local layers: { { Gradient: UIGradient, Sat: number, Value: number } } = {}
+	for name, look in { Face = { R.Sat, R.Value }, Edge = { R.EdgeSat, 1 }, Lip = { R.Sat, R.LipValue } } do
+		local target = button:FindFirstChild(name, true) :: GuiObject
+		local gradient = target:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+		gradient.Rotation = 0
+		gradient.Parent = target
+		target.BackgroundColor3 = WHITE
+		table.insert(layers, { Gradient = gradient, Sat = look[1], Value = look[2] })
+	end
+	local function show(shift: number)
+		for _, layer in layers do
+			layer.Gradient.Color = rainbow(shift, layer.Sat, layer.Value)
+		end
+	end
+	show(0)
+	local run = 0
+	OfferFx.live(button, function()
+		run += 1
+		local mine = run
+		task.spawn(function()
+			while run == mine do
+				show(-os.clock() / R.Lap % 1)
+				task.wait(R.Step)
+			end
+		end)
+	end, function()
+		run += 1
+	end)
+end
+
 -- Elementos do selo se mexendo: sobe/desce e inclina (target) e/ou pulsa de tamanho (beat). `phase` atrasa o início
 -- para os elementos não irem juntos. Só roda com o selo à mostra (live); parado, volta ao lugar de origem.
 function OfferFx.float(target: GuiObject, phase: number, tilt: boolean, beat: boolean)

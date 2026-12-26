@@ -54,6 +54,10 @@ return table.freeze({
 		NewsH = 112,
 		NewsSeconds = 2.6,
 		BuildColor = { 255, 120, 90 },
+		StormColor = { 0, 200, 255 }, -- STORM ORB NEARBY!: azul vivo (a orb em si é quase branca)
+		StormSeconds = 3.5,
+		ObjectColor = { 255, 200, 0 }, -- NEW OBJECT!: cartão grande com a imagem do objeto
+		ObjectSeconds = 4,
 		BarY = 0.08, -- voa para a barra de XP
 		Fly = 0.35,
 		MinScale = 0.55,
@@ -163,7 +167,7 @@ return table.freeze({
 			Pitch = 0.9,
 			Kind = "Build",
 			Mult = 2,
-			Seconds = 30,
+			Seconds = 60,
 			Label = "2x BUILDING DAMAGE",
 			Paid = true, -- só comprada: é uma das orbs raras do servidor
 		}),
@@ -268,9 +272,9 @@ return table.freeze({
 		-- halo: brilho macio ATRÁS da orb (partícula parada; uma esfera em volta lavava as cores do modelo). No Low, só nas de buff
 		Halo = table.freeze({
 			Texture = "rbxasset://textures/particles/explosion01_implosion_main.dds",
-			Scale = 1.3,
-			Alpha = 0.15, -- transparência no auge
-			Glow = 0.6, -- LightEmission
+			Scale = 2.1, -- 25/12: era 1.3
+			Alpha = 0.05, -- transparência no auge
+			Glow = 0.85, -- LightEmission
 			Seconds = 2, -- vida de cada brilho: dois se cruzam, então o halo nunca apaga
 		}),
 		RingThickness = 0.15, -- espessura do anel do estouro (studs)

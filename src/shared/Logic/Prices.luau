@@ -24,7 +24,7 @@ function Prices.label(price: unknown, fallback: string): string
 	if type(price) == "number" and price == price and price > 0 and price < math.huge then
 		export type SkipTier = { Key: string, MinLevel: number }
 
-		-- Faixa do SKIP EVOLVE para o nível: a última com MinLevel <= nível (nível abaixo da 1ª = 1ª faixa).
+		-- Faixa do SKIP LVL para o nível: a última com MinLevel <= nível (nível abaixo da 1ª = 1ª faixa).
 		function Prices.skipIndex(tiers: { SkipTier }, level: number): number
 			local index = 1
 			for i, tier in tiers do
@@ -68,7 +68,7 @@ end
 
 export type SkipTier = { Key: string, MinLevel: number }
 
--- Faixa do SKIP EVOLVE para o nível: a última com MinLevel <= nível (nível abaixo da 1ª = 1ª faixa).
+-- Faixa do SKIP LVL para o nível: a última com MinLevel <= nível (nível abaixo da 1ª = 1ª faixa).
 function Prices.skipIndex(tiers: { SkipTier }, level: number): number
 	local index = 1
 	for i, tier in tiers do

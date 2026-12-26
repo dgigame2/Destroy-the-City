@@ -16,6 +16,7 @@ local Remotes = require(Shared.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local ReviveState = require(script.Parent.ReviveState)
 local AdminEvents = require(script.Parent.AdminEvents)
+local PaidRandom = require(script.Parent.PaidRandom)
 
 export type Reward = { Kind: string, Amount: number?, Id: string? }
 
@@ -69,11 +70,29 @@ function Grants.social(buyer: Player, key: string)
 	end
 end
 
+-- Scrap que veio de Robux. Conta restrita recebe em tempo de 2x XP (a caixa de Scrap dela só abre com Scrap de jogar); as
+-- outras recebem Scrap e ficam marcadas. Devolve o texto do prêmio; quem chama publica o save (publishWind).
+function Grants.paidScrap(player: Player, w: Wind.Data, amount: number): string
+	local entry = PlayerData.get(player)
+	if entry and PaidRandom.confirmed(player) then
+		local seconds = Perks.scrapAsBoost(MonetizationConfig, amount)
+		entry.Perks.BoostLeft += seconds
+		PlayerData.publishPerks(player)
+		return `{MonetizationConfig.Starter.BoostMult}x XP for {math.ceil(seconds / 60)} min`
+	end
+	w.Scrap += amount
+	if entry then
+		entry.Perks.PaidScrap = true
+		PaidRandom.publish(player)
+	end
+	return `{amount} Scrap`
+end
+
 -- Compra repetida (o botão some; isto é só garantia) vira Scrap.
 local function repeated(player: Player, w: Wind.Data): string
-	w.Scrap += MonetizationConfig.RepeatScrap
+	local text = Grants.paidScrap(player, w, MonetizationConfig.RepeatScrap)
 	PlayerData.publishWind(player)
-	return `{MonetizationConfig.RepeatScrap} Scrap`
+	return text
 end
 
 -- Compra que não tem o que entregar (Revive sem morte, Skip com a barra já cheia, slot já no máximo) paga em Scrap:
@@ -85,9 +104,9 @@ function Grants.compensate(player: Player, scrap: number?): string
 	end
 	local amount = scrap
 		or Prices.compensation(spent, MonetizationConfig.ScrapPerRobux, MonetizationConfig.FallbackScrap)
-	w.Scrap += amount
+	local text = Grants.paidScrap(player, w, amount)
 	PlayerData.publishWind(player)
-	return `{amount} Scrap`
+	return text
 end
 
 local function giveBundle(player: Player, id: string): string
@@ -146,8 +165,13 @@ local function giveStarter(player: Player): string
 		return repeated(player, w)
 	end
 	local pack = MonetizationConfig.Starter
-	entry.Perks.BoostLeft += pack.BoostSeconds -- tempo de jogo (PerkService desconta)
-	w.Scrap += pack.Scrap
+	-- tempo de jogo (PerkService desconta)
+	if PaidRandom.confirmed(player) then
+		entry.Perks.TripleLeft += pack.NoScrapBoost.Seconds
+	else
+		entry.Perks.BoostLeft += pack.BoostSeconds
+		Grants.paidScrap(player, w, pack.Scrap)
+	end
 	w.Gears += pack.Gears
 	w.Slots = math.min(WindConfig.MaxSlots, w.Slots + pack.Slots)
 	if w.Owned[pack.Object] == nil then
@@ -233,8 +257,8 @@ function Grants.deliver(player: Player, reward: Reward): string
 				text = if added == 1 then "Object Slot" else `{added} Object Slots`
 			end
 			if extra > 0 then
-				w.Scrap += extra * SLOT_SCRAP
-				text = if text == "" then `{extra * SLOT_SCRAP} Scrap` else `{text} + {extra * SLOT_SCRAP} Scrap`
+				local paid = Grants.paidScrap(player, w, extra * SLOT_SCRAP)
+				text = if text == "" then paid else `{text} + {paid}`
 			end
 			PlayerData.publishWind(player)
 		end
@@ -273,7 +297,7 @@ function Grants.deliver(player: Player, reward: Reward): string
 				local back = if kind == "max" then WindConfig.OpCrateMaxCopyScrap else 0
 				table.insert(shown, { Id = id, Result = if back > 0 then "scrap" else kind, Scrap = back })
 				if kind == "max" then
-					w.Scrap += back
+					Grants.paidScrap(player, w, back)
 					scrap += back
 				else
 					counts[id] = (counts[id] or 0) + 1
@@ -308,12 +332,12 @@ function Grants.deliver(player: Player, reward: Reward): string
 		local amount = reward.Amount or 0
 		if w and amount > 0 then -- "" = não entregue: o Roblox tenta de novo
 			if reward.Kind == "Scrap" then
-				w.Scrap += amount
+				text = Grants.paidScrap(player, w, amount)
 			else
 				w.Gears += amount
+				text = `{amount} Gears`
 			end
 			PlayerData.publishWind(player)
-			text = `{amount} {reward.Kind}`
 		end
 	elseif handlers[reward.Kind] then
 		text = handlers[reward.Kind](player, reward)

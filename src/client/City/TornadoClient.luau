@@ -19,6 +19,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
+local ShopFxConfig = require(Shared.Config.ShopFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Wind = require(Shared.Logic.Wind)
@@ -299,7 +300,7 @@ local function newVisual(own: boolean): Visual
 		Debris = debris,
 		Cloud = cloud,
 		CloudAt = cloudAt,
-		-- fwjelaa-ignore: paid-random-no-policy (sorteio só visual; a compra aqui é o SKIP EVOLVE, sem sorteio)
+		-- fwjelaa-ignore: paid-random-no-policy (sorteio só visual; a compra aqui é o SKIP LVL, sem sorteio)
 		Angle = math.random() * math.pi * 2,
 		DashLean = Vector3.zero,
 		Level = 0,
@@ -918,7 +919,24 @@ local function portrait(parent: Frame, side: number)
 		HudFx.idle(view)
 	end
 	local displayed: string? = nil
-	return function(name: string?, silhouette: boolean?)
+	local normal = tint.Color
+	local gold = ColorSequence.new(Color3.fromRGB(255, 232, 120), Color3.fromRGB(214, 122, 0))
+	-- prize = ícone do prêmio no lugar da forma (rebirth no fim desta barra): medalha dourada
+	return function(name: string?, silhouette: boolean?, prize: string?)
+		tint.Color = if prize then gold else normal
+		if prize then
+			ring.Visible = true
+			view.ImageColor3 = Color3.new(1, 1, 1)
+			face.BackgroundColor3 = Color3.new(1, 1, 1)
+			if displayed ~= prize then
+				displayed = prize
+				view.Image = prize
+				if not GuiService.ReducedMotionEnabled then
+					Motion.pop(view)
+				end
+			end
+			return
+		end
 		view.ImageColor3 = if silhouette then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
 		face.BackgroundColor3 = if silhouette then Style.rgb(hud.Ring.Locked) else Color3.new(1, 1, 1)
 		ring.Visible = name ~= nil
@@ -1152,7 +1170,7 @@ local function buildHud()
 		actionText.Size = UDim2.new(1, 0, 1, -6)
 	end
 
-	-- SKIP EVOLVE (Robux): ícone da forma, nome e preço antes da confirmação nativa.
+	-- SKIP LVL (Robux, todo nível): ícone da forma, nome e preço antes da confirmação nativa.
 	-- produto da faixa de preço do nível (MonetizationConfig.SkipTiers; o servidor confere a faixa paga)
 	local skipProduct = nil
 	local function pickSkip(level: number)
@@ -1363,7 +1381,7 @@ local function buildHud()
 	skipIcon.Name = "NextForm"
 	skipIcon.ZIndex = 8
 	local headline = Hud.block(skipHit, "OfferHeadline", "skipTitle", 7, 0, 126, 34, 12, 9)
-	local title = Menu.label(headline, 63, 15, "SKIP EVOLVE", 24, nil, Color3.fromHex(OfferPalette.Skip.TitleInk))
+	local title = Menu.label(headline, 63, 15, "SKIP LVL", 24, nil, Color3.fromHex(OfferPalette.Skip.TitleInk))
 	Menu.fitText(title, 124)
 	title.Size = UDim2.fromOffset(title.Size.X.Offset, 27)
 	title.TextScaled = true
@@ -1383,13 +1401,7 @@ local function buildHud()
 	skipPrice.ZIndex = 10
 	OfferMedallion.move(skipIcon, title, pricePill)
 	placeSkip()
-	-- só aparece depois de UiConfig.SkipEvolveAfter segundos na mesma forma (relógio zera ao trocar de forma)
-	local skipForm, skipSince = 0, os.clock()
-	local function updateSkip(level: number, rebirths: number, covered: boolean)
-		local form = Tornado.form(cfg, level)
-		if form ~= skipForm then
-			skipForm, skipSince = form, os.clock()
-		end
+	local function updateSkip(level: number, xp: number, rebirths: number, covered: boolean)
 		pickSkip(level)
 		local offer = skipProduct
 		local available = offer ~= nil and offer.ProductId ~= 0
@@ -1410,14 +1422,16 @@ local function buildHud()
 		else
 			skipPrice.Text = "SOON"
 		end
-		local skipTo = Tornado.skipTarget(cfg, level, rebirths)
-		local show = skipTo ~= nil and not covered and os.clock() - skipSince >= UiConfig.SkipEvolveAfter
-		if show and skipTo then
-			local target = cfg.Forms[Tornado.form(cfg, skipTo)].Name
-			skipIcon.Image = UiConfig.FormIcons[target] or defaultSkipIcon
+		local show = not covered and Tornado.skipOffered(cfg, level, xp, rebirths)
+		if show then
+			if level >= Tornado.maxLevel(cfg, rebirths) then -- aqui a compra enche a barra e libera o REBIRTH
+				skipIcon.Image = UiConfig.Icons.Rebirth
+			else
+				local target = cfg.Forms[Tornado.form(cfg, level + 1)].Name
+				skipIcon.Image = UiConfig.FormIcons[target] or defaultSkipIcon
+			end
 		end
 		skipHit.Visible = show
-		-- Fill não vira nova oferta: só o recibo pode cair nesse fallback do servidor.
 	end
 
 	local function short(n: number): string
@@ -1445,19 +1459,37 @@ local function buildHud()
 	window.Visible = false
 	Menu.exclusive(window)
 	window.Active = true
+	Style.flat(window)
 	window.Parent = gui
+	-- fundo escuro igual ao das outras janelas (ShopFx)
+	local shade = Instance.new("Frame")
+	shade.Name = "RebirthDim"
+	shade.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade.BackgroundTransparency = ShopFxConfig.Panel.Dim
+	shade.BorderSizePixel = 0
+	shade.Position = UDim2.fromOffset(-200, -200)
+	shade.Size = UDim2.new(1, 400, 1, 400)
+	shade.ZIndex = 0
+	shade.Visible = false
+	shade.Parent = gui
+	window:GetPropertyChangedSignal("Visible"):Connect(function()
+		shade.Visible = window.Visible
+	end)
+	window.AncestryChanged:Connect(function() -- o Menu.focus muda a janela de ScreenGui
+		shade.Parent = window.Parent
+	end)
 	local panel = Motion.panel(window)
 	local titleArt = Style.art("TitleBar", hudArt.WindowTitle, UDim2.fromOffset(W - 88, 52), 21)
 	titleArt.Position = UDim2.fromOffset(18, 17)
 	titleArt.Parent = window
-	local titleIcon = Style.art("Arrows", UiConfig.Icons.RebirthArrows, UDim2.fromOffset(68, 68), 23)
+	local titleIcon = Style.art("Arrows", UiConfig.Icons.RebirthArrows, UDim2.fromOffset(104, 104), 23)
 	titleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	titleIcon.Position = UDim2.new(0, 36, 0.5, -3)
+	titleIcon.Position = UDim2.new(0, 40, 0.5, -3)
 	titleIcon.Parent = titleArt
 	local rebirthTitle = Style.heavy("Title", "REBIRTH", 30)
 	rebirthTitle.TextXAlignment = Enum.TextXAlignment.Left
-	rebirthTitle.Position = UDim2.fromOffset(78, 0)
-	rebirthTitle.Size = UDim2.new(1, -78, 1, -6)
+	rebirthTitle.Position = UDim2.fromOffset(100, 0)
+	rebirthTitle.Size = UDim2.new(1, -100, 1, -6)
 	rebirthTitle.ZIndex = 22
 	rebirthTitle.Parent = titleArt
 	local closeHit, closeText = Style.artButton("Close", hudArt.WindowClose, "X", UDim2.fromOffset(52, 52), 30)
@@ -1465,35 +1497,59 @@ local function buildHud()
 	closeHit.ZIndex = 22
 	closeText.ZIndex = 23
 	closeHit.Parent = window
-	-- seis linhas (ícone + texto); nova forma e Gears só aparecem quando o rebirth dá
-	local specs = {
-		{ Theme = "purple", Icon = UiConfig.Icons.RebirthArrows },
-		{ Theme = "cyan", Icon = UiConfig.Icons.XpBoost },
-		{ Theme = "red", Icon = UiConfig.HudArt.SkillIcon },
-		{ Theme = "green", Icon = UiConfig.Icons.Star },
-		{ Theme = "orange", Icon = "" },
-		{ Theme = "gray", Icon = WindConfig.Art.GearIcon },
-	}
-	local rows: { { Frame: Frame, Text: TextLabel, Icon: ImageLabel } } = {}
-	for i, spec in specs do
-		local row = Style.block("Row" .. i, spec.Theme, UDim2.fromOffset(W - 40, 40), 21, 12)
-		row.Parent = window
-		local icon = Style.art("Icon", spec.Icon, UDim2.fromOffset(40, 40), 22)
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 6, 0.5, -2)
-		icon.Parent = row
-		local text = Style.heavy("Text", "", 20)
-		text.Size = UDim2.new(1, 0, 1, -5)
-		text.ZIndex = 22
-		text.Parent = row
-		rows[i] = { Frame = row, Text = text, Icon = icon }
+	-- o prêmio em destaque (ícone grande e nome) e os ganhos numa linha de fichas, quase sem texto
+	local hero = Style.art("Hero", "", UDim2.fromOffset(170, 170), 22)
+	hero.AnchorPoint = Vector2.new(0.5, 0)
+	hero.Position = UDim2.new(0.5, 0, 0, 80)
+	hero.ScaleType = Enum.ScaleType.Fit
+	hero.Parent = window
+	local prize = Style.heavy("Prize", "", 30)
+	prize.TextColor3 = Color3.fromRGB(255, 228, 90)
+	prize.Position = UDim2.fromOffset(18, 254)
+	prize.Size = UDim2.fromOffset(W - 36, 36)
+	prize.ZIndex = 22
+	prize.Parent = window
+	local strip = Instance.new("Frame")
+	strip.Name = "Gains"
+	strip.BackgroundTransparency = 1
+	strip.Position = UDim2.fromOffset(14, 298)
+	strip.Size = UDim2.fromOffset(W - 28, 128)
+	strip.ZIndex = 21
+	strip.Parent = window
+	local order = Instance.new("UIListLayout")
+	order.FillDirection = Enum.FillDirection.Horizontal
+	order.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	order.SortOrder = Enum.SortOrder.LayoutOrder
+	order.Padding = UDim.new(0, 6)
+	order.Parent = strip
+	local function chip(index: number, theme: string, image: string)
+		local frame = Style.block("Gain" .. index, theme, UDim2.fromOffset(98, 128), 21, 14) -- 98: cabem as 5 fichas na linha
+		frame.LayoutOrder = index
+		frame.Parent = strip
+		local icon = Style.art("Icon", image, UDim2.fromOffset(72, 72), 22)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.new(0.5, 0, 0, 8)
+		icon.Parent = frame
+		local value = Style.heavy("Value", "", 28)
+		value.Position = UDim2.fromOffset(3, 82)
+		value.Size = UDim2.new(1, -6, 0, 38)
+		value.TextScaled = true
+		value.ZIndex = 23
+		value.Parent = frame
+		return { Frame = frame, Value = value }
 	end
-	local reset = Style.heavy("Reset", "BACK TO LEVEL 1 - BONUSES STAY", 16)
-	reset.TextColor3 = Color3.fromRGB(255, 228, 90)
+	local xpChip = chip(1, "cyan", UiConfig.Icons.XpBoost)
+	local damageChip = chip(2, "red", UiConfig.HudArt.SkillIcon)
+	local levelChip = chip(3, "green", UiConfig.Icons.Star)
+	local gearChip = chip(4, "gray", WindConfig.Art.GearIcon)
+	local scrapChip = chip(5, "orange", WindConfig.Art.ScrapIcon)
+	local reset = Style.heavy("Reset", "BACK TO LEVEL 1", 20)
+	reset.TextColor3 = Color3.fromRGB(200, 200, 215)
+	reset.Position = UDim2.fromOffset(18, 438)
 	reset.Size = UDim2.fromOffset(W - 36, 24)
 	reset.ZIndex = 21
 	reset.Parent = window
-	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(320, 62), 30)
+	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(380, 72), 36)
 	confirmHit.AnchorPoint = Vector2.new(0.5, 1)
 	confirmHit.Position = UDim2.new(0.5, 0, 1, -16)
 	confirmHit.ZIndex = 21
@@ -1535,36 +1591,27 @@ local function buildHud()
 			end
 		end
 		local gain = gearsGain()
-		rows[1].Text.Text = `REBIRTHS {r} → {r + 1}`
-		rows[2].Text.Text = `XP {Tornado.xpBonusText(cfg, r)}x → {Tornado.xpBonusText(cfg, r + 1)}x`
-		rows[3].Text.Text = string.format(
-			"DAMAGE %.1fx → %.1fx",
-			1 + cfg.Rebirth.DamageBonus * r,
-			1 + cfg.Rebirth.DamageBonus * (r + 1)
-		)
-		rows[4].Text.Text = if r + 1 >= Tornado.maxRebirths(cfg)
-			then `MAX LEVEL {fromMax} → NO LIMIT`
-			else `MAX LEVEL {fromMax} → {toMax}`
-		rows[5].Text.Text = if unlocked then `NEW: {string.upper(unlocked)}!` else ""
-		rows[5].Icon.Image = if unlocked then UiConfig.FormIcons[unlocked] or "" else ""
-		-- a última linha avisa os OBJECTS no 1º rebirth que os abre; depois mostra os Gears
 		local opensObjects = r + 1 == WindConfig.UnlockRebirths
-		rows[6].Text.Text = if opensObjects
-			then `NEW: OBJECTS! +{OnboardingConfig.FirstRebirthScrap} SCRAP`
-			elseif r + 1 == WindConfig.GearsUnlock then `NEW: GEARS! +{gain} FREE`
-			else `GEARS +{gain}`
-		rows[6].Icon.Image = if opensObjects then WindConfig.Art.Chest else WindConfig.Art.GearIcon
-		rows[5].Frame.Visible = unlocked ~= nil
-		rows[6].Frame.Visible = opensObjects or gain > 0
-		local y = 86
-		for _, row in rows do
-			if row.Frame.Visible then
-				row.Frame.Position = UDim2.fromOffset(20, y)
-				y += 45
-			end
+		hero.Image = (if unlocked then UiConfig.FormIcons[unlocked] else nil) or UiConfig.Icons.RebirthArrows
+		local names = {}
+		if unlocked then
+			table.insert(names, string.upper(unlocked))
 		end
-		reset.Position = UDim2.fromOffset(18, y + 2)
-		local altura = y + 108
+		if opensObjects then
+			table.insert(names, "OBJECTS")
+		end
+		prize.Text = if #names > 0 then `NEW: {table.concat(names, " + ")}!` else `REBIRTH {r + 1}`
+		xpChip.Value.Text = `{Tornado.xpBonusText(cfg, r + 1)}x`
+		damageChip.Value.Text = string.format("%.1fx", 1 + cfg.Rebirth.DamageBonus * (r + 1))
+		levelChip.Value.Text = if r + 1 >= Tornado.maxRebirths(cfg) then "NO LIMIT" else `LV {toMax}`
+		gearChip.Value.Text = `+{gain}`
+		gearChip.Frame.Visible = gain > 0
+		-- o Scrap que o servidor vai dar neste rebirth (mesma conta)
+		local scrap =
+			Onboarding.rebirthReward(r, r + 1, OnboardingConfig.FirstRebirthScrap, OnboardingConfig.SecondRebirthGears)
+		scrapChip.Value.Text = `+{scrap}`
+		scrapChip.Frame.Visible = scrap > 0
+		local altura = H
 		local area = gui.AbsoluteSize
 		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
 		panel.Fit(Style.compact(full, UiConfig.WindowFloor))
@@ -1616,9 +1663,7 @@ local function buildHud()
 			else
 				openWindow()
 			end
-		else
-			Feedback.play("Denied", { NoNumber = true }) -- EVOLVE/REBIRTH sem XP (tecla R)
-		end
+		end -- sem XP: a tecla R não faz nada, nem som
 	end
 	actionHit.Activated:Connect(act)
 	if touchPad then
@@ -1641,13 +1686,19 @@ local function buildHud()
 		local upcoming = cfg.Forms[Tornado.form(cfg, level) + 1]
 		local needed = if upcoming then Tornado.rebirthsFor(cfg, upcoming.From) else 0
 		local locked = needed > rebirths
-		nextPortrait(upcoming and upcoming.Name, needed > rebirths + 1)
-		updateSkip(level, rebirths, window.Visible)
+		updateSkip(level, xp, rebirths, window.Visible)
 		nextText.TextSize = if locked then 30 else 34
 		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
 		local cap = Tornado.maxLevel(cfg, rebirths)
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
+		-- último nível antes do rebirth: a barra fica dourada, diz REBIRTH e o prêmio é o medalhão da direita
+		local final = level >= cap and rebirths < Tornado.maxRebirths(cfg)
+		nextPortrait(
+			upcoming and upcoming.Name,
+			needed > rebirths + 1,
+			if final then UiConfig.Icons.RebirthArrows else nil
+		)
 		if not upcoming then
 			NativeText.plain(nextText, "MAX FORM")
 		elseif locked and needed == rebirths + 1 then
@@ -1670,8 +1721,12 @@ local function buildHud()
 				amount = string.gsub(string.reverse(grouped), "^,", "")
 			end
 			NativeText.set(label, "hud_xp_total", { value = amount }, `XP {amount}`)
-		elseif evolve or rebirth then
+		elseif rebirth then
+			NativeText.plain(label, "REBIRTH READY!")
+		elseif evolve then
 			NativeText.plain(label, "XP FULL")
+		elseif final then
+			NativeText.plain(label, `REBIRTH  {short(xp)} / {short(need)}`)
 		else
 			local current, goal = short(xp), short(need)
 			NativeText.set(label, "hud_xp_progress", { current = current, goal = goal }, `XP {current}/{goal}`)
@@ -1697,13 +1752,14 @@ local function buildHud()
 			(localPlayer:GetAttribute("WindXp") :: number?) or 0,
 			num("PerkXp"),
 			num("FriendXp"),
+			num("GroupXp"),
 			num("BuffXp"),
 			event
 		)
 		bonusText.Text = if mult >= 10
 			then `XP {math.floor(mult + 0.5)}x`
 			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
-		xpBar.Set(ratio)
+		xpBar.Set(ratio, nil, if final then Color3.fromRGB(255, 170, 20) else ProgressBar.color("Xp"))
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		if compact then
 			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"
@@ -1725,16 +1781,14 @@ local function buildHud()
 		layout()
 	end
 	window:GetPropertyChangedSignal("Visible"):Connect(refresh)
-	task.spawn(function() -- parado sem ganhar XP o refresh não roda: confere o relógio do SKIP sozinho
+	task.spawn(function()
 		while gui.Parent do
 			task.wait(5)
-			local level, _, rebirths = progress()
-			updateSkip(level, rebirths, window.Visible)
 			refresh() -- o evento ADMIN acaba sem avisar
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(refresh)
-	for _, name in { "BuffXp", "PerkXp", "FriendXp", "WindXp" } do
+	for _, name in { "BuffXp", "PerkXp", "FriendXp", "GroupXp", "WindXp" } do
 		localPlayer:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("AdminXpUntil"):Connect(refresh)

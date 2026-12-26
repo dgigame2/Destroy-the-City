@@ -70,7 +70,7 @@ local icons = {
 	Arrows = "rbxassetid://79061394684804",
 	Skull = "rbxassetid://116377281481102",
 	Mouse = "rbxassetid://112522303112608",
-	-- já publicados: vaca, tubarão e a espada do POWER (UiConfig.PowerTag.Icon)
+	-- já publicados: vaca e tubarão
 	Cow = "rbxassetid://96742033925236",
 	Shark = "rbxassetid://101358537322478",
 	SharkCowParty = "rbxassetid://121319531066870",
@@ -106,6 +106,7 @@ local icons = {
 	SlotPlus = "rbxassetid://102623106297550",
 	StarterPack = "rbxassetid://98564414737694", -- assets/ui/hud/StarterPack.png
 	BundleTab = "rbxassetid://71795360757506",
+	Like = "rbxassetid://125515469671737", -- joinha do pop-up do grupo (assets/ui/grupo/Like.png)
 }
 
 local bundles: { Bundle } = {
@@ -257,7 +258,9 @@ return table.freeze({
 		Stars = 3,
 		Slots = 1,
 		BoostMult = 2,
-		BoostSeconds = 3600, -- TEMPO DE JOGO (só desce com o jogador no servidor), não relógio real
+		BoostSeconds = 1800, -- TEMPO DE JOGO (só desce com o jogador no servidor), não relógio real
+		-- conta que não pode receber Scrap de Robux (server/PaidRandom): isto no lugar do Scrap e do 2x acima
+		NoScrapBoost = table.freeze({ Mult = 3, Seconds = 1200 }),
 		Label = "ROOKIE",
 		-- repetido (o botão some depois da compra; isto é só garantia): vira Scrap
 	}),
@@ -304,6 +307,7 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminCow",
+			Objects = table.freeze({ "Cow" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Mult = 1,
 			Seconds = 150,
 			Price = "99",
@@ -316,6 +320,7 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminShark",
+			Objects = table.freeze({ "Shark" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Mult = 1,
 			Seconds = 150,
 			Price = "399",
@@ -328,6 +333,7 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminMeteor",
+			Objects = table.freeze({ "Meteor" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Kind = "Meteor", -- AdminShows: a cada Every s caem Count meteoros em zonas vermelhas
 			Mult = 1,
 			Seconds = 150,
@@ -341,6 +347,7 @@ return table.freeze({
 		}),
 		table.freeze({
 			Key = "AdminParty",
+			Objects = table.freeze({ "Cow", "Shark" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Mult = 1,
 			Seconds = 150,
 			Price = "449",
@@ -380,7 +387,7 @@ return table.freeze({
 		ExtraGoals = 1, -- 4ª meta do dia
 		LoginMult = 2, -- Scrap do login diário em dobro (buff e caixa não dobram)
 	}),
-	-- SKIP EVOLVE por nível (usuário 11/12: "entre 2 e 15, subindo aos poucos com o nível"). Faixa = a última com
+	-- SKIP LVL (sobe 1 nível): preço por nível (usuário 11/12: "entre 2 e 15, subindo aos poucos com o nível"). Faixa = a última com
 	-- MinLevel <= nível. Key = produto no ProductConfig (um por preço). Em ordem crescente de MinLevel.
 	SkipTiers = table.freeze({
 		table.freeze({ Key = "SkipEvolve2", MinLevel = 1 }),
@@ -399,6 +406,7 @@ return table.freeze({
 		Key = "XpBoost",
 		Mult = 2,
 		Seconds = 900,
+		Scrap = 3000, -- Scrap que custa o mesmo que uma compra destas (29 Robux): Perks.scrapAsBoost
 		MaxSeconds = 86400, -- teto guardado (comprar além disso não soma: vira Scrap)
 	}),
 })

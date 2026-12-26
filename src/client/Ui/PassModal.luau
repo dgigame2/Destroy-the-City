@@ -50,16 +50,6 @@ local function owns(player: Player, key: string): boolean
 end
 PassModal.owns = owns
 
--- sem studs no fundo (pedido do usuário): esconde a textura; o brilho é filho dela
-local function noStuds(root: Instance)
-	for _, d in root:GetDescendants() do
-		if d.Name == "Studs" and d:IsA("ImageLabel") then
-			d.ImageTransparency = 1
-		end
-	end
-end
-PassModal.noStuds = noStuds
-
 function PassModal.close()
 	if current then
 		current.Close()
@@ -109,10 +99,8 @@ local function shell(w: number, h: number, title: string, icon: string): Modal
 	fit()
 
 	local body = Menu.block(content, "shopShell", 0, 0, w, h, 22, false)
-	noStuds(body)
 	body.Active = true -- o clique na janela não chega ao fundo (que fecha)
 	local header = Menu.block(body, "shopHeader", 12, 12, w - 24, cfg.HeaderH, 14, false)
-	noStuds(header)
 	Menu.icon(header, icon, 32, Menu.mid(cfg.HeaderH), 40)
 	local name = Menu.label(header, 60, Menu.mid(cfg.HeaderH), title, 24, "l", Color3.fromHex(UiPalette.Text))
 	Menu.fitText(name, w - 24 - 60 - 64)
@@ -147,7 +135,6 @@ function PassModal.offer(key: string)
 	local modal = shell(o.W, o.H, pass.Name, pass.Icon)
 	local body = modal.Body
 	local well = Menu.block(body, "dark", 12, o.WellY, o.W - 24, o.WellH, 14, false)
-	noStuds(well)
 	Menu.icon(well, pass.Icon, (o.W - 24) / 2, o.WellH / 2, o.Art)
 	local text = Menu.paragraph(body, 24, o.TextY, o.W - 48, o.TextH, pass.Text, 16)
 	text.TextXAlignment = Enum.TextXAlignment.Center
@@ -199,7 +186,6 @@ function PassModal.product(
 	local modal = shell(o.W, o.H, title, icon)
 	local body = modal.Body
 	local well = Menu.block(body, "dark", 12, o.WellY, o.W - 24, o.WellH, 14, false)
-	noStuds(well)
 	Menu.icon(well, icon, (o.W - 24) / 2, o.WellH / 2, o.Art)
 	local text = Menu.paragraph(body, 24, o.TextY, o.W - 48, o.TextH, description, 16)
 	text.TextXAlignment = Enum.TextXAlignment.Center

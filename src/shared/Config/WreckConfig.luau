@@ -75,6 +75,21 @@ return table.freeze({
 		ScaleStep = 0.05, -- encolhe em degraus: ScaleTo por frame em todas as partes era o custo maior
 	}),
 
+	-- destroçado (25/12): a construção engolida pelo tornado racha e cada peça DELA entra no funil sozinha, do telhado
+	-- para a base. Nenhuma peça nova é criada e tudo se move num BulkMoveTo só (medido 25/12: 156 peças = 0,6 ms por quadro, igual ao engolir inteiro).
+	-- Usa os mesmos tetos do Swallow. Objetos pequenos (menos de MinParts peças) continuam entrando inteiros.
+	Torn = table.freeze({
+		Seconds = 1.3,
+		MinParts = 4,
+		Order = 0.4, -- atraso da base em relação ao telhado (fração do tempo)
+		Spread = 0.15, -- atraso sorteado por peça
+		Open = 0.12, -- as peças se afastam isto do centro ao rachar
+		OpenAt = 0.12, -- fração do tempo até terminar de rachar
+		Spin = 9, -- radianos que cada peça gira até sumir
+		EndScale = 0.25,
+		SizeSteps = 4, -- encolhe em degraus (Size por quadro é caro)
+	}),
+
 	-- desabamento (client/City/WreckPresenter): afunda Sink x altura e inclina até MaxTilt, sem física
 	Collapse = table.freeze({
 		Seconds = 0.45,

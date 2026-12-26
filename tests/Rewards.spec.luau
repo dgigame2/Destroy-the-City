@@ -30,6 +30,19 @@ return function(t)
 		t.equal(Rewards.goalProgress("Pull", 18, 15), "15 / 15")
 	end)
 
+	t.test("short: número só para Scrap e buff; caixa fala pela imagem", function()
+		local function day(d: number, mult: number)
+			return Rewards.short(Wind.loginPrize(WindConfig :: any, d, mult) :: any)
+		end
+		t.equal(day(1, 1), "1.5x")
+		t.equal(day(4, 1), "500")
+		t.equal(day(4, 2), "1000") -- VIP
+		t.equal(day(5, 1), "")
+		t.equal(day(7, 1), "") -- caixas + Scrap
+		t.equal(Rewards.short({ Scrap = 0, Buff = { Mult = 1.5 } }), "1.5x")
+		t.equal(Rewards.short({ Scrap = 0 }), "")
+	end)
+
 	t.test("clock: m:ss e nunca negativo", function()
 		t.equal(Rewards.clock(134), "2:14")
 		t.equal(Rewards.clock(600), "10:00")

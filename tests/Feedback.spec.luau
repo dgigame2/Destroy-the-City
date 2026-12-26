@@ -1,6 +1,9 @@
 -- Regra da skill goat: toda ação do jogador tem SOM + SHAKE + NÚMERO (Config/FeedbackConfig).
 local FeedbackConfig = require("../src/shared/Config/FeedbackConfig")
+local SfxConfig = require("../src/shared/Config/SfxConfig")
+local WindConfig = require("../src/shared/Config/WindConfig")
 local Shake = require("../src/shared/Logic/Shake")
+local Wind = require("../src/shared/Logic/Wind")
 
 -- ações do jogo que precisam de feedback (cada uma tem que existir no FeedbackConfig)
 local ACTIONS = {
@@ -65,6 +68,13 @@ return function(t)
 				t.truthy((variant.Length :: number) > 0.2)
 				t.truthy(variant.MinGap == kind.Sound.MinGap)
 			end
+		end
+	end)
+
+	t.test("som da skill de cada object existe e o object existe", function()
+		for id, kind in SfxConfig.Objects :: { [string]: string } do
+			t.truthy(SfxConfig.Kinds[kind] ~= nil)
+			t.truthy(Wind.find(WindConfig, id) ~= nil)
 		end
 	end)
 

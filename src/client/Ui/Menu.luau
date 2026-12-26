@@ -68,6 +68,7 @@ local function screen(): ScreenGui
 	made.ResetOnSpawn = false
 	made.DisplayOrder = 20
 	made.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	Style.flat(made)
 	made.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	gui = made
 	return made
@@ -148,11 +149,7 @@ end
 
 -- Limita o texto ao espaco do botao, inclusive nas telas curtas.
 function Menu.fitText(label: TextLabel, width: number)
-	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
-	if limit then
-		limit.MinTextSize = 1
-		limit.MaxTextSize = label.TextSize
-	end
+	Style.capText(label, label.TextSize, 1)
 	label.AutomaticSize = Enum.AutomaticSize.None
 	label.Size = UDim2.fromOffset(width - UiConfig.LabelInset * 2, label.TextSize + UiConfig.LabelInset)
 	label.TextWrapped = false
@@ -257,7 +254,8 @@ local WINDOW_TONES: { [string]: string } = {
 	INDEX = "windowIndex",
 	SETTINGS = "windowSettings",
 	REWARDS = "windowRewards",
-	["FREE REWARDS"] = "windowRewards",
+	["FREE SKIN"] = "windowRewards",
+	["JOIN THE GROUP & LEAVE A LIKE!"] = "windowRewards",
 }
 
 export type Tab = { Name: string, Icon: string, Height: number, Width: number?, IconOnly: boolean?, Theme: string? } -- Width/IconOnly: só a SHOP (faixa de abas apertada); Theme: cor própria da aba (GIFTS, verde)
@@ -403,7 +401,7 @@ function Menu.window(
 	-- Tela estreita (celular): sem a coluna de 184 px as abas viram uma faixa no topo, o desenho perde 152 px de
 	-- largura (o painel mantém a largura) e a escala sobe. Escolhe o layout que dá a maior escala.
 	local STRIP = 60
-	local SHOP_SCALE_CAP = 1.8
+	local SHOP_SCALE_CAP = 2.1
 	local close: TextButton? = nil
 	local compactNow = false
 	local function layout(compact: boolean)
