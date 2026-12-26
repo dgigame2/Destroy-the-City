@@ -36,7 +36,6 @@ local Track = require(script.Parent.Parent.Track)
 local CityClient = require(script.Parent.CityClient)
 local QualityTier = require(script.Parent.QualityTier)
 local RegionClient = require(script.Parent.RegionClient)
-local AreaBorder = require(script.Parent.AreaBorder)
 local ArrowTrail = require(script.Parent.ArrowTrail)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 local StormGuide = require(script.Parent.StormGuide)
@@ -44,6 +43,7 @@ local OrbClient = require(script.Parent.OrbClient)
 local TutorialFocus = require(script.Parent.TutorialFocus)
 local TutorialLocalization = require(script.Parent.TutorialLocalization)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 local GroupMenu = require(script.Parent.Parent.Ui.GroupMenu)
 
@@ -253,7 +253,8 @@ local function run(player: Player, playerGui: Instance)
 		-- fwjelaa-ignore: findfirstchild-chain (guardado pelo `and`)
 		local evolveButton = bar:FindFirstChild("Evolve") :: GuiObject?
 		if evolveButton and evolveButton.Visible then
-			bottom = math.max(bottom, evolveButton.AbsolutePosition.Y + evolveButton.AbsoluteSize.Y)
+			local at, size = HudFx.rest(evolveButton)
+			bottom = math.max(bottom, at.Y + size.Y)
 		end
 		return bottom - bannerGui.AbsolutePosition.Y + C.Banner.Gap
 	end
@@ -380,9 +381,6 @@ local function run(player: Player, playerGui: Instance)
 		SvgIcons.arrow(parent, glyph, rotation, nil, "GuideArrow")
 	end
 	guideArrow(board, label("\u{25BC}"), 180)
-	local border = AreaBorder.new(ARROW)
-	local area: { number }? = nil -- área cercada pelo tracejado; vale até o alvo sair dela ou o nível mudar
-	local areaLevel = 0
 	local trail = ArrowTrail.new("TutorialTrail", ARROW)
 	local outline = Instance.new("Highlight")
 	outline.FillColor = MARK
@@ -408,7 +406,6 @@ local function run(player: Player, playerGui: Instance)
 	local function clearHint()
 		hinting = false
 		target = nil
-		area = nil
 		folder.Parent = nil
 		outline.Parent = nil
 		edge.Visible = false
@@ -426,16 +423,6 @@ local function run(player: Player, playerGui: Instance)
 		target = pos
 		targetTop = height or 0
 		targetSide = side or 0
-		if pos and side then
-			local level = progress()
-			local a = area
-			if a == nil or level ~= areaLevel or pos.X < a[1] or pos.X > a[3] or pos.Z < a[2] or pos.Z > a[4] then
-				area = RegionClient.rect(pos.X, pos.Z) or CityClient.area(pos.X, pos.Z, level, C.Area.Radius)
-				areaLevel = level
-			end
-		else
-			area = nil
-		end
 		if kind == "orb" and core then
 			outline.Adornee = core
 			outline.Parent = folder
@@ -526,8 +513,7 @@ local function run(player: Player, playerGui: Instance)
 	glow.Enabled = false
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
 	glow.FillColor = ARROW
-	glow.OutlineColor = MARK
-	glow.OutlineTransparency = C.TargetCue.OutlineAlpha
+	glow.OutlineTransparency = 1 -- sem contorno (pedido 26/12): só o preenchimento
 	glow.Parent = Workspace
 	-- depois do tutorial: local recomendado para o nível (refeito quando o nível muda)
 	local farm: CityClient.Farm? = nil
@@ -607,14 +593,12 @@ local function run(player: Player, playerGui: Instance)
 		local t = os.clock()
 		-- desenho todo frame: fila de setas no chão, brilho, seta subindo/descendo e seta de borda
 		trail(if focusing or targetKind == "idle" then nil else target, targetSide / 2)
-		border(if focusing or target == nil then nil else area, if target then target.Y else 0)
 		board.Enabled = not focusing
 		outline.Enabled = not focusing
 		if glow.Enabled then
 			local cue = C.TargetCue
 			local breath = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed / 2) * cue.FillPulse
 			glow.FillTransparency = (if done then cue.DoneFillAlpha else cue.FillAlpha) + breath
-			glow.OutlineTransparency = if done then cue.DoneOutlineAlpha else cue.OutlineAlpha
 		end
 		if target then
 			local bob = if GuiService.ReducedMotionEnabled then 0 else math.sin(t * m.BobSpeed) * m.Bob

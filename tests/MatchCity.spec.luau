@@ -17,6 +17,21 @@ local layout =
 	CityGen.generate(CityPlans[map.Id], DistrictConfig[map.Style], Templates, Rng.new(map.Seed), CityConfig, 1)
 
 return function(t)
+	t.test("volta por tamanho: pequeno, médio e grande; a fila sai na ordem do horário", function()
+		local r = MatchConfig.RegenSeconds
+		t.equal(MatchCity.regenSeconds(1, r), 15)
+		t.equal(MatchCity.regenSeconds(4, r), 20)
+		t.equal(MatchCity.regenSeconds(7, r), 28)
+		local q = {}
+		MatchCity.queueRegen(q, 1, 1, 28)
+		MatchCity.queueRegen(q, 1, 2, 15)
+		MatchCity.queueRegen(q, 1, 3, 20)
+		MatchCity.queueRegen(q, 1, 4, 30)
+		t.equal(q[1].Id .. "," .. q[2].Id .. "," .. q[3].Id .. "," .. q[4].Id, "2,3,1,4")
+		MatchCity.queueRegen(q, 3, 5, 1) -- antes da cabeça já saiu: não volta para trás dela
+		t.equal(q[3].Id, 5)
+	end)
+
 	t.test("caixa no mundo: girar 90° troca largura e fundo, 180° mantém", function()
 		local min, max = { -2, 0, -6 }, { 2, 5, 6 }
 		local b0 = MatchCity.worldBox(min, max, 0, 100, 50)

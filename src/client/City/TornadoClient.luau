@@ -1092,9 +1092,10 @@ local function buildHud()
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
-	HudFx.sheen(actionHit, 18, 7)
+	HudFx.sheen(actionHit, 18, 7, true)
+	HudFx.beat(actionHit, actionText)
 	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
-	-- embaixo e pulso quando disponível; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
+	-- embaixo; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
 	Hud.paint(actionHit, "ready", 18, 5)
 	local actionIcon: ImageLabel? = nil -- setas de rebirth: só no REBIRTH, nunca no EVOLVE
 	if compact then
@@ -1109,24 +1110,6 @@ local function buildHud()
 		icon.Size = UDim2.fromScale(0.62, 0.62)
 		icon.ZIndex = 8
 		icon.Parent = actionHit
-		local pulse = Instance.new("UIScale")
-		pulse.Parent = icon
-		local actionPulse = TweenService:Create(
-			pulse,
-			TweenInfo.new(UiConfig.Motion.PulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = UiConfig.Motion.PulseScale }
-		)
-		local function updatePulse()
-			if actionHit.Visible and gui.Enabled and not GuiService.ReducedMotionEnabled then
-				actionPulse:Play()
-			else
-				actionPulse:Cancel()
-				pulse.Scale = 1
-			end
-		end
-		actionHit:GetPropertyChangedSignal("Visible"):Connect(updatePulse)
-		gui:GetPropertyChangedSignal("Enabled"):Connect(updatePulse)
-		GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(updatePulse)
 	end
 	local touchPad: TextButton? = nil -- área de toque invisível (>= MinTouch) em volta do botão achatado
 	local function fitPad(width: number, height: number)
@@ -1146,8 +1129,8 @@ local function buildHud()
 		if compact then
 			-- retangular achatado: largura de antes, altura desenhada ~Flat px; ícone à esquerda, nome à direita
 			local base = math.max(hud.EvolveTouch.H, (UiConfig.MinTouch + 2) / scale.Scale)
-			local width = base * UiConfig.Shrink.General * hud.EvolveTouch.Aspect
-			local height = hud.EvolveTouch.Flat * UiConfig.Shrink.General / scale.Scale
+			local width = base * UiConfig.Shrink.General * hud.EvolveTouch.Aspect * hud.EvolveGrow
+			local height = hud.EvolveTouch.Flat * UiConfig.Shrink.General * hud.EvolveGrow / scale.Scale
 			fitPad(width, height)
 			actionHit.Size = UDim2.fromOffset(width, height)
 			actionHit.Position = if gui.AbsoluteSize.X < gui.AbsoluteSize.Y
@@ -1175,23 +1158,27 @@ local function buildHud()
 		-- altura = teclinha R + 2 x margem: a R fica com o mesmo respiro à esquerda, em cima e embaixo (largura igual);
 		-- a área de toque (TouchPad invisível) continua >= MinTouch
 		local key = hud.PcEvolveKey
-		local height = 50 * key.Scale + 2 * key.Margin
-		local width = 412 * k * f * key.Wide
+		local height = (50 * key.Scale + 2 * key.Margin) * hud.EvolveGrow
+		local width = 412 * k * f * key.Wide * hud.EvolveGrow
 		fitPad(width, height)
 		actionHit.Size = UDim2.fromOffset(width, height)
-		actionHit.Position = UDim2.fromOffset(XW / 2, PANEL_H + 10 + height / 2)
+		actionHit.Position = UDim2.fromOffset(XW / 2, PANEL_H + 13 + height / 2)
 		actionText.TextSize = math.floor(height * 0.68)
 	end
 	scale:GetPropertyChangedSignal("Scale"):Connect(fitAction)
 	fitAction()
+	if not compact then -- pelo centro: a batida do texto cresce para os dois lados
+		actionText.AnchorPoint = Vector2.new(0.5, 0.5)
+		actionText.Position = UDim2.new(0.5, 0, 0.5, -3)
+	end
 	local arrows = Style.rebirthDecor(actionHit, 74)
 	if keyboard and not compact then
 		local cap = Style.art("KeyR", "", UDim2.fromOffset(54, 50), 7)
 		Hud.paint(cap, "key", 10, 6)
 		cap.AnchorPoint = Vector2.new(0, 0.5)
-		cap.Position = UDim2.new(0, hud.PcEvolveKey.Margin, 0.5, 0) -- mesmo respiro à esquerda, em cima e embaixo
+		cap.Position = UDim2.new(0, hud.PcEvolveKey.Margin * hud.EvolveGrow, 0.5, 0) -- mesmo respiro à esquerda, em cima e embaixo
 		local capScale = Instance.new("UIScale") -- cresce/encolhe em volta da âncora (borda esquerda, meio)
-		capScale.Scale = hud.PcEvolveKey.Scale
+		capScale.Scale = hud.PcEvolveKey.Scale * hud.EvolveGrow
 		capScale.Parent = cap
 		cap.Parent = actionHit
 		keyLabel(Style.hudText(cap, "Text", 27, 24, 54, 32, 3))
@@ -1786,7 +1773,7 @@ local function buildHud()
 			end
 		else
 			actionText.Text = if evolve then "EVOLVE!" else "REBIRTH!"
-			actionText.TextSize = math.min(actionHit.Size.Y.Offset * 0.68, if evolve then 52 else 46)
+			actionText.TextSize = math.min(actionHit.Size.Y.Offset * 0.68, (if evolve then 52 else 46) * hud.EvolveGrow)
 		end
 		arrows.Visible = not evolve and not compact
 		if not rebirth then

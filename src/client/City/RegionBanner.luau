@@ -15,6 +15,7 @@ local RewardsConfig = require(Shared.Config.RewardsConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 local Style = require(script.Parent.Parent.Ui.Style)
@@ -109,7 +110,8 @@ function RegionBanner.init()
 			return strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap
 		end
 		if evolve and evolve:IsA("GuiObject") then
-			return evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap + below
+			local at, size = HudFx.rest(evolve) -- sem a batida do botão
+			return at.Y + size.Y - gui.AbsolutePosition.Y + look.Gap + below
 		end
 		return gui.AbsoluteSize.Y * 0.28 + below
 	end

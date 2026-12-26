@@ -71,6 +71,19 @@ function MatchCity.value(width: number, depth: number, height: number, weight: n
 	return area * math.max(height, 1) ^ cfg.Value.HeightExp * weight * cfg.Value.Scale
 end
 
+function MatchCity.regenSeconds(tier: number, seconds: { Small: number, Medium: number, Large: number }): number
+	return if tier <= 2 then seconds.Small elseif tier <= 4 then seconds.Medium else seconds.Large
+end
+
+-- Fila em ordem de volta: cada tamanho demora um tempo, então quem caiu depois pode voltar antes.
+function MatchCity.queueRegen(queue: { { Id: number, At: number } }, head: number, id: number, at: number)
+	local i = #queue + 1
+	while i > head and queue[i - 1].At > at do
+		i -= 1
+	end
+	table.insert(queue, i, { Id = id, At = at })
+end
+
 -- Uma Info por Placement (mesmo índice = BuildingId).
 function MatchCity.infos(
 	placements: { Placement },

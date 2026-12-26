@@ -339,7 +339,7 @@ local function buildHud(): () -> ()
 	local touchButtons: { { GuiObject } } = {} -- botão de toque, tamanho e distância do canto (px na tela de referência)
 	local function fitHud()
 		local s = Style.hudScale(gui)
-		keysScale.Scale = Style.compact(math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.23 / 260))
+		keysScale.Scale = Style.compact(math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.276 / 260))
 		keysHolder.Position = if touch
 			then UDim2.new(1, -16 * s, 1, -10 * s) -- celular: perto da borda
 			else UDim2.new(1, -20 * s, 1, -20 * s)
@@ -358,7 +358,9 @@ local function buildHud(): () -> ()
 		local t = math.clamp(math.min(vp.X, vp.Y) / hud.Touch.Ref, hud.Touch.Min, hud.Touch.Max)
 		for _, entry in touchButtons do
 			local button, size, corner = entry[1], entry[2] :: any, entry[3] :: any
-			local grow = Style.compact(t * hud.TouchKeyK, UiConfig.MinHudTouch / math.min(size.X, size.Y)) / t
+			local grow = Style.compact(t * hud.TouchKeyK, UiConfig.MinHudTouch / math.min(size.X, size.Y))
+				/ t
+				* hud.TouchKeyGrow
 			button.Size = UDim2.fromOffset(size.X * t * grow, size.Y * t * grow)
 			local portrait = vp.X < vp.Y
 			-- celular deitado: rente ao canto de baixo à direita (PULL no canto, SKILL ao lado); o nome cabe embaixo

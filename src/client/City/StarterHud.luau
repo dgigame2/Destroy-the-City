@@ -41,7 +41,8 @@ local function visibleBox(object: Instance, skip: Instance, box: UiLayout.Rect?)
 	if not object:IsA("GuiObject") then -- perf: UICorner, UIStroke e afins não têm nada desenhado dentro
 		return box
 	end
-	if object == skip or not object.Visible then
+	-- o EVOLVE entra à parte em blocked(), sem a batida (senão o lugar seria recalculado a cada pulso)
+	if object == skip or object.Name == "Evolve" or not object.Visible then
 		return box
 	end
 	local s = object.AbsoluteSize
@@ -252,15 +253,8 @@ function StarterHud.init()
 		local hud = playerGui:FindFirstChild("TornadoHud")
 		local evolve = hud and hud:FindFirstChild("Evolve", true)
 		if evolve and evolve:IsA("GuiObject") and evolve.AbsoluteSize.X > 0 then
-			table.insert(
-				rects,
-				UiLayout.rect(
-					evolve.AbsolutePosition.X,
-					evolve.AbsolutePosition.Y,
-					evolve.AbsoluteSize.X,
-					evolve.AbsoluteSize.Y
-				)
-			)
+			local at, area = HudFx.rest(evolve)
+			table.insert(rects, UiLayout.rect(at.X, at.Y, area.X, area.Y))
 		end
 		if UserInputService.TouchEnabled then
 			local view = (Workspace.CurrentCamera :: Camera).ViewportSize

@@ -34,7 +34,8 @@ function HudFx.live(target: GuiObject): boolean
 end
 
 -- Brilho diagonal por cima do alvo (radius < 0 = cápsula/círculo). Some junto com o alvo.
-function HudFx.sheen(target: GuiObject, radius: number, z: number?)
+-- manual = não passa sozinho: só com HudFx.beat/react.
+function HudFx.sheen(target: GuiObject, radius: number, z: number?, manual: boolean?)
 	local S = C.Sheen
 	local glint = Instance.new("Frame")
 	glint.Name = "HudSheen"
@@ -73,6 +74,9 @@ function HudFx.sheen(target: GuiObject, radius: number, z: number?)
 		end
 	end
 	shines[target] = shine
+	if manual then
+		return
+	end
 	local offset = nextSeed() * S.Step
 	task.spawn(function()
 		task.wait(offset)
@@ -178,6 +182,57 @@ function HudFx.react(target: GuiObject)
 		end)
 		tween:Play()
 	end
+end
+
+-- Batida que chama atenção: cresce, volta e descansa (C.Beat), com o texto um pouco atrás. Usa a escala do
+-- Motion.button, então para com o mouse em cima/apertado (atributo "Busy"). Ao aparecer: HudFx.react.
+function HudFx.beat(target: GuiButton, label: GuiObject)
+	local B = C.Beat
+	local scale = target:FindFirstChildOfClass("UIScale") :: UIScale
+	local accent = Instance.new("UIScale")
+	accent.Parent = label
+	local function tweens(object: UIScale, peak: number, lag: number): (Tween, Tween)
+		local up = TweenInfo.new(B.Up, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, lag)
+		local down = TweenInfo.new(B.Down, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, lag)
+		return TweenService:Create(object, up, { Scale = peak }), TweenService:Create(object, down, { Scale = 1 })
+	end
+	local up, down = tweens(scale, B.Scale, 0)
+	local textUp, textDown = tweens(accent, B.Text, B.Lag)
+	local shownAt = os.clock()
+	target:GetPropertyChangedSignal("Visible"):Connect(function()
+		if target.Visible then
+			shownAt = os.clock()
+			HudFx.react(target)
+		end
+	end)
+	task.spawn(function()
+		local count = 0
+		while target.Parent do
+			if HudFx.live(target) and not target:GetAttribute("Busy") and os.clock() - shownAt >= B.Delay then
+				local shine = shines[target]
+				if shine and count % B.ShineEvery == 0 then
+					shine()
+				end
+				count += 1
+				up:Play()
+				textUp:Play()
+				task.wait(B.Up)
+				if not target:GetAttribute("Busy") then
+					down:Play()
+				end
+				textDown:Play()
+				task.wait(B.Down)
+			end
+			task.wait(B.Rest)
+		end
+	end)
+end
+
+-- Posição e tamanho do alvo sem a escala da batida/hover: quem se posiciona em volta dele não treme junto.
+function HudFx.rest(target: GuiObject): (Vector2, Vector2)
+	local scale = target:FindFirstChildOfClass("UIScale")
+	local size = target.AbsoluteSize / math.max(if scale then scale.Scale else 1, 0.01)
+	return target.AbsolutePosition + (target.AbsoluteSize - size) * target.AnchorPoint, size
 end
 
 return HudFx

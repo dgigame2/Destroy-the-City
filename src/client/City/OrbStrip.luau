@@ -14,6 +14,7 @@ local UiConfig = require(Shared.Config.UiConfig)
 local Prices = require(Shared.Logic.Prices)
 
 local Ui = script.Parent.Parent.Ui
+local HudFx = require(Ui.HudFx)
 local Hud = require(Ui.HudStyle)
 local Menu = require(Ui.Menu)
 local OfferFx = require(Ui.OfferFx)
@@ -140,7 +141,8 @@ function OrbStrip.init(pick: () -> Target?)
 			top = bar.AbsolutePosition.Y + bar.AbsoluteSize.Y
 			x = bar.AbsolutePosition.X + bar.AbsoluteSize.X / 2 - gui.AbsolutePosition.X
 			if evolve and evolve:IsA("GuiObject") and evolve.Visible then
-				top = math.max(top, evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y)
+				local at, size = HudFx.rest(evolve) -- sem a batida do botão
+				top = math.max(top, at.Y + size.Y)
 			end
 			top -= gui.AbsolutePosition.Y
 		end
