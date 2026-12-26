@@ -111,7 +111,7 @@ return table.freeze({
 		Cooldown = 10, -- 23/12: era 14
 		Move = "Line",
 		Speed = 4,
-		Travel = 5.5, -- 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s
+		Travel = 6.875, -- 25/12: +25% de alcance (era 5,5). 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s
 		Size = 1.2,
 		CityRate = 18.0,
 		Drag = 40,

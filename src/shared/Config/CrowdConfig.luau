@@ -1,11 +1,14 @@
 --!strict
 -- Pessoas da cidade (NPCs cosméticos, só no cliente). Distâncias em studs, tempos em segundos.
 return table.freeze({
+	-- XP por pessoa engolida ou derrubada pelo SEU tornado. Fixo: pesa nas barras baixas e some nas altas.
+	-- O cliente conta (pessoas são só dele); o servidor limita o ritmo (PerSecond, com folga de Burst).
+	Xp = table.freeze({ Per = 1, PerSecond = 4, Burst = 20 }),
 	-- quantas pessoas existem por qualidade (QualityTier: Low = celular)
 	Count = table.freeze({ Low = 20, Medium = 36, High = 55 }), -- 24/12: voltou a 20/36/55 (cidade vazia; jogador quer comer gente)
-	-- só existem pessoas até esta distância da câmera; quem passa disso reaparece mais perto
+	-- só existem pessoas até esta distância do tornado; quem passa disso reaparece mais perto
 	ActiveRadius = 260,
-	-- quem ficou longe reaparece numa calçada a esta distância da câmera (não "brota" na cara)
+	-- quem ficou longe reaparece numa calçada a esta distância do tornado (não "brota" na cara)
 	SpawnMinDist = 60,
 	SpawnTries = 20,
 	RetryDelay = 0.3, -- não achou calçada: espera isso antes de tentar de novo

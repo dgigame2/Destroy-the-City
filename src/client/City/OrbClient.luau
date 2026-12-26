@@ -60,8 +60,21 @@ type Orb = {
 	BobSeconds: number,
 	Phase: number,
 	Tier: number,
+	At: Vector3,
 }
 local orbs: { [number]: Orb } = {}
+local drawnScale = 1 -- tamanho das orbs conforme o MEU tornado (Orbs.visualScale)
+
+local function orbScale(): number
+	local level = (Players.LocalPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+	return Orbs.visualScale(vis.TornadoScale, Tornado.radius(TornadoConfig, level))
+end
+
+local function scaled(t: number): OrbConfig.Tier
+	local tier = table.clone(OrbConfig.Tiers[t] or OrbConfig.Tiers[1])
+	tier.Size *= drawnScale
+	return tier
+end
 local folder: Folder
 
 local POOL = 3
@@ -358,7 +371,7 @@ local function beacon(core: BasePart, color: Color3, label: string)
 end
 
 local function add(id: number, x: number, y: number, z: number, t: number)
-	local tier = OrbConfig.Tiers[t] or OrbConfig.Tiers[1]
+	local tier = scaled(t)
 	if orbs[id] then
 		return
 	end
@@ -398,6 +411,7 @@ local function add(id: number, x: number, y: number, z: number, t: number)
 		BobSeconds = motion.BobSeconds,
 		Phase = math.random() * math.pi * 2,
 		Tier = t,
+		At = Vector3.new(x, y, z),
 	}
 end
 
@@ -446,7 +460,7 @@ local function remove(id: number, collected: boolean, withParticles: boolean?)
 	orbs[id] = nil
 	-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido logo abaixo)
 	local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local tier = OrbConfig.Tiers[orb.Tier]
+	local tier = scaled(orb.Tier)
 	local pos = orb.Core.Position
 	local badge = orb.Core:FindFirstChild("BuffBadge")
 	if badge then
@@ -612,6 +626,21 @@ function OrbClient.alive(core: BasePart): boolean
 end
 
 function OrbClient.init()
+	-- subiu ou desceu de nível: redesenha as que estão no chão no tamanho novo
+	local function rescale()
+		local k = orbScale()
+		if math.abs(k - drawnScale) < 0.01 then
+			return
+		end
+		drawnScale = k
+		local list = table.clone(orbs)
+		for id, orb in list do
+			remove(id, false)
+			add(id, orb.At.X, orb.At.Y, orb.At.Z, orb.Tier)
+		end
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(rescale)
+	rescale()
 	folder = Instance.new("Folder")
 	folder.Name = "WindOrbs"
 	folder.Parent = Workspace

@@ -763,6 +763,7 @@ return table.freeze({
 	MaxStars = 5,
 	FreeSlots = 1,
 	MaxSlots = 3,
+	SecondSlotRebirth = 5, -- neste rebirth o 2º slot sai de graça (dá para comprar antes)
 	-- Gears (28/11): 2ª moeda, sobe 1★ direto num objeto (as peças continuam subindo estrela também).
 	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
 	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, teto GearsBarsCap) + chance GearsDrop por construção

@@ -66,12 +66,12 @@ return function(t)
 		local def = SkillConfig[6]
 		t.equal(def.Name, "Tidal Surge")
 		local duration = Skills.duration(def)
-		near(duration, 1.375)
+		near(duration, 1.71875)
 		t.truthy(def.Hit == nil) -- a mesma zona para desenho e dano
 		for _, casterRadius in { 5, 12, 27 } do
 			local moving = Skills.zones(def, duration, 0, 0, 0, 0, 1, 0, casterRadius)[1]
 			near(moving.R, casterRadius * 1.2)
-			near(moving.X, casterRadius * 5.5)
+			near(moving.X, casterRadius * 6.875)
 			for _, bank in { Frames24, Visual.Frames } do
 				for _, frame in bank do
 					for _, growth in { Visual.StartScale, 1 } do

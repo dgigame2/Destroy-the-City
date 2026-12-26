@@ -2627,6 +2627,9 @@ local function buildUi()
 		scrapText.Text = `SCRAP {math.floor(scrap)}   `
 		gearText.Text = `GEARS {gears}   `
 		slotsText.Text = if locked then `UNLOCKS AT REBIRTH {cfg.UnlockRebirths}` else `SLOTS {#equipped}/{slots}`
+		if not locked and slots < 2 then
+			slotsText.Text ..= `  (2ND FREE AT REBIRTH {cfg.SecondSlotRebirth})`
+		end
 		for i, view in slotViews do
 			local id = if locked or i > slots then nil else equipped[i]
 			view.Id = id

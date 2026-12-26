@@ -169,6 +169,7 @@ local function merge(entry: Data, saved: any): number
 		Tornado.sanitize(TornadoConfig :: Tornado.Config, saved.Level, saved.Xp, saved.Rebirths)
 	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
+	entry.Wind.Slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, entry.Rebirths)
 	entry.Onboarding = Onboarding.progress(saved.Onboarding, #entry.Wind.Equipped > 0)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
@@ -494,6 +495,11 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 		return
 	end
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
+	local slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, rebirths)
+	if slots ~= entry.Wind.Slots then
+		entry.Wind.Slots = slots
+		PlayerData.publishWind(player)
+	end
 	entry.FormBest = LevelUp.raise(TornadoConfig :: Tornado.Config, entry.FormBest, level)
 	player:SetAttribute("FormBest", entry.FormBest)
 	-- chegou ao fim do tutorial (TutorialConfig.RevealLevel) ou fez rebirth = tutorial feito; só sobe

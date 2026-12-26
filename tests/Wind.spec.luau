@@ -774,6 +774,9 @@ return function(t)
 			t.equal(Wind.sanitize(cfg, saved2).Owned.Skyscraper.Pieces, first.Owned.Skyscraper.Pieces) -- não converte de novo
 			t.equal(Wind.sanitize(cfg, { Ver = "x", Owned = {} }).Ver, cfg.SaveVersion)
 			t.equal(Wind.sanitize(cfg, { Ver = 0 / 0 }).Slots, cfg.FreeSlots) -- NaN não quebra
+			t.equal(Wind.rebirthSlots(cfg, 1, cfg.SecondSlotRebirth - 1), 1)
+			t.equal(Wind.rebirthSlots(cfg, 1, cfg.SecondSlotRebirth), 2)
+			t.equal(Wind.rebirthSlots(cfg, 3, cfg.SecondSlotRebirth), 3)
 		end
 	)
 end

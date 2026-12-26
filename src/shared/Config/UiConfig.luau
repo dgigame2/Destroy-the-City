@@ -458,6 +458,8 @@ return table.freeze({
 	-- botão do STARTER PACK (City/StarterHud): embaixo das DAILY GOALS (ou ao lado, se não couber acima do SKILL),
 	-- no estilo do SKIP EVOLVE: W x H do botão (px de design), pílula do preço, escala mínima p/ o rótulo ficar >= 12 px
 	StarterHud = table.freeze({
+		Seconds = 900, -- fica na tela 15 min por entrada no jogo e some
+		TimerSeconds = 30, -- contagem embaixo do botão no final
 		W = 140, -- botão redondo: W = H (mesmas medidas do SKIP EVOLVE)
 		H = 140,
 		Top = 14, -- sobra em cima para o nome, que passa da borda do disco
