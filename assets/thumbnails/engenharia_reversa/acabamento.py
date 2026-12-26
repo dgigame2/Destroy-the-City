@@ -25,9 +25,9 @@ def silhueta(a, fechar=9, abrir=3):
     return (a & ~g(p, c, 5)) | g(f, c, 3)
 def liso(a): return Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)).point(lambda v: max(0, min(255, (v - 104) * 5)))
 A = lambda im: np.asarray(im).astype(np.float32) / 255
-def acabar(n, pasta="base", preto=5, branco=7):
+def acabar(n, pasta="base", preto=5, branco=7, sem_linha=()):  # sem_linha: assuntos (0 = o mais longe) que ficam só com a luz de borda
     im = Image.open(f"{pasta}/{n}.png").convert("RGB"); d = np.rint(np.asarray(Image.open(f"{pasta}/{n}_id.png").convert("L")) / 12).astype(int); o = A(im)
-    S = [silhueta(d == i) for i in range(1, d.max() + 1) if (d == i).sum() > 1500]; f = A(im.filter(ImageFilter.GaussianBlur(16))); s = f.max(2, keepdims=True) - f.min(2, keepdims=True)
+    N = [i for i in range(1, d.max() + 1) if (d == i).sum() > 1500]; S = [silhueta(d == i) for i in N]; f = A(im.filter(ImageFilter.GaussianBlur(16))); s = f.max(2, keepdims=True) - f.min(2, keepdims=True)
     o = 1 - (1 - o) * (1 - f * s * .32 * (d > 0)[..., None])  # brilho do que é colorido
     c = f / np.maximum(f.max(2, keepdims=True), .01)
     for a in S:  # luz de borda em cada assunto, virada para o sol
@@ -36,5 +36,6 @@ def acabar(n, pasta="base", preto=5, branco=7):
     for i, a in enumerate(S):  # do mais longe ao mais perto: a linha da frente cobre a de trás
         frente = np.zeros_like(a)
         for k in S[i + 1:]: frente |= k
-        r.paste("#ffffff", (0, 0), liso(cresce(a, preto + branco) & ~frente)); r.paste("#14101c", (0, 0), liso(cresce(a, preto) & ~frente)); r.paste(im, (0, 0), liso(a & ~frente))
+        if N[i] - 1 not in sem_linha: r.paste("#ffffff", (0, 0), liso(cresce(a, preto + branco) & ~frente)); r.paste("#14101c", (0, 0), liso(cresce(a, preto) & ~frente))
+        r.paste(im, (0, 0), liso(a & ~frente))
     return ImageEnhance.Contrast(ImageEnhance.Color(r).enhance(1.12)).enhance(1.05)

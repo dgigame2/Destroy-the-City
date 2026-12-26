@@ -9,6 +9,9 @@ return table.freeze({
 	ObjectsTile = table.freeze({ "3B4554", "28303B", "7488A2", "343E4C", "12171D" }),
 	Settings = table.freeze({ "575A5E", "3D3F43", "8F9398", "484B4F", "1B1C1E" }),
 	SettingsTile = table.freeze({ "43464A", "2D2F32", "7F8388", "383A3E", "141516" }),
+	-- FREE SKIN: azul limpo, sem o marrom do REWARDS
+	FreeSkin = table.freeze({ "4A8FEA", "2F6CC6", "B5DAFF", "2B62B5", "0B2350" }),
+	FreeSkinTile = table.freeze({ "2F67BD", "234F96", "8FC0FF", "2656A3", "0A1D42" }),
 	Rewards = table.freeze({ "645D4B", "474133", "A89C7C", "544D3C", "221F17" }),
 	RewardsTile = table.freeze({ "4E4838", "353025", "968A6A", "423C2E", "191710" }),
 	RewardsDay = table.freeze({ "2F7FD6", "1C559C", "9AD0FF", "17447E", "0A1F3D" }), -- DAY 1-6 (login)

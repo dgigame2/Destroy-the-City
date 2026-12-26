@@ -93,6 +93,15 @@ function Rewards.goalProgress(kind: string?, progress: number, target: number): 
 	return `{value} / {target}`
 end
 
+-- Linha curta do HUD: "ORBS 7/10", "PLAY 3/5 MIN", "XP BAR 40%".
+function Rewards.goalShort(name: string, kind: string?, progress: number, target: number): string
+	if kind == "XpBar" then
+		return `{name} {Rewards.goalProgress(kind, progress, target)}`
+	end
+	local value = math.floor(math.clamp(progress, 0, target))
+	return `{name} {value}/{target}{if kind == "Minutes" then " MIN" else ""}`
+end
+
 function Rewards.goalDone(goal: Goal): boolean
 	return goal.Progress >= goal.Target
 end

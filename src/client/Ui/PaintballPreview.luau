@@ -190,7 +190,7 @@ function PaintballPreview.new(
 		root.Active = true
 		for i, sign in { "-", "+" } do
 			local factor = if sign == "+" then 1.25 else 0.8
-			local button = Menu.button(root, "rewardData", w - 104 + (i - 1) * 50, h - 50, 44, 44, 10, function()
+			local button = Menu.button(root, "cyan", w - 104 + (i - 1) * 50, h - 50, 44, 44, 10, function()
 				setZoom(zoom * factor)
 			end)
 			button.Name = if sign == "+" then "ZoomIn" else "ZoomOut"

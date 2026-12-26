@@ -1,7 +1,8 @@
 --!strict
--- STORM ORB: aviso de que ela nasceu e onde está (remote OrbAlert do Match/OrbService).
--- OrbAlert(x, z) = nasceu ali; OrbAlert() sem posição = acabou (pega, sumiu ou saiu da partida).
--- Sem setas no chão: quem fica parado ganha a seta grande do TutorialClient em cima dela.
+-- Orbs especiais: onde estão e a faixa que leva até elas (remote OrbAlert do Match/OrbService).
+-- OrbAlert(x, z) = a STORM ORB nasceu ali; OrbAlert() sem posição = acabou (pega, sumiu ou saiu da partida).
+-- OrbAlert(x, z, tipo) = nasceu uma orb rara (paga) do servidor.
+-- Sem setas no chão: a faixa (OrbStrip) aponta, e quem fica parado ganha a seta grande do TutorialClient em cima dela.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,53 +11,48 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local OrbConfig = require(Shared.Config.OrbConfig)
 local Remotes = require(Shared.Remotes)
 
-local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
-
-local UiConfig = require(game:GetService("ReplicatedStorage").Shared.Config.UiConfig)
-local BigNotice = require(script.Parent.BigNotice)
+local OrbStrip = require(script.Parent.OrbStrip)
 
 local StormGuide = {}
 
-local TEXT = "STORM ORB NEARBY! Grab it: 2x XP"
-
-local stormColor = Color3.fromRGB(table.unpack(OrbConfig.Notice.StormColor))
-
 local player = Players.LocalPlayer
 local storm: Vector3? = nil
+local stormTarget: OrbStrip.Target? = nil
+local rareTarget: OrbStrip.Target? = nil
 
 -- Lugar da Storm Orb viva (nil = não há).
 function StormGuide.where(): Vector3?
 	return storm
 end
 
+-- A rara recém-nascida passa na frente por PaidSeconds; depois volta a Storm, que fica até acabar.
+local function pick(): OrbStrip.Target?
+	if rareTarget and os.clock() - rareTarget.Since > OrbConfig.Strip.PaidSeconds then
+		rareTarget = nil
+	end
+	return rareTarget or stormTarget
+end
+
 function StormGuide.init()
 	Remotes.event(Remotes.Names.Events.OrbAlert).OnClientEvent:Connect(function(x: number?, z: number?, rare: number?)
-		if rare then -- orb rara do servidor: aviso grande (a marca brilhando é da própria orb); não mexe na seta da Storm
-			local tier = OrbConfig.Tiers[rare]
-			if tier and not player:GetAttribute("TutorialActive") then
-				local build = tier.Kind == "Build"
-				BigNotice.show(
-					if build then UiConfig.BuffHud.Icons.Build else UiConfig.BuffHud.Icons.Xp,
-					if build then "2x DAMAGE ORB SPAWNED!" else "3x XP ORB SPAWNED!",
-					"Find the glow on the map!",
-					if build then OrbConfig.Notice.BuildColor else OrbConfig.Notice.XpColor
-				)
+		if rare then
+			if x and z and OrbConfig.Tiers[rare] then
+				rareTarget = { X = x, Z = z, Tier = rare, Since = os.clock() }
 			end
 			return
 		end
 		storm = if x and z then Vector3.new(x, 0, z) else nil
-		if storm and not player:GetAttribute("TutorialActive") then
-			InterfaceController.toast(
-				TEXT,
-				stormColor,
-				true,
-				"StormOrb",
-				"\u{26A1}",
-				nil,
-				OrbConfig.Notice.StormSeconds
-			)
-		end
+		stormTarget = if x and z then { X = x, Z = z, Tier = OrbConfig.Buff.StormTier, Since = os.clock() } else nil
 	end)
+	for _, kind in { "Xp", "Build" } do -- comprou (pela faixa ou encostando): a faixa daquela orb já cumpriu
+		player:GetAttributeChangedSignal(`Buff{kind}Until`):Connect(function()
+			local tier = rareTarget and OrbConfig.Tiers[rareTarget.Tier]
+			if tier and tier.Kind == kind and player:GetAttribute("Buff" .. kind) == tier.Mult then
+				rareTarget = nil
+			end
+		end)
+	end
+	OrbStrip.init(pick)
 end
 
 return StormGuide

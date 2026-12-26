@@ -50,6 +50,10 @@ local function owns(player: Player, key: string): boolean
 end
 PassModal.owns = owns
 
+function PassModal.isOpen(): boolean
+	return current ~= nil
+end
+
 function PassModal.close()
 	if current then
 		current.Close()

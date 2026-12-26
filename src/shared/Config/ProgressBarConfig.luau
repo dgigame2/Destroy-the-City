@@ -10,13 +10,15 @@ return table.freeze({
 	Shine = table.freeze({ Y = 0.14, H = 0.14, Transparency = 0.4 }),
 	Stripes = table.freeze({ Every = 1.5, Max = 4, Angle = 30, Transparency = 0.86, MinH = 8 }), -- Every em alturas; Max pelo limite de 20 pontos do UIGradient
 	Colors = table.freeze({
-		Xp = "16AEEB",
+		Xp = "FFC21F",
+		XpReady = "45C738", -- já dá para EVOLVE/REBIRTH; o botão usa o mesmo verde (UiConfig.LowPoly.Colors.ready)
 		Hp = "EB4646",
 		Shield = "3DA8DA", -- vida de quem está com escudo
 		Streak = "A83CEB",
 		Quest = "22B4F2",
 		QuestDone = "45C738",
 		Death = "FF8A1C",
-		FreeSkin = "45C9A8",
+		FreeSkin = "FFB81F",
+		Reward = "FF9A1C", -- presentes por tempo (janela REWARDS, laranja como o botão dela)
 	}),
 })

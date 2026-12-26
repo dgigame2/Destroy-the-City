@@ -306,7 +306,7 @@ function Motion.rebirth(holder: GuiObject, player: Player)
 				icon.Name = "RebirthSpark"
 				icon.BackgroundTransparency = 1
 				icon.AnchorPoint = Vector2.new(0.5, 0.5)
-				icon.Image = UiConfig.Icons.RebirthArrows
+				icon.Image = UiConfig.Icons.Rebirth
 				icon.ZIndex = b.Layer
 				icon.Parent = holder
 				particles[i] = icon

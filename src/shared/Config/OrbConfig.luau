@@ -49,19 +49,42 @@ return table.freeze({
 	-- avisos grandes ao pegar (client/City/BigNotice): Y = fração da altura da tela; px de design (x altura / 720)
 	Notice = table.freeze({
 		XpColor = { 120, 255, 130 }, -- título do cartão do buff de XP
-		NewsY = 0.31, -- cartão grande: buff, Gears, caixa nova
+		NewsY = 0.31, -- faixa social (Ui/SocialBanner)
+		CardY = 0.36, -- cartão grande: buff, Gears, caixa nova
 		NewsW = 520,
-		NewsH = 112,
+		NewsH = 190,
 		NewsSeconds = 2.6,
 		BuildColor = { 255, 120, 90 },
-		StormColor = { 0, 200, 255 }, -- STORM ORB NEARBY!: azul vivo (a orb em si é quase branca)
-		StormSeconds = 3.5,
 		ObjectColor = { 255, 200, 0 }, -- NEW OBJECT!: cartão grande com a imagem do objeto
 		ObjectSeconds = 4,
 		BarY = 0.08, -- voa para a barra de XP
 		Fly = 0.35,
 		MinScale = 0.55,
 		MaxScale = 1.4,
+	}),
+	-- faixa que leva até a Storm e às raras (client/City/OrbStrip): px de design x (escala do HUD x Scale)
+	Strip = table.freeze({
+		W = 300,
+		H = 54,
+		Radius = 14,
+		Scale = 1.5,
+		MinScale = 0.7, -- celular
+		Gap = 14, -- até a barra de XP (cabe a pílula do preço, que passa da borda de cima)
+		Icon = 66,
+		IconX = 12,
+		TextX = 48,
+		TextW = 142,
+		Text = 21,
+		ArrowX = 208,
+		Arrow = 32,
+		DistanceX = 259,
+		DistanceW = 62,
+		Small = 17,
+		PillW = 64,
+		PillH = 30,
+		Every = 0.1, -- segundos entre as atualizações da seta
+		Grace = 2, -- o aviso chega antes da orb: espera isto para concluir que ela sumiu
+		PaidSeconds = 20, -- orb paga: a faixa some sozinha (sempre há raras no mapa; não pode virar anúncio fixo)
 	}),
 	Tries = 6, -- tentativas de achar um lugar livre (chão do mapa, fora da SAFE ZONE e de construção) por orb
 
@@ -263,6 +286,7 @@ return table.freeze({
 			MinScale = 0.5,
 			PaidColor = table.freeze({ 255, 205, 50 }), -- orb paga: borda e multiplicador dourados
 			PaidStroke = 3,
+			Price = table.freeze({ W = 0.62, H = 0.5 }), -- pílula do preço embaixo da plaquinha (frações dela)
 		}),
 		Float = 4, -- altura acima do chão
 		AnimateDist = 160, -- até isso da câmera a orb tem anéis de vento e se mexe (as de buff: sempre). Mais longe só encara a câmera

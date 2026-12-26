@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Crowd = require(Shared.Logic.Crowd)
+local ViewCone = require(Shared.Logic.ViewCone)
 local CityGen = require(Shared.Logic.CityGen)
 local Tornado = require(Shared.Logic.Tornado)
 local Skills = require(Shared.Logic.Skills)
@@ -581,6 +582,11 @@ local function update(dt: number)
 	frame += 1
 	local camera = Workspace.CurrentCamera
 	local camLook = if camera then camera.CFrame.LookVector else Vector3.zAxis
+	local view = if camera then camera.ViewportSize else Vector2.one
+	local cone = if camera then ViewCone.cos(camera.FieldOfView, view.X, view.Y, 10) else 0
+	-- perf: quem anda vai para o lugar novo de uma vez só (BulkMoveTo), em vez de um CFrame por pessoa
+	local movedRoots: { BasePart } = {}
+	local movedFrames: { CFrame } = {}
 	local world = WorldScale.get()
 	local rescales = 3 -- ScaleTo é caro: poucas pessoas por frame
 	for index, p in people do
@@ -690,13 +696,14 @@ local function update(dt: number)
 			continue
 		end
 
-		-- longe ou atrás da câmera: anda só 1 a cada FarEvery frames (com o tempo acumulado)
+		-- longe ou fora da tela: anda só 1 a cada FarEvery frames (com o tempo acumulado)
 		local toPerson = p.Pos - camPos
+		local distance = toPerson.Magnitude
 		local dtp = dt + p.Idle
 		if
 			not p.Running
 			and #fields == 0 -- skill rodando: todo mundo é conferido todo frame (ninguém escapa da zona)
-			and (toPerson.Magnitude > cfg.FarDist or toPerson:Dot(camLook) < 0)
+			and (distance > cfg.FarDist or ViewCone.outside(cone, toPerson:Dot(camLook), distance, 10 * world))
 			and (frame + index) % cfg.FarEvery ~= 0
 		then
 			p.Idle = dtp
@@ -767,14 +774,20 @@ local function update(dt: number)
 			p.Pos += delta.Unit * step
 		end
 		local flat = Vector3.new(p.Target.X - p.Pos.X, 0, p.Target.Z - p.Pos.Z)
-		p.Root.CFrame = if flat.Magnitude > 0.01
-			then CFrame.lookAt(p.Pos, p.Pos + flat)
-			else CFrame.new(p.Pos) * p.Root.CFrame.Rotation
+		table.insert(movedRoots, p.Root)
+		table.insert(
+			movedFrames,
+			if flat.Magnitude > 0.01
+				then CFrame.lookAt(p.Pos, p.Pos + flat)
+				else CFrame.new(p.Pos) * p.Root.CFrame.Rotation
+		)
 
 		if now >= p.NextTalk and (p.Pos - camPos).Magnitude <= cfg.Bubble.Radius then
 			talk(p, now, panic)
 		end
 	end
+
+	Workspace:BulkMoveTo(movedRoots, movedFrames, Enum.BulkMoveMode.FireCFrameChanged)
 
 	if eaten > 0 and now >= nextEaten then
 		Remotes.event(Remotes.Names.Events.PeopleEaten):FireServer(eaten)

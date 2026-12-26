@@ -138,7 +138,7 @@ local function quality(card: Frame)
 		end
 		shown = chosen
 		for name, button in buttons do
-			Menu.repaint(button, if name == chosen then "graphite" else "dark", 11)
+			Menu.repaint(button, if name == chosen then "graphite" else "windowSettingsTile", 11)
 		end
 	end
 	Options.onChanged(refresh)

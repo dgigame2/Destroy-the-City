@@ -2,6 +2,7 @@
 -- Integração das telas com o jogo: avisos (toast), cartão de prêmio, combo e "Building the city...".
 -- O HUD do tornado fica em City/TornadoClient e PvpClient.
 
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,7 +38,6 @@ local currentScale = 1
 local toastHome = UDim2.fromScale(0.5, UiConfig.Toast.CenterY)
 local toastTweens: { Tween } = {}
 local toastText, toastGlyph, toastSuffix = "", "", false
-local toastHasArt = false
 local isRun = Place.isRun()
 
 function InterfaceController.refs(): Screens.Refs
@@ -94,49 +94,30 @@ local function updateScale()
 		setScale(obj, currentScale)
 	end
 	refs.Toast.AnchorPoint = Vector2.new(0.5, 0.5)
-	toastHome = UDim2.fromOffset((layout.Toast.X0 + layout.Toast.X1) / 2, (layout.Toast.Y0 + layout.Toast.Y1) / 2)
+	toastHome = UDim2.fromOffset(
+		(layout.Toast.X0 + layout.Toast.X1) / 2,
+		(layout.Toast.Y0 + layout.Toast.Y1) / 2 + C.Toast.IconSize / 2 * currentScale -- desenho + texto centrados juntos
+	)
 	refs.Toast.Position = toastHome
 	refs.Toast.Size = UDim2.fromOffset((layout.Toast.X1 - layout.Toast.X0) / currentScale, C.Toast.H)
 	place(refs.Popup, layout.Popup)
 end
 
--- Keep the text and optional icon centered as a group, including at narrow sizes.
+-- Desenho grande em cima do texto (26/12).
 local function placeToastIcon()
-	if not toastHasArt then
-		return
-	end
-	local label = refs.Toast
-	local area = label.AbsoluteSize
-	if area.X <= 0 or area.Y <= 0 then
-		return
-	end
-	local c = UiConfig.Toast
-	local side = if toastSuffix then 1 else -1
-	local unit = area.Y / c.H
-	local artW = c.IconSize * unit
-	local gap = c.IconGap * unit
-	local center = (label.TextBounds.X + gap) / 2
-	refs.ToastIcon.Position =
-		UDim2.fromScale(0.5 + side * math.min(center / area.X, math.max(0, (area.X - artW) / (2 * area.X))), 0.5)
-	refs.ToastIcon.Size = UDim2.fromOffset(c.IconSize, c.IconSize)
-	-- Positive padding reserves room for the icon and moves the label center by half its width.
-	refs.ToastPadding.PaddingLeft = UDim.new(0, if toastSuffix then 0 else c.IconSize + c.IconGap)
-	refs.ToastPadding.PaddingRight = UDim.new(0, if toastSuffix then c.IconSize + c.IconGap else 0)
+	local size = UiConfig.Toast.IconSize
+	refs.ToastIcon.AnchorPoint = Vector2.new(0.5, 1)
+	refs.ToastIcon.Position = UDim2.new(0.5, 0, 0, UiConfig.Toast.IconGap)
+	refs.ToastIcon.Size = UDim2.fromOffset(size, size)
 end
 
 local function configureToastArt(ready: boolean)
-	toastHasArt = ready
-	refs.ToastIcon.Visible = ready
+	refs.ToastIcon.Visible = refs.ToastIcon.Image ~= "" -- escondida a imagem nunca carrega
 	if ready or toastGlyph == "" then
 		refs.Toast.Text = toastText
 	else
 		refs.Toast.Text = if toastSuffix then toastText .. toastGlyph else toastGlyph .. " " .. toastText
 	end
-	if not ready then
-		refs.ToastPadding.PaddingLeft = UDim.new()
-		refs.ToastPadding.PaddingRight = UDim.new()
-	end
-	placeToastIcon()
 end
 
 -- silent = aviso que não é recusa (ex.: dica do guia): não toca o som de "negado". No tutorial nenhum aviso aparece.
@@ -173,13 +154,14 @@ local function renderToast(
 	label.Position = toastHome
 	toastText, toastGlyph, toastSuffix = text, glyph or "", suffix == true
 	refs.ToastIcon.ImageTransparency = 0
+	local denied = not silent and color == nil
 	if icon then
-		refs.ToastIcon.Image = SvgIcons.id(icon)
+		refs.ToastIcon.Image = if string.find(icon, "rbxassetid", 1, true) then icon else SvgIcons.id(icon)
 	else
-		refs.ToastIcon.Image = ""
+		refs.ToastIcon.Image = if denied then UiConfig.Icons.LockClosed else UiConfig.Icons.Star
 	end
 	configureToastArt(refs.ToastIcon.Image ~= "" and refs.ToastIcon.IsLoaded)
-	label.TextColor3 = color or Style.rgb(look.Color)
+	label.TextColor3 = color or Style.rgb(if denied then look.Warn.Color else look.Color)
 	label.TextTransparency = 0
 	if outline then
 		outline.Transparency = 0
@@ -311,8 +293,14 @@ end
 function InterfaceController.init()
 	refs = Screens.build(localPlayer:WaitForChild("PlayerGui"))
 	SvgIcons.loaded(refs.ToastIcon, configureToastArt)
-	refs.Toast:GetPropertyChangedSignal("TextBounds"):Connect(placeToastIcon)
-	refs.Toast:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeToastIcon)
+	placeToastIcon()
+	task.spawn(function() -- desenhos dos avisos e do tutorial prontos antes do primeiro aviso
+		local ids = { MonetizationConfig.Icons.Blast, UiConfig.HudArt.SkillIcon }
+		for _, id in UiConfig.Icons do
+			table.insert(ids, id)
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, ids)
+	end)
 	for _, obj in refs.Scaled do
 		local s = Instance.new("UIScale")
 		s.Parent = obj
@@ -346,7 +334,15 @@ function InterfaceController.init()
 			end
 			if string.sub(text, 1, 16) == "You can't attack" then
 				local warn = UiConfig.Toast.Warn
-				InterfaceController.toast(text, Style.rgb(warn.Color), nil, nil, nil, nil, warn.Seconds)
+				InterfaceController.toast(
+					text,
+					Style.rgb(warn.Color),
+					nil,
+					UiConfig.Icons.LockClosed,
+					nil,
+					nil,
+					warn.Seconds
+				)
 				return
 			end
 			if icon == "StarFull" then

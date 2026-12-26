@@ -46,7 +46,7 @@ return function(t: any)
 			{ "F5F8FF", Shop.RewardData },
 		}
 		for key, window in Windows do
-			if key == "RewardsDay" or key == "RewardsBig" then
+			if key == "RewardsDay" or key == "RewardsBig" or key == "FreeSkin" or key == "FreeSkinTile" then
 				continue -- 26/12: cores aprovadas pelo usuário; a leitura vem do contorno escuro da letra
 			end
 			table.insert(pairs, { "F5F8FF", window })

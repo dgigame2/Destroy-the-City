@@ -103,6 +103,11 @@ function RegionBanner.init()
 		end
 		local tornadoHud = playerGui:FindFirstChild("TornadoHud")
 		local evolve = tornadoHud and tornadoHud:FindFirstChild("Evolve", true)
+		local guide = playerGui:FindFirstChild("OrbStrip")
+		local strip = guide and guide:FindFirstChild("Strip")
+		if strip and strip:IsA("GuiObject") and strip.Visible then
+			return strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap
+		end
 		if evolve and evolve:IsA("GuiObject") then
 			return evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap + below
 		end

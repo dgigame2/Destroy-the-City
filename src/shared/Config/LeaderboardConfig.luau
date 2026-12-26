@@ -10,6 +10,9 @@ return table.freeze({
 	YawOffset = 0, -- graus: corrige se o modelo importado ficar de costas (180) ou de lado (90)
 	Scale = 1.5, -- placa no mundo: 28,8 x 44 x 30 studs (fixa; não cresce com o tornado)
 	Top = 10,
+	Hidden = table.freeze({ 509787337, 468632439 }), -- contas de teste (jvfontana, dgigame): fora das duas listas
+	Attribute = "Top", -- ReplicatedStorage: "TopXp" e "TopKills" = lista em JSON para a janela TOP 10
+	KillsAttribute = "SavedKills", -- jogador: kills de antes desta sessão
 	FlushSeconds = 60, -- grava kills/XP de quem está no servidor (e ao sair / fechar)
 	RefreshSeconds = 90, -- relê o top 10 de cada placa
 	Ring = 0.73, -- distância ao centro da praça, fração do raio (~110 studs no GardenVillage)

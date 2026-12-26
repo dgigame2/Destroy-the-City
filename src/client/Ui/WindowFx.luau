@@ -15,7 +15,7 @@ local WHITE = Color3.new(1, 1, 1)
 local TAG = "FxCard"
 local random = Random.new()
 
-type Live = { Target: GuiObject, Tweens: { Tween }, Reset: () -> (), On: boolean }
+type Live = { Target: GuiObject, Tweens: { Tween }, Reset: () -> (), On: boolean, Hidden: GuiObject? }
 local lives: { Live } = {}
 local polling = false
 
@@ -24,12 +24,13 @@ local function low(): boolean
 end
 
 -- visível de verdade: ancestrais ligados e dentro do recorte (rolagem/painel)
-local function seen(target: GuiObject): boolean
+-- segundo valor = o ancestral escondido que decidiu (perf: enquanto ele seguir escondido, nem refaz a conta)
+local function seen(target: GuiObject): (boolean, GuiObject?)
 	local at, size = target.AbsolutePosition, target.AbsoluteSize
 	local node: Instance? = target
 	while node and node:IsA("GuiObject") do
 		if not node.Visible then
-			return false
+			return false, node
 		end
 		if node ~= target and (node:IsA("ScrollingFrame") or node.ClipsDescendants) then
 			local from, span = node.AbsolutePosition, node.AbsoluteSize
@@ -54,7 +55,11 @@ local function poll()
 		for i = #lives, 1, -1 do
 			local live = lives[i]
 			local gone = live.Target.Parent == nil
-			local on = not gone and not still and seen(live.Target)
+			local on = false
+			local hidden = live.Hidden
+			if not gone and not still and not (hidden and hidden.Parent and not hidden.Visible) then
+				on, live.Hidden = seen(live.Target)
+			end
 			if on ~= live.On then
 				live.On = on
 				for _, tween in live.Tweens do

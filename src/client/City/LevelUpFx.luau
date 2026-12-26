@@ -133,8 +133,10 @@ local function moveText(fx: Fx, camera: Camera)
 	local hud = playerGui:FindFirstChild("TornadoHud")
 	local bar = hud and hud:FindFirstChild("XpBar")
 	local tutorial = playerGui:FindFirstChild("TutorialBanner")
+	local guide = playerGui:FindFirstChild("OrbStrip")
 	for _, item in
 		{
+			guide and guide:FindFirstChild("Strip") or false,
 			bar or false,
 			bar and bar:FindFirstChild("Evolve") or false,
 			tutorial and tutorial:FindFirstChildOfClass("Frame") or false,

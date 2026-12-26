@@ -297,7 +297,9 @@ local WINDOW_TONES: { [string]: string } = {
 	INDEX = "windowIndex",
 	SETTINGS = "windowSettings",
 	REWARDS = "windowRewards",
-	["FREE SKIN"] = "windowRewards",
+	QUESTS = "windowSettings",
+	["TOP 10"] = "windowSettings",
+	["FREE SKIN"] = "windowFreeSkin",
 	["JOIN THE GROUP & LEAVE A LIKE!"] = "windowRewards",
 }
 

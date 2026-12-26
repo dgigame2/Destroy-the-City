@@ -70,7 +70,7 @@ local function scaled(target: GuiObject, from: number): UIScale
 end
 
 function RewardsMenu.build(): Built
-	local window = Menu.window("REWARDS", MonetizationConfig.Icons.Rewards, {}, W, H, "purple")
+	local window = Menu.window("REWARDS", MonetizationConfig.Icons.Rewards, {}, W, H, "orange")
 	local root = window.Root
 	local body = Menu.frame(root, 0, 0, W, H)
 	body.Name = "Body"
@@ -160,7 +160,7 @@ function RewardsMenu.build(): Built
 
 	local function tileAt(x: number, y: number, w: number, h: number, onClaim: (() -> ())?, theme: string?): GuiObject
 		return if onClaim
-			then Menu.button(body, "purple", x, y, w, h, 14, onClaim)
+			then Menu.button(body, "orange", x, y, w, h, 14, onClaim)
 			else Menu.block(body, theme or "windowRewardsTile", x, y, w, h, 14)
 	end
 
@@ -231,7 +231,7 @@ function RewardsMenu.build(): Built
 			if ready then
 				text(tile, GIFT_W / 2, 75, GIFT_W - 30, "CLAIM", 18, YELLOW)
 			elseif gift.State == "locked" then
-				local bar = ProgressBar.new(tile, 11, 62, GIFT_W - 22, 25, ProgressBar.color("Streak"))
+				local bar = ProgressBar.new(tile, 11, 62, GIFT_W - 22, 25, ProgressBar.color("Reward"))
 				bar.Set(1 - gift.Left / gift.Seconds, Rewards.clock(gift.Left))
 				bars[i] = bar
 			end

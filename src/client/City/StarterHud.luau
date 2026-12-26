@@ -1,5 +1,6 @@
 --!strict
 -- Atalho do Starter Pack embaixo das DAILY GOALS: icone e titulo estaveis, com preco ou previa.
+-- Embaixo dele, no mesmo estilo, o proximo degrau do FOREVER XP (2x, 3x, 5x...): comprou, mostra o seguinte.
 -- A area de toque e a busca de espaco sao as mesmas durante o jogo.
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -12,33 +13,40 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
-local OfferPalette = require(Shared.Config.OfferPalette)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local Prices = require(Shared.Logic.Prices)
 local UiLayout = require(Shared.Logic.UiLayout)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
-local OfferMedallion = require(script.Parent.Parent.Ui.OfferMedallion)
+local MenuFx = require(script.Parent.Parent.Ui.MenuFx)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local Style = require(script.Parent.Parent.Ui.Style)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 
 local look = UiConfig.StarterHud
 local icons = MonetizationConfig.Icons
 local PW = 536
+local SWAY = 3 -- px
+local LOOK = 1 -- s entre conferidas
 local StarterCard = require(script.Parent.Parent.Ui.StarterCard)
 
 local StarterHud = {}
 
 -- Retângulo (espaço AbsolutePosition) de tudo que está visível dentro de `object`; nil = nada visível.
 local function visibleBox(object: Instance, skip: Instance, box: UiLayout.Rect?): UiLayout.Rect?
-	if object == skip or (object:IsA("GuiObject") and not object.Visible) then
+	if not object:IsA("GuiObject") then -- perf: UICorner, UIStroke e afins não têm nada desenhado dentro
 		return box
 	end
-	if object:IsA("GuiObject") and object.AbsoluteSize.X > 0 and object.AbsoluteSize.Y > 0 then
-		local p, s = object.AbsolutePosition, object.AbsoluteSize
+	if object == skip or not object.Visible then
+		return box
+	end
+	local s = object.AbsoluteSize
+	if s.X > 0 and s.Y > 0 then
+		local p = object.AbsolutePosition
 		if box then -- perf: cresce a mesma caixa em vez de criar uma tabela por descendente
 			box.X0, box.Y0 = math.min(box.X0, p.X), math.min(box.Y0, p.Y)
 			box.X1, box.Y1 = math.max(box.X1, p.X + s.X), math.max(box.Y1, p.Y + s.Y)
@@ -54,20 +62,25 @@ end
 
 local localPlayer = Players.LocalPlayer
 
-local function owned(): boolean
+local function perks(): any
 	local text = localPlayer:GetAttribute("Perks")
 	if type(text) ~= "string" then
-		return false
+		return {}
 	end
-	local ok, perks = pcall(function()
+	local ok, value = pcall(function()
 		return HttpService:JSONDecode(text)
 	end)
-	return ok and type(perks) == "table" and perks.Starter == true
+	return if ok and type(value) == "table" then value else {}
 end
 
-local function product(): any
+local function owned(): boolean
+	return perks().Starter == true
+end
+
+local function product(key: string?): any
+	local wanted = key or MonetizationConfig.Starter.Key
 	for _, item in ProductConfig do
-		if item.Key == MonetizationConfig.Starter.Key then
+		if item.Key == wanted then
 			return item
 		end
 	end
@@ -125,38 +138,101 @@ function StarterHud.init()
 		end)
 	end
 
-	-- Conserva o mesmo disco clicavel e a mesma caixa usada pela busca de espaco.
-	local W, H, TOP = look.W, look.H, look.Top
-	local holder = Menu.frame(gui, 0, 0, W + 12, H + 32 + TOP)
+	-- faixa deitada, no estilo da FREE SKIN: ícone grande saindo pela esquerda, nome à direita e preço no selo do canto
+	local BW, BH, PAD = 256, 96, 40 -- PAD = sobra para o ícone passar da borda
+	local ROW, GAP = 20 + BH, 32 -- 20 em cima: selo do preço; GAP: a contagem do STARTER fica nele
+	local holder = Menu.frame(gui, 0, 0, BW + PAD + 12, ROW + GAP) -- 12 à direita: selo do preço
 	holder.Name = "StarterButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button = Hud.button(holder, "starterMedal", 6, TOP + 6, W, -1, function()
-		if window.IsOpen() then
-			window.Close()
-		else
-			window.Open()
+	local function banner(name: string, theme: string, image: string, text: string, onSale: boolean, click: () -> ())
+		local row = Menu.frame(holder, 0, 0, BW + PAD + 12, ROW)
+		row.Name = name
+		-- o ícone e o selo passam da borda do botão: esta área, atrás dele, faz essas sobras clicarem também
+		local around = Instance.new("TextButton")
+		around.Name = "Around"
+		around.Text = ""
+		around.BackgroundTransparency = 1
+		around.Size = UDim2.fromScale(1, 1)
+		around.ZIndex = 1
+		around.Activated:Connect(click)
+		around.Parent = row
+		local button = Hud.button(row, theme, 0, 0, BH, UiConfig.LowPoly.Radius, click)
+		button.Name = "Banner"
+		button.ZIndex = 6
+		button.Size = UDim2.fromOffset(BW, BH)
+		button.Position = UDim2.fromOffset(PAD + BW / 2, 20 + BH / 2)
+		MenuFx.mark(button, image)
+		HudFx.sheen(button, UiConfig.LowPoly.Radius, 5)
+		local icon = Menu.icon(button, image, 22, BH / 2 - 4, 128)
+		icon.Rotation = -8
+		icon.ZIndex = 8
+		HudFx.enter(icon)
+		HudFx.idle(icon)
+		local tag = Style.heavy("Title", text, 28)
+		tag.TextWrapped = false
+		tag.LineHeight = 0.9
+		tag.Position = UDim2.fromOffset(90, 26)
+		tag.Size = UDim2.fromOffset(BW - 98, 60)
+		tag.ZIndex = 11
+		tag.Parent = button
+		local pill =
+			Hud.block(button, "Price", if onSale then "robux" else "offerBlocked", BW - 92, -18, 104, 42, -1, 12)
+		local price = Menu.label(pill, 52, 20, "", 26)
+		Menu.fitText(price, 90)
+		price.TextScaled = true
+		price.ZIndex = 13
+		return row, tag, price
+	end
+	local starterRow, _, starterPrice = banner(
+		"StarterPack",
+		"blue",
+		icons.StarterPack,
+		"STARTER\nPACK",
+		available,
+		function()
+			if window.IsOpen() then
+				window.Close()
+			else
+				window.Open()
+			end
+		end
+	)
+	StarterCard.bindPrice(starterPrice, available, "")
+
+	-- próximo degrau do FOREVER XP que dá para comprar (nil = já tem todos ou sem produto)
+	local forever: any = nil
+	local foreverRow, foreverTag, foreverPrice = banner("ForeverXp", "orange", icons.Xp, "", true, function()
+		if forever then
+			MarketplaceService:PromptProductPurchase(localPlayer, forever.ProductId)
 		end
 	end)
-	button.Name = "StarterPack"
-	button.ZIndex = 6
-	OfferMedallion.mount(button, holder, gui, W, OfferPalette.Starter.Medal)
-	local iconSize = 92
-	local icon = Menu.icon(button, icons.StarterPack, W / 2, H * 0.54, iconSize)
-	icon.ZIndex = 8
-	local priceTag = Hud.price(button, 124, H - 28, "", available)
-	StarterCard.bindPrice(priceTag, available, "")
-	local nameplate = Hud.block(button, "Nameplate", "starterTitle", 4, -15, W - 8, 49, 12, 9)
-	local tag = Style.heavy("Title", "STARTER\nPACK", 25)
-	tag.TextColor3 = Color3.fromHex(OfferPalette.Starter.TitleInk)
-	tag.TextWrapped = false
-	tag.LineHeight = 0.87
-	tag.Size = UDim2.new(1, -8, 1, 0)
-	tag.Position = UDim2.fromOffset(4, 0)
-	tag.ZIndex = 11
-	tag.Parent = nameplate
-	OfferMedallion.move(icon, tag, nameplate)
+	local function syncForever()
+		local step = MonetizationConfig.Forever[(tonumber(perks().Forever) or 0) + 1]
+		local item = step and product(step.Key)
+		forever = if item and item.ProductId ~= 0 then item else nil
+		if step and forever then
+			foreverTag.Text = `{step.Mult}x XP\nFOREVER`
+			local quote = ReplicatedStorage:GetAttribute(Prices.attr(step.Key))
+			foreverPrice.Text = `{Style.Robux} {Prices.label(quote, forever.PriceLabel)}`
+		end
+	end
+	ReplicatedStorage.AttributeChanged:Connect(function(name)
+		if forever and name == Prices.attr(forever.Key) then
+			syncForever()
+		end
+	end)
+	-- empilha as faixas visíveis; `both` = false: só a primeira (tela sem espaço para as duas)
+	local starterOn = false
+	local function stack(both: boolean)
+		starterRow.Visible = starterOn
+		foreverRow.Visible = forever ~= nil and (both or not starterOn)
+		foreverRow.Position = UDim2.fromOffset(0, if starterOn then ROW + GAP else 0)
+		local rows = (if starterRow.Visible then 1 else 0) + (if foreverRow.Visible then 1 else 0)
+		holder.Size = UDim2.fromOffset(holder.Size.X.Offset, math.max(rows, 1) * (ROW + GAP))
+	end
 
+	local SKIP_REF = look.W + 12 -- largura do selo redondo antigo: a escala continua a mesma do SKIP LVL
 	-- lugar: procura por varredura (não por conta fixa) o ponto livre mais perto de "embaixo das DAILY GOALS, encostado
 	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido), o SKIP LVL e, no
 	-- toque, o analógico e o pulo. Tenta a escala cheia e vai encolhendo até MinScale; sem vão, fica no ponto-alvo.
@@ -278,6 +354,7 @@ function StarterHud.init()
 			size.X * (c[3] - c[1]),
 			size.Y * (c[4] - c[2])
 		)
+		stack(true)
 		local base = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
 		local ideal =
 			Style.compact(math.clamp(Style.hudScale(gui) * look.Grow, look.MinScale, look.MaxScale), look.MinScale)
@@ -290,10 +367,10 @@ function StarterHud.init()
 		if skip and skip:IsA("GuiObject") then
 			local reference = skip:GetAttribute("StarterReferenceScale")
 			if UserInputService.TouchEnabled and skip.AbsoluteSize.X > 0 then
-				ideal = skip.AbsoluteSize.X / base.X * skipBack
+				ideal = skip.AbsoluteSize.X / SKIP_REF * skipBack
 				floor = ideal
 			elseif type(reference) == "number" then
-				ideal = reference * skip.Size.X.Offset / base.X * skipBack
+				ideal = reference * skip.Size.X.Offset / SKIP_REF * skipBack
 				floor = ideal
 			end
 		end
@@ -302,10 +379,17 @@ function StarterHud.init()
 		while true do
 			local w, h = base.X * k, base.Y * k
 			spot = search(rects, center, w, h, target - Vector2.new(w, 0), size, origin)
-			if spot or k <= floor then
+			if spot then
+				break
+			elseif k > floor then
+				k = math.max(k - 0.05, floor)
+			elseif starterRow.Visible and foreverRow.Visible then -- as duas não cabem: fica só o STARTER
+				stack(false)
+				base = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
+				k = ideal
+			else
 				break
 			end
-			k = math.max(k - 0.05, floor)
 		end
 		scale.Scale = k
 		if not spot then -- sem vão livre: fica no ponto-alvo (melhor visível do que sumir; reportar ao usuário)
@@ -337,32 +421,40 @@ function StarterHud.init()
 			task.wait(0.25)
 		end
 	end)
-	-- o HUD muda (metas, fichas, EVOLVE, SKIP): confere o conjunto a cada meio segundo, barato (só compara a assinatura)
+	-- o HUD muda (metas, fichas, EVOLVE, SKIP): confere o conjunto a cada LOOK segundos. Ícone balançando (até SWAY px)
+	-- não conta como mudança: a varredura do lugar é cara.
 	task.spawn(function()
-		local last = ""
+		local last: { UiLayout.Rect } = {}
 		while gui.Parent do
-			local parts = {}
-			for _, rect in if holder.Visible then blocked() else {} do
-				table.insert(
-					parts,
-					`{math.floor(rect.X0)},{math.floor(rect.Y0)},{math.floor(rect.X1)},{math.floor(rect.Y1)}`
-				)
+			if holder.Visible and gui.Enabled then -- janela aberta: a tela está escondida
+				local now = blocked()
+				local same = #now == #last
+				for i, rect in now do
+					local old = last[i]
+					same = same
+						and math.abs(rect.X0 - old.X0) <= SWAY
+						and math.abs(rect.Y0 - old.Y0) <= SWAY
+						and math.abs(rect.X1 - old.X1) <= SWAY
+						and math.abs(rect.Y1 - old.Y1) <= SWAY
+				end
+				if not same then
+					last = now
+					mark()
+				end
 			end
-			local signature = table.concat(parts, ";")
-			if signature ~= last then
-				last = signature
-				mark()
-			end
-			task.wait(0.5)
+			task.wait(LOOK)
 		end
 	end)
 
 	local expired = false
 	local function sync()
-		local hidden = expired or owned() or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
-		holder.Visible = not hidden -- Visible, não Enabled: o Menu.focus liga/desliga a ScreenGui (senão o botão volta com a janela aberta)
+		starterOn = not (expired or owned())
+		syncForever()
+		stack(true)
+		local hidden = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+		holder.Visible = not hidden and (starterOn or forever ~= nil) -- Visible, não Enabled: o Menu.focus liga/desliga a ScreenGui (senão o botão volta com a janela aberta)
 		mark()
-		if hidden and window.IsOpen() then
+		if (hidden or not starterOn) and window.IsOpen() then
 			window.Close()
 		end
 	end
@@ -373,22 +465,22 @@ function StarterHud.init()
 	-- 15 min na tela (só conta visível); nos últimos 30 s aparece a contagem embaixo do botão
 	local timer = Style.heavy("Title", "", 22)
 	timer.Name = "Timer"
-	timer.Size = UDim2.fromOffset(W, 26)
-	timer.Position = UDim2.fromOffset(6, TOP + H + 6)
+	timer.Size = UDim2.fromOffset(BW, 26)
+	timer.Position = UDim2.fromOffset(PAD, 20 + BH + 4)
 	timer.ZIndex = 11
 	timer.Visible = false
-	timer.Parent = holder
+	timer.Parent = starterRow
 	task.spawn(function()
 		local shown, last = 0, os.clock()
 		while gui.Parent and not expired do
 			task.wait(0.25)
 			local now = os.clock()
-			if holder.Visible then
+			if holder.Visible and starterOn then
 				shown += now - last
 			end
 			last = now
 			local left = math.ceil(look.Seconds - shown)
-			timer.Visible = left <= look.TimerSeconds
+			timer.Visible = starterOn and left <= look.TimerSeconds
 			timer.Text = string.format("0:%02d", math.max(left, 0))
 			if left <= 0 then
 				expired = true

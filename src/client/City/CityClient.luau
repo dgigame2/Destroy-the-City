@@ -155,46 +155,6 @@ local function side(id: number): number
 	return math.max(b[3] - b[1], b[4] - b[2])
 end
 
--- Same eligibility as the world cues; use nearby spatial buckets instead of scanning the entire city.
--- Devolve a base da construção, a altura (a seta do tutorial fica em cima do telhado) e o maior lado dela (studs).
-function CityClient.nearestTarget(
-	x: number,
-	z: number,
-	level: number,
-	preferStarter: boolean?
-): (Vector3?, number?, number?)
-	local s = state
-	if not ready or s == nil then
-		return nil, nil, nil
-	end
-	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
-	if preferStarter and level == 1 then
-		local id = localPlayer:GetAttribute("StarterTargetId")
-		if typeof(id) == "number" then
-			local p, info = placements[id], infos[id]
-			if
-				p
-				and info
-				and not s.Dead[id]
-				and breakable(id, level, form)
-				and (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= TutorialConfig.Spawn.ClusterRadius ^ 2
-			then
-				return Vector3.new(p.X, p.Y, p.Z), info.Height, side(id)
-			end
-		end
-	end
-	local cue = TutorialConfig.TargetCue
-	for _, radius in { cue.GuideRadius, cue.FarRadius } do
-		for _, id in SpatialGrid.queryCircle(earlyGrid(), x, z, radius) do
-			if not s.Dead[id] and breakable(id, level, form) then
-				local p = placements[id]
-				return Vector3.new(p.X, p.Y, p.Z), infos[id].Height, side(id)
-			end
-		end
-	end
-	return nil, nil, nil
-end
-
 -- Tudo que o nível quebra na cidade (refeito só quando o nível muda).
 local gridLevel = 0
 local gridNow: SpatialGrid.Grid? = nil
@@ -310,6 +270,46 @@ local function props(): SpatialGrid.Grid
 	end
 	propGrid = grid
 	return grid :: SpatialGrid.Grid
+end
+
+-- Construção ou objeto pequeno (cerca, árvore, carro...) vivo mais perto que o nível quebra, até `radius` studs da borda dele.
+local function nearestId(x: number, z: number, level: number, radius: number): number?
+	local s = state
+	if not ready or s == nil then
+		return nil
+	end
+	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
+	local best: number?, bestD2 = nil, math.huge
+	for _, grid in { CityClient.levelGrid(level), props() } do
+		for _, id in SpatialGrid.queryCircle(grid, x, z, radius) do
+			if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) then
+				local b = infos[id].Box
+				local dx, dz = math.max(b[1] - x, 0, x - b[3]), math.max(b[2] - z, 0, z - b[4])
+				if dx * dx + dz * dz < bestD2 then
+					best, bestD2 = id, dx * dx + dz * dz
+				end
+				break -- a lista vem do mais perto para o mais longe
+			end
+		end
+	end
+	return best
+end
+
+-- O tornado (raio `radius`) está encostando em algo que o nível quebra?
+function CityClient.touching(x: number, z: number, level: number, radius: number): boolean
+	return nearestId(x, z, level, radius) ~= nil
+end
+
+-- Alvo da seta do tutorial: o mais perto do jogador; longe (FarRadius) só se não houver nada em volta (SAFE ZONE).
+-- Devolve a base, a altura (a seta fica em cima do telhado) e o maior lado dele (studs).
+function CityClient.nearestTarget(x: number, z: number, level: number): (Vector3?, number?, number?)
+	local cue = TutorialConfig.TargetCue
+	local id = nearestId(x, z, level, cue.GuideRadius) or nearestId(x, z, level, cue.FarRadius)
+	if id == nil then
+		return nil, nil, nil
+	end
+	local p = placements[id]
+	return Vector3.new(p.X, p.Y, p.Z), infos[id].Height, side(id)
 end
 
 -- Junta num Model só tudo que está vivo, montado e o nível já quebra (um Highlight nele acende todos).

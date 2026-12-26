@@ -1,6 +1,7 @@
 --!strict
--- QUESTS: medalha da tarefa, progresso e prêmio ("+N" + ícone de Scrap ou Gears). A linha inteira resgata.
--- A resposta do servidor libera o efeito de coleta. Recolher preserva o aviso.
+-- QUESTS e TOP: dois botões no canto de cima à direita. PC: uma barra por quest embaixo deles (o botão QUESTS esconde e
+-- mostra). Celular: QUESTS abre uma janela com as mesmas quests. A linha inteira resgata; a resposta do servidor libera o
+-- efeito de coleta. TOP abre Ui/TopMenu.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,22 +13,27 @@ local WindConfig = require(Shared.Config.WindConfig)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
 
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local MenuFx = require(script.Parent.Parent.Ui.MenuFx)
 local NativeText = require(script.Parent.Parent.Ui.NativeText)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
-local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
+local TopMenu = require(script.Parent.Parent.Ui.TopMenu)
+local WindowFx = require(script.Parent.Parent.Ui.WindowFx)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Track = require(script.Parent.Parent.Track)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 
 local look = UiConfig.QuestHud
+local cell = UiConfig.LowPoly
+local big = look.Window
 local ROWS = RetentionConfig.GoalCount + RetentionConfig.ExtraGoalsMax
 local WHITE = Color3.new(1, 1, 1)
 local WAIT = Color3.fromRGB(170, 170, 170)
@@ -46,103 +52,15 @@ local QuestHud = {}
 
 local localPlayer = Players.LocalPlayer
 
--- texto com contorno fino (os textos daqui são pequenos)
-local function text(parent: Instance, name: string, size: number, color: Color3): TextLabel
-	local label = Style.heavy(name, "", size)
-	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
-	label.Size = UDim2.fromOffset(0, size + 2)
-	label.TextColor3 = color
-	label.ZIndex = 4
-	local stroke = label:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Thickness = if size >= look.Title then 2.8 else 1.85
-	end
-	label.Parent = parent
-	return label
-end
-
--- traço reto de (x1,y1) a (x2,y2): usado para desenhar a marca de ok (sem emoji/fonte)
-local function stroke(parent: Instance, x1: number, y1: number, x2: number, y2: number, width: number, color: Color3)
-	local bar = Instance.new("Frame")
-	bar.BorderSizePixel = 0
-	bar.BackgroundColor3 = color
-	bar.AnchorPoint = Vector2.new(0.5, 0.5)
-	bar.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
-	bar.Size = UDim2.fromOffset(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + width / 2, width)
-	bar.Rotation = math.deg(math.atan2(y2 - y1, x2 - x1))
-	bar.ZIndex = 5
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = bar
-	local line = Instance.new("UIStroke")
-	line.Color = Color3.new(0, 0, 0)
-	line.Thickness = 1
-	line.Parent = bar
-	bar.Parent = parent
-end
-
-local function rounded(parent: Instance, width: number, height: number, color: Color3, radius: number): Frame
-	local frame = Instance.new("Frame")
-	frame.BorderSizePixel = 0
-	frame.Size = UDim2.fromOffset(width, height)
-	frame.BackgroundColor3 = color
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = frame
-	frame.Parent = parent
-	return frame
-end
-
-local function outline(frame: Frame, color: Color3)
-	local edge = Instance.new("UIStroke")
-	edge.Color = color
-	edge.Parent = frame
-end
-
--- Cabecalho com o icone de missoes, ou o pergaminho local sem upload.
-local function header(box: Frame)
-	local strip = Style.block("Header", "orange", UDim2.fromOffset(look.W, look.HeaderH + 4), 2, look.HeaderGap)
-	strip.Parent = box
-	local title = text(strip, "Title", look.Title, WHITE)
-	title.Text = "QUESTS"
-	title.AutomaticSize = Enum.AutomaticSize.X
-	title.AnchorPoint = Vector2.new(0.5, 0.5)
-	title.Position = UDim2.new(0.5, look.Scroll / 3, 0.5, -2)
-	local size = look.Scroll
-	local imageId = look.HeaderIcon
-	if imageId and imageId ~= "" then
-		local icon = Menu.icon(strip, imageId, 0, 0, size)
-		icon.Name = "Scroll"
-		icon.Position = UDim2.new(0.5, -look.Title * 2.55, 0.5, -2)
-		icon.ZIndex = 3
-		return
-	end
-	-- Fallback quando a arte ainda nao estiver configurada.
-	local ink = Color3.new(0, 0, 0)
-	local paper = rounded(strip, size * 0.76, size * 0.85, rgb(look.HeaderPaper), size / 8)
-	paper.Name = "Scroll"
-	paper.AnchorPoint = Vector2.new(0.5, 0.5)
-	paper.Position = UDim2.new(0.5, -look.Title * 2.55, 0.5, -2)
-	paper.Rotation = -9
-	paper.ZIndex = 3
-	outline(paper, ink)
-	for _, v in { 0, 1 } do
-		local roll = rounded(paper, size * 0.95, size / 5, rgb(look.HeaderPaper), size / 8)
-		roll.AnchorPoint = Vector2.new(0.5, 0.5)
-		roll.Position = UDim2.fromScale(0.5, v)
-		outline(roll, ink)
-	end
-	stroke(paper, size * 0.19, size * 0.42, size * 0.32, size * 0.55, 1, ink)
-	stroke(paper, size * 0.32, size * 0.55, size * 0.56, size * 0.28, 1, ink)
-	local seal = rounded(paper, size / 3, size / 3, rgb(look.HeaderSeal), size)
-	seal.Position = UDim2.fromScale(0.72, 0.65)
-	seal.ZIndex = 6
-	outline(seal, ink)
-end
-
 local function shine(track: Frame): Tween
-	local glint = rounded(track, 0, 0, WHITE, look.Bar / 2)
+	local glint = Instance.new("Frame")
+	glint.BorderSizePixel = 0
+	glint.BackgroundColor3 = WHITE
 	glint.Size = UDim2.fromScale(1, 1)
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = glint
+	glint.Parent = track
 	glint.ZIndex = 3
 	local glow = Instance.new("UIGradient")
 	glow.Rotation = UiConfig.Motion.GleamAngle
@@ -165,26 +83,160 @@ end
 type Row = {
 	Button: TextButton,
 	Pop: UIScale,
-	Name: TextLabel,
 	Icon: ImageLabel,
 	Prize: TextLabel,
 	Coin: ImageLabel, -- ícone da moeda do prêmio (Scrap ou Gears), à direita do "+N"
-	Check: Frame,
 	Bar: ProgressBar.Bar,
+	Gleam: Frame,
 	Sweep: Tween,
 	Pulse: Tween,
-	ClaimScale: UIScale,
+	PulseScale: UIScale,
+	Claim: TextLabel, -- o texto CLAIM (cinza enquanto o servidor não responde)
+	Write: (goal: RewardsData.Goal, done: boolean) -> (),
 	Animating: boolean,
-	Gleam: Frame,
-	Content: Frame,
 	Last: number,
 	SourceText: string,
-	Divider: Frame,
-	BarText: TextLabel,
 	Index: number,
 	Done: boolean,
 	Full: string,
 }
+
+-- Partes comuns da barra do PC e do cartão do celular: botão com pop, brilho e pulso de CLAIM.
+local function makeRow(parent: Instance, x: number, y: number, w: number, h: number): (TextButton, Frame, UIScale)
+	local button = Instance.new("TextButton")
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.BackgroundTransparency = 1
+	button.Position = UDim2.fromOffset(x, y)
+	button.Size = UDim2.fromOffset(w, h)
+	button.ZIndex = 3
+	button.Visible = false
+	button.Parent = parent
+	-- conteúdo num filho (o pop mexe no UIScale dele, não no tamanho do toque)
+	local content = Menu.frame(button, w / 2, h / 2, w, h)
+	content.AnchorPoint = Vector2.new(0.5, 0.5)
+	local pop = Instance.new("UIScale")
+	pop.Parent = content
+	return button, content, pop
+end
+
+local function finishRow(
+	button: TextButton,
+	pop: UIScale,
+	icon: ImageLabel,
+	prize: TextLabel,
+	coin: ImageLabel,
+	bar: ProgressBar.Bar,
+	claim: TextLabel,
+	pulseOn: GuiObject,
+	write: (goal: RewardsData.Goal, done: boolean) -> ()
+): Row
+	prize.TextColor3 = PRIZE
+	coin.ZIndex = 5
+	local gleam = Menu.frame(bar.Root, 0, 0, bar.Root.Size.X.Offset, bar.Root.Size.Y.Offset)
+	gleam.Visible = false
+	local pulseScale = Instance.new("UIScale")
+	pulseScale.Parent = pulseOn
+	return {
+		Button = button,
+		Pop = pop,
+		Icon = icon,
+		Prize = prize,
+		Coin = coin,
+		Bar = bar,
+		Gleam = gleam,
+		Sweep = shine(gleam),
+		Pulse = TweenService:Create(
+			pulseScale,
+			TweenInfo.new(look.PulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = look.Pulse }
+		),
+		PulseScale = pulseScale,
+		Claim = claim,
+		Write = write,
+		Animating = false,
+		Last = -1,
+		SourceText = "",
+		Index = 0,
+		Done = false,
+		Full = "",
+	}
+end
+
+-- PC: a barra É a linha. Nome e progresso dentro dela, prêmio à direita; pronta = verde e CLAIM.
+local function slimRow(parent: Instance, i: number): Row
+	local button, content, pop = makeRow(parent, 0, (i - 1) * (look.Row + look.Gap), look.W, look.Row)
+	local x = look.Icon * 0.45
+	local bar = ProgressBar.new(content, x, 0, look.W - x, look.Row, ProgressBar.color("Quest"), 2)
+	local icon = Menu.icon(content, "", look.Icon / 2, look.Row / 2, look.Icon)
+	icon.ZIndex = 6
+	local coinX = look.W - look.CoinPad - look.Coin / 2
+	local coin = Menu.icon(content, COIN.Scrap, coinX, look.Row / 2, look.Coin)
+	local prizeRight = coinX - look.Coin / 2 - 3
+	local prize =
+		Hud.caption(content, "Prize", "", prizeRight - look.PrizeW / 2, look.Row / 2, look.PrizeW, look.Name, 2)
+	prize.TextXAlignment = Enum.TextXAlignment.Right
+	prize.ZIndex = 5
+	local nameX = look.Icon + 4
+	local nameW = prizeRight - look.PrizeW - 4 - nameX
+	local name = Hud.caption(content, "Name", "", nameX + nameW / 2, look.Row / 2, nameW, look.Name, 2.4)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.ZIndex = 5
+	return finishRow(button, pop, icon, prize, coin, bar, name, name, function(goal, done)
+		local short = (look.Short :: any)[goal.Kind or ""] or string.upper(goal.Text)
+		NativeText.plain(
+			name,
+			if done then "CLAIM" else Rewards.goalShort(short, goal.Kind, goal.Progress, goal.Target)
+		)
+	end)
+end
+
+-- Celular: cartão da janela QUESTS, com o nome inteiro, a barra, o prêmio e o botão CLAIM (ou quanto falta).
+local function bigRow(parent: Instance, i: number, w: number): Row
+	local button, content, pop = makeRow(parent, 0, (i - 1) * (big.Row + big.Gap), w, big.Row)
+	local tile = Menu.block(content, "windowSettingsTile", 0, 0, w, big.Row, 16)
+	WindowFx.card(tile, i)
+	local mid = Menu.mid(big.Row)
+	local icon = Menu.icon(content, "", big.BarX / 2 + 2, mid, big.Icon)
+	icon.ZIndex = 5
+	local name = Menu.label(content, big.BarX, mid - 21, "", big.Name, "l")
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	Menu.scaleText(name, big.BarW, 28)
+	name.ZIndex = 5
+	local bar = ProgressBar.new(content, big.BarX, mid + 2, big.BarW, big.Bar, ProgressBar.color("Quest"), 4)
+	local prize = Menu.label(content, big.PrizeX - 4, mid, "", 20)
+	prize.AnchorPoint = Vector2.new(1, 0.5)
+	prize.ZIndex = 5
+	local coin = Menu.icon(content, COIN.Scrap, big.PrizeX + big.Coin / 2, mid, big.Coin)
+	local claimX = w - big.ClaimW - 14
+	local face = Menu.block(content, "ready", claimX, mid - big.ClaimH / 2, big.ClaimW, big.ClaimH, 14)
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromOffset(claimX + big.ClaimW / 2, mid)
+	face.ZIndex = 5
+	local claim = Menu.label(face, big.ClaimW / 2, Menu.mid(big.ClaimH), "CLAIM", 18)
+	local left = Menu.label(content, claimX + big.ClaimW / 2, mid, "", 15)
+	left.TextColor3 = WAIT
+	left.ZIndex = 5
+	return finishRow(button, pop, icon, prize, coin, bar, claim, face, function(goal, done)
+		if goal.Kind == "Destroy" or goal.Kind == "Props" then
+			NativeText.set(
+				name,
+				if goal.Kind == "Destroy" then "quest_destroy_buildings" else "quest_smash_props",
+				{ count = goal.Target },
+				string.upper(goal.Text)
+			)
+		else
+			NativeText.plain(name, string.upper(goal.Text))
+		end
+		NativeText.plain(bar.Label, Rewards.goalProgress(goal.Kind, goal.Progress, goal.Target))
+		face.Visible, left.Visible = done, not done
+		local rest = math.ceil(goal.Target - goal.Progress)
+		left.Text = if goal.Kind == "Minutes"
+			then `{rest} MIN LEFT`
+			elseif goal.Kind == "XpBar" then `{100 - math.floor(goal.Progress / goal.Target * 100)}% LEFT`
+			else `{rest} LEFT`
+	end)
+end
 
 function QuestHud.init()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -195,143 +247,94 @@ function QuestHud.init()
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
+	local touch = UserInputService.TouchEnabled
 
-	local innerW = look.W - look.Pad * 2
+	-- Panel = os dois botões (e a lista do PC), encostado na direita. O tamanho dele é o que os vizinhos desviam.
 	local pitch = look.Row + look.Gap
-
-	-- Panel = seta + caixa, encostado na direita; recolher = desliza a caixa para fora e deixa só a seta
+	local pair = cell.GridStep + cell.Cell
+	local panelW = if touch then pair else look.W
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.BackgroundTransparency = 1
 	panel.AnchorPoint = Vector2.new(1, 0)
-	panel.Size = UDim2.fromOffset(look.W, 0)
+	panel.Size = UDim2.fromOffset(panelW, cell.Cell)
 	panel.Parent = gui
 	local fit = Instance.new("UIScale")
 	fit.Parent = panel
 
-	local box = Style.block("Box", "navy", UDim2.fromOffset(look.W, 0), 1, look.HeaderGap, false)
-	box.Parent = panel
-	header(box)
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "Missions"
-	list.Position = UDim2.fromOffset(0, look.Head)
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 0
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ZIndex = 3
-	list.Parent = box
-	local barW = innerW - look.Inset
-	local rowsToShow = RetentionConfig.GoalCount
-
-	local rows: { Row } = {}
-	local collected = false -- já coletou uma quest nesta sessão: a seta não ensina mais
 	local listShown = 0 -- segundos (os.clock) em que a lista aberta foi apresentada
+	local collected = false -- já coletou uma quest nesta sessão: a seta não ensina mais
+	local collapsed = false -- PC: lista escondida
 	local pending: { [number]: boolean } = {} -- índice do servidor -> CLAIM enviado, esperando a resposta
 	local burst: (row: Row, full: string, currency: string) -> ()
+	local refresh: () -> ()
 
+	local topWindow = TopMenu.build()
+	local questWindow: Menu.Window? = if touch
+		then Menu.window("QUESTS", look.HeaderIcon, {}, big.W, big.H, "orange")
+		else nil
+
+	local function isOpen(): boolean
+		return if questWindow then questWindow.IsOpen() else not collapsed
+	end
+
+	local function button(
+		theme: string,
+		icon: string,
+		text: string,
+		x: number,
+		order: number,
+		activate: () -> ()
+	): TextButton
+		local hit = Hud.button(panel, theme, x, 0, cell.Cell, cell.Radius, activate)
+		MenuFx.mark(hit, icon)
+		MenuFx.wire(hit, Hud.shortcut(hit, icon, text), text, order)
+		return hit
+	end
+	local hit = button("orange", look.HeaderIcon, "QUESTS", panelW - pair, 5, function()
+		if not isOpen() then
+			localPlayer:SetAttribute("TutorialQuestsOpened", true)
+			Track.send("Guide", "Opened QUESTS")
+			listShown = if listShown == 0 then os.clock() else listShown -- abriu sozinho: a seta não pede de novo
+		end
+		if questWindow then
+			MenuFx.later(questWindow.Open)
+		else
+			collapsed = not collapsed
+			refresh()
+		end
+	end)
+	hit.Name = "Toggle" -- KillFeed mede a largura livre por este nome
+	local topButton = button("blue", MonetizationConfig.Icons.Crown, "TOP", panelW - cell.Cell, 6, function()
+		MenuFx.later(topWindow.Open)
+	end)
+	topButton.Name = "Top"
+
+	local list: ScrollingFrame
+	if questWindow then
+		local pad = 32
+		list = Menu.scrollList(questWindow.Root, pad, big.W - pad * 2, 0)
+		list.Position = UDim2.fromOffset(pad, 96)
+		list.Size = UDim2.fromOffset(big.W - pad * 2, big.H - 96 - 28)
+	else
+		list = Menu.scrollList(panel, 0, look.W, 0)
+		list.Position = UDim2.fromOffset(0, cell.Cell + look.Gap)
+		list.ScrollBarThickness = 0
+	end
+	list.Name = "Box"
+
+	local rows: { Row } = {}
 	for i = 1, ROWS do
-		-- a linha inteira é o botão (toque = Row + Gap, sem cobrir a vizinha)
-		local button = Instance.new("TextButton")
-		button.Name = "Quest" .. i
-		button.Text = ""
-		button.AutoButtonColor = false
-		button.BackgroundTransparency = 1
-		button.Position = UDim2.fromOffset(look.Pad, (i - 1) * pitch)
-		button.Size = UDim2.fromOffset(innerW, pitch)
-		button.ZIndex = 3
-		button.Visible = false
-		button.Parent = list
-		-- conteúdo num filho (o pop mexe no UIScale dele, não no tamanho)
-		local content = Instance.new("Frame")
-		content.BackgroundTransparency = 1
-		content.Size = UDim2.fromOffset(innerW, look.Row)
-		content.AnchorPoint = Vector2.new(0.5, 0.5)
-		content.Position = UDim2.fromScale(0.5, 0.5)
-		local divider = rounded(button, innerW, 1, rgb(look.Divider), 0)
-		divider.Position = UDim2.new(0, 0, 1, -1)
-		content.Parent = button
-		local pop = Instance.new("UIScale")
-		pop.Parent = content
-
-		local name = text(content, "Name", look.Name, WHITE)
-		name.Position = UDim2.fromOffset(look.Inset, 0)
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		-- coluna do prêmio = RewardW + 2 LabelInset, à direita: "+N" e o ícone da moeda.
-		-- O nome termina PrizeGap antes da coluna (antes o fim do nome e o "+N" podiam se cruzar).
-		local column = look.RewardW + UiConfig.LabelInset * 2
-		Menu.fitText(name, barW - column - look.PrizeGap)
-		name.TextScaled = true -- TextWrapped=false pode desligar a escala no Roblox
-		local kindIcon = Menu.icon(content, "", look.Icon / 2, look.Row / 2, look.Icon)
-		kindIcon.Name = "KindIcon"
-		HudFx.idle(kindIcon)
-		local prizeHeight = look.Row - look.Bar
-		local coin = Menu.icon(content, COIN.Scrap, innerW - look.PrizeIcon / 2, prizeHeight / 2, look.PrizeIcon)
-		coin.Name = "Coin"
-		coin.ZIndex = 4
-		local prize = text(content, "Prize", look.PrizeText, PRIZE)
-		prize.AnchorPoint = Vector2.new(1, 0)
-		prize.Position = UDim2.fromOffset(innerW - look.PrizeIcon - look.PrizeGap, 0)
-		prize.TextXAlignment = Enum.TextXAlignment.Right
-		prize.Size = UDim2.fromOffset(column - look.PrizeIcon - look.PrizeGap, prizeHeight)
-
-		local bar =
-			ProgressBar.new(content, look.Inset, look.Row - look.Bar, barW, look.Bar, ProgressBar.color("Quest"), 2)
-		local gleam = Menu.frame(bar.Root, 0, 0, barW, look.Bar)
-		gleam.Visible = false
-		local sweep = shine(gleam)
-		local barText = text(bar.Root, "Count", look.BarText, WHITE)
-		barText.AnchorPoint = Vector2.new(0.5, 0.5)
-		barText.Position = UDim2.fromScale(0.5, 0.5)
-		barText.AutomaticSize = Enum.AutomaticSize.X
-		barText.ZIndex = 6
-		local claimScale = Instance.new("UIScale")
-		claimScale.Parent = barText
-		local pulse = TweenService:Create(
-			claimScale,
-			TweenInfo.new(look.PulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = look.Pulse }
-		)
-		local s = look.Check
-		local check = Menu.frame(barText, -s - UiConfig.LabelInset, 0, s, s)
-		check.Name = "Check"
-		check.AnchorPoint = Vector2.new(0, 0.5)
-		check.Position = UDim2.new(0, -s - UiConfig.LabelInset, 0.5, 0)
-		check.Visible = false
-		stroke(check, s * 0.12, s * 0.55, s * 0.4, s * 0.85, 2, WHITE)
-		stroke(check, s * 0.4, s * 0.85, s * 0.92, s * 0.15, 2, WHITE)
-
-		local row: Row = {
-			Button = button,
-			Pop = pop,
-			Name = name,
-			Icon = kindIcon,
-			Prize = prize,
-			Coin = coin,
-			Check = check,
-			Bar = bar,
-			Sweep = sweep,
-			Pulse = pulse,
-			ClaimScale = claimScale,
-			Animating = false,
-			Gleam = gleam,
-			Content = content,
-			Last = -1,
-			SourceText = "",
-			Divider = divider,
-			BarText = barText,
-			Index = i,
-			Done = false,
-			Full = "",
-		}
+		local row = if questWindow then bigRow(list, i, big.W - 64) else slimRow(list, i)
+		row.Button.Name = "Quest" .. i
 		rows[i] = row
-		button.Activated:Connect(function()
+		row.Button.Activated:Connect(function()
 			if not row.Done or pending[row.Index] then
 				return
 			end
 			pending[row.Index] = true
 			row.Pop.Scale = if GuiService.ReducedMotionEnabled then 1 else 0.94 -- apertada/cinza até o servidor responder (efeito só se ele aceitar)
-			row.BarText.TextColor3 = WAIT
+			row.Claim.TextColor3 = WAIT
 			local full = row.Full
 			RewardsData.claim("Goal", row.Index, function(info)
 				collected = true
@@ -341,58 +344,15 @@ function QuestHud.init()
 		end)
 	end
 
-	-- recolher: aberto = botão escuro com ">" dentro da faixa do título; recolhido = aba laranja com "<" e o ícone das
-	-- quests. Toque estendido (Hit) por um botão invisível maior
-	local arrow = Menu.frame(panel, 0, 0, look.Arrow, look.Arrow)
-	arrow.Name = "Toggle"
-	arrow.ZIndex = 7
-	local tab = Hud.block(arrow, "Tab", "orange", 0, 0, look.Tab, look.HeaderH, 10, 1)
-	for _, d in tab:GetDescendants() do
-		if d.Name == "Halftone" then -- na aba pequena os pontinhos pareciam "..."
-			d:Destroy()
-		end
-	end
-	local tabIcon = Menu.icon(arrow, look.HeaderIcon, look.Tab * 0.64, look.HeaderH / 2, look.HeaderH - 5)
-	tabIcon.ZIndex = 8
-	local back = rounded(arrow, look.Arrow, look.Arrow, Color3.fromRGB(20, 22, 40), 8)
-	outline(back, Color3.new(0, 0, 0))
-	local arrowText = text(arrow, "Arrow", look.Title, WHITE)
-	arrowText.AnchorPoint = Vector2.new(0.5, 0.5)
-	arrowText.Size = UDim2.fromOffset(look.Arrow, look.Arrow)
-	arrowText.ZIndex = 8
-	local hit = Instance.new("TextButton")
-	hit.Name = "Hit"
-	hit.Text = ""
-	hit.BackgroundTransparency = 1
-	hit.AnchorPoint = Vector2.new(0.5, 0.5)
-	hit.Position = UDim2.fromScale(0.5, 0.5)
-	hit.ZIndex = 9
-	hit.Selectable = true
-	hit.Parent = arrow
-
-	-- celular: abre recolhido (só a aba com a setinha); o jogador abre/fecha e o estado vale até sair do jogo
-	local collapsed = UserInputService.TouchEnabled
-	local slide: Tween? = nil
-	local badge = rounded(arrow, look.ScrapSize, look.ScrapSize, rgb(look.HeaderSeal), look.ScrapSize)
-	badge.Name = "ClaimReady"
-	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	badge.Position = UDim2.fromScale(0.96, 0.08)
-	badge.ZIndex = 9
-	outline(badge, Color3.new(0, 0, 0))
-	local alert = text(badge, "Alert", look.BarText, WHITE)
-	alert.Text = "!"
-	alert.Size = UDim2.fromScale(1, 1)
-	alert.ZIndex = 10
 	local function syncEffects()
-		local ready = false
+		local ready = 0
 		for _, row in rows do
 			local done = row.Done and row.Button.Visible
-			ready = ready or done
+			ready += if done then 1 else 0
 			local y = row.Button.AbsolutePosition.Y - list.AbsolutePosition.Y
 			local play = done
-				and gui.Enabled
-				and panel.Visible
-				and not collapsed
+				and isOpen()
+				and (questWindow ~= nil or (gui.Enabled and panel.Visible))
 				and not GuiService.ReducedMotionEnabled
 				and y + row.Button.AbsoluteSize.Y > 0
 				and y < list.AbsoluteSize.Y
@@ -405,74 +365,36 @@ function QuestHud.init()
 				else
 					row.Sweep:Cancel()
 					row.Pulse:Cancel()
-					row.ClaimScale.Scale = 1
+					row.PulseScale.Scale = 1
 				end
 			end
 		end
-		badge.Visible = collapsed and ready
+		-- com a lista do PC à vista a barra verde já avisa
+		MenuFx.badge(hit, "count", if questWindow or collapsed then ready else 0)
 	end
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(syncEffects)
 	gui:GetPropertyChangedSignal("Enabled"):Connect(syncEffects)
 	GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(syncEffects)
-	local function applyCollapse(animate: boolean)
-		tab.Visible = collapsed
-		tabIcon.Visible, back.Visible = collapsed, not collapsed
-		arrowText.Text = if collapsed then "<" else ">"
-		local w, h = if collapsed then look.Tab else look.Arrow, if collapsed then look.HeaderH else look.Arrow
-		arrow.Size = UDim2.fromOffset(w, h)
-		-- aberto: na altura do título (faixa HeaderH + 4, texto 2 px acima do meio)
-		arrow.Position = UDim2.fromOffset(
-			look.W - w - (if collapsed then 4 else look.ArrowPad),
-			if collapsed then 0 else (look.HeaderH - h) / 2 - 1 -- a faixa tem sombra embaixo
-		)
-		arrowText.Position = UDim2.fromScale(if collapsed then 0.2 else 0.5, 0.48)
-		hit.Size = UDim2.fromOffset(math.max(w, look.Hit), look.Hit)
-		local dest = UDim2.fromOffset(if collapsed then look.W + 16 else 0, 0)
-		panel.Size = if collapsed then UDim2.fromOffset(look.W, look.HeaderH) else box.Size
-		syncEffects()
-		if slide then
-			slide:Cancel()
-		end
-		box.Visible = true
-		if not animate or GuiService.ReducedMotionEnabled then
-			box.Position = dest
-			box.Visible = not collapsed
-			return
-		end
-		local info = TweenInfo.new(
-			look.Slide,
-			Enum.EasingStyle.Quad,
-			if collapsed then Enum.EasingDirection.In else Enum.EasingDirection.Out
-		)
-		local tween = TweenService:Create(box, info, { Position = dest })
-		tween.Completed:Connect(function(state)
-			if state == Enum.PlaybackState.Completed and collapsed then
-				box.Visible = false
-			end
-		end)
-		slide = tween
-		tween:Play()
-	end
-	hit.Activated:Connect(function()
-		if not gui.Enabled or not panel.Visible then
-			return
-		end
-		collapsed = not collapsed
-		if not collapsed then
-			localPlayer:SetAttribute("TutorialQuestsOpened", true)
-			Track.send("Guide", "Opened QUESTS")
-		end
-		applyCollapse(true)
-	end)
 
 	-- estouro do CLAIM: peças criadas uma vez e reaproveitadas (px reais da tela, fora do UIScale)
+	-- tela própria, acima da janela QUESTS do celular (UiConfig.MenuFocus.Keep)
+	local fxGui = Instance.new("ScreenGui")
+	fxGui.Name = "QuestFx"
+	fxGui.ResetOnSpawn = false
+	fxGui.DisplayOrder = 30
+	fxGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	fxGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	fxGui.Parent = playerGui
 	local fx = Instance.new("Frame")
 	fx.Name = "Fx"
 	fx.BackgroundTransparency = 1
-	fx.Size = UDim2.fromOffset(0, 0) -- tamanho 0: quem desvia do HUD (StarterHud, NEW LEVEL) não vê uma tela cheia
+	fx.Size = UDim2.fromOffset(0, 0)
 	fx.ZIndex = 20
-	fx.Parent = gui
-	local rise = text(fx, "Rise", 16, PRIZE)
+	fx.Parent = fxGui
+	local rise = Style.heavy("Rise", "", 22)
+	rise.TextColor3 = PRIZE
+	rise.Size = UDim2.fromOffset(0, 24)
+	rise.Parent = fx
 	rise.AnchorPoint = Vector2.new(0.5, 0.5)
 	rise.AutomaticSize = Enum.AutomaticSize.X
 	rise.ZIndex = 21
@@ -518,7 +440,7 @@ function QuestHud.init()
 		then
 			return
 		end
-		local dest = coin.AbsolutePosition + coin.AbsoluteSize / 2 - gui.AbsolutePosition
+		local dest = coin.AbsolutePosition + coin.AbsoluteSize / 2 - fxGui.AbsolutePosition
 		for i, chip in chips do
 			chip.Image = COIN[currency] or COIN.Scrap
 			chip.Position = UDim2.fromOffset(center.X, center.Y)
@@ -547,7 +469,7 @@ function QuestHud.init()
 	burst = function(row: Row, full: string, currency: string)
 		serial += 1
 		local mine = serial
-		local center = row.Button.AbsolutePosition + row.Button.AbsoluteSize / 2 - gui.AbsolutePosition
+		local center = row.Button.AbsolutePosition + row.Button.AbsoluteSize / 2 - fxGui.AbsolutePosition
 		local reduced = GuiService.ReducedMotionEnabled
 		rise.Text = full
 		rise.Position = UDim2.fromOffset(center.X, center.Y)
@@ -601,16 +523,13 @@ function QuestHud.init()
 
 	-- lugar: encostado na direita, embaixo do painel de XP se ele ocupar a faixa da direita
 	local function place()
-		local touch = UserInputService.TouchEnabled
-		local floor = if touch then look.TouchMin else look.MinScale * look.PcK
-		local full = math.clamp(
-			Style.hudScale(gui) / look.Ref * (if touch then look.TouchK else look.PcK),
-			floor,
-			math.max(floor, gui.AbsoluteSize.X * 0.34 / look.W)
-		)
-		fit.Scale = Style.compact(full, UiConfig.MinText / look.Name)
+		-- mesma escala dos botões do menu da esquerda (MenuController)
+		local menu = playerGui:FindFirstChild("MenuButtons")
+		local grid = menu and menu:FindFirstChild("Grid")
+		local menuScale = grid and grid:FindFirstChildOfClass("UIScale")
+		fit.Scale = if menuScale then menuScale.Scale else Style.hudScale(gui)
 		local origin = gui.AbsolutePosition
-		local top = if UserInputService.TouchEnabled then look.TouchTop else look.PcTop * Style.hudScale(gui)
+		local top = if touch then look.TouchTop else look.Top * Style.hudScale(gui)
 		local band = gui.AbsoluteSize.X - panel.Size.X.Offset * fit.Scale - 8
 		for _, path in
 			{ { "TornadoHud", "XpBar" }, { "MenuButtons", "Grid", "RewardsSlot" }, { "TornadoHud", "XpBar", "Evolve" } }
@@ -633,42 +552,43 @@ function QuestHud.init()
 				end
 			end
 		end
-		panel.Position = UDim2.new(1, if UserInputService.TouchEnabled then -4 else -10, 0, top)
+		panel.Position = UDim2.new(1, -(if touch then look.TouchRight else look.Right), 0, top)
 	end
 
-	local function refresh()
+	refresh = function()
 		-- esconde pelo Visible (não pelo Enabled: o Menu.focus liga/desliga as ScreenGuis)
-		-- quantas linhas cabem acima dos botões do PvpHud (skill/ataque/vida) que ficam na faixa do painel: nunca sobrepor
-		local room = rowsToShow
-		local pvp = playerGui:FindFirstChild("PvpHud")
-		local left = panel.AbsolutePosition.X
-		for _, item in if pvp and pvp:IsA("ScreenGui") and pvp.Enabled then pvp:GetChildren() else {} do
-			if item:IsA("GuiObject") and item.Visible and item.AbsolutePosition.X + item.AbsoluteSize.X > left then
-				local free = item.AbsolutePosition.Y - 8 - panel.AbsolutePosition.Y
-				if free > 0 then
-					local fits = math.floor((free / fit.Scale - look.Head - look.Pad + look.Gap) / pitch)
-					room = math.clamp(math.min(room, fits), 0, ROWS)
-				end
-			end
-		end
 		local goals = {}
 		for _, goal in RewardsData.snapshot().Goals do
 			if not goal.Claimed and #goals < ROWS then
 				table.insert(goals, goal)
 			end
 		end
-		local shown = math.min(room, #goals)
 		-- só depois do 1º rebirth (atributo Rebirths, o mesmo que o resto do HUD lê); antes disso não ocupa espaço
 		local reborn = ((localPlayer:GetAttribute("Rebirths") :: number?) or 0) >= 1
-		panel.Visible = reborn and shown > 0 and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
-		local height = look.Head + shown * pitch + look.Pad - look.Gap
-		list.Size = UDim2.fromOffset(look.W, shown * pitch)
-		list.CanvasSize = UDim2.fromOffset(0, #goals * pitch)
-		list.ScrollBarThickness = if #goals > shown then look.Gap / 2 else 0
-		list.ScrollingEnabled = #goals > shown
-		box.Size = UDim2.fromOffset(look.W, height)
-		panel.Size = if collapsed then UDim2.fromOffset(look.W, look.HeaderH) else box.Size
-		local animate = gui.Enabled and panel.Visible and not collapsed and not GuiService.ReducedMotionEnabled
+		panel.Visible = reborn and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
+		hit.Visible = #goals > 0
+		if questWindow then
+			list.CanvasSize = UDim2.fromOffset(0, #goals * (big.Row + big.Gap) - big.Gap)
+		else
+			-- quantas linhas cabem acima dos botões do PvpHud (skill/ataque/vida) que ficam na faixa do painel
+			local room = #goals
+			local pvp = playerGui:FindFirstChild("PvpHud")
+			local left = panel.AbsolutePosition.X
+			for _, item in if pvp and pvp:IsA("ScreenGui") and pvp.Enabled then pvp:GetChildren() else {} do
+				if item:IsA("GuiObject") and item.Visible and item.AbsolutePosition.X + item.AbsoluteSize.X > left then
+					local free = item.AbsolutePosition.Y - 8 - panel.AbsolutePosition.Y
+					if free > 0 then
+						room = math.clamp(math.floor((free / fit.Scale - cell.Cell) / pitch), 0, room)
+					end
+				end
+			end
+			list.Visible = not collapsed and room > 0
+			list.Size = UDim2.fromOffset(look.W, room * pitch - look.Gap)
+			list.CanvasSize = UDim2.fromOffset(0, #goals * pitch - look.Gap)
+			list.ScrollBarThickness = if #goals > room then 4 else 0
+			panel.Size = UDim2.fromOffset(panelW, cell.Cell + (if list.Visible then room * pitch else 0))
+		end
+		local animate = isOpen() and not GuiService.ReducedMotionEnabled
 		for i, row in rows do
 			local goal = goals[i]
 			row.Button.Visible = goal ~= nil
@@ -683,50 +603,23 @@ function QuestHud.init()
 			local changed = replaced or row.Last ~= goal.Progress or row.Done ~= done
 			-- no 1º rebirth, até a primeira coleta, quem avisa é a seta (RebirthGuide.quests)
 			local guided = not collected and localPlayer:GetAttribute("Rebirths") == WindConfig.UnlockRebirths
-			if done and not row.Done and gained and collapsed and not guided and panel.Visible then
+			if done and not row.Done and gained and not isOpen() and not guided and panel.Visible then
 				InterfaceController.toast("QUEST DONE! OPEN QUESTS TO COLLECT", nil, true)
 			end
 			row.Index = goal.Index
 			row.Done = done
 			row.Full = goal.Prize
-			row.Divider.Visible = i < #goals
 			row.SourceText = goal.Text
-			if goal.Kind == "Destroy" or goal.Kind == "Props" then
-				NativeText.set(
-					row.Name,
-					if goal.Kind == "Destroy" then "quest_destroy_buildings" else "quest_smash_props",
-					{ count = goal.Target },
-					goal.Text
-				)
-			else
-				NativeText.plain(row.Name, goal.Text)
-			end
 			local iconId = (look.Icons :: any)[goal.Kind or ""] or ""
 			row.Icon.Image = iconId
 			row.Icon.Visible = iconId ~= ""
 			row.Prize.Text = goal.Short
 			row.Coin.Image = COIN[goal.Currency] or COIN.Scrap
-			row.Check.Visible = done
 			if changed then
-				local progressText = if done
-					then "CLAIM"
-					else Rewards.goalProgress(goal.Kind, goal.Progress, goal.Target)
-				if not done and goal.Kind == "Minutes" then
-					NativeText.set(
-						row.BarText,
-						"quest_minutes",
-						{ count = math.floor(math.clamp(goal.Progress, 0, goal.Target)) },
-						progressText
-					)
-				else
-					NativeText.plain(row.BarText, progressText)
-				end
-				row.BarText.Position =
-					UDim2.new(0.5, if done then (look.Check + UiConfig.LabelInset) / 2 else 0, 0.5, 0)
-				local pct = math.clamp(goal.Progress / goal.Target, 0, 1)
+				row.Write(goal, done)
 				local moving = animate and gained
 				row.Bar.Set(
-					pct,
+					math.clamp(goal.Progress / goal.Target, 0, 1),
 					nil,
 					ProgressBar.color(if done then "QuestDone" else "Quest"),
 					if moving then look.FillTime else nil
@@ -734,18 +627,10 @@ function QuestHud.init()
 				if moving then
 					Motion.pop(row.Icon)
 				end
-				if animate and replaced and row.Last >= 0 then
-					row.Content.Position = UDim2.new(0.5, look.EnterX, 0.5, 0)
-					TweenService:Create(
-						row.Content,
-						TweenInfo.new(look.EnterTime, Enum.EasingStyle.Quad),
-						{ Position = UDim2.fromScale(0.5, 0.5) }
-					):Play()
-				end
 				row.Last = goal.Progress
 			end
 			if not pending[goal.Index] then
-				row.BarText.TextColor3 = WHITE
+				row.Claim.TextColor3 = WHITE
 				if row.Pop.Scale < 1 then
 					row.Pop.Scale = 1
 				end
@@ -759,28 +644,31 @@ function QuestHud.init()
 		if collected or not panel.Visible or localPlayer:GetAttribute("Rebirths") ~= WindConfig.UnlockRebirths then
 			return nil, nil
 		end
+		local open = isOpen()
 		for _, row in rows do
 			if row.Done and row.Button.Visible then
-				if collapsed then
+				if not open then
 					return "QuestReady", hit
 				end
 				return if pending[row.Index] then nil else "Collect", row.Button
 			end
 		end
-		if collapsed then
+		if not open then
 			return if listShown == 0 then "Quests" else nil, hit
 		end
 		if listShown == 0 then
 			listShown = os.clock()
 		end
-		return if os.clock() - listShown < TutorialConfig.After.QuestListSeconds then "QuestList" else nil, box
+		return if os.clock() - listShown < TutorialConfig.After.QuestListSeconds then "QuestList" else nil, list
 	end
 
+	if questWindow then
+		questWindow.OnOpen = refresh
+	end
 	Style.onResize(gui, function()
 		place()
 		refresh()
 	end)
-	applyCollapse(false)
 	place()
 	refresh()
 	RewardsData.onChanged(function()
@@ -800,7 +688,6 @@ function QuestHud.init()
 			and localPlayer:GetAttribute("TutorialQuestsOpened") ~= true
 		then
 			collapsed = true -- no 1º desbloqueio, deixa a seta abrir a lista também no PC
-			applyCollapse(false)
 		end
 		priorRebirth = rebirth
 		refresh()

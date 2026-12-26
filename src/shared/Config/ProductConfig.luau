@@ -24,13 +24,13 @@ local products: { Product } = {
 		Grant = { Kind = "WindSlot", Amount = 1 },
 	},
 	{
-		-- o SEGUNDO slot comprado, mais caro (24/12; antes era o pacote dos 2). A chave fica WindSlotPack.
+		-- o slot 3, mais caro; vendido mesmo sem o 2 (26/12; antes de 24/12 era o pacote dos 2). A chave fica WindSlotPack.
 		Key = "WindSlotPack",
 		ProductId = 3751058409,
 		PriceLabel = "249",
 		Name = "Object Slot 2",
 		Icon = "🌀",
-		Grant = { Kind = "WindSlot", Amount = 1 },
+		Grant = { Kind = "WindSlot", Amount = 1, Id = "Third" },
 	},
 	{
 		Key = "OpCrate1",

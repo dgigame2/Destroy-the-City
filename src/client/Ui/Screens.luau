@@ -16,7 +16,6 @@ export type Refs = {
 	Scaled: { GuiObject },
 	Toast: TextLabel,
 	ToastIcon: ImageLabel,
-	ToastPadding: UIPadding,
 	Combo: TextLabel,
 	Status: TextLabel,
 	Popup: Frame,
@@ -60,8 +59,6 @@ function Screens.build(parent: Instance): Refs
 	local toastIcon = SvgIcons.image(toast, "Art", UDim2.fromScale(0, 0), toast.ZIndex + 1)
 	toastIcon.Visible = false
 	toastIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	local toastPadding = Instance.new("UIPadding")
-	toastPadding.Parent = toast
 	local combo = Style.label("Combo", "")
 	combo.TextColor3 = Style.Colors.Gold
 	sized(combo, C.Combo.W, C.Combo.H, Vector2.new(0.5, 0.5), UDim2.fromScale(0.72, 0.6))
@@ -99,7 +96,6 @@ function Screens.build(parent: Instance): Refs
 		Scaled = scaled,
 		Toast = toast,
 		ToastIcon = toastIcon,
-		ToastPadding = toastPadding,
 		Combo = combo,
 		Status = status,
 		Popup = popup,

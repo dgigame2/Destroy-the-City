@@ -26,7 +26,7 @@ function PassSwitch.new(parent: Instance, title: string, z: number): Switch
 	root.BackgroundTransparency = 1
 	root.ZIndex = z
 	root.Parent = parent
-	local off = Style.block("Off", "dark", UDim2.fromScale(1, 1), z, 12, false)
+	local off = Style.block("Off", "windowObjectsTile", UDim2.fromScale(1, 1), z, 12, false)
 	off.Parent = root
 	local on = Style.block("On", "cyan", UDim2.fromScale(1, 1), z, 12, false)
 	on.Parent = root

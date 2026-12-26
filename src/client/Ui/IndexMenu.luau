@@ -483,7 +483,7 @@ function IndexMenu.build(
 	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 0 },
 		{ Name = "COSMETICS", Icon = UiConfig.ShopArt.CandySwirl, Height = 0 },
-		{ Name = "REBIRTHS", Icon = UiConfig.Icons.RebirthArrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
+		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Power, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Basket, Height = 0 },
 	}, 760, 584, "purple")

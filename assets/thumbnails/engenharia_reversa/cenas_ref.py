@@ -188,7 +188,7 @@ def ids(p, go):
             e.inputs[0].default_value = (i * 12 / 255,) * 3 + (1,); t.links.new(e.outputs[0], w.inputs[0])
         o.data = o.data.copy(); o.data.materials.clear(); o.data.materials.append(ms[i])
         if o.type == "MESH": o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
-    w, s.world = s.world, None; go(p); s.world = w
+    w, s.world = s.world, None; go(p); s.world = w; return n
 
 
 if __name__ == "__main__":

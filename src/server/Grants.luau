@@ -253,6 +253,9 @@ function Grants.deliver(player: Player, reward: Reward): string
 			local slots, extra = Wind.slotGrant(w.Slots, WindConfig.MaxSlots, amount)
 			local added = slots - w.Slots
 			w.Slots = slots
+			if added > 0 and reward.Id == "Third" then
+				w.Third = true
+			end
 			if added > 0 then
 				text = if added == 1 then "Object Slot" else `{added} Object Slots`
 			end

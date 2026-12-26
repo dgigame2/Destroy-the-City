@@ -19,14 +19,19 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Orbs = require(Shared.Logic.Orbs)
+local ViewCone = require(Shared.Logic.ViewCone)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
 local OrbMotionConfig = require(Shared.Config.OrbMotionConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local UiPalette = require(Shared.Config.UiPalette)
+local Prices = require(Shared.Logic.Prices)
 local Remotes = require(Shared.Remotes)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
+local Style = require(script.Parent.Parent.Ui.Style)
 local VisualModels = require(script.Parent.VisualModels)
 
 local BigNotice = require(script.Parent.BigNotice)
@@ -236,6 +241,41 @@ local function badgeText(parent: Instance, text: string, y: number, height: numb
 	label.Parent = parent
 end
 
+-- Orb paga: preço em Robux numa pílula verde, embaixo da plaquinha.
+local function badgePrice(board: BillboardGui, key: string)
+	local look = vis.BuffBadge.Price
+	for _, product in ProductConfig do
+		if product.Key ~= key then
+			continue
+		end
+		local pill = Instance.new("Frame")
+		pill.Name = "Price"
+		pill.AnchorPoint = Vector2.new(0.5, 0.25)
+		pill.Position = UDim2.fromScale(0.5, 1)
+		pill.Size = UDim2.fromScale(look.W, look.H)
+		pill.BackgroundColor3 = Color3.new(1, 1, 1)
+		pill.ZIndex = 3
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = pill
+		local fill = Instance.new("UIGradient")
+		fill.Rotation = 90
+		fill.Color = ColorSequence.new(Color3.fromHex(UiPalette.Buy[1]), Color3.fromHex(UiPalette.Buy[2]))
+		fill.Parent = pill
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 2
+		edge.Parent = pill
+		local quote = ReplicatedStorage:GetAttribute(Prices.attr(key))
+		local text = Style.heavy("Text", `{Style.Robux} {Prices.label(quote, product.PriceLabel)}`, 16)
+		text.Size = UDim2.fromScale(1, 0.86)
+		text.Position = UDim2.fromScale(0, 0.07)
+		text.TextScaled = true
+		text.ZIndex = 4
+		text.Parent = pill
+		pill.Parent = board
+	end
+end
+
 -- Plaquinha das orbs de buff (também no Low): ícone do buff (o mesmo do HUD) + multiplicador + duração.
 local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
 	local look = vis.BuffBadge
@@ -248,6 +288,7 @@ local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
 	board.StudsOffset = Vector3.new(0, tier.Size * vis.ShellScale / 2, tier.Size * vis.ShellScale / 2)
 	board.SizeOffset = Vector2.new(0, 0.5)
 	board.LightInfluence = 0
+	board.ClipsDescendants = false -- a pílula do preço passa da borda de baixo
 	local plate = Instance.new("Frame")
 	plate.Size = UDim2.fromScale(1, 1)
 	plate.BackgroundColor3 = Color3.fromRGB(22, 31, 54)
@@ -271,6 +312,9 @@ local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
 	end
 	badgeText(plate, `{tier.Mult}x`, 0, look.MultHeight, if tier.Paid then rgb(look.PaidColor) else white)
 	badgeText(plate, `{tier.Seconds}s`, look.MultHeight, 1 - look.MultHeight - 0.06, white)
+	if tier.Paid then
+		badgePrice(board, tier.Name)
+	end
 	board.Parent = core
 end
 
@@ -685,19 +729,26 @@ function OrbClient.init()
 		end
 		local t = os.clock()
 		local camPos, look = camera.CFrame.Position, camera.CFrame.LookVector
+		local view = camera.ViewportSize
+		local cone = ViewCone.cos(camera.FieldOfView, view.X, view.Y, 10)
 		local parts: { BasePart } = {}
 		local frames: { CFrame } = {}
 		for _, orb in orbs do
 			local to = orb.Base - camPos
-			if to:Dot(look) <= -orb.Core.Size.X then
+			local distance, special = to.Magnitude, OrbConfig.Tiers[orb.Tier].Kind ~= nil
+			-- fora da tela não se mexe; as de buff têm facho alto, que pode aparecer com a orb fora: só as de trás param
+			local size = orb.Core.Size.X
+			if
+				ViewCone.outside(if special then 0 else cone, to:Dot(look), distance, size * (if special then 1 else 3))
+			then
 				continue
 			end
 			-- as de buff (poucas) se mexem em qualquer distância: com o tornado grande a câmera fica longe
-			local near = to.Magnitude <= vis.AnimateDist or OrbConfig.Tiers[orb.Tier].Kind ~= nil
-			local badge = orb.Core:FindFirstChild("BuffBadge") :: BillboardGui?
+			local near = distance <= vis.AnimateDist or special
+			local badge = if special then orb.Core:FindFirstChild("BuffBadge") :: BillboardGui? else nil
 			if badge then
 				local tag = vis.BuffBadge
-				local k = math.clamp(tag.FullDist / to.Magnitude, tag.MinScale, 1)
+				local k = math.clamp(tag.FullDist / distance, tag.MinScale, 1)
 				badge.Size = UDim2.fromOffset(tag.Width * k, tag.Height * k)
 			end
 			local clock = t + orb.Phase

@@ -187,9 +187,8 @@ function MenuController.init()
 		local touch = UserInputService.TouchEnabled
 		local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
 		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, lp, -screen.Min.Y, screen.Height)
-		local owned, seconds = PaintballOffer.state()
-		local dockY, freeY, dockScale, badgeScale =
-			PaintballOffer.desktopDock(area.Y, d, lp, not touch and (owned or seconds ~= nil))
+		local banner = PaintballOffer.banner()
+		local dockY, freeY, dockScale, badgeScale = PaintballOffer.desktopDock(area.Y, d, lp, not touch and banner)
 		scale.Scale = dockScale
 		grid.Position = UDim2.fromOffset(if touch then 6 else 10, dockY)
 		if not touch then
@@ -199,7 +198,7 @@ function MenuController.init()
 				10 + lp.MenuPad * dockScale + bannerW * badgeScale / 2,
 				freeY + bannerH * badgeScale / 2
 			)
-			setFreeSkinRoom(owned or seconds ~= nil)
+			setFreeSkinRoom(banner)
 		end
 		local m = UiLayout.leftMenu(d.Horizontal, lp, touch, d.Compact)
 		-- antes do 1º rebirth não há OBJECTS nem INDEX: SETTINGS e REWARDS sobem para o lugar deles

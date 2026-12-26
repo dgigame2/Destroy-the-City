@@ -65,6 +65,7 @@ return table.freeze({
 		Exclusive = "gold",
 	}),
 	Silhouette = table.freeze({ 8, 10, 24 }), -- tinta do ícone de objeto ainda não achado
+	MissingShade = 0.5, -- janela OBJECTS: escurece o cartão do objeto ainda não achado (0 = preto, 1 = nada)
 	Select = table.freeze({ 255, 255, 255 }), -- contorno claro da seleção
 	Equipped = table.freeze({ 255, 228, 90 }), -- contorno de quem está equipado (janela OBJECTS)
 })

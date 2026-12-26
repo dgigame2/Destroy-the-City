@@ -64,8 +64,9 @@ function SprintButton.init()
 	root.Size = UDim2.fromOffset(cfg.W, height)
 	root.Parent = gui
 
-	-- dois blocos empilhados (ligado = ciano; desligado = escuro): trocar Visible evita repintar o mesmo Frame
-	local offBlock = Style.block("Off", "dark", UDim2.fromScale(1, 1), 1, 14, false)
+	Style.flat(root) -- cartão liso, sem studs (26/12); a cor e a bolinha já dizem se está ligado
+	-- dois blocos empilhados (ligado = ciano; desligado = azul-acinzentado): trocar Visible evita repintar o mesmo Frame
+	local offBlock = Style.block("Off", "slate", UDim2.fromScale(1, 1), 1, 14, false)
 	offBlock.Parent = root
 	local onBlock = Style.block("On", "cyan", UDim2.fromScale(1, 1), 1, 14, false)
 	onBlock.Parent = root
@@ -79,19 +80,13 @@ function SprintButton.init()
 	local switchW = cfg.Switch.W
 	local title = Style.heavy("Title", "SPRINT", cfg.TextSize)
 	title.AnchorPoint = Vector2.new(0, 0.5)
-	title.Position = UDim2.fromOffset(textX, mid - cfg.TextGap)
-	title.Size = UDim2.fromOffset(cfg.W - textX - switchW - 14, cfg.TextSize + 2)
+	title.Position = UDim2.fromOffset(textX, mid)
+	title.Size = UDim2.fromOffset(cfg.W - textX - switchW - 14, cfg.TextSize + 6)
+	title.TextScaled = true
+	Style.capText(title, cfg.TextSize, 9)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.ZIndex = 3
 	title.Parent = root
-
-	local sub = Style.heavy("Sub", "", cfg.SubSize)
-	sub.AnchorPoint = Vector2.new(0, 0.5)
-	sub.Position = UDim2.fromOffset(textX, mid + cfg.TextGap + 2)
-	sub.Size = title.Size
-	sub.TextXAlignment = Enum.TextXAlignment.Left
-	sub.ZIndex = 3
-	sub.Parent = root
 
 	local track = Instance.new("Frame")
 	track.Name = "Track"
@@ -103,6 +98,9 @@ function SprintButton.init()
 	local trackCorner = Instance.new("UICorner")
 	trackCorner.CornerRadius = UDim.new(0.5, 0)
 	trackCorner.Parent = track
+	local trackLine = Instance.new("UIStroke")
+	trackLine.Thickness = 2
+	trackLine.Parent = track
 	local knob = Instance.new("Frame")
 	knob.Name = "Knob"
 	knob.AnchorPoint = Vector2.new(0, 0.5)
@@ -139,13 +137,7 @@ function SprintButton.init()
 			TweenService:Create(knob, TweenInfo.new(cfg.SlideTime, Enum.EasingStyle.Quad), { Position = goal }):Play()
 		end
 		first = false
-		if have then
-			sub.Text = if on then "ON" else "OFF"
-			sub.TextColor3 = if on then Color3.new(1, 1, 1) else rgb(cfg.Yellow)
-		else
-			sub.Text = "OFF"
-			sub.TextColor3 = rgb(cfg.Yellow)
-		end
+		icon.ImageColor3 = if on then Color3.new(1, 1, 1) else rgb(cfg.OffIcon)
 		root.Visible = localPlayer:GetAttribute("TutorialDone") == true
 			and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
 	end

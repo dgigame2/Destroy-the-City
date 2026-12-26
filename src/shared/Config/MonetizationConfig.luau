@@ -67,7 +67,7 @@ local icons = {
 	Lock = "rbxassetid://84918587332901",
 	Barrel = "rbxassetid://78326863037271",
 	Blast = "rbxassetid://136733091025851",
-	Arrows = "rbxassetid://79061394684804",
+	Arrows = "rbxassetid://139495235442928", -- igual a UiConfig.Icons.Rebirth
 	Skull = "rbxassetid://116377281481102",
 	Mouse = "rbxassetid://112522303112608",
 	-- já publicados: vaca e tubarão

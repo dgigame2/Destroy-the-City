@@ -45,6 +45,12 @@ function Offer.state(): (boolean, number?)
 			else nil
 end
 
+-- Faixa do menu: quem pega a skin ainda a vê (CLAIMED) até sair; na próxima entrada ela não aparece.
+function Offer.banner(): boolean
+	local owned, seconds = Offer.state()
+	return player:GetAttribute(RewardConfig.SeenAttribute) ~= true and (owned or seconds ~= nil)
+end
+
 function Offer.timer(seconds: number): string
 	return string.format("%02d:%02d", seconds // 60, seconds % 60)
 end
@@ -104,7 +110,7 @@ local function drawArrow(button: TextButton, left: boolean)
 		local stroke = Menu.frame(button, (ax + bx) / 2 - width / 2, (ay + by) / 2 - 2.5, width, 5)
 		stroke.Name = "ArrowStroke"
 		stroke.BackgroundTransparency = 0
-		stroke.BackgroundColor3 = Color3.fromHex(UiPalette.Action)
+		stroke.BackgroundColor3 = Color3.new(1, 1, 1)
 		stroke.BorderSizePixel = 0
 		stroke.ZIndex = 4
 		stroke.Rotation = math.deg(math.atan2(dy, dx))
@@ -137,14 +143,16 @@ end
 
 function Offer.build(onOwned: () -> ()): (Menu.Window, (string?) -> ())
 	local window =
-		Menu.window("FREE SKIN", Offer.Icon, { { Name = "SKIN", Icon = Offer.Icon, Height = 450 } }, 608, 584, "purple")
+		Menu.window("FREE SKIN", Offer.Icon, { { Name = "SKIN", Icon = Offer.Icon, Height = 450 } }, 608, 584, "cyan")
 	window.SetTabsVisible(false) -- uma aba só: o painel ocupa a janela toda
 	local pane = window.Panes[1]
 	pane.Position = UDim2.fromOffset(32, 96)
 	pane.Size = UDim2.new(0, 544, 1, -124)
-	local card = Menu.block(pane, "rewardPanel", 0, 6, Width, 432, 18)
+	local card = Menu.block(pane, "windowFreeSkinTile", 0, 6, Width, 432, 18)
 	card.Name = "PaintballReward"
 	local preview = Preview.new(card, 14, 14, 508, 278)
+	preview.Root.BackgroundColor3 = Color3.fromRGB(214, 234, 255) -- claro: a skin colorida aparece inteira
+	preview.Root.BackgroundTransparency = 0
 	label(card, Width / 2, 314, "PAINTBALL", 25, 342, Gold)
 	local current = label(card, Width / 2, 340, "", 13, 304, Text)
 	local modelStatus = label(card, 268, 153, "3D PREVIEW UNAVAILABLE", 13, 390, Text)
@@ -157,7 +165,7 @@ function Offer.build(onOwned: () -> ()): (Menu.Window, (string?) -> ())
 		end
 	end
 	for _, dir in { -1, 1 } do -- setas nas laterais do preview
-		local pager = Menu.button(card, "rewardData", if dir < 0 then 20 else 434, 128, 82, 50, 10, function()
+		local pager = Menu.button(card, "cyan", if dir < 0 then 20 else 434, 128, 82, 50, 10, function()
 			selected = ((selected + dir - 1) % #Forms) + 1
 			showForm()
 		end)
@@ -414,7 +422,7 @@ function Offer.shortcut(gui: ScreenGui, open: () -> (), see: () -> ()): (TextBut
 	end
 	local function refresh()
 		local owned, seconds = Offer.state()
-		button.Visible = hasRoom and (owned or seconds ~= nil) and not GuiService.MenuIsOpen -- já pegou: continua, como CLAIMED
+		button.Visible = hasRoom and Offer.banner() and not GuiService.MenuIsOpen
 		local ready = not owned and seconds == 0
 		header.Text = if owned then "✓ CLAIMED" elseif ready then "FREE SKIN!" else "FREE SKIN IN"
 		header.TextColor3 = Color3.new(1, 1, 1)

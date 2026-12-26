@@ -270,6 +270,7 @@ add("slots", function(player, arg)
 		return "Use: /slots 3"
 	end
 	w.Slots = math.clamp(math.floor(count), 1, 3)
+	w.Third = false
 	while #w.Equipped > w.Slots do
 		table.remove(w.Equipped)
 	end

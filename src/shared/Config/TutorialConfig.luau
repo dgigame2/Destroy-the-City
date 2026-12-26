@@ -9,59 +9,59 @@ return table.freeze({
 	Version = 3,
 	-- o tutorial (sem UIs avançadas) vai até este nível; aí as UIs voltam uma a uma e o save marca "feito"
 	RevealLevel = 4,
-	-- um passo por vez, texto curto: 1 linha no celular
+	-- um passo por vez: desenho grande e uma ou duas palavras (26/12); o desenho sai do TutorialClient
 	Text = table.freeze({
-		Leave = "FOLLOW THE ARROW",
-		Destroy = "HIT THE GLOWING HOUSE", -- sem ensinar a andar (WASD): pedido do usuário
-		Destroyed = "DESTROYED! YOU GOT XP",
-		FindBuilding = "LOOK FOR A SMALL BUILDING",
-		Fill = "BREAK BUILDINGS TO EVOLVE",
-		Evolve = "PRESS %s OR CLICK EVOLVE",
-		EvolvePad = "PRESS %s TO EVOLVE",
-		NextForm = "REACH LVL %d: %s!", -- depois do EVOLVE: nível e nome da próxima forma
-		Recap = "GLOWING = YOU CAN BREAK IT",
-		Pull = "HOLD CLICK, THEN RELEASE",
-		PullKey = "HOLD %s, THEN RELEASE", -- controle, ou outra tecla escolhida no Settings
-		PullTouch = "HOLD PULL, THEN RELEASE",
-		SkillKey = "PRESS %s FOR SKILL",
-		SkillTouch = "TAP SKILL",
+		Leave = "GO!",
+		Destroy = "SMASH IT!", -- sem ensinar a andar (WASD): pedido do usuário
+		Destroyed = "+XP!",
+		FindBuilding = "FIND A HOUSE!",
+		Fill = "SMASH TO EVOLVE!",
+		Evolve = "PRESS %s!",
+		EvolvePad = "PRESS %s!",
+		NextForm = "LVL %d: %s!", -- depois do EVOLVE: nível e nome da próxima forma
+		Recap = "SMASH WHAT GLOWS!",
+		Pull = "HOLD, RELEASE!",
+		PullKey = "HOLD %s, RELEASE!", -- controle, ou outra tecla escolhida no Settings
+		PullTouch = "HOLD, RELEASE!",
+		SkillKey = "PRESS %s!",
+		SkillTouch = "TAP!",
 		SkillAim = "BREAKS WHAT YOU AIM AT", -- 2ª linha da dica de skill: mouse mira
 		SkillAhead = "BREAKS WHAT IS AHEAD", -- toque e controle: para onde a câmera olha
-		EvolveTouch = "TAP EVOLVE",
-		RebirthTouch = "TAP REBIRTH",
-		RebirthPad = "PRESS %s FOR REBIRTH",
-		CoreComplete = "BASICS COMPLETE!",
-		RebirthGoal = "REACH LEVEL %d TO UNLOCK REBIRTH", -- nível máximo sem rebirth (TornadoConfig.MaxLevels)
-		Rebirth = "PRESS %s OR CLICK REBIRTH",
-		HintBuilding = "GO TO THE ARROW",
+		EvolveTouch = "TAP!",
+		RebirthTouch = "TAP!",
+		RebirthPad = "PRESS %s!",
+		CoreComplete = "GOOD JOB!",
+		RebirthGoal = "LVL %d: REBIRTH!", -- nível máximo sem rebirth (TornadoConfig.MaxLevels)
+		Rebirth = "PRESS %s!",
+		HintBuilding = "GO!",
 	}),
 	-- depois do 1º rebirth (client/City/RebirthGuide): %s = CLICK, TAP ou PRESS
 	After = table.freeze({
 		Objects = "%s OBJECTS",
-		Equip = "%s OBJECTS TO EQUIP",
+		Equip = "%s TO EQUIP",
 		Crates = "%s CRATES",
-		Buy = "%s HERE: YOUR FIRST CRATE",
+		Buy = "%s: FIRST CRATE!",
 		See = "", -- só a seta: o botão já diz o que faz e o prêmio fica à vista
 		Inventory = "%s INVENTORY",
-		EquipNow = "%s EQUIP TO GET THE BONUS",
-		EquipForUpgrade = "%s EQUIP BEFORE UPGRADING",
-		Close = "EQUIPPED! NOW %s X TO CLOSE",
+		EquipNow = "%s EQUIP!",
+		EquipForUpgrade = "%s EQUIP!",
+		Close = "DONE! %s X",
 		-- 2º rebirth: GEARS UNLOCKED! (cartão), depois a seta até usar as primeiras
 		GearsDelay = 2, -- segundos depois do rebirth
-		Gears = "GEARS UNLOCKED! %s OBJECTS",
+		Gears = "%s TO USE GEARS",
 		PickObject = "%s YOUR OBJECT",
-		Upgrade = "%s TO UPGRADE!\nGEARS MAKE OBJECTS STRONGER",
-		CloseGears = "YOUR OBJECT IS STRONGER!\n%s X TO CLOSE",
-		NewCrate = "NEW CRATE!\n%s OBJECTS > CRATES",
-		NewCrateTab = "NEW CRATE!\n%s CRATES",
-		NewCrateBuy = "%s BUY 1 ON THE NEW CRATE",
+		Upgrade = "%s TO UPGRADE!",
+		CloseGears = "STRONGER! %s X",
+		NewCrate = "NEW CRATE!",
+		NewCrateTab = "%s CRATES",
+		NewCrateBuy = "%s BUY 1!",
 		NewCrateSeconds = 8, -- per navigation step, at most three steps
 		NewCrateCooldown = 30, -- avoid another crate hint immediately after dismissing one
 		QuestsDelay = 40, -- segundos jogando, depois do objeto, antes de a seta falar de quests
-		Quests = "%s TO SEE YOUR QUESTS",
-		QuestList = "DO THESE TO EARN PRIZES",
+		Quests = "%s QUESTS",
+		QuestList = "WIN PRIZES!",
 		QuestListSeconds = 5,
-		QuestReady = "QUEST DONE! %s QUESTS",
+		QuestReady = "QUEST DONE!",
 		Collect = "%s TO COLLECT",
 		Timeout = 20, -- segundos em cada passo antes de sair da frente
 	}),
@@ -70,6 +70,8 @@ return table.freeze({
 	-- ataque de clique (PULL) tem nível mínimo; a dica de skill exige contato contínuo
 	PullLevel = 2,
 	SkillContactSeconds = 1,
+	-- o jogador anda livre: a seta só aparece depois destes segundos sem encostar em nada que ele quebra
+	UntouchedSeconds = 1.5,
 	-- dica quando parado: segundos sem mover nem destruir, e até que nível ela aparece
 	StillSeconds = 8,
 	HintMaxLevel = 3,
@@ -168,11 +170,12 @@ return table.freeze({
 	}),
 	-- andar menos que isto (studs) a cada amostra = parado
 	MoveMin = 1.5,
-	-- banner (px de design; escala pelo viewport, nunca abaixo de MinScale: texto 34 * 0.45 = 15 px)
+	-- banner (px de design; escala pelo viewport, nunca abaixo de MinScale: texto 38 * 0.45 = 17 px)
 	Banner = table.freeze({
-		W = 600,
-		H = 52,
-		TextSize = 34,
+		W = 460,
+		H = 116, -- desenho em cima (Icon) e texto embaixo
+		Icon = 74,
+		TextSize = 38,
 		MinScale = 0.45,
 		MaxScale = 1.25,
 		Gap = 8,
@@ -183,7 +186,7 @@ return table.freeze({
 			table.freeze({ Gui = "MenuButtons", Child = "FreeSkin" }),
 			table.freeze({ Gui = "TornadoHud", Child = "SkipEvolveBox" }),
 			table.freeze({ Gui = "StarterHud", Child = "StarterButton" }),
-			table.freeze({ Gui = "QuestHud", Child = "Box" }),
+			table.freeze({ Gui = "QuestHud", Child = "Panel" }),
 			table.freeze({ Gui = "WindObjects", Child = "Region" }),
 		}),
 		Color = { 255, 226, 90 }, -- RGB; o cliente converte (Config roda no Lune, sem Color3)

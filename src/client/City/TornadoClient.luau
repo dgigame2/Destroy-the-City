@@ -1010,38 +1010,69 @@ local function buildHud()
 	Style.onResize(gui, fitBar)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitBar)
 	fitBar()
-	local xpPanel = Style.block("Panel", "navy", UDim2.fromOffset(756 + E, PANEL_H), 2, 56)
-	xpPanel.Position = UDim2.fromOffset(101, 0)
-	xpPanel.Parent = holder
-	local xpBar = ProgressBar.new(
-		holder,
-		192,
-		if THIN then 52 else 70,
-		574 + E,
-		if THIN then 52 else 64,
-		ProgressBar.color("Xp"),
-		3
-	)
+	-- barra única (26/12): só a barra entre os dois medalhões, sem painel; embaixo, forma, nível/teto e bônus de XP
+	local barH = if THIN then 72 else 92
+	local barX = PORTRAIT - barH * 0.64 -- as pontas da barra ficam escondidas atrás dos medalhões
+	local barY = if THIN then 30 else 50
+	local rim = Menu.frame(holder, barX - 6, barY - 6, XW - barX * 2 + 12, barH + 12) -- aro dourado do rebirth
+	rim.Name = "RebirthRim"
+	rim.BackgroundColor3 = Color3.fromRGB(255, 216, 74)
+	rim.BackgroundTransparency = 0
+	rim.ZIndex = 2
+	rim.Visible = false
+	local rimRound = Instance.new("UICorner")
+	rimRound.CornerRadius = UDim.new(1, 0)
+	rimRound.Parent = rim
+	local xpBar = ProgressBar.new(holder, barX, barY, XW - barX * 2, barH, ProgressBar.color("Xp"), 3)
 	xpBar.Root.Name = "XpMeter" -- o tutorial pulsa aqui no 1º XP
+	local shownRatio = 0
+	local barColor = Instance.new("Color3Value") -- amarela; passa para verde quando dá para EVOLVE/REBIRTH
+	barColor.Value = ProgressBar.color("Xp")
+	barColor.Changed:Connect(function(color)
+		xpBar.Set(shownRatio, nil, color)
+	end)
+	local barGoal = barColor.Value
+	local function tintBar(goal: Color3)
+		if goal ~= barGoal then
+			barGoal = goal
+			TweenService:Create(barColor, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Value = goal }):Play()
+		end
+	end
 	local currentPortrait = portrait(holder, 0)
 	local nextPortrait = portrait(holder, 1)
-	local formText = Hud.caption(holder, "Form", "", 379, if THIN then 26 else 36, 370, if THIN then 40 else 44, 5)
-	formText.TextXAlignment = Enum.TextXAlignment.Left
-	local levelText =
-		Hud.caption(holder, "LevelText", "", 666 + E, if THIN then 26 else 36, 188, if THIN then 40 else 44, 5)
-	levelText.TextXAlignment = Enum.TextXAlignment.Right
+	-- contorno sempre com junta redonda: junta reta cria pontas nas letras (pedido do usuário)
+	local function smooth(text: TextLabel)
+		local outline = text:FindFirstChildOfClass("UIStroke")
+		if outline then
+			outline.LineJoinMode = Enum.LineJoinMode.Round
+		end
+	end
 	local label =
-		Hud.caption(holder, "Level", "", 479 + E / 2, if THIN then 78 else 101, 540 + E, if THIN then 42 else 45, 5)
-	local bonusText =
-		Hud.caption(holder, "Bonus", "", 366 + E / 2, if THIN then 127 else 160, 157, if THIN then 32 else 36, 4)
-	local boost =
-		Menu.icon(holder, UiConfig.Icons.XpBoost, 268 + E / 2, if THIN then 128 else 161, if THIN then 42 else 54)
-	boost.Name = "BoostIcon"
-	boost.ZIndex = 9
-	HudFx.idle(boost)
-	Hud.caption(holder, "Divider", "|", 468 + E / 2, if THIN then 126 else 159, 20, if THIN then 32 else 34, 4)
-	local nextText =
-		Hud.caption(holder, "Next", "", 614 + E / 2, if THIN then 127 else 160, 252, if THIN then 32 else 34, 4)
+		Hud.caption(holder, "Level", "", XW / 2, barY + barH / 2, XW - PORTRAIT * 2 - 40, if THIN then 42 else 50, 5)
+	smooth(label)
+	local info = Menu.frame(holder, PORTRAIT, if THIN then 106 else 148, XW - PORTRAIT * 2, 46)
+	info.Name = "Info"
+	info.ZIndex = 9
+	local infoRow = Instance.new("UIListLayout")
+	infoRow.FillDirection = Enum.FillDirection.Horizontal
+	infoRow.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	infoRow.VerticalAlignment = Enum.VerticalAlignment.Center
+	infoRow.SortOrder = Enum.SortOrder.LayoutOrder
+	infoRow.Padding = UDim.new(0, 20)
+	infoRow.Parent = info
+	local function infoText(name: string, order: number, color: Color3): TextLabel
+		local size = if THIN then 34 else 40
+		local text = Style.hudText(info, name, 0, 0, 0, size, 4)
+		text.LayoutOrder = order
+		text.TextColor3 = color
+		text.TextWrapped = false
+		text.AutomaticSize = Enum.AutomaticSize.X
+		smooth(text)
+		return text
+	end
+	local formText = infoText("Form", 1, Color3.new(1, 1, 1))
+	local levelText = infoText("LevelText", 2, Color3.fromRGB(255, 210, 46))
+	local bonusText = infoText("Bonus", 3, Color3.fromRGB(107, 240, 74))
 
 	-- a teclinha mostra a tecla escolhida no Settings
 	local function keyLabel(key: TextLabel)
@@ -1055,9 +1086,8 @@ local function buildHud()
 	-- EVOLVE! / REBIRTH! embaixo do painel; a teclinha só onde há teclado ou controle
 	local keyboard = UserInputService.KeyboardEnabled or UserInputService.GamepadEnabled
 	local compact = UserInputService.TouchEnabled
-	-- PC: a arte do botão (hudArt.Evolve) como no commit ed0f97a; celular: pele pintada + ícone (abaixo)
-	local actionHit, actionText =
-		Style.artButton("Evolve", if compact then "" else hudArt.Evolve, "", UDim2.fromOffset(412, 82), 52)
+	-- mesmo verde da barra de XP cheia, no PC e no celular
+	local actionHit, actionText = Style.artButton("Evolve", "", "", UDim2.fromOffset(412, 82), 52)
 	actionHit.AnchorPoint = Vector2.new(0.5, 0.5)
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
@@ -1065,14 +1095,14 @@ local function buildHud()
 	HudFx.sheen(actionHit, 18, 7)
 	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
 	-- embaixo e pulso quando disponível; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
-	local actionSkin = if compact then Hud.paint(actionHit, "orange", 18, 5) else nil
+	Hud.paint(actionHit, "ready", 18, 5)
 	local actionIcon: ImageLabel? = nil -- setas de rebirth: só no REBIRTH, nunca no EVOLVE
 	if compact then
 		local icon = Instance.new("ImageLabel")
 		actionIcon = icon
 		icon.Name = "ActionIcon"
 		icon.BackgroundTransparency = 1
-		icon.Image = UiConfig.Icons.RebirthArrows
+		icon.Image = UiConfig.Icons.Rebirth
 		icon.ScaleType = Enum.ScaleType.Fit
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.06 + 0.62 / 2)
@@ -1422,7 +1452,7 @@ local function buildHud()
 		else
 			skipPrice.Text = "SOON"
 		end
-		local show = not covered and Tornado.skipOffered(cfg, level, xp, rebirths)
+		local show = not covered and level >= hud.SkipMinLevel and Tornado.skipOffered(cfg, level, xp, rebirths)
 		if show then
 			if level >= Tornado.maxLevel(cfg, rebirths) then -- aqui a compra enche a barra e libera o REBIRTH
 				skipIcon.Image = UiConfig.Icons.Rebirth
@@ -1482,7 +1512,7 @@ local function buildHud()
 	local titleArt = Style.art("TitleBar", hudArt.WindowTitle, UDim2.fromOffset(W - 88, 52), 21)
 	titleArt.Position = UDim2.fromOffset(18, 17)
 	titleArt.Parent = window
-	local titleIcon = Style.art("Arrows", UiConfig.Icons.RebirthArrows, UDim2.fromOffset(104, 104), 23)
+	local titleIcon = Style.art("Arrows", UiConfig.Icons.Rebirth, UDim2.fromOffset(104, 104), 23)
 	titleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	titleIcon.Position = UDim2.new(0, 40, 0.5, -3)
 	titleIcon.Parent = titleArt
@@ -1592,7 +1622,7 @@ local function buildHud()
 		end
 		local gain = gearsGain()
 		local opensObjects = r + 1 == WindConfig.UnlockRebirths
-		hero.Image = (if unlocked then UiConfig.FormIcons[unlocked] else nil) or UiConfig.Icons.RebirthArrows
+		hero.Image = (if unlocked then UiConfig.FormIcons[unlocked] else nil) or UiConfig.Icons.Rebirth
 		local names = {}
 		if unlocked then
 			table.insert(names, string.upper(unlocked))
@@ -1685,33 +1715,13 @@ local function buildHud()
 		-- só a que depende de mais de um rebirth vira silhueta + quantos rebirths
 		local upcoming = cfg.Forms[Tornado.form(cfg, level) + 1]
 		local needed = if upcoming then Tornado.rebirthsFor(cfg, upcoming.From) else 0
-		local locked = needed > rebirths
 		updateSkip(level, xp, rebirths, window.Visible)
-		nextText.TextSize = if locked then 30 else 34
-		-- forma presa no próximo rebirth: diz em que nível o rebirth sai (meta clara nos níveis sem forma nova)
 		local cap = Tornado.maxLevel(cfg, rebirths)
 		local evolve = Tornado.canEvolve(cfg, level, xp, rebirths)
 		local rebirth = Tornado.canRebirth(cfg, level, xp, rebirths)
-		-- último nível antes do rebirth: a barra fica dourada, diz REBIRTH e o prêmio é o medalhão da direita
+		-- último nível antes do rebirth: a barra ganha aro dourado, diz REBIRTH e o prêmio é o medalhão da direita
 		local final = level >= cap and rebirths < Tornado.maxRebirths(cfg)
-		nextPortrait(
-			upcoming and upcoming.Name,
-			needed > rebirths + 1,
-			if final then UiConfig.Icons.RebirthArrows else nil
-		)
-		if not upcoming then
-			NativeText.plain(nextText, "MAX FORM")
-		elseif locked and needed == rebirths + 1 then
-			if level >= cap then
-				NativeText.plain(nextText, if rebirth then "REBIRTH NOW!" else "FILL XP BAR")
-			else
-				NativeText.set(nextText, "hud_rebirth_level", { level = cap }, `REBIRTH LVL {cap}`)
-			end
-		elseif locked then
-			NativeText.set(nextText, "hud_need_rebirths", { count = needed }, `NEED {needed} REBIRTHS`)
-		else
-			NativeText.set(nextText, "hud_next_level", { level = upcoming.From }, `NEXT: LVL {upcoming.From}`)
-		end
+		nextPortrait(upcoming and upcoming.Name, needed > rebirths + 1, if final then UiConfig.Icons.Rebirth else nil)
 		-- No teto absoluto continua contando XP; não há próxima meta nem outro rebirth.
 		if level >= cap and rebirths >= Tornado.maxRebirths(cfg) then
 			local amount = string.format("%.3g", xp)
@@ -1729,10 +1739,14 @@ local function buildHud()
 			NativeText.plain(label, `REBIRTH  {short(xp)} / {short(need)}`)
 		else
 			local current, goal = short(xp), short(need)
-			NativeText.set(label, "hud_xp_progress", { current = current, goal = goal }, `XP {current}/{goal}`)
+			NativeText.set(label, "hud_xp_progress", { current = current, goal = goal }, `XP {current} / {goal}`)
 		end
 		formText.Text = string.upper(form)
-		NativeText.set(levelText, "hud_level", { level = level }, `LVL {level}`)
+		if rebirths >= Tornado.maxRebirths(cfg) then -- sem outro rebirth: não há teto para mostrar
+			NativeText.set(levelText, "hud_level", { level = level }, `LVL {level}`)
+		else
+			NativeText.plain(levelText, `{level}/{cap}`)
+		end
 		-- selo "XP Nx" = o mesmo total que o servidor aplica na destruição (TornadoService): rebirth x compras x amigos
 		-- x objetos x orb x evento ADMIN. A janela de REBIRTH mostra só o rebirth.
 		local function num(name: string): number
@@ -1757,18 +1771,18 @@ local function buildHud()
 			event
 		)
 		bonusText.Text = if mult >= 10
-			then `XP {math.floor(mult + 0.5)}x`
-			else `XP {(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x`
-		xpBar.Set(ratio, nil, if final then Color3.fromRGB(255, 170, 20) else ProgressBar.color("Xp"))
+			then `{math.floor(mult + 0.5)}x XP`
+			else `{(string.gsub(string.format("%.1f", mult), "%.0$", ""))}x XP`
+		rim.Visible = final
+		shownRatio = ratio
+		xpBar.Set(ratio)
+		tintBar(ProgressBar.color(if evolve or rebirth then "XpReady" else "Xp"))
 		actionHit.Visible = (evolve or rebirth) and not window.Visible
 		if compact then
 			actionText.Text = if evolve then "EVOLVE" else "REBIRTH"
 			if actionIcon and actionIcon.Visible == evolve then
 				actionIcon.Visible = not evolve
 				fitAction()
-			end
-			if actionSkin then
-				actionSkin.Color = Hud.colors(if evolve then "orange" else "purple")
 			end
 		else
 			actionText.Text = if evolve then "EVOLVE!" else "REBIRTH!"
