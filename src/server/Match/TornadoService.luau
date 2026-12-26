@@ -28,6 +28,8 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
+local Crowd = require(Shared.Logic.Crowd)
+local CrowdConfig = require(Shared.Config.CrowdConfig)
 
 local CityService = require(script.Parent.CityService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
@@ -434,6 +436,16 @@ function TornadoService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		evolvingUntil[player] = nil
 		skillContacts[player] = nil
+	end)
+	local eaten: { [Player]: { Tokens: number, At: number } } = setmetatable({}, { __mode = "k" }) :: any
+	Remotes.event(Remotes.Names.Events.PeopleEaten).OnServerEvent:Connect(function(player: Player, count: unknown)
+		local now = os.clock()
+		local state = eaten[player] or { Tokens = CrowdConfig.Xp.Burst, At = now }
+		local granted, tokens = Crowd.eatGrant(CrowdConfig.Xp, state.Tokens, now - state.At, count)
+		eaten[player] = { Tokens = tokens, At = now }
+		if granted > 0 and not attackerSafe(player) then
+			TornadoService.give(player, granted * CrowdConfig.Xp.Per)
+		end
 	end)
 	Loop.every("TornadoService", cfg.Tick, step)
 end

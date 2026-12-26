@@ -5,6 +5,21 @@ local Crowd = {}
 
 export type Grid = { Width: number, Depth: number, Kind: { string } }
 
+-- Quantas pessoas o servidor aceita pagar agora (balde de fichas): devolve (aceitas, fichas que sobram).
+function Crowd.eatGrant(
+	cfg: { PerSecond: number, Burst: number },
+	tokens: number,
+	elapsed: number,
+	count: unknown
+): (number, number)
+	local filled = math.min(cfg.Burst, tokens + math.max(0, elapsed) * cfg.PerSecond)
+	if type(count) ~= "number" or not (count >= 1) then -- NaN, negativo ou outro tipo
+		return 0, filled
+	end
+	local granted = math.min(math.floor(math.min(count, cfg.Burst)), math.floor(filled))
+	return granted, filled - granted
+end
+
 local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 local function walkable(grid: Grid, kinds: { [string]: boolean }, x: number, z: number): boolean

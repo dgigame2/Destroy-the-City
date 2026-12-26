@@ -30,7 +30,7 @@ local names: { [string]: string } = {
 	DeadTree = "DE_City_DeadTree",
 	Dumpster = "DE_City_Dumpster",
 	FerrisWheel = "DE_City_FerrisWheel",
-	FireStation = "DE_City_FireStation",
+	-- FireStation: desenhado com os blocos do Templates (a malha antiga fica em assets/skills)
 	Flag = "DE_City_Flag",
 	FlatRock = "DE_City_FlatRock",
 	FlowerPot = "DE_City_FlowerPot",

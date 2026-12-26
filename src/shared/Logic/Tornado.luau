@@ -164,7 +164,7 @@ function Tornado.radius(cfg: Config, level: number): number
 	return grow(cfg, cfg.Radius.Base, cfg.Radius.Growth, cfg.Infinite.Radius, level)
 end
 
--- Tamanho de pessoas/orbs para este tornado: Min no nível 1, Max no raio máximo (em escala log: cada nível soma igual).
+-- Tamanho das pessoas para este tornado: Min no nível 1, Max no raio máximo (em escala log: cada nível soma igual).
 function Tornado.worldScale(cfg: any, radius: number): number
 	local u = math.log(radius / cfg.Radius.Base) / math.log(cfg.Infinite.Radius.Max / cfg.Radius.Base)
 	return cfg.WorldScale.Min + (cfg.WorldScale.Max - cfg.WorldScale.Min) * math.clamp(u, 0, 1)

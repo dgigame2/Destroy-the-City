@@ -266,6 +266,8 @@ return table.freeze({
 		}),
 		Float = 4, -- altura acima do chão
 		AnimateDist = 160, -- até isso da câmera a orb tem anéis de vento e se mexe (as de buff: sempre). Mais longe só encara a câmera
+		-- tamanho desenhado acompanha o SEU tornado: (raio / Ref) ^ Power, entre Min e Max
+		TornadoScale = table.freeze({ Ref = 16, Power = 0.7, Min = 0.5, Max = 2.5 }),
 		ShellScale = 1.5, -- diâmetro da esfera de vidro (multiplica o Size)
 		-- 10/12 (usuário): sem feixe vertical. 22/12: modelos do Blender (4 a 8 MeshParts) + halo + partículas.
 		-- Custo por gráfico (QualityConfig): Low = orb comum sem anel de vento (3 malhas), halo nem partículas.

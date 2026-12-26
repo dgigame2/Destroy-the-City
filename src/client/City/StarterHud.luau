@@ -357,8 +357,9 @@ function StarterHud.init()
 		end
 	end)
 
+	local expired = false
 	local function sync()
-		local hidden = owned() or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+		local hidden = expired or owned() or localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
 		holder.Visible = not hidden -- Visible, não Enabled: o Menu.focus liga/desliga a ScreenGui (senão o botão volta com a janela aberta)
 		mark()
 		if hidden and window.IsOpen() then
@@ -368,6 +369,33 @@ function StarterHud.init()
 	localPlayer:GetAttributeChangedSignal("Perks"):Connect(sync)
 	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(sync)
 	sync()
+
+	-- 15 min na tela (só conta visível); nos últimos 30 s aparece a contagem embaixo do botão
+	local timer = Style.heavy("Title", "", 22)
+	timer.Name = "Timer"
+	timer.Size = UDim2.fromOffset(W, 26)
+	timer.Position = UDim2.fromOffset(6, TOP + H + 6)
+	timer.ZIndex = 11
+	timer.Visible = false
+	timer.Parent = holder
+	task.spawn(function()
+		local shown, last = 0, os.clock()
+		while gui.Parent and not expired do
+			task.wait(0.25)
+			local now = os.clock()
+			if holder.Visible then
+				shown += now - last
+			end
+			last = now
+			local left = math.ceil(look.Seconds - shown)
+			timer.Visible = left <= look.TimerSeconds
+			timer.Text = string.format("0:%02d", math.max(left, 0))
+			if left <= 0 then
+				expired = true
+				sync()
+			end
+		end
+	end)
 end
 
 return StarterHud

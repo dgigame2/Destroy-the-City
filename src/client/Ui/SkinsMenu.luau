@@ -2,6 +2,7 @@
 -- Guarda-roupa: a forma vem do nível. Só a aparência é selecionada por aqui.
 
 local HttpService = game:GetService("HttpService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,7 +12,6 @@ local TornadoConfig = require(Shared.Config.TornadoConfig)
 local SkinConfig = require(Shared.Config.TornadoSkinConfig)
 local Ui = require(Shared.Config.UiConfig)
 local IndexConfig = require(Shared.Config.IndexConfig)
-local IndexLayout = require(Shared.Logic.IndexLayout)
 local Tornado = require(Shared.Logic.Tornado)
 local SkinSizing = require(Shared.Logic.SkinSizing)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
@@ -20,14 +20,13 @@ local Models = require(script.Parent.Parent.City.VisualModels)
 local Menu = require(script.Parent.Menu)
 local PaintballOffer = require(script.Parent.PaintballOffer)
 local PaintballPreview = require(script.Parent.PaintballPreview)
-local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 
 local SkinsMenu = {}
 local player = Players.LocalPlayer
 local cfg = TornadoConfig :: Tornado.Config
-local WIDTH = 536
-local look = IndexConfig.Skins
+local look = IndexConfig.Cosmetics
+local YELLOW = Color3.fromRGB(255, 228, 90)
 local options = {
 	{ Id = SkinConfig.Default, Name = "DEFAULT", Bundle = "", Art = "", Color = "purple" },
 }
@@ -87,6 +86,21 @@ local function previewModel(view: ViewportFrame, model: Model)
 	model.Parent = view
 end
 
+-- Malha que não baixa deixaria o quadro vazio: mostra a arte no lugar.
+local function artIfMissing(model: Model, view: ViewportFrame, art: ImageLabel)
+	task.spawn(function()
+		local missing = false
+		ContentProvider:PreloadAsync({ model }, function(_, fetched)
+			missing = missing or fetched ~= Enum.AssetFetchStatus.Success
+		end)
+		if missing and model.Parent == view then -- o jogador pode ter trocado de skin enquanto baixava
+			view.CurrentCamera = nil
+			view:ClearAllChildren()
+			art.Visible = true
+		end
+	end)
+end
+
 function SkinsMenu.build(
 	parent: Frame,
 	active: () -> boolean,
@@ -94,41 +108,40 @@ function SkinsMenu.build(
 	openBundle: (string) -> (),
 	openFree: (string?) -> ()
 ): (string?) -> ()
-	local left, right = IndexLayout.split(WIDTH, 0, IndexConfig :: any)
-	local preview = Menu.block(parent, "windowIndexTile", 6 + left.X, 0, left.W, 0, 18, true)
-	preview.Size = UDim2.new(0, left.W, 1, 0)
+	local width = look.Detail
+	local listX = 6 + width + look.Gap
+	local listW = parent.Size.X.Offset - width - look.Gap
+	local preview = Menu.block(parent, "windowIndexTile", 6, 0, width, 0, 18, true)
+	preview.Size = UDim2.new(0, width, 1, -look.ActionH - 4)
 	WindowFx.card(preview, 0)
-	local viewX = look.Edge + look.Arrow + look.Gap
-	local viewW = left.W - 2 * viewX
+	local viewX = look.Edge + look.Arrow + 2
+	local viewW = width - 2 * viewX
 	local viewport = Instance.new("ViewportFrame")
 	viewport.BackgroundTransparency = 1
 	viewport.Position = UDim2.fromOffset(viewX, look.Line)
-	viewport.Size = UDim2.new(0, viewW, 1, -2 * look.Line)
+	viewport.Size = UDim2.new(0, viewW, 1, -look.Line - 28) -- 28: faixa da linha de baixo
 	viewport.Ambient = Color3.fromRGB(165, 170, 190)
 	viewport.LightColor = Color3.fromRGB(255, 245, 235)
 	viewport.LightDirection = Vector3.new(-0.4, -0.7, -0.6)
 	viewport.ZIndex = 2
 	viewport.Parent = preview
-	local image = Menu.icon(preview, "", left.W / 2, 0, look.PreviewSide)
+	local image = Menu.icon(preview, "", width / 2, 0, look.PreviewSide)
 	image.Position = UDim2.fromScale(0.5, 0.5)
 	local paintball = PaintballPreview.new(preview, 0, 0, viewW, look.PreviewSide, false, true)
 	paintball.Root.AnchorPoint = Vector2.new(0.5, 0.5)
 	paintball.Root.Position = UDim2.fromScale(0.5, 0.5)
 	paintball.Root.BackgroundTransparency = 1 -- sem caixa dentro da caixa
 	paintball.Root.Visible = false
-	local formLabel = Menu.label(preview, left.W / 2, look.Line / 2 + 3, "", 12)
-	Menu.fitText(formLabel, left.W - 2 * look.Edge)
-	local previewLabel = Menu.label(preview, 0, 0, "", 11)
-	previewLabel.Position = UDim2.new(0.5, 0, 1, -look.Line / 2 - 5)
-	Menu.fitText(previewLabel, left.W - 2 * look.Edge)
+	local formLabel = Menu.label(preview, width / 2, 15, "", 11)
+	Menu.scaleText(formLabel, width - 20, 17)
+	-- uma linha só embaixo: aviso do último pedido ou o que a skin escolhida faz nesta forma
+	local footer = Menu.label(preview, 0, 0, "", 10)
+	footer.Position = UDim2.new(0.5, 0, 1, -18)
+	Menu.scaleText(footer, width - 20, 16)
 	local selected = (player:GetAttribute(SkinConfig.Attribute) :: string?) or SkinConfig.Default
 	local index = formIndex()
 	local shownCurrent = true
 	local asking = false
-	-- uma linha só: o aviso do último pedido ou, sem aviso, o estado da skin escolhida
-	local state = Menu.label(parent, 6 + right.X + right.W / 2, 0, "", 11)
-	state.Position = UDim2.new(0, 6 + right.X + right.W / 2, 1, -look.ActionH - look.StateH / 2)
-	Menu.fitText(state, right.W)
 	local status = ""
 	local refresh: () -> ()
 	local function step(delta: number)
@@ -143,27 +156,27 @@ function SkinsMenu.build(
 			step(dir)
 		end)
 		local x = look.Edge + size / 2
-		button.Position = UDim2.new(0, if dir < 0 then x else left.W - x, 0.5, 0)
+		button.Position = UDim2.new(0, if dir < 0 then x else width - x, 0.5, 0)
 		Menu.label(button, size / 2, Menu.mid(size), if dir < 0 then "<" else ">", 20)
 	end
 
 	local cards: { TextButton } = {}
+	local names: { TextLabel } = {}
+	local locks: { ImageLabel } = {}
 	-- Ícone de cada cartão = o Breeze naquela skin; a arte fica enquanto o modelo não existe.
-	local thumbs: { { Skin: string, Art: ImageLabel, View: ViewportFrame } } = {}
-	-- as opções ficam numa lista com rolagem que termina acima da linha de estado e do botão (nada por baixo)
-	local list = Menu.scrollList(parent, 6 + right.X, right.W, look.ActionH + look.StateH + 6)
-	local cells, listH = IndexLayout.grid(right.W - look.ScrollBar, #options, look.Cols, look.OptionH, look.Gap)
-	list.CanvasSize = UDim2.fromOffset(0, listH + 4)
+	local thumbs: { { Skin: string, Art: ImageLabel, View: ViewportFrame, Done: boolean } } = {}
+	local list = Menu.scrollList(parent, listX, listW, 0)
+	local cardW = (listW - look.ScrollBar - 2 * look.Pad - look.CardGap * (look.Cols - 1)) / look.Cols
 	for i, option in options do
-		local c = cells[i]
-		local card = Menu.button(list, "windowIndexTile", c.X, c.Y, c.W, c.H, 12, function()
+		local card = Menu.button(list, "windowIndexTile", 0, 0, cardW, cardW, 12, function()
 			selected = option.Id
 			status = ""
 			refresh()
 		end)
 		local art = if option.Art ~= "" then option.Art else Ui.FormIcons.Breeze
-		local iconW = look.OptionIcon
-		local icon = Menu.icon(card, art, iconW / 2 + 6, Menu.mid(c.H), iconW)
+		local icon = Menu.icon(card, art, 0, 0, 0)
+		icon.Position = UDim2.new(0.5, 0, 0.5, -13)
+		icon.Size = UDim2.new(1, -12, 1, -34)
 		local view = Instance.new("ViewportFrame")
 		view.Name = "Thumb"
 		view.BackgroundTransparency = 1
@@ -176,15 +189,17 @@ function SkinsMenu.build(
 		view.LightDirection = viewport.LightDirection
 		view.Visible = false
 		view.Parent = card
-		table.insert(thumbs, { Skin = option.Id, Art = icon, View = view })
-		local name = Menu.paragraph(card, iconW + 9, 5, c.W - iconW - 16, c.H - 15, option.Name, 11)
-		name.TextXAlignment = Enum.TextXAlignment.Center
-		name.TextYAlignment = Enum.TextYAlignment.Center
-		name.TextScaled = true
-		Style.capText(name, 15, 10)
+		table.insert(thumbs, { Skin = option.Id, Art = icon, View = view, Done = false })
+		local name = Menu.label(card, 0, 0, option.Name, 11)
+		name.Position = UDim2.new(0.5, 0, 1, -20)
+		Menu.scaleText(name, cardW - 14, 16)
+		local lock = Menu.icon(card, Monetization.Icons.Lock, 0, 0, look.Lock)
+		lock.Position = UDim2.new(1, -18, 0, 18)
+		lock.ZIndex = 4
 		WindowFx.card(card, i)
-		cards[i] = card
+		cards[i], names[i], locks[i] = card, name, lock
 	end
+	Menu.cardGrid(list, cards, look, look.SkinRows, look.SkinMaxH)
 
 	local function chosen(): typeof(options[1])
 		for _, option in options do
@@ -194,7 +209,7 @@ function SkinsMenu.build(
 		end
 		return options[1]
 	end
-	local action = Menu.button(parent, "purple", 0, 0, right.W, look.ActionH, 10, function()
+	local action = Menu.button(parent, "purple", 0, 0, width, look.ActionH, 10, function()
 		local option = chosen()
 		if asking then
 			return
@@ -234,10 +249,10 @@ function SkinsMenu.build(
 			end
 		end)
 	end)
-	action.Position = UDim2.new(0, 6 + right.X + right.W / 2, 1, -look.ActionH / 2)
+	action.Position = UDim2.new(0, 6 + width / 2, 1, -look.ActionH / 2)
 	WindowFx.card(action, 2)
-	local actionText = Menu.label(action, right.W / 2, Menu.mid(look.ActionH), "", 15)
-	Menu.fitText(actionText, right.W)
+	local actionText = Menu.label(action, width / 2, Menu.mid(look.ActionH), "", 15)
+	Menu.scaleText(actionText, width - 24, 22)
 
 	local function readyModel(form: string, skin: string): string?
 		local preferred = TornadoSkins.modelName(SkinConfig, form, skin)
@@ -258,7 +273,7 @@ function SkinsMenu.build(
 			return
 		end
 		for _, thumb in thumbs do
-			if not thumb.View.Visible then
+			if not thumb.Done then
 				local name = if thumb.Skin == SkinConfig.Default then nil else readyModel(SkinConfig.Form, thumb.Skin)
 				local model = if name
 					then Models.cloneSkin(name)
@@ -268,6 +283,8 @@ function SkinsMenu.build(
 					previewModel(thumb.View, model)
 					thumb.View.Visible = true
 					thumb.Art.Visible = false
+					thumb.Done = true
+					artIfMissing(model, thumb.View, thumb.Art)
 				end
 			end
 		end
@@ -294,13 +311,15 @@ function SkinsMenu.build(
 			local model = if skinReady then Models.cloneSkin(displayModel) else Models.clone(displayModel)
 			if model then
 				previewModel(viewport, model)
+				artIfMissing(model, viewport, image)
 			end
 			-- A arte de vitrine nunca finge ser a versão da forma que ainda não tem modelo.
-			image.Image = Ui.FormIcons[form] or ""
+			local art = chosen().Art
+			image.Image = if skinReady and art ~= "" then art else Ui.FormIcons[form] or ""
 			image.Visible = model == nil
 			rendered = if model then displayModel else ""
 		end
-		previewLabel.Text = if selected == SkinConfig.Default
+		local looks = if selected == SkinConfig.Default
 			then "SKINS ONLY CHANGE LOOKS"
 			elseif not skinReady or rendered ~= displayModel then "NO SKIN ON THIS FORM"
 			elseif selectedModel == SkinConfig.Models.Dragon then "GALAXY + BABY DRAGON"
@@ -309,18 +328,25 @@ function SkinsMenu.build(
 			else "CANDY SWIRL"
 		for i, option in options do
 			Menu.repaint(cards[i], if option.Id == selected then option.Color else "windowIndexTile", 12)
+			local mine
+			if option.Id == "Paintball" then
+				mine = PaintballOffer.state()
+			else
+				mine = option.Bundle == "" or owned[option.Bundle] == true
+			end
+			locks[i].Visible = not mine
+			names[i].TextColor3 = if option.Id == equipped then YELLOW else Color3.new(1, 1, 1)
 		end
 		local option = chosen()
 		local free = option.Id == "Paintball"
 		local ownedHere = (free and PaintballOffer.state())
 			or (not free and (option.Bundle == "" or owned[option.Bundle] == true))
 		local appliesHere = option.Id == SkinConfig.Default or readyModel(actual, option.Id) ~= nil
-		state.Text = if status ~= ""
+		footer.Text = if status ~= ""
 			then status
 			elseif not ownedHere then (if free then "PLAY 10 MINUTES TO UNLOCK" else "BUNDLE REQUIRED")
 			elseif not appliesHere then "BASE LOOK ON THIS FORM"
-			elseif equipped == option.Id then "ACTIVE APPEARANCE"
-			else "READY TO EQUIP"
+			else looks
 		actionText.Text = if asking
 			then "WAIT..."
 			elseif not ownedHere then if free then "FREE REWARDS" elseif canShop() then "GET BUNDLE" else "LOCKED"

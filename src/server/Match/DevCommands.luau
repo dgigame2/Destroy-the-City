@@ -9,6 +9,7 @@
 --   /cd           zera as recargas (rajada e Q)   /spawn     volta ao ponto de nascimento
 --   /regen        a cidade inteira volta agora
 --   /max /all     tudo: rebirth e nível máximos, objetos 5★ (o último de cada caixa em 4★ para o AUTO OPEN abrir), 3 slots, Scrap, Gears, skins e compras do Shop
+--   /skiptutorial termina o tutorial na hora
 --   /resetdata    zera o SEU save (vale ao sair e entrar de novo)
 --   /perk X       dá uma compra do Shop (ou liga/desliga um pass)   /noperks   tira as compras
 --   /group        faz de conta que você não está no grupo (o pop-up aparece parado por 10 s; volta ao reentrar)
@@ -365,6 +366,10 @@ add("daily", function(player, arg)
 		w.LoginDay = -1
 	end
 	return `Daily reset: claimed day {WindService.claimLogin(player) or "?"}`
+end)
+
+add("skiptutorial", function(player)
+	return if PlayerData.skipTutorial(player) then "Tutorial skipped" else "Save not loaded yet"
 end)
 
 add("resetdata", function(player, arg)

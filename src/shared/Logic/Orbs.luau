@@ -235,4 +235,9 @@ function Orbs.canOffer(lastOffer: number, now: number, cooldown: number): boolea
 	return now - lastOffer >= cooldown
 end
 
+-- Quanto a orb aparece maior ou menor conforme o raio do tornado de quem olha.
+function Orbs.visualScale(cfg: { Ref: number, Power: number, Min: number, Max: number }, radius: number): number
+	return math.clamp((radius / cfg.Ref) ^ cfg.Power, cfg.Min, cfg.Max)
+end
+
 return Orbs

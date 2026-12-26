@@ -1,6 +1,6 @@
 --!strict
 -- FOCO do tutorial: quando pede um clique no HUD, um anel no alvo e uma seta grande que quica apontando para ele, com o
--- texto. NÃO escurece nem desfoca a tela (pedido do usuário). Nada pega toque: o clique no alvo e o analógico funcionam.
+-- texto. Escurece BEM de leve o resto (4 faixas em volta do alvo, sem desfoque). Nada pega toque: clique e analógico funcionam.
 -- Nunca prende: some se o alvo sumir, se o TutorialClient mandar nil (menu aberto) ou depois de Focus.Timeout s no
 -- mesmo alvo (aí aquela chave não foca mais). Contas em Logic/Tutorial (focusHole, focusArrow).
 
@@ -45,12 +45,13 @@ end
 -- Devolve update(key, target, text): chamar a cada passo da lógica. key nil (ou alvo nil/escondido) = sem foco.
 -- update devolve true se o foco está na tela (o TutorialClient esconde o próprio banner para não repetir o texto).
 -- name/order/timeout: outro foco por cima das janelas (RebirthGuide); com timeout, a chave volta a valer quando o
--- jogador passa por outro passo. text "" = só anel e seta.
+-- jogador passa por outro passo. text "" ou lightweight = só anel e seta, sem escurecer.
 function TutorialFocus.new(
 	playerGui: Instance,
 	name: string?,
 	order: number?,
-	timeout: number?
+	timeout: number?,
+	lightweight: boolean?
 ): (string?, GuiObject?, string) -> boolean
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name or "TutorialFocus"
@@ -60,6 +61,17 @@ function TutorialFocus.new(
 	gui.Enabled = false
 	gui.Parent = playerGui
 
+	local shades: { Frame } = {}
+	for i = 1, 4 do
+		local f = Instance.new("Frame")
+		f.Name = "Shade" .. i
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = Color3.new(0, 0, 0)
+		f.BackgroundTransparency = F.Dim
+		passive(f)
+		f.Parent = gui
+		shades[i] = f
+	end
 	local ring = Instance.new("Frame")
 	ring.Name = "Ring"
 	ring.BackgroundTransparency = 1
@@ -130,6 +142,9 @@ function TutorialFocus.new(
 		ring.Visible = false
 		arrow.Visible = false
 		caption.Visible = false
+		for _, f in shades do
+			f.Visible = false
+		end
 	end
 
 	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
@@ -150,6 +165,18 @@ function TutorialFocus.new(
 		local hole = Tutorial.focusHole(view.X, view.Y, p.X, p.Y, t.AbsoluteSize.X, t.AbsoluteSize.Y, F.Pad)
 		ring.Position = UDim2.fromOffset(hole.X, hole.Y)
 		ring.Size = UDim2.fromOffset(hole.W, hole.H)
+		-- faixas em cima, embaixo, à esquerda e à direita do buraco
+		local right, bottom = hole.X + hole.W, hole.Y + hole.H
+		local rects = {
+			{ 0, 0, view.X, hole.Y },
+			{ 0, bottom, view.X, view.Y - bottom },
+			{ 0, hole.Y, hole.X, hole.H },
+			{ right, hole.Y, view.X - right, hole.H },
+		}
+		for i, r in rects do
+			shades[i].Position = UDim2.fromOffset(r[1], r[2])
+			shades[i].Size = UDim2.fromOffset(r[3], r[4])
+		end
 		local _, breaks = string.gsub(caption.Text, "\n", "")
 		local size, capW = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2)
 		local capH = F.CaptionH * k * (1 + breaks * F.CaptionLine)
@@ -201,6 +228,9 @@ function TutorialFocus.new(
 		target = newTarget
 		caption.Text = text
 		caption.Visible = text ~= ""
+		for _, f in shades do
+			f.Visible = not lightweight and text ~= ""
+		end
 		layout()
 		return true
 	end

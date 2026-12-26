@@ -110,8 +110,8 @@ return table.freeze({
 		Color = { 60, 170, 190 },
 		Cooldown = 10, -- 23/12: era 14
 		Move = "Line",
-		Speed = 3.3, -- 25/12: era 4 (mesma distância, onda dura ~1,7 s)
-		Travel = 5.5, -- 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s
+		Speed = 4,
+		Travel = 6.875, -- 25/12: +25% de alcance (era 5,5). 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s
 		Size = 1.4, -- 25/12: era 1.2 (onda mais larga e alta; o dano acompanha)
 		CityRate = 18.0,
 		Drag = 40,

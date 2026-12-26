@@ -16,6 +16,7 @@ local WindowFx = require(script.Parent.WindowFx)
 local Options = require(script.Parent.Parent.Options)
 local Track = require(script.Parent.Parent.Track)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
+local IndexLayout = require(ReplicatedStorage:WaitForChild("Shared").Logic.IndexLayout)
 local UiPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.UiPalette)
 local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
 
@@ -156,6 +157,20 @@ function Menu.fitText(label: TextLabel, width: number)
 	label.TextScaled = true -- por último: TextWrapped = false desliga a escala no Roblox
 end
 
+-- Como fitText, mas o texto acompanha a escala da janela. O limite de fitText é em px de TELA: numa janela
+-- ampliada (PC) o texto fica miúdo e numa reduzida (celular) enche a caixa. `height` = altura da linha no desenho.
+function Menu.scaleText(label: TextLabel, width: number, height: number)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit.MinTextSize = 1
+		limit.MaxTextSize = 100
+	end
+	label.AutomaticSize = Enum.AutomaticSize.None
+	label.Size = UDim2.fromOffset(width, height)
+	label.TextWrapped = false
+	label.TextScaled = true -- por último, como em fitText
+end
+
 function Menu.paragraph(parent: Instance, x: number, y: number, w: number, h: number, text: string, size: number)
 	local label = Menu.label(parent, x, y, text, size, "l", Color3.fromRGB(235, 247, 255))
 	label.AutomaticSize = Enum.AutomaticSize.None
@@ -239,6 +254,34 @@ function Menu.scrollList(parent: Instance, x: number, w: number, bottom: number)
 	list.ZIndex = 2
 	list.Parent = parent
 	return list
+end
+
+-- Grade de cartões (botões) numa scrollList: `rows` linhas enchem a altura da lista, que muda com a tela.
+function Menu.cardGrid(
+	list: ScrollingFrame,
+	cards: { TextButton },
+	look: { Cols: number, CardGap: number, Pad: number, ScrollBar: number },
+	rows: number,
+	maxH: number
+)
+	local function place()
+		local width, area = list.Size.X.Offset, list.AbsoluteSize
+		if area.X <= 0 or area.Y <= 0 then
+			return
+		end
+		local height = area.Y / area.X * width -- altura em px de desenho (a janela tem UIScale)
+		local cellH = IndexLayout.cardHeight(height - 2 * look.Pad, rows, look.CardGap, maxH)
+		local inner = width - look.ScrollBar - 2 * look.Pad
+		local cells, total = IndexLayout.grid(inner, #cards, look.Cols, cellH, look.CardGap)
+		for i, card in cards do
+			local c = cells[i]
+			card.Position = UDim2.fromOffset(look.Pad + c.X + c.W / 2, look.Pad + c.Y + c.H / 2)
+			card.Size = UDim2.fromOffset(c.W, c.H)
+		end
+		list.CanvasSize = UDim2.fromOffset(0, total + 2 * look.Pad)
+	end
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
 end
 
 function Menu.clear(pane: ScrollingFrame)
@@ -416,13 +459,13 @@ function Menu.window(
 				button.Visible = tabsVisible and #tabs > 1
 				button.Position = UDim2.fromOffset(32 + tabW / 2 + (i - 1) * (tabW + gap), 98 + 26)
 				if art.Icon then
-					art.Icon.Position = UDim2.fromOffset(tabW / 2, 15)
-					art.Icon.Size = UDim2.fromOffset(24, 24)
+					art.Icon.Position = UDim2.fromOffset(tabW / 2, 17)
+					art.Icon.Size = UDim2.fromOffset(22, 22)
 				end
 				art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
 				art.Caption.Position = UDim2.fromOffset(tabW / 2, if art.Icon then 35 else 22) -- a face acaba em 52 - 12 = 40: o texto fica dentro
 				art.Caption.TextXAlignment = Enum.TextXAlignment.Center
-				Menu.fitText(art.Caption, tabW + 4) -- fitText tira 12: sobram 4 px de cada lado
+				Menu.scaleText(art.Caption, tabW - 16, 15)
 			else
 				button.Visible = tabsVisible
 				button.Position = UDim2.fromOffset(32 + 70, 100 + (i - 1) * Menu.TabStep + 26)

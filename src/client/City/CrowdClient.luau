@@ -235,13 +235,34 @@ local function setGait(p: Person, running: boolean)
 	end
 end
 
--- Põe numa calçada aleatória perto da câmera (entre SpawnMinDist e ActiveRadius), FORA da tela
--- (ou bem longe): ninguém "brota" na frente do jogador. false = não achou (tenta no próximo frame).
-local function placeNear(p: Person, center: Vector3, allowSeen: boolean?): boolean
+-- Centro da multidão = o tornado do jogador (a câmera dos níveis altos fica além de ActiveRadius e todo mundo
+-- reaparecia a cada frame). Sem personagem: a câmera. O 2º valor é o raio do tornado.
+local function crowdCenter(): (Vector3, number)
+	local player = Players.LocalPlayer
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+		return root.Position, Tornado.radius(TornadoConfig, level)
+	end
 	local camera = Workspace.CurrentCamera
+	return if camera then camera.CFrame.Position else Vector3.zero, 0
+end
+
+local function flatDist(a: Vector3, b: Vector3): number
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+
+-- Põe numa calçada aleatória perto do tornado (fora do raio dele, até ActiveRadius), FORA da tela
+-- (ou bem longe): ninguém "brota" na frente do jogador. false = não achou (tenta no próximo frame).
+local function placeNear(p: Person, allowSeen: boolean?): boolean
+	local camera = Workspace.CurrentCamera
+	local center, radius = crowdCenter()
+	local far = cfg.ActiveRadius * 0.9
+	local near = math.min(math.max(cfg.SpawnMinDist, radius * 1.2), far) -- dentro do raio seria engolida na hora
 	for _ = 1, cfg.SpawnTries do
 		local angle = math.random() * math.pi * 2
-		local dist = rand(cfg.SpawnMinDist, cfg.ActiveRadius * 0.9)
+		local dist = rand(near, far)
 		local x = math.floor((center.X + math.cos(angle) * dist) / CELL + grid.Width / 2)
 		local z = math.floor((center.Z + math.sin(angle) * dist) / CELL + grid.Depth / 2)
 		local pos = Crowd.walkable(grid, walkKind, x, z) and cellCenter(x, z, p.HipY)
@@ -330,7 +351,7 @@ local function spawnPerson(template: Model): Person?
 		Scale = 1,
 		Idle = 0,
 	}
-	p.Visible = placeNear(p, cameraPos(), true) -- primeira leva pode aparecer à vista (já aparece a cidade cheia)
+	p.Visible = placeNear(p, true) -- primeira leva pode aparecer à vista (já aparece a cidade cheia)
 	if not p.Visible then
 		p.BackAt = os.clock() + cfg.RetryDelay -- sem calçada ainda: não anda a partir de Pos = (0,0,0)
 	end
@@ -452,7 +473,10 @@ local function startSwallow(
 	end
 end
 
--- atingida por uma zona de skill: tomba para longe do centro, fica imóvel e some (sem dano nem XP: é só visual).
+-- pessoas que o MEU tornado pegou desde o último envio (XP)
+local eaten, nextEaten = 0, 0
+
+-- atingida por uma zona de skill: tomba para longe do centro, fica imóvel e some (o XP vem da contagem em eaten).
 -- Muitas ao mesmo tempo (celular): só some.
 local function startFall(p: Person, now: number, cx: number, cz: number)
 	if falling >= maxFall then
@@ -541,7 +565,7 @@ local function update(dt: number)
 			local last = Skills.duration(s.Def) + (if s.Def.Burst then fc.BurstSeconds else 0)
 			local to = math.min(serverNow - s.Start, last)
 			for _, e in Crowd.sampleTimes(s.Checked, to, fc.SampleStep, fc.MaxSamples) do
-				table.insert(fields, { Zones = skillZonesAt(s, e) })
+				table.insert(fields, { Zones = skillZonesAt(s, e), Mine = s.UserId == localPlayer.UserId })
 			end
 			s.Checked = math.max(s.Checked, to)
 			if serverNow - s.Start >= last then
@@ -550,6 +574,7 @@ local function update(dt: number)
 		end
 	end
 	local camPos = cameraPos()
+	local crowdPos = crowdCenter()
 	local threats = tornadoes()
 	local screamDists = {}
 
@@ -564,7 +589,7 @@ local function update(dt: number)
 			if now < p.BackAt then
 				continue
 			end
-			if not placeNear(p, camPos) then
+			if not placeNear(p) then
 				p.BackAt = now + 0.5
 				continue
 			end
@@ -648,10 +673,10 @@ local function update(dt: number)
 			continue
 		end
 
-		-- longe da câmera: reaparece numa calçada perto dela (densidade fica em volta do jogador)
-		local visible = (p.Pos - camPos).Magnitude <= cfg.ActiveRadius
+		-- longe do tornado: reaparece numa calçada perto dele (densidade fica em volta do jogador)
+		local visible = flatDist(p.Pos, crowdPos) <= cfg.ActiveRadius
 		if not visible then
-			visible = placeNear(p, camPos)
+			visible = placeNear(p)
 		end
 		if visible ~= p.Visible then
 			p.Visible = visible
@@ -692,6 +717,9 @@ local function update(dt: number)
 		end
 		if caught then
 			local root = caught.Root
+			if root.Parent == localPlayer.Character then
+				eaten += 1
+			end
 			startSwallow(p, now, caught.Pos.X, caught.Pos.Z, caughtDist, caught.Height, function()
 				return if root.Parent then root.Position else nil
 			end)
@@ -712,6 +740,9 @@ local function update(dt: number)
 			if hp <= 0 then
 				p.Hp = nil
 				startFall(p, now, zone.X, zone.Z) -- skill não engole: a pessoa cai, fica imóvel e some
+				if hitField.Mine then
+					eaten += 1
+				end
 			else
 				p.Hp = hp
 			end
@@ -743,6 +774,11 @@ local function update(dt: number)
 		if now >= p.NextTalk and (p.Pos - camPos).Magnitude <= cfg.Bubble.Radius then
 			talk(p, now, panic)
 		end
+	end
+
+	if eaten > 0 and now >= nextEaten then
+		Remotes.event(Remotes.Names.Events.PeopleEaten):FireServer(eaten)
+		eaten, nextEaten = 0, now + 1
 	end
 
 	-- grito 2D: volume da pessoa gritando mais perta da câmera (+ um pouco por outras), suavizado
@@ -850,6 +886,9 @@ local function onPull(userId: any, dx: any, dz: any, charge: any)
 		if p.Visible and p.BackAt == 0 and p.Swallow == nil and p.Fall == nil then
 			local d = Crowd.inPull(c.X, c.Z, x, z, reach, pcfg.Burst.MinDot, p.Pos.X, p.Pos.Z)
 			if d then
+				if player == localPlayer then
+					eaten += 1
+				end
 				startSwallow(p, now, c.X, c.Z, d, height, function()
 					return if root.Parent then root.Position else nil
 				end)

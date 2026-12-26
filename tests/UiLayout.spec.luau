@@ -235,7 +235,7 @@ return function(t)
 		t.truthy(d.Text * scale >= 12)
 	end)
 
-	t.test("INDEX > FORMS e SKINS: tudo no menor painel (166), sem rolagem", function()
+	t.test("INDEX > FORMS: tudo no menor painel (166), sem rolagem", function()
 		local ic = IndexConfig :: any
 		local catalog, side = IndexLayout.split(536, 166, ic)
 		local forms = #TornadoConfig.Forms
@@ -252,12 +252,23 @@ return function(t)
 			t.truthy(f.BarH + 3 <= at.Step and f.BarText * 1.3 + 6 <= f.BarH) -- barras não encostam; texto dentro
 			t.truthy(statW - 2 * f.BarPad - f.ValueW >= 72)
 		end
-		local k = ic.Skins
-		local options = 2 + #MonetizationConfig.Bundles -- padrão + bundles + Paintball
-		local _, used = IndexLayout.grid(side.W, options, k.Cols, k.OptionH, k.Gap)
-		t.truthy(used + k.StateH + k.ActionH <= 166)
-		t.truthy(k.PreviewSide + 2 * k.Line <= 166)
-		t.truthy(catalog.W - 2 * (k.Edge + k.Arrow + k.Gap) >= k.PreviewSide)
+	end)
+
+	t.test("INDEX > COSMETICS: skins e títulos visíveis sem rolar no menor painel (166)", function()
+		local k = IndexConfig.Cosmetics
+		local listW = 536 - k.Rail - k.Gap - k.Detail - k.Gap
+		local cardsW = listW - k.ScrollBar - 2 * k.Pad
+		t.truthy((cardsW - k.CardGap) / k.Cols >= 96)
+		for _, case in
+			{ { 2 + #MonetizationConfig.Bundles, k.SkinRows }, { 3 + #MonetizationConfig.Bundles, k.TitleRows } }
+		do
+			local h = IndexLayout.cardHeight(166 - 2 * k.Pad, case[2], k.CardGap, 999)
+			local _, total = IndexLayout.grid(cardsW, case[1], k.Cols, h, k.CardGap)
+			t.truthy(h >= 48 and total + 2 * k.Pad <= 166.001)
+		end
+		t.truthy(k.PreviewSide + k.Line + 28 <= 166 - k.ActionH - 4)
+		t.truthy(k.Detail - 2 * (k.Edge + k.Arrow + 2) >= k.PreviewSide)
+		t.truthy(IndexLayout.cardHeight(400, 2, k.CardGap, k.SkinMaxH) == k.SkinMaxH)
 	end)
 
 	t.test("OBJECTS > INVENTORY: grade rolável e cartão inteiro, do 640x360 ao PC", function()

@@ -35,7 +35,6 @@ return function(t)
 	end)
 
 	t.test("chances mostradas na loja: somam 100% e batem com o sorteio", function()
-		local cfg = { DropChance = 0.01, GearChance = 0.1 }
 		for _, case in { { false, false, false }, { false, true, false }, { false, true, true }, { true, true, true } } do
 			local total = 0
 			for _, odd in AdminDrop.odds(cfg, case[1], case[2], case[3]) do

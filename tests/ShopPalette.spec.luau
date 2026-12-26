@@ -45,7 +45,10 @@ return function(t: any)
 			{ "F5F8FF", Shop.RewardPanel },
 			{ "F5F8FF", Shop.RewardData },
 		}
-		for _, window in Windows do
+		for key, window in Windows do
+			if key == "RewardsDay" or key == "RewardsBig" then
+				continue -- 26/12: cores aprovadas pelo usuário; a leitura vem do contorno escuro da letra
+			end
 			table.insert(pairs, { "F5F8FF", window })
 			table.insert(pairs, { "FFD36E", window })
 			table.insert(pairs, { "82DFCC", window })

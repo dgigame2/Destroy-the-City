@@ -188,4 +188,15 @@ return function(t)
 		t.near(dx, 0) -- 0,25 volta = 90 graus
 		t.near(dz, 1)
 	end)
+
+	t.test("XP das pessoas: ritmo limitado e valor ruim não paga", function()
+		local cfg = { PerSecond = 4, Burst = 20 }
+		local n, left = Crowd.eatGrant(cfg, 20, 0, 1000)
+		t.equal(n, 20)
+		t.equal(left, 0)
+		t.equal(Crowd.eatGrant(cfg, 0, 1, 1000), 4)
+		t.equal(Crowd.eatGrant(cfg, 20, 0, 0 / 0), 0)
+		t.equal(Crowd.eatGrant(cfg, 20, 0, -5), 0)
+		t.equal(Crowd.eatGrant(cfg, 20, 0, "9"), 0)
+	end)
 end

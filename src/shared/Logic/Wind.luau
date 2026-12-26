@@ -57,6 +57,7 @@ export type Config = {
 	MaxStars: number,
 	FreeSlots: number,
 	MaxSlots: number,
+	SecondSlotRebirth: number,
 	XpCap: number,
 	BonusCap: { [string]: number }?,
 	ObjectEconomy: { ActiveGrace: number, MaxDelta: number, Interval: number, LevelCap: number },
@@ -370,6 +371,11 @@ end
 function Wind.slotGrant(slots: number, maxSlots: number, amount: number): (number, number)
 	local fits = math.clamp(maxSlots - slots, 0, math.max(0, amount))
 	return slots + fits, math.max(0, amount) - fits
+end
+
+-- Slots depois do presente do rebirth: garante o 2º, sem somar a quem já comprou.
+function Wind.rebirthSlots(cfg: Config, slots: number, rebirths: number): number
+	return if rebirths >= cfg.SecondSlotRebirth then math.max(slots, 2) else slots
 end
 
 -- Objeto da coleção pelo nome do modelo da cidade (Template, ou o próprio Id).

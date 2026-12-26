@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Monetization = require(Shared.Config.MonetizationConfig)
 local IndexConfig = require(Shared.Config.IndexConfig)
-local IndexLayout = require(Shared.Logic.IndexLayout)
 local Titles = require(Shared.Logic.Titles)
 local Menu = require(script.Parent.Menu)
 local WindowFx = require(script.Parent.WindowFx)
@@ -17,7 +16,7 @@ local Options = require(script.Parent.Parent.Options)
 
 local TitlesMenu = {}
 local player = Players.LocalPlayer
-local look = IndexConfig.Titles
+local look = IndexConfig.Cosmetics
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
 local function decode(name: string): { [string]: any }
@@ -31,33 +30,47 @@ local function decode(name: string): { [string]: any }
 	return {}
 end
 
--- parent: área inteira da aba; width: largura útil. Devolve o refresh (chamar ao mostrar a área).
-function TitlesMenu.build(parent: Frame, width: number, active: () -> boolean): () -> ()
+-- parent: área inteira da aba (largura = parent.Size.X.Offset). Devolve o refresh (chamar ao mostrar a área).
+function TitlesMenu.build(parent: Frame, active: () -> boolean): () -> ()
 	local base = Titles.list(Monetization, {}, {})
-	local scroll = Menu.scrollList(parent, 6, width, look.ActionH + look.StateH + 6)
-	local cells, listH = IndexLayout.grid(width - IndexConfig.Skins.ScrollBar, #base, look.Cols, look.CellH, look.Gap)
-	scroll.CanvasSize = UDim2.fromOffset(0, listH + 4) -- cresce com a quantidade de títulos
+	local width = look.Detail
+	local listW = parent.Size.X.Offset - width - look.Gap
+	local detail = Menu.block(parent, "windowIndexTile", 6, 0, width, 0, 18, true)
+	detail.Size = UDim2.new(0, width, 1, -look.ActionH - 4)
+	WindowFx.card(detail, 0)
+	local function line(y: UDim, height: number, color: Color3?): TextLabel
+		local label = Menu.label(detail, 0, 0, "", 12, nil, color)
+		label.Position = UDim2.new(UDim.new(0.5, 0), y)
+		Menu.scaleText(label, width - 20, height)
+		return label
+	end
+	local badge = Menu.icon(detail, Monetization.Icons.NameTag, 0, 0, 36)
+	badge.Position = UDim2.new(0.5, 0, 0, 27)
+	local heading = line(UDim.new(0.5, 0), 25)
+	local hintTop = line(UDim.new(1, -37), 14)
+	local hint = line(UDim.new(1, -20), 17, YELLOW)
+
+	local scroll = Menu.scrollList(parent, 6 + width + look.Gap, listW, 0)
+	local cardW = (listW - look.ScrollBar - 2 * look.Pad - look.CardGap * (look.Cols - 1)) / look.Cols
 	local selected = ""
 	local cards: { TextButton } = {}
 	local names: { TextLabel } = {}
-	local hows: { TextLabel } = {}
+	local marks: { ImageLabel } = {}
 	local refresh: () -> ()
 	for i, title in base do
-		local c = cells[i]
-		local card = Menu.button(scroll, "windowIndexTile", c.X, c.Y, c.W, c.H, 12, function()
+		local card = Menu.button(scroll, "windowIndexTile", 0, 0, cardW, cardW, 12, function()
 			selected = title.Key
 			refresh()
 		end)
-		local name = Menu.label(card, c.W / 2, 17, title.Label, look.NameSize)
-		Menu.fitText(name, c.W - 16)
-		local how = Menu.label(card, c.W / 2, c.H - 17, "", look.HowSize)
-		Menu.fitText(how, c.W - 16)
+		local name = Menu.label(card, 0, 0, title.Label, 14)
+		name.Position = UDim2.new(0.5, 0, 0.5, 6)
+		Menu.scaleText(name, cardW - 14, 16)
+		local mark = Menu.icon(card, "", 0, 0, 16) -- cadeado ou crachá: o estado sem texto miúdo
+		mark.Position = UDim2.new(0.5, 0, 0.5, -11)
 		WindowFx.card(card, i)
-		cards[i], names[i], hows[i] = card, name, how
+		cards[i], names[i], marks[i] = card, name, mark
 	end
-	local state = Menu.label(parent, 6 + width / 2, 0, "", 11)
-	state.Position = UDim2.new(0, 6 + width / 2, 1, -look.ActionH - look.StateH / 2)
-	Menu.fitText(state, width)
+	Menu.cardGrid(scroll, cards, look, look.TitleRows, look.TitleMaxH)
 	local action = Menu.button(parent, "purple", 0, 0, width, look.ActionH, 10, function()
 		local list = Titles.list(Monetization, decode("Perks"), decode("Passes"))
 		for _, title in list do
@@ -71,8 +84,9 @@ function TitlesMenu.build(parent: Frame, width: number, active: () -> boolean): 
 		end
 	end)
 	action.Position = UDim2.new(0, 6 + width / 2, 1, -look.ActionH / 2)
+	WindowFx.card(action, 2)
 	local actionText = Menu.label(action, width / 2, Menu.mid(look.ActionH), "", 15)
-	Menu.fitText(actionText, width)
+	Menu.scaleText(actionText, width - 24, 22)
 
 	refresh = function()
 		if not active() then
@@ -86,10 +100,12 @@ function TitlesMenu.build(parent: Frame, width: number, active: () -> boolean): 
 			if title.Key == selected then
 				current = title
 			end
-			names[i].TextColor3 = if title.Owned then Color3.new(1, 1, 1) else Color3.fromRGB(150, 160, 175)
 			local equipped = title.Owned and title.Label == shown
-			hows[i].Text = if equipped then "EQUIPPED" elseif title.Owned then "OWNED" else "LOCKED"
-			hows[i].TextColor3 = if equipped then YELLOW else Color3.fromRGB(190, 205, 225)
+			names[i].TextColor3 = if equipped
+				then YELLOW
+				elseif title.Owned then Color3.new(1, 1, 1)
+				else Color3.fromRGB(205, 212, 228)
+			marks[i].Image = if title.Owned then Monetization.Icons.NameTag else Monetization.Icons.Lock
 			Menu.repaint(cards[i], if title.Key == selected then "purple" else "windowIndexTile", 12)
 		end
 		if current == nil then
@@ -98,17 +114,21 @@ function TitlesMenu.build(parent: Frame, width: number, active: () -> boolean): 
 			Menu.repaint(cards[1], "purple", 12)
 		end
 		local pick = current :: Titles.Title
+		local isChosen = pick.Owned and chosen == pick.Key
+		heading.Text = pick.Label
 		if pick.Owned then
-			local isChosen = chosen == pick.Key
 			actionText.Text = if isChosen then "UNEQUIP" else "EQUIP"
-			state.Text = if isChosen then "EQUIPPED - SHOWN OVER YOUR TORNADO" else "YOU OWN THIS TITLE"
+			hintTop.Text = if isChosen then "EQUIPPED" else "YOU OWN THIS TITLE"
+			hint.Text = if isChosen then "SHOWN OVER YOUR TORNADO" else pick.How
 		else
 			actionText.Text = "LOCKED"
-			state.Text = "GET IT WITH: " .. pick.How
+			hintTop.Text = "GET IT WITH"
+			hint.Text = pick.How
 		end
+		badge.Image = if pick.Owned then Monetization.Icons.NameTag else Monetization.Icons.Lock
+		Menu.repaint(action, if not pick.Owned then "gray" elseif isChosen then "orange" else "cyan", 10)
 		action.Active = pick.Owned
 		action.AutoButtonColor = false
-		actionText.TextTransparency = if pick.Owned then 0 else 0.45
 	end
 	for _, signal in { "Perks", "Passes", "NameTag" } do
 		player:GetAttributeChangedSignal(signal):Connect(refresh)

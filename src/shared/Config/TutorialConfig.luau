@@ -149,9 +149,10 @@ return table.freeze({
 		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
 	}),
-	-- FOCO: anel no botão + seta grande quicando + texto (a tela não escurece)
+	-- FOCO: anel no botão + seta grande quicando + texto (o resto escurece bem de leve)
 	Focus = table.freeze({
 		DisplayOrder = 15, -- acima do HUD (<= 6), abaixo das janelas (Menus 20)
+		Dim = 0.8, -- transparência das faixas pretas (1 = sem escurecer)
 		Timeout = 10, -- segundos no mesmo alvo: depois o foco some (aviso e pulso continuam)
 		Pad = 10, -- folga em volta do alvo (px)
 		Arrow = 84, -- px de design (escala pelo viewport)

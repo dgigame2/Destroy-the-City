@@ -1,5 +1,5 @@
 --!strict
--- Fator de tamanho de pessoas e orbs conforme o tornado do jogador local (só visual, muda devagar).
+-- Fator de tamanho das pessoas conforme o tornado do jogador local (só visual, muda devagar).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

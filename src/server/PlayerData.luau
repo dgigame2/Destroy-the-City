@@ -169,6 +169,7 @@ local function merge(entry: Data, saved: any): number
 		Tornado.sanitize(TornadoConfig :: Tornado.Config, saved.Level, saved.Xp, saved.Rebirths)
 	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
+	entry.Wind.Slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, entry.Rebirths)
 	entry.Onboarding = Onboarding.progress(saved.Onboarding, #entry.Wind.Equipped > 0)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
@@ -458,8 +459,11 @@ local function release(player: Player, shutdown: number?)
 	pendingFinal[player.UserId] = true
 	if resetOnLeave[player] then
 		resetOnLeave[player] = nil
-		data[player] = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
-		data[player].NoPasses = true
+		local old = data[player]
+		local entry = fresh() -- o save final usa a mesma trava, mas com o perfil inicial
+		entry.Receipts = old and old.Receipts or entry.Receipts -- sem os recibos, compra antiga era entregue de novo
+		entry.NoPasses = true
+		data[player] = entry
 	end
 	if tokens[player] and not write(player, true, shutdown or os.clock() + FINAL_SAVE_SECONDS) then
 		-- só acontece com o DataStore fora do ar durante todo o prazo: fica o último save que deu certo
@@ -491,6 +495,11 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 		return
 	end
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
+	local slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, rebirths)
+	if slots ~= entry.Wind.Slots then
+		entry.Wind.Slots = slots
+		PlayerData.publishWind(player)
+	end
 	entry.FormBest = LevelUp.raise(TornadoConfig :: Tornado.Config, entry.FormBest, level)
 	player:SetAttribute("FormBest", entry.FormBest)
 	-- chegou ao fim do tutorial (TutorialConfig.RevealLevel) ou fez rebirth = tutorial feito; só sobe
@@ -501,6 +510,18 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 	player:SetAttribute("TornadoLevel", level)
 	player:SetAttribute("TornadoXp", xp)
 	player:SetAttribute("Rebirths", rebirths)
+end
+
+-- Só o /skiptutorial (teste) chama. O atributo TutorialSkipped faz o cliente largar o tutorial na hora.
+function PlayerData.skipTutorial(player: Player): boolean
+	local entry = editable(player)
+	if entry == nil then
+		return false
+	end
+	entry.Tutorial = true
+	player:SetAttribute("TutorialDone", true)
+	player:SetAttribute("TutorialSkipped", true)
+	return true
 end
 
 -- Esta compra com Robux já foi entregue (está nos recibos)?

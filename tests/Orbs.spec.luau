@@ -311,4 +311,11 @@ return function(t)
 			t.truthy(glass)
 		end
 	end)
+
+	t.test("tamanho desenhado acompanha o tornado, com limites", function()
+		local cfg = { Ref = 16, Power = 0.7, Min = 0.5, Max = 2.5 }
+		t.near(Orbs.visualScale(cfg, 16), 1)
+		t.equal(Orbs.visualScale(cfg, 1), 0.5)
+		t.equal(Orbs.visualScale(cfg, 500), 2.5)
+	end)
 end
