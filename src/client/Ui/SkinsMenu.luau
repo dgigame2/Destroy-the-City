@@ -362,6 +362,35 @@ function SkinsMenu.build(
 			10
 		)
 	end
+	-- Baixa as malhas das prévias antes de a janela abrir (primeiro a forma atual e a dos cartões).
+	task.spawn(function()
+		local forms = { cfg.Forms[formIndex()].Name, SkinConfig.Form }
+		for _, form in cfg.Forms do
+			table.insert(forms, form.Name)
+		end
+		local done: { [string]: boolean } = {}
+		for _, form in forms do
+			if done[form] then
+				continue
+			end
+			done[form] = true
+			local models: { Instance } = {}
+			for _, option in options do
+				local name = if option.Id == SkinConfig.Default then nil else readyModel(form, option.Id)
+				local model = if name
+					then Models.cloneSkin(name)
+					elseif option.Id == SkinConfig.Default then Models.clone(baseName(form))
+					else nil
+				if model then
+					table.insert(models, model)
+				end
+			end
+			ContentProvider:PreloadAsync(models)
+			for _, model in models do
+				model:Destroy()
+			end
+		end
+	end)
 	player:GetAttributeChangedSignal("Perks"):Connect(refresh)
 	player:GetAttributeChangedSignal(PaintballOffer.OwnedAttribute):Connect(refresh)
 	local assets = ReplicatedStorage:FindFirstChild("SkillAssets")

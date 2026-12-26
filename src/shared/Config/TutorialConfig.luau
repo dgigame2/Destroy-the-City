@@ -100,13 +100,11 @@ return table.freeze({
 		GuideRadius = 128, -- a seta procura aqui primeiro
 		FarRadius = 512, -- nada em GuideRadius (ex.: dentro da SAFE ZONE): a seta procura até aqui
 		Every = 0.4,
-		OutlineAlpha = 0.25,
 		FillAlpha = 0.65,
 		FillPulse = 0.08, -- o preenchimento respira este tanto para mais e para menos
 		PropRadius = 130, -- cerca, placa, arbusto, carro...: são muitos, só os de perto brilham
 		DoneRadius = 130, -- depois do tutorial: só as que estão perto, e mais leve
 		DoneFillAlpha = 0.82,
-		DoneOutlineAlpha = 0.45,
 		-- trilha até o local recomendado: Cone = cosseno da abertura na direção dele (0,8 = ~37° para cada lado);
 		-- fora do cone, 1 a cada Sparse construções e só até Near studs
 		Trail = table.freeze({ Cone = 0.8, Near = 80, Sparse = 4 }),
@@ -208,8 +206,8 @@ return table.freeze({
 	-- setas no chão até o alvo (client/City/ArrowTrail)
 	Guide = table.freeze({
 		Lead = 0.5, -- a 1ª seta nasce a esta fração do raio (o pé do tornado é estreito: dá para ver)
-		Size = 5.5, -- studs de cada seta
-		Spacing = 5,
+		Size = 11, -- studs de cada seta (26/12: o dobro)
+		Spacing = 9,
 		MaxArrows = 14,
 		ScaleRadius = 8, -- tornado com raio maior que este: setas crescem junto
 		Drop = 2.5, -- studs abaixo do centro do personagem (chão)

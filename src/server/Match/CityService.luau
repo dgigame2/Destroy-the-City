@@ -119,7 +119,8 @@ local function apply(id: number, damage: number, parts: { [Player]: number }?): 
 	if killed then
 		occupancyVersion += 1
 		SpatialGrid.remove(grid :: SpatialGrid.Grid, id)
-		table.insert(regen, { Id = id, At = os.clock() + MatchConfig.RegenSeconds })
+		local tier = (Templates :: any)[CityService.templateOf(id)].Tier
+		MatchCity.queueRegen(regen, regenHead, id, os.clock() + MatchCity.regenSeconds(tier, MatchConfig.RegenSeconds))
 		damagedAt[id] = nil
 		local c = credit[id]
 		credit[id] = nil

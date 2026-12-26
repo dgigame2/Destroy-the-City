@@ -22,7 +22,8 @@ return table.freeze({
 	Milestones = table.freeze({ 0.25, 0.5, 0.75, 1 }),
 	CompleteAt = 0.985,
 	DeltaInterval = 0.1,
-	RegenSeconds = 30, -- construção destruída volta inteira depois disto (a cidade nunca acaba)
+	-- construção destruída volta inteira depois disto (a cidade nunca acaba), por tamanho: Tier do modelo 1-2, 3-4, 5-7
+	RegenSeconds = table.freeze({ Small = 15, Medium = 20, Large = 28 }),
 	HpLevels = 255,
 	Cast = table.freeze({ Rate = 8, Burst = 12 }),
 	GridCell = 32,

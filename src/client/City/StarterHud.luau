@@ -20,6 +20,7 @@ local UiLayout = require(Shared.Logic.UiLayout)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Motion = require(script.Parent.Parent.Ui.Motion)
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local OfferMedallion = require(script.Parent.Parent.Ui.OfferMedallion)
 local Style = require(script.Parent.Parent.Ui.Style)
@@ -34,7 +35,8 @@ local StarterHud = {}
 
 -- Retângulo (espaço AbsolutePosition) de tudo que está visível dentro de `object`; nil = nada visível.
 local function visibleBox(object: Instance, skip: Instance, box: UiLayout.Rect?): UiLayout.Rect?
-	if object == skip or (object:IsA("GuiObject") and not object.Visible) then
+	-- o EVOLVE entra à parte em blocked(), sem a batida (senão o lugar seria recalculado a cada pulso)
+	if object == skip or object.Name == "Evolve" or (object:IsA("GuiObject") and not object.Visible) then
 		return box
 	end
 	if object:IsA("GuiObject") and object.AbsoluteSize.X > 0 and object.AbsoluteSize.Y > 0 then
@@ -176,15 +178,8 @@ function StarterHud.init()
 		local hud = playerGui:FindFirstChild("TornadoHud")
 		local evolve = hud and hud:FindFirstChild("Evolve", true)
 		if evolve and evolve:IsA("GuiObject") and evolve.AbsoluteSize.X > 0 then
-			table.insert(
-				rects,
-				UiLayout.rect(
-					evolve.AbsolutePosition.X,
-					evolve.AbsolutePosition.Y,
-					evolve.AbsoluteSize.X,
-					evolve.AbsoluteSize.Y
-				)
-			)
+			local at, area = HudFx.rest(evolve)
+			table.insert(rects, UiLayout.rect(at.X, at.Y, area.X, area.Y))
 		end
 		if UserInputService.TouchEnabled then
 			local view = (Workspace.CurrentCamera :: Camera).ViewportSize

@@ -52,7 +52,7 @@ return table.freeze({
 		-- Em tela curta, a grade encolhe sem mudar a disposição.
 		StickTop = 0.456,
 		Inset = 58,
-		KeyScale = 1.12, -- PC: plaquinhas SKILL/PULL (era 1.36; -18%)
+		KeyScale = 1.344, -- PC: plaquinhas SKILL/ATTACK (26/12: +20% sobre 1.12)
 		KeyGap = 78,
 		-- PC: selos de comando e discos ficam no centro sem reduzir a area de toque.
 		SkillDisk = 54,
@@ -119,6 +119,7 @@ return table.freeze({
 		Top = 16, -- px do mockup até o topo da TELA (faixa da barra do Roblox)
 		TouchKey = table.freeze({ W = 54, H = 47 }),
 		TouchKeyK = 1.12, -- PULL/SKILL no celular: um pouco maiores (~58 px num aparelho de 390)
+		TouchKeyGrow = 1.2, -- aplicado depois do mínimo de toque, senão o aumento some no celular (26/12)
 		TouchKeyEdge = table.freeze({ Right = 5, Gap = 8, Bottom = 22 }), -- rente ao canto (o nome cabe embaixo da tecla)
 		TouchXpK = 0.8, -- painel de XP no celular deitado: fração da escala normal; fica colado à direita dos botões do Roblox
 		-- EVOLVE/REBIRTH no celular: retangular (largo), colado embaixo do painel; medidas de desenho (px do mockup)
@@ -134,6 +135,7 @@ return table.freeze({
 		-- 50*Scale + 2*Margin: o respiro da R é o mesmo à esquerda, em cima e embaixo. Wide: multiplicador de largura do botão.
 		PcEvolveKey = table.freeze({ Scale = 0.92, Margin = 11, Wide = 1.28 }),
 		EvolveK = 0.6, -- botão EVOLVE/REBIRTH no PC: fração da arte 412x82
+		EvolveGrow = 1.2, -- EVOLVE/REBIRTH (PC e celular): botão, tecla R e texto maiores (aprovado em 26/12)
 	}),
 	-- ícones novos (folhas do GPT + renders dos tornados, assets/ui/icons_novos e icons_tornado)
 	Icons = table.freeze({
@@ -714,8 +716,6 @@ return table.freeze({
 		Pop = 1.16,
 		PopTime = 0.3,
 		CoinInterval = 0.28,
-		PulseTime = 0.55,
-		PulseScale = 1.12,
 		GleamTime = 0.58,
 		GleamAngle = 16,
 		GleamColor = table.freeze({ 255, 194, 62 }),
