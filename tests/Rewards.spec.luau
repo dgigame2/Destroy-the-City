@@ -29,6 +29,25 @@ return function(t)
 		t.equal(Rewards.goalProgress("XpBar", 0.7, 1), "70%")
 		t.equal(Rewards.goalProgress("Pull", 18, 15), "15 / 15")
 	end)
+	t.test("goalShort: linha curta do HUD", function()
+		t.equal(Rewards.goalShort("ORBS", "Orbs", 7, 10), "ORBS 7/10")
+		t.equal(Rewards.goalShort("ORBS", "Orbs", 12, 10), "ORBS 10/10")
+		t.equal(Rewards.goalShort("PLAY", "Minutes", 3.9, 5), "PLAY 3/5 MIN")
+		t.equal(Rewards.goalShort("XP BAR", "XpBar", 0.4, 1), "XP BAR 40%")
+	end)
+
+	t.test("short: número só para Scrap e buff; caixa fala pela imagem", function()
+		local function day(d: number, mult: number)
+			return Rewards.short(Wind.loginPrize(WindConfig :: any, d, mult) :: any)
+		end
+		t.equal(day(1, 1), "1.5x")
+		t.equal(day(4, 1), "500")
+		t.equal(day(4, 2), "1000") -- VIP
+		t.equal(day(5, 1), "")
+		t.equal(day(7, 1), "") -- caixas + Scrap
+		t.equal(Rewards.short({ Scrap = 0, Buff = { Mult = 1.5 } }), "1.5x")
+		t.equal(Rewards.short({ Scrap = 0 }), "")
+	end)
 
 	t.test("clock: m:ss e nunca negativo", function()
 		t.equal(Rewards.clock(134), "2:14")

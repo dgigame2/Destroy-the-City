@@ -57,8 +57,18 @@ local function friendIds(player: Player): { number }
 		return Players:GetFriendsAsync(player.UserId)
 	end)
 	if ok and pages then
-		for _, f in (pages :: any):GetCurrentPage() do
-			table.insert(ids, f.Id)
+		-- todas as páginas, senão o sorteio só pega os primeiros amigos da lista
+		for _ = 1, 40 do
+			for _, f in (pages :: any):GetCurrentPage() do
+				table.insert(ids, f.Id)
+			end
+			if
+				(pages :: any).IsFinished or not pcall(function()
+					(pages :: any):AdvanceToNextPageAsync()
+				end)
+			then
+				break
+			end
 		end
 	end
 	for i = #ids, 2, -1 do

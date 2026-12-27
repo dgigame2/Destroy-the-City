@@ -1,7 +1,5 @@
 "Key","Context","Example","Source"
-"tutorial_controls_skill","","","PRESS {keycap} FOR SKILL"
-"tutorial_controls_evolve","","","PRESS {keycap} OR CLICK EVOLVE"
-"tutorial_controls_rebirth","","","PRESS {keycap} OR CLICK REBIRTH"
+"tutorial_press","","","PRESS {keycap}!"
 "tutorial_objects_need_scrap","","","Earn {amount:int} more Scrap for your first crate. Break buildings and finish Quests."
 "tutorial_objects_earn_scrap","","","Break buildings to earn Scrap. Your first crate needs {amount:int} more."
 "tutorial_objects_use_gears","","","Gears make objects stronger! Tap OBJECTS: {amount:int} Gears = +1 star."

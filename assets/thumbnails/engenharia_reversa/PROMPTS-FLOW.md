@@ -1,6 +1,6 @@
 # Prompts do Google Flow — cinco capas em que você é o tornado
 
-> **25/12, revisão:** as capas 1, 2 e 5 foram refeitas na cena 3D já com luz, brilho e contorno. Use as de `final/` direto. O Flow trocou a lava por pedra realista e deixou as duas metades da 2 com estilos diferentes; os prompts 1, 2 e 5 abaixo não devem mais ser usados.
+> **25/12, revisão:** as capas 1, 2 e 5 foram refeitas na cena 3D já com luz, brilho e contorno. Use as de `final/` direto. O Flow trocou a lava por pedra realista e deixou as duas metades da 2 com estilos diferentes; para corrigir as três no Flow de uma vez, use `PROMPT-CORRIGIR-3.md` com as imagens de `iniciais/`; os prompts 1, 2 e 5 abaixo não devem mais ser usados.
 
 ## Como usar
 1. No Flow, suba a imagem de `para_flow/` com o mesmo número e peça **edição** dela (16:9). Suba só essa imagem.

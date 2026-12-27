@@ -112,7 +112,7 @@ return table.freeze({
 		Move = "Line",
 		Speed = 4,
 		Travel = 6.875, -- 25/12: +25% de alcance (era 5,5). 17/12: +30% (era 4,2; 16/12 tinha sido -40% de 7); largura (Size) e velocidade iguais; duração 1,05 -> 1,375 s
-		Size = 1.2,
+		Size = 1.4, -- 25/12: era 1.2 (onda mais larga e alta; o dano acompanha)
 		CityRate = 18.0,
 		Drag = 40,
 		Burst = { Size = 1.5, City = 12.0, Cap = 40, PerItem = 0.03 },

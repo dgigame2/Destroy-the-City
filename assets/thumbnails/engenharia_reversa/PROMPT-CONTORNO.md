@@ -1,24 +1,22 @@
-# Prompt único de contorno v2 (todas as thumbs de uma vez)
-No Flow, abra o Agent, selecione as seis imagens ORIGINAIS (V1, não as V2) e cole o prompt.
+# Prompt único de contorno v3 (as seis thumbs de uma vez)
+No Flow: Agent, selecione as seis imagens ORIGINAIS (V1, não V2 nem V3) e cole.
 
-A v1 pedia 5 a 6 px por linha: some no tamanho da Home, e a linha preta não aparece em roupa preta. Na v2 o branco manda.
+- v1: linha fina demais, sumia no tamanho da Home.
+- v2: boa nos personagens; estranha nos tornados e prédios (linha tremida em cada pontinha, cara de recorte colado).
+- v3: linha dura só no personagem; tornado ganha luz da própria cor na borda.
 
 ```
 Apply the same edit to every selected image, one separate result per image. Do not combine the images.
 
-Add a bold white sticker-style outline around the main subjects, clearly visible even when the image is shrunk to 180 pixels wide.
+GOAL: make the characters pop with a clean outline and make the tornadoes pop with glowing light. It must look natural, not like cut-out stickers pasted on a background.
 
-WHO GETS IT: every tornado and every Roblox character, each one with its own separate outline. If a house is the main target in the center or right side of the image, outline it too.
+1. CHARACTERS: give every Roblox character a smooth outline around the complete outer body shape: a thin solid pure white line about 5 pixels thick on the outside, and a solid black line about 4 pixels thick between the white line and the body, in a 1920 pixel wide image. Smooth curves, clean corners, same thickness all around. The small flying characters get an even thinner white line, about 3 pixels. The white line must look delicate, never thick or heavy.
 
-HOW IT LOOKS: a solid pure white line around the complete outer silhouette, about 10 pixels thick in a 1920 pixel wide image, with a solid black line about 6 pixels thick between the white line and the subject. Hard, clean edges. Fully opaque. Same thickness all the way around. Not a glow, not a blur, not semi-transparent.
+2. TORNADOES: NO black line and NO white line on any tornado. Instead, add a soft bright rim of light along the left and right edges of the funnel, in a lighter version of the tornado's own color: light pink for purple, yellow-orange for fire and lava, light cyan for blue and turquoise, white for the pale ones. Add a gentle glow of the same color just behind the funnel, so it separates from the sky. Keep the loose wind pieces soft and natural.
 
-TORNADOES: follow the outer shape of the whole funnel, from the wide top down to the foot. Do not outline the bands inside it.
+3. BROKEN HOUSE: only in the image with no characters, give the two big pieces of the broken house the same white and black outline as in point 1. Follow the general shape of each piece with a simple smooth line, not every small splinter.
 
-OVERLAPS: when a character is in front of a tornado, building or black hole, the white and black outline must stay complete around the character and cover what is behind.
+4. EVERYTHING ELSE: no outline at all on buildings, towers, flying houses, cars, trees, debris, rocks, dust, lightning, explosions, black holes, wind streaks, ground or sky.
 
-BACKGROUND: no outline on sky, ground, road, trees, cars, standing buildings, small houses, debris, sparks, lightning, explosions, black holes or wind streaks. Make the background slightly softer and slightly less saturated, so the outlined subjects stand out.
-
-KEEP IDENTICAL in every image: composition, camera, framing, 16:9 format, sky color, character poses and faces, and the shape, size and position of every object. Keep the smooth plastic toy look. Do not add realistic rock, stone or metal textures. Do not add text, characters or objects. Change nothing else.
+KEEP IDENTICAL in every image: composition, camera, framing, 16:9 format, all colors, sky, character poses and faces, any existing text and arrows, and the shape, size and position of every object. Do not add text, characters or objects. Change nothing else.
 ```
-
-Se ainda sair fino: `The white outline is too thin. Make it twice as thick on every tornado and every character, in all images. Change nothing else.`

@@ -15,7 +15,7 @@ local WHITE = Color3.new(1, 1, 1)
 local TAG = "FxCard"
 local random = Random.new()
 
-type Live = { Target: GuiObject, Tweens: { Tween }, Reset: () -> (), On: boolean }
+type Live = { Target: GuiObject, Tweens: { Tween }, Reset: () -> (), On: boolean, Hidden: GuiObject? }
 local lives: { Live } = {}
 local polling = false
 
@@ -24,12 +24,13 @@ local function low(): boolean
 end
 
 -- visível de verdade: ancestrais ligados e dentro do recorte (rolagem/painel)
-local function seen(target: GuiObject): boolean
+-- segundo valor = o ancestral escondido que decidiu (perf: enquanto ele seguir escondido, nem refaz a conta)
+local function seen(target: GuiObject): (boolean, GuiObject?)
 	local at, size = target.AbsolutePosition, target.AbsoluteSize
 	local node: Instance? = target
 	while node and node:IsA("GuiObject") do
 		if not node.Visible then
-			return false
+			return false, node
 		end
 		if node ~= target and (node:IsA("ScrollingFrame") or node.ClipsDescendants) then
 			local from, span = node.AbsolutePosition, node.AbsoluteSize
@@ -54,7 +55,11 @@ local function poll()
 		for i = #lives, 1, -1 do
 			local live = lives[i]
 			local gone = live.Target.Parent == nil
-			local on = not gone and not still and seen(live.Target)
+			local on = false
+			local hidden = live.Hidden
+			if not gone and not still and not (hidden and hidden.Parent and not hidden.Visible) then
+				on, live.Hidden = seen(live.Target)
+			end
 			if on ~= live.On then
 				live.On = on
 				for _, tween in live.Tweens do
@@ -275,6 +280,36 @@ function WindowFx.stage()
 		glints(parts.Header)
 	end
 	return look, attach
+end
+
+-- Raios atrás de um prêmio (centro x, y). Devolve o conjunto, para quem quiser girar.
+function WindowFx.rays(parent: Instance, x: number, y: number, reach: number, color: Color3): Frame
+	local holder = Instance.new("Frame")
+	holder.Name = "Rays"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromOffset(x, y)
+	holder.Size = UDim2.fromOffset(reach, reach)
+	for i = 0, 5 do
+		local ray = Instance.new("Frame")
+		ray.AnchorPoint = Vector2.new(0.5, 0.5)
+		ray.Position = UDim2.fromScale(0.5, 0.5)
+		ray.Size = UDim2.new(0, 18, 1, 0)
+		ray.Rotation = i * 30
+		ray.BorderSizePixel = 0
+		ray.BackgroundColor3 = color
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = ray
+		ray.Parent = holder
+	end
+	holder.Parent = parent
+	return holder
 end
 
 local free: { Frame } = {}

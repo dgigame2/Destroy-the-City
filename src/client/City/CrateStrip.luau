@@ -235,7 +235,7 @@ function CrateStrip.init()
 	end)
 
 	refresh = function()
-		local restricted = localPlayer:GetAttribute("PaidRandomRestricted") == true
+		local restricted = localPlayer:GetAttribute("CratesBlocked") == true
 		local tutorial = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
 		local crate = autoCrate()
 		if crate == nil then
@@ -298,7 +298,7 @@ function CrateStrip.init()
 		end
 		CrateStrip.showAuto(crateId, results) -- com a janela aberta, a abertura aparece na animação normal
 	end)
-	for _, attribute in { cfg.Auto.Attribute, "Scrap", "PaidRandomRestricted", RewardsConfig.TutorialFlag } do
+	for _, attribute in { cfg.Auto.Attribute, "Scrap", "CratesBlocked", RewardsConfig.TutorialFlag } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh)
 	end
 	refresh()

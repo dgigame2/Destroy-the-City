@@ -60,7 +60,7 @@ end
 local function check(player: Player, target: Player, key: string, pass: any, item: any): (boolean, boolean)
 	if pass then
 		-- AUTO OPEN mexe com caixa sorteada: quem não pode abrir caixa não recebe
-		return PerkService.hasPass(target, key), key == "AutoCrate" and PaidRandom.restricted(target)
+		return PerkService.hasPass(target, key), key == "AutoCrate" and PaidRandom.cratesBlocked(target)
 	elseif item == nil then
 		return false, false
 	end

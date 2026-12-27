@@ -50,7 +50,7 @@ return function(t)
 	end)
 
 	t.test("engolida: começa onde foi pega, termina no eixo, em cima e pequena", function()
-		local SW = { Turns = 1.5, Rise = 6, EndScale = 0.15, Spin = 3 }
+		local SW = { Turns = 1.5, Rise = 6, EndScale = 0.15, Tilt = 1.7 }
 		local a, r, h, sc = Crowd.swallow(SW, 0, 1, 10)
 		t.equal(a, 1)
 		t.equal(r, 10)
@@ -61,6 +61,11 @@ return function(t)
 		t.equal(r, 0)
 		t.equal(h, 6)
 		t.near(sc, 0.15)
+		local _, _, hEarly, _, tiltEarly = Crowd.swallow(SW, 0.1, 1, 10)
+		t.equal(hEarly, 0) -- resiste no chão, ainda em pé
+		t.equal(tiltEarly, 0)
+		local _, _, _, _, tiltEnd = Crowd.swallow(SW, 1, 1, 10)
+		t.near(tiltEnd, 1.7)
 		local _, rMid, _, sMid = Crowd.swallow(SW, 0.5, 1, 10)
 		t.truthy(rMid > 0 and rMid < 10 and sMid < 1 and sMid > 0.15)
 		_, r = Crowd.swallow(SW, 2, 1, 10) -- t fora de [0,1] é cortado

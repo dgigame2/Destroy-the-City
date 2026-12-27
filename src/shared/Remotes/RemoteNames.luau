@@ -22,6 +22,7 @@ return table.freeze({
 		SaveSettings = "SaveSettings", -- cliente -> servidor: (tabela) opções do menu Settings (Logic/Settings limpa)
 		Sprint = "Sprint", -- cliente -> servidor: (ligado) liga/desliga o SPRINT; só vale para quem tem o passe
 		AutoCrateOpened = "AutoCrateOpened", -- servidor -> cliente: (caixa, { {Id, Result, Scrap} }) o AUTO OPEN abriu uma caixa
+		GroupJoined = "GroupJoined", -- cliente -> servidor: () aceitou o JOIN GROUP; o servidor confere no Roblox (GroupBoost)
 		AdminFx = "AdminFx", -- servidor -> todos: (tipo "Cow"/"Meteor"/"SharkJump", x, z, y, s que a vaca fica, segundos) show de evento ADMIN
 		AdminReward = "AdminReward", -- servidor -> cliente: (texto) prêmio da vaca/tubarão flutuando na tela
 		-- cliente -> servidor: () pronto para desenhar; servidor -> cliente: (novas {id,x,y,z,...}, pegas {id}, sumidas {id})

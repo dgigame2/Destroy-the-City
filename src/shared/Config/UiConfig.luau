@@ -5,7 +5,7 @@
 
 -- Tela menos poluída (22/12): fatores sobre o tamanho antigo, aplicados UMA vez em cada peça com UiLayout.shrink
 -- (o piso segura toque/texto: a peça que já está no mínimo não encolhe). General = todo o HUD, avisos e janelas;
--- Shop = SKIP EVOLVE, SHOP e os botões embaixo dela.
+-- Shop = SKIP LVL, SHOP e os botões embaixo dela.
 local SHRINK = table.freeze({ General = 0.8, Shop = 0.7 })
 
 return table.freeze({
@@ -74,6 +74,8 @@ return table.freeze({
 			cyan = { "A5FDFF", "42DAFF", "008BFF", "0045AB" },
 			gray = { "F2F4FA", "B4BCCF", "6A738C", "3A4055" }, -- SETTINGS
 			orange = { "FFEC93", "FFB523", "FF6200", "C23400" },
+			green = { "D4FFA0", "6FE03A", "17A636", "0A5A1E" }, -- faixa FREE SKIN
+			ready = { "79D770", "45C738", "3DB131", "349529" }, -- EVOLVE/REBIRTH: mesmo verde da barra (ProgressBarConfig.XpReady)
 			purple = { "F3AEFF", "CE66FF", "872BFF", "5113B6" },
 			pink = { "FFB8FF", "FB53ED", "BF16D7", "7103AF" },
 			skill = { "F9ACFF", "E457FF", "9323F8", "5704BA" },
@@ -97,7 +99,8 @@ return table.freeze({
 	Hud = table.freeze({
 		Ref = 1136,
 		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
-		SkipMinTouch = 56, -- SKIP EVOLVE: diâmetro mínimo desenhado do disco (px)
+		SkipMinLevel = 4, -- SKIP LVL só aparece a partir deste nível (26/12: antes disso o jogador ainda está aprendendo)
+		SkipMinTouch = 56, -- SKIP LVL: diâmetro mínimo desenhado do disco (px)
 		MaxScale = 2.2, -- 26/12: era 1.3, o HUD parava de crescer acima de ~1420 px de altura
 		XpScale = 0.87, -- celular
 		PcXpScale = 0.72, -- PC: painel de XP ~17% menor (mais fino e mais estreito)
@@ -142,8 +145,7 @@ return table.freeze({
 	-- ícones novos (folhas do GPT + renders dos tornados, assets/ui/icons_novos e icons_tornado)
 	Icons = table.freeze({
 		StudTile = "rbxassetid://119754732289586",
-		RebirthArrows = "rbxassetid://79061394684804",
-		Rebirth = "rbxassetid://139495235442928",
+		Rebirth = "rbxassetid://139495235442928", -- único ícone de rebirth do jogo (setas vermelha e branca)
 		XpBoost = "rbxassetid://83365346865503", -- igual ao BuffHud.Icons.Xp (XpBuff2)
 		AttackMouse = "rbxassetid://112522303112608",
 		Crown = "rbxassetid://122647533744052",
@@ -193,7 +195,7 @@ return table.freeze({
 		RowRed = "rbxassetid://108791477376582",
 		RowBlue = "rbxassetid://113494820052116",
 	}),
-	RebirthMenu = table.freeze({ W = 440, H = 373 }),
+	RebirthMenu = table.freeze({ W = 540, H = 560 }),
 	-- arte dos pacotes de skin no SHOP (City ainda sem os modelos 3D das skins)
 	ShopMotion = table.freeze({
 		Enter = 0.36,
@@ -241,8 +243,6 @@ return table.freeze({
 	MinTouch = 44,
 	Margin = 16,
 	TopbarInset = 58,
-	-- botão SKIP EVOLVE (Robux) só aparece depois de tantos segundos na mesma forma (09/12, a calibrar)
-	SkipEvolveAfter = 30,
 	-- "NEW LEVEL!" ao subir de nível: só texto e imagem, sem fundo, no centro da tela (px do mockup do HUD;
 	-- escala = Style.hudScale * Scale, encolhe até não encostar no HUD, nos botões, no anel do analógico e no pulo).
 	-- Layout de cima para baixo: título, nome da forma, imagem da forma, DAMAGE e HP (alturas em px do bloco).
@@ -267,10 +267,10 @@ return table.freeze({
 		HideExtra = table.freeze({ "SprintHud", "CrateStrip" }), -- além de Avoid: ScreenGuis escondidas durante a tela
 		Flash = 0.3, -- transparência mínima do clarão da revelação (1 = sem clarão)
 		Count = 0.7, -- s da contagem de DAMAGE/HP até o valor novo
-		Dim = 0.55, -- transparência do escurecimento da cidade (0 = preto)
+		Dim = 0.4, -- transparência do escurecimento da cidade (0 = preto)
 		DimIn = 0.35,
 		DimOut = 0.7, -- some aos poucos
-		Blur = 10, -- desfoque da cidade (BlurEffect.Size)
+		Blur = 12, -- desfoque da cidade (BlurEffect.Size)
 		SpinSeconds = 14, -- segundos por volta dos raios (um Tween só, sem código por frame)
 		-- anel do analógico em repouso: quadrado no canto de baixo à esquerda, lado = fração do lado menor da tela.
 		-- Só o bloco recebe clique (para pular); evitar a área de toque inteira (UiLayout.touchZones) o deixaria minúsculo.
@@ -347,57 +347,61 @@ return table.freeze({
 		In = 0.25, -- entra deslizando da direita
 		Out = 0.15,
 	}),
-	-- QUESTS. A linha inteira recebe o toque. A barra e o valor ficam em colunas fixas.
+	-- QUESTS + TOP (26/12): dois botões iguais aos do menu. PC: uma barra por quest embaixo deles. Celular: QUESTS
+	-- abre uma janela. Medidas do HUD na régua do menu da esquerda (LowPoly.Cell = lado do botão).
 	QuestHud = table.freeze({
-		W = 238,
-		Title = 21,
-		Head = 39,
-		HeaderH = 37,
-		Row = 53,
-		Gap = 8,
-		Pad = 11,
-		Name = 16,
-		Bar = 24,
-		BarText = 15,
-		Arrow = 24, -- botão de recolher, dentro da faixa do título
-		ArrowPad = 9, -- distância da borda direita
-		Tab = 72, -- recolhido: aba com a seta e o ícone das quests
-		Hit = 44,
-		Ref = 0.49,
-		MinScale = 0.84,
-		PcK = 0.83, -- PC: painel de metas 17% menor
-		PcTop = 14, -- PC: distância do topo (px de design, x escala do HUD)
+		W = 330, -- largura da lista do PC
+		Row = 46,
+		Gap = 10,
+		Icon = 54,
+		Name = 19,
+		Coin = 28,
+		CoinPad = 12,
+		PrizeW = 54,
+		Top = 12, -- PC: distância do topo (px de design, x escala do HUD)
 		TouchTop = 1, -- celular: distância do topo da área segura (px)
-		TouchK = 0.6, -- celular: painel de metas menor (fração da escala normal)
-		TouchMin = 0.6,
-		Slide = 0.2,
-		Icon = 38,
-		Inset = 41,
-		RewardW = 60,
-		PrizeText = 15,
-		PrizeIcon = 26, -- ícone da moeda (Scrap/Gears) ao lado do "+N", dentro da coluna RewardW + 2 LabelInset
-		PrizeGap = 2, -- vão entre nome | "+N" | ícone
-		ScrapSize = 17,
-		Check = 14,
-		Scroll = 36,
-		HeaderGap = 17,
-		Divider = table.freeze({ 114, 213, 255 }),
+		Right = 10, -- px da borda direita (celular: 4)
+		TouchRight = 4,
+		HeaderIcon = "rbxassetid://79273321713601",
+		-- janela do celular (px de design da janela)
+		Window = table.freeze({
+			W = 760,
+			H = 440,
+			Row = 98,
+			Gap = 7,
+			Icon = 64,
+			Name = 18,
+			BarX = 96,
+			BarW = 330,
+			Bar = 34,
+			PrizeX = 500,
+			Coin = 38,
+			ClaimW = 134,
+			ClaimH = 60,
+		}),
 		FillTime = 0.24,
 		ShineTime = 0.74,
 		ShineDelay = 2.1,
 		PulseTime = 0.68,
 		Pulse = 1.075,
-		EnterTime = 0.26,
-		EnterX = 14,
 		Burst = 8,
 		Rise = 46,
 		Flight = 0.53,
 		FlightStep = 0.07,
 		Chips = 3,
 		ChipSize = 21,
-		HeaderPaper = table.freeze({ 255, 223, 154 }),
-		HeaderIcon = "rbxassetid://79273321713601",
-		HeaderSeal = table.freeze({ 255, 50, 69 }),
+		-- nome curto de cada quest na barra do PC
+		Short = table.freeze({
+			Destroy = "BREAK",
+			Props = "SMASH",
+			Orbs = "ORBS",
+			Skills = "SKILL",
+			Pull = "PULL",
+			Evolve = "EVOLVE",
+			XpBar = "XP BAR",
+			Buff = "BUFF ORB",
+			Minutes = "PLAY",
+		}),
 		Icons = table.freeze({
 			Destroy = "rbxassetid://106422234259024",
 			Props = "rbxassetid://105829126141987",
@@ -412,6 +416,17 @@ return table.freeze({
 		Done = table.freeze({ 124, 232, 60 }),
 		Prize = table.freeze({ 255, 211, 110 }),
 	}),
+	-- janela TOP 10 (Ui/TopMenu): PC = abas em cima; celular = abas do lado, cabe mais gente na lista
+	TopMenu = table.freeze({
+		W = 760,
+		H = 440,
+		PcH = 560,
+		Row = 44,
+		Gap = 4,
+		Avatar = 32,
+		Tab = 48,
+		SideTab = 140,
+	}),
 	-- aviso "YOU GOT +N SCRAP/GEARS" ao pegar presente/meta/bônus (Ui/RewardsData): sem caixa, ícone da moeda num
 	-- disco dourado à esquerda e texto com contorno. Camada própria ACIMA das janelas (Menus = 20). Fica logo ABAIXO
 	-- do banner de região (RegionBanner, embaixo do EVOLVE), para os dois nunca se cobrirem.
@@ -419,52 +434,28 @@ return table.freeze({
 		DisplayOrder = 45, -- acima das janelas (20) e da tela de morte (40), abaixo dos números de feedback (50)
 		Seconds = 2.5,
 		Gap = 10, -- px de tela entre o fundo do banner de região e o topo do aviso
-		Disc = 84, -- diâmetro do disco dourado (px de design)
-		IconK = 0.7, -- ícone da moeda = fração do disco
-		Space = 12, -- vão entre o disco e o texto
-		Title = 26, -- "YOU GOT"
+		Disc = 92, -- lado do desenho da moeda (px de design)
+		Space = -6, -- o texto encosta no desenho
 		Line = 40, -- "+50 SCRAP"
-		TitleStroke = 3,
 		LineStroke = 4,
 		Ref = 540, -- lado menor da tela em que a escala é 1
 		MinScale = 0.7,
 		MaxScale = 1.3,
-		Gold = table.freeze({ 255, 211, 110 }), -- cor do "YOU GOT"
-		DiscFill = table.freeze({ 255, 190, 40 }),
-		DiscLight = table.freeze({ 255, 238, 150 }), -- topo do degradê do disco
-		DiscEdge = table.freeze({ 150, 86, 16 }),
-		-- brilhinhas (losangos brancos) nos cantos do quadrado do disco, fora do círculo: { x, y, lado } em fração do disco
-		Sparkles = table.freeze({
-			table.freeze({ 0.88, 0.12, 0.16 }),
-			table.freeze({ 0.1, 0.2, 0.11 }),
-			table.freeze({ 0.92, 0.84, 0.1 }),
-		}),
+		Color = table.freeze({ 116, 240, 79 }), -- verde de prêmio
 	}),
-	-- janela REWARDS (Ui/RewardsMenu): raridade do presente pela posição na fila (cor do cartão + tamanho do ícone)
+	-- janela REWARDS (Ui/RewardsMenu)
 	RewardsMenu = table.freeze({
-		-- cor do cartão por faixa de prêmio: roxo (tema da janela) para tempo/XP/Scrap, laranja com caixa, dourado o maior
-		Band = table.freeze({ Base = "purple", Crate = "orange", Big = "gold" }),
-		-- FREE GIFTS (13/12): o cartão mostra só a imagem do presente (a recompensa vem no aviso ao pegar)
-		Gift = table.freeze({
-			Icon = 52, -- imagem igual em todos, num quadrado th x th (margem igual); o texto fica no resto do cartão
-			Waiting = 0.35, -- transparência da imagem enquanto conta o tempo (apagado)
-			Opened = 0.6, -- transparência do presente já aberto
-			Phase = 0.9, -- defasagem (rad) entre presentes prontos, por posição
-			Speed = 6, -- rad/s do pulso
-			Pulse = 0.12, -- aumento máximo de escala
-			Sway = 6, -- balanço máx. (graus); 0 no tier Low
-			HaloSize = 1.45, -- halo atrás do presente pronto (x imagem)
-			HaloMin = 0.72, -- transparência do halo no ponto mais fraco/forte
-			HaloMax = 0.9,
-			HaloColor = table.freeze({ 255, 226, 110 }),
-		}),
+		Claimed = 0.65, -- transparência do prêmio já pego, atrás do ✓
+		Beat = 1.12, -- pulso do prêmio que dá para pegar
+		-- ao pegar (s): o prêmio salta (Pop), fica (Hold), desce (Leave) e o ✓ carimba (Stamp)
+		Claim = table.freeze({ Flash = 0.35, Pop = 0.28, Hold = 0.4, Leave = 0.3, Stamp = 0.3, Scale = 1.5, Rise = 34 }),
 	}),
 	-- botão do STARTER PACK (City/StarterHud): embaixo das DAILY GOALS (ou ao lado, se não couber acima do SKILL),
-	-- no estilo do SKIP EVOLVE: W x H do botão (px de design), pílula do preço, escala mínima p/ o rótulo ficar >= 12 px
+	-- no estilo do SKIP LVL: W x H do botão (px de design), pílula do preço, escala mínima p/ o rótulo ficar >= 12 px
 	StarterHud = table.freeze({
 		Seconds = 900, -- fica na tela 15 min por entrada no jogo e some
 		TimerSeconds = 30, -- contagem embaixo do botão no final
-		W = 140, -- botão redondo: W = H (mesmas medidas do SKIP EVOLVE)
+		W = 140, -- botão redondo: W = H (mesmas medidas do SKIP LVL)
 		H = 140,
 		Top = 14, -- sobra em cima para o nome, que passa da borda do disco
 		Gap = 8,
@@ -474,17 +465,6 @@ return table.freeze({
 		TouchRaise = 12, -- celular: o ponto-alvo inicial sobe tantos px (a varredura ainda evita tudo)
 		Step = 8, -- passo da varredura (px)
 		Center = table.freeze({ 0.42, 0.28, 0.58, 0.85 }), -- X0,Y0,X1,Y1 em fração da tela: tornado
-	}),
-	-- PODER em cima de cada tornado (City/PowerTags): só ícone e número, dano/s (Tornado.dps, o mesmo DAMAGE da NEW LEVEL).
-	-- Fica logo ABAIXO da etiqueta "LV n" + vida do PvpClient (110x34, centrada no topo do tornado).
-	PowerTag = table.freeze({
-		W = 130,
-		H = 52, -- px fixos na tela (BillboardGui não escala com a distância): ícone em cima, número embaixo
-		IconSize = 28,
-		Below = 1, -- quantas alturas da ficha abaixo do topo do tornado (vão de ~8 px até a etiqueta de nível)
-		MaxDistance = 450, -- studs: longe disso some (custo e poluição)
-		Icon = "rbxassetid://117106869734513", -- ícone da espada. Vazio = espada desenhada
-		Every = 0.25, -- segundos entre atualizações
 	}),
 	-- dicas da tela de morte, em rodízio (só mecânicas que existem no jogo)
 	DeathTips = table.freeze({
@@ -508,10 +488,11 @@ return table.freeze({
 		ReadPerChar = 0.055, -- s por letra nas dicas do guia (60 letras = 3,3 s)
 		Exit = 0.24,
 		Lift = 50,
-		IconSize = 38,
-		IconGap = 6,
-		Color = { 255, 216, 0 }, -- amarelo principal dos avisos (toast, COMING SOON, dicas)
+		IconSize = 120, -- desenho em cima do texto
+		IconGap = 6, -- quanto o desenho entra no texto
+		Color = { 255, 216, 0 }, -- amarelo das dicas; recusa (cadeado) usa Warn.Color
 		OutlineThickness = 4, -- contorno preto (cor em Screens.luau)
+		Warn = { Color = { 255, 45, 45 }, Seconds = 3.5 }, -- "You can't attack players...": vermelho vivo, dá tempo de ler
 	},
 	Combo = { W = 320, H = 60 },
 	TouchPad = 8, -- folga em volta do botão de pulo do celular (px)
@@ -538,8 +519,16 @@ return table.freeze({
 	-- janela aberta (Menu.exclusive): desfoca o jogo e esconde as outras UIs; fechar restaura
 	-- aviso de morte no topo centro (City/KillFeed): px reais
 	KillFeed = table.freeze({ Text = 12, Max = 3, Hold = 4, Fade = 0.4, Gap = 3, MaxW = 288, MinW = 120, Margin = 8 }),
-	-- região na carteira (WindClient): nome grande + "You're here!" em cima do Scrap; px de design (escala da carteira)
-	RegionHud = table.freeze({ H = 56, Name = 36, Icon = "rbxassetid://95284492683774" }),
+	-- região, Scrap e Gears (WindClient): as três linhas com o mesmo ícone e a mesma letra; px de design (escala da
+	-- carteira). Slots = largura de cada uma no celular, lado a lado (soma <= 3 x LowPoly.MobileRow).
+	RegionHud = table.freeze({
+		Icon = "rbxassetid://95284492683774",
+		IconSize = 48,
+		Text = 36,
+		TextX = 54,
+		Line = 52, -- PC: altura de cada linha
+		Slots = table.freeze({ 250, 170, 123 }),
+	}),
 	LabelInset = 6, -- folga para o contorno durante o zoom
 	-- ícones dos botões da esquerda (botão de 96): as artes têm margens opacas diferentes; estes tamanhos deixam as
 	-- cinco com o mesmo tamanho na tela (~66 px de altura) e o mesmo centro, acima do nome
@@ -735,6 +724,6 @@ return table.freeze({
 	}),
 	MenuFocus = table.freeze({
 		Blur = 14, -- BlurEffect.Size
-		Keep = table.freeze({ "RebirthGuide", "TouchGui", "CrateStrip" }), -- ScreenGuis que nunca somem: seta do guia, controles do celular
+		Keep = table.freeze({ "RebirthGuide", "NewCrateGuide", "TouchGui", "CrateStrip", "QuestFx" }), -- ScreenGuis que nunca somem: seta do guia, controles do celular
 	}),
 })

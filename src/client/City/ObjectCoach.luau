@@ -37,7 +37,8 @@ function Coach.read(
 		if policy == nil then nil else policy == false,
 		missing,
 		cost,
-		gears
+		gears,
+		type(data.PurchasedCrates) == "table" and next(data.PurchasedCrates) == nil
 	)
 	if step == "buy" then
 		return step,

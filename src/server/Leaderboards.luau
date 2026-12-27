@@ -6,6 +6,7 @@
 -- shortcut: o servidor desenha as placas por cima da praça que o cliente monta; nome do jogador com cache (sem reler).
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -65,6 +66,16 @@ local function addStats(player: Player)
 		end
 	end
 	stats.Parent = player
+end
+
+-- Kills de antes desta sessão: a janela TOP 10 soma com SessionKills na linha YOU. Falhou = a linha não aparece.
+local function loadKills(player: Player)
+	local ok, saved = pcall(function()
+		return stores.Kills:GetAsync(tostring(player.UserId))
+	end)
+	if ok then
+		player:SetAttribute(CFG.KillsAttribute, tonumber(saved) or 0)
+	end
 end
 
 local function flush(player: Player)
@@ -262,26 +273,42 @@ local function makeBoard(parent: Instance, title: string, base: CFrame): { Row }
 	return rows
 end
 
-local function refresh(store: OrderedDataStore, rows: { Row })
+local function refresh(stat: string, store: OrderedDataStore, rows: { Row })
 	local ok, page = pcall(function()
-		return store:GetSortedAsync(false, CFG.Top):GetCurrentPage()
+		return store:GetSortedAsync(false, CFG.Top + #CFG.Hidden):GetCurrentPage() -- sobra para as contas escondidas
 	end)
 	if not ok then
 		return -- mantém o que já está na placa
 	end
+	local shown = {}
+	for _, entry in page do
+		if not table.find(CFG.Hidden, tonumber(entry.key) or 0) then
+			table.insert(shown, entry)
+		end
+	end
+	local list = {}
 	for i, row in rows do
-		local entry = page[i]
+		local entry = shown[i]
 		local id = if entry then tonumber(entry.key) else nil
 		row.Name.Text = if id then nameOf(id) elseif i == 1 then "No one yet" else ""
 		row.Value.Text = if id then LeaderboardMath.short(entry.value) else ""
 		row.Avatar.Image = if id then `rbxthumb://type=AvatarHeadShot&id={id}&w=150&h=150` else ""
+		if id then
+			table.insert(list, { Id = id, Name = row.Name.Text, Value = entry.value })
+		end
 	end
+	-- a mesma lista da placa, para a janela TOP 10 (client/Ui/TopMenu)
+	ReplicatedStorage:SetAttribute(CFG.Attribute .. stat, HttpService:JSONEncode(list))
 end
 
 function Leaderboards.start()
-	Players.PlayerAdded:Connect(addStats)
-	for _, player in Players:GetPlayers() do
+	local function join(player: Player)
 		addStats(player)
+		task.spawn(loadKills, player)
+	end
+	Players.PlayerAdded:Connect(join)
+	for _, player in Players:GetPlayers() do
+		join(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		flush(player)
@@ -319,14 +346,17 @@ function Leaderboards.start()
 			local x, z = LeaderboardMath.spot(safe, CFG.Ring, board.Angle)
 			-- de frente para o centro da praça
 			local base = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(cx, y, cz))
-			table.insert(boards, { Store = stores[board.Stat], Rows = makeBoard(folder, board.Title, base) })
+			table.insert(
+				boards,
+				{ Stat = board.Stat, Store = stores[board.Stat], Rows = makeBoard(folder, board.Title, base) }
+			)
 		end
 		local last = -math.huge
 		while true do
 			if os.clock() - last >= CFG.RefreshSeconds then
 				last = os.clock()
 				for _, board in boards do
-					refresh(board.Store, board.Rows)
+					refresh(board.Stat, board.Store, board.Rows)
 				end
 			end
 			task.wait(CFG.FlushSeconds)

@@ -24,6 +24,33 @@ function AdminDrop.reward(
 	return if roll() < 0.5 then "XpBar" else "XpBuff"
 end
 
+-- As chances de `reward` para mostrar antes da compra; somam 1.
+function AdminDrop.odds(
+	cfg: { DropChance: number, GearChance: number },
+	owned: boolean,
+	scrapOpen: boolean,
+	gearsOpen: boolean
+): { { Kind: Kind, Chance: number } }
+	local out: { { Kind: Kind, Chance: number } } = {}
+	local left = 1
+	if not owned then
+		table.insert(out, { Kind = "Object", Chance = cfg.DropChance })
+		left -= cfg.DropChance
+	end
+	if gearsOpen then
+		local gears = left * cfg.GearChance
+		table.insert(out, { Kind = "Gears", Chance = gears })
+		left -= gears
+	end
+	if scrapOpen then
+		table.insert(out, { Kind = "Scrap", Chance = left })
+	else
+		table.insert(out, { Kind = "XpBar", Chance = left / 2 })
+		table.insert(out, { Kind = "XpBuff", Chance = left / 2 })
+	end
+	return out
+end
+
 -- Anel do tubarão, igual para o servidor inteiro: qual volta é (0, 1, ...) e quanto dela já encheu (0..1).
 function AdminDrop.cycle(start: number, full: number, now: number): (number, number)
 	local turns = math.max(now - start, 0) / full

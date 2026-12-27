@@ -46,13 +46,10 @@ export type Snapshot = {
 		Claimable: boolean,
 		CanClaim: boolean,
 		Cards: { { Icon: string, Short: string } },
-		TodayText: string,
-		TomorrowText: string,
 	},
 	Gifts: { Rewards.Gift },
-	GiftPrize: { string },
+	GiftShort: { string }, -- "200", "1.5x" ou "" (caixa: só a imagem)
 	GiftIcon: { [number]: string }, -- ícone do prêmio: arte da caixa, do buff de XP ou do Scrap
-	GiftBand: { [number]: string }, -- "Base" | "Crate" | "Big" (cor do cartão)
 	Next: Rewards.Gift?,
 	Goals: { Goal },
 	Bonus: { Ready: boolean, Claimed: boolean, Prize: string }?,
@@ -79,29 +76,6 @@ local function level(): number
 	return (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 end
 
--- Ícone, texto do card e frase do prêmio de um dia do login.
-local function loginDay(day: number, mult: number): (string, string, string)
-	local prize = Wind.loginPrize(WindConfig :: any, day, mult)
-	local buff = prize.Buff
-	if buff then
-		local icons = UiConfig.BuffHud.Icons
-		local icon = if buff.Mult < 2 then icons.XpLow else icons.Xp
-		return icon, `{buff.Mult}x {math.floor(buff.Seconds / 60)}MIN`, Rewards.buffText(buff)
-	end
-	for _, crate in WindConfig.Crates do
-		if crate.Id == prize.Crate then
-			local name = if prize.Count > 1 then `{prize.Count}x {crate.Name}` else crate.Name
-			if prize.Scrap > 0 then
-				local art = if prize.Count > 1 then MonetizationConfig.Icons.AirportCrate2 else crate.Icon
-				return art, `x{prize.Count} +{prize.Scrap}`, `{name} + {prize.Scrap} SCRAP`
-			end
-			return crate.Icon, "CRATE", name
-		end
-	end
-	local pile = if prize.Scrap / mult < RewardsConfig.BigScrap then "ScrapSmall" else "ScrapBig"
-	return MonetizationConfig.Icons[pile], `{prize.Scrap}`, `{prize.Scrap} SCRAP`
-end
-
 -- Ícone do prêmio (presente/toast): arte da caixa, senão o ícone do buff de XP, senão o do Scrap; nil = nenhum.
 local function prizeIcon(prize: any): string?
 	for _, crate in WindConfig.Crates do
@@ -120,6 +94,19 @@ local function prizeIcon(prize: any): string?
 	return if (prize.XpBar or 0) > 0 then UiConfig.BuffHud.Icons.Xp else nil -- XP puro: sem buff, sem caixa
 end
 
+-- Ícone e número curto do prêmio de um dia do login.
+local function loginDay(day: number, mult: number): (string, string)
+	local prize = Wind.loginPrize(WindConfig :: any, day, mult)
+	local art = MonetizationConfig.Icons
+	local icon = prizeIcon(prize) or art.Gift
+	if prize.Crate and prize.Count > 1 then
+		icon = art.AirportCrate2
+	elseif icon == art.ScrapSmall and prize.Scrap / mult >= RewardsConfig.BigScrap then
+		icon = art.ScrapBig
+	end
+	return icon, Rewards.short(prize)
+end
+
 function RewardsData.snapshot(): Snapshot
 	local s = decode("Retention")
 	local perks = decode("Perks")
@@ -131,13 +118,10 @@ function RewardsData.snapshot(): Snapshot
 			Claimable = false,
 			CanClaim = false,
 			Cards = {},
-			TodayText = "",
-			TomorrowText = "",
 		},
 		Gifts = {},
-		GiftPrize = {},
+		GiftShort = {},
 		GiftIcon = {},
-		GiftBand = {},
 		Next = nil,
 		Goals = {},
 		Bonus = nil,
@@ -154,8 +138,7 @@ function RewardsData.snapshot(): Snapshot
 	for i, gift in s.Gifts or {} do
 		unlock[i] = gift.Minutes * 60
 		claimed[i] = gift.Claimed == true
-		snapshot.GiftPrize[i] = Rewards.prizeText(gift.XpBar, gift.Scrap, gift.Buff, gift.Crate, gift.Gears)
-		snapshot.GiftBand[i] = if i == #s.Gifts then "Big" elseif gift.Crate then "Crate" else "Base"
+		snapshot.GiftShort[i] = Rewards.short(gift)
 		local icon = prizeIcon(gift)
 		if icon then
 			snapshot.GiftIcon[i] = icon
@@ -195,8 +178,6 @@ function RewardsData.snapshot(): Snapshot
 			local icon, short = loginDay(d, mult)
 			cards[d] = { Icon = icon, Short = short }
 		end
-		local _, _, todayText = loginDay(login.Day, mult)
-		local _, _, tomorrowText = loginDay(login.TomorrowDay, mult)
 		local hp = localPlayer:GetAttribute("Hp")
 		local alive = localPlayer:GetAttribute("InMatch") == true and type(hp) == "number" and hp > 0
 		local hasBuff = Wind.loginPrize(WindConfig :: any, login.Day, mult).Buff ~= nil
@@ -206,8 +187,6 @@ function RewardsData.snapshot(): Snapshot
 			Claimable = login.Claimed ~= true,
 			CanClaim = Rewards.dailyCanClaim(login.Claimed == true, hasBuff, alive),
 			Cards = cards,
-			TodayText = todayText,
-			TomorrowText = tomorrowText,
 		}
 	end
 	snapshot.PrizeCount = Rewards.prizeCount({
@@ -354,7 +333,6 @@ local function toastLabel(parent: Instance, order: number, size: number, color: 
 	label.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	label.TextSize = size
 	label.TextColor3 = color
-	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.LayoutOrder = order
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.new(0, 0, 0)
@@ -390,7 +368,7 @@ local function renderGot(info: any)
 	local hasScrap = (info.Scrap or 0) > 0
 	local hasGears = (info.Gears or 0) > 0
 	if info.Crate then
-		table.insert(lines, "CRATE")
+		table.insert(lines, "+1 CRATE")
 	end
 	if (info.XpBar or 0) > 0 then
 		table.insert(lines, `+{math.floor(info.XpBar * 100 + 0.5)}% XP`)
@@ -420,7 +398,7 @@ local function renderGot(info: any)
 		gui.DisplayOrder = look.DisplayOrder
 		gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		-- linha: [disco com ícone] [YOU GOT / +50 SCRAP], centrada na tela, tamanho automático (sem caixa)
+		-- desenho da moeda em cima e "+50 SCRAP" embaixo (26/12), centrados na tela, tamanho automático (sem caixa)
 		local row = Instance.new("Frame")
 		row.Name = "Row"
 		row.AnchorPoint = Vector2.new(0.5, 0)
@@ -429,8 +407,7 @@ local function renderGot(info: any)
 		row.BackgroundTransparency = 1
 		row.Parent = gui
 		local rowList = Instance.new("UIListLayout")
-		rowList.FillDirection = Enum.FillDirection.Horizontal
-		rowList.VerticalAlignment = Enum.VerticalAlignment.Center
+		rowList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		rowList.SortOrder = Enum.SortOrder.LayoutOrder
 		rowList.Padding = UDim.new(0, look.Space)
 		rowList.Parent = row
@@ -441,57 +418,21 @@ local function renderGot(info: any)
 		local disc = Instance.new("Frame")
 		disc.Name = "Disc"
 		disc.Size = UDim2.fromOffset(look.Disc, look.Disc)
-		disc.BackgroundColor3 = Color3.new(1, 1, 1)
+		disc.BackgroundTransparency = 1
 		disc.LayoutOrder = 1
 		disc.Parent = row
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = disc
-		local shine = Instance.new("UIGradient")
-		shine.Rotation = 90
-		shine.Color = ColorSequence.new(rgb(look.DiscLight), rgb(look.DiscFill))
-		shine.Parent = disc
-		local rim = Instance.new("UIStroke")
-		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		rim.Color = rgb(look.DiscEdge)
-		rim.Thickness = 4
-		rim.Parent = disc
 		local icon = Instance.new("ImageLabel")
 		icon.Name = "Icon"
 		icon.BackgroundTransparency = 1
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
-		icon.Size = UDim2.fromScale(look.IconK, look.IconK)
+		icon.Size = UDim2.fromScale(1, 1)
 		icon.ScaleType = Enum.ScaleType.Fit
 		icon.ZIndex = 2
 		icon.Parent = disc
-		for _, spark in look.Sparkles do -- losangos brancos dentro do quadrado do disco (não aumentam o retângulo)
-			local dot = Instance.new("Frame")
-			dot.Name = "Sparkle"
-			dot.AnchorPoint = Vector2.new(0.5, 0.5)
-			dot.Position = UDim2.fromScale(spark[1], spark[2])
-			dot.Size = UDim2.fromScale(spark[3], spark[3])
-			dot.Rotation = 45
-			dot.BackgroundColor3 = Color3.new(1, 1, 1)
-			dot.BorderSizePixel = 0
-			dot.ZIndex = 3
-			dot.Parent = disc
-		end
 		toastDisc = disc
 		toastIcon = icon
-		local column = Instance.new("Frame")
-		column.Name = "Text"
-		column.AutomaticSize = Enum.AutomaticSize.XY
-		column.Size = UDim2.new()
-		column.BackgroundTransparency = 1
-		column.LayoutOrder = 2
-		column.Parent = row
-		local columnList = Instance.new("UIListLayout")
-		columnList.SortOrder = Enum.SortOrder.LayoutOrder
-		columnList.Parent = column
-		local title = toastLabel(column, 1, look.Title, rgb(look.Gold), look.TitleStroke)
-		title.Text = "YOU GOT"
-		toastBody = toastLabel(column, 2, look.Line, Color3.new(1, 1, 1), look.LineStroke)
+		toastBody = toastLabel(row, 2, look.Line, rgb(look.Color), look.LineStroke)
 		gui.Enabled = false
 		gui.Parent = localPlayer:WaitForChild("PlayerGui")
 		toastGui = gui
@@ -508,7 +449,7 @@ local function renderGot(info: any)
 	local view = if camera then camera.ViewportSize else gui.AbsoluteSize
 	if toastFit and toastBody and toastRow and toastDisc and toastIcon then
 		local full = math.clamp(math.min(view.X, view.Y) / look.Ref, look.MinScale, look.MaxScale)
-		toastFit.Scale = Style.compact(full, UiConfig.MinText / look.Title)
+		toastFit.Scale = Style.compact(full, UiConfig.MinText / look.Line)
 		toastBody.Text = table.concat(lines, "\n")
 		-- ícone da moeda do prêmio (Scrap primeiro); sem moeda: o da caixa ou do buff (presentes); só XP fica sem disco
 		local art = if hasScrap
@@ -518,7 +459,18 @@ local function renderGot(info: any)
 		toastDisc.Visible = art ~= nil
 		toastIcon.Image = art or ""
 		showCurrencyBurst(toastDisc, hasScrap or hasGears, look.Seconds)
-		toastRow.Position = UDim2.new(0.5, 0, 0, toastTop(gui))
+		-- com a janela REWARDS aberta, o aviso sobe para cima dela (não cobre os dias)
+		local menus = gui.Parent and gui.Parent:FindFirstChild("Menus")
+		local rewards = menus and menus:FindFirstChild("REWARDS")
+		local top = toastTop(gui)
+		if rewards and rewards:IsA("GuiObject") and rewards.Visible then
+			local above = rewards.AbsolutePosition.Y
+				- gui.AbsolutePosition.Y
+				- (look.Disc + #lines * look.Line * 1.2) * toastFit.Scale
+				- look.Gap
+			top = math.max(above, 0)
+		end
+		toastRow.Position = UDim2.new(0.5, 0, 0, top)
 		toastRow.Visible = true
 	end
 	gui.Enabled = true

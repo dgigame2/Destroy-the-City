@@ -70,7 +70,7 @@ return function(t)
 		t.truthy(def.Hit == nil) -- a mesma zona para desenho e dano
 		for _, casterRadius in { 5, 12, 27 } do
 			local moving = Skills.zones(def, duration, 0, 0, 0, 0, 1, 0, casterRadius)[1]
-			near(moving.R, casterRadius * 1.2)
+			near(moving.R, casterRadius * 1.4)
 			near(moving.X, casterRadius * 6.875)
 			for _, bank in { Frames24, Visual.Frames } do
 				for _, frame in bank do

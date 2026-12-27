@@ -44,15 +44,15 @@ local function text(parent: Instance, size: UDim2, position: UDim2, color: Color
 	label.FontFace = FONT
 	label.TextScaled = true
 	label.TextColor3 = color
-	label.TextXAlignment = Enum.TextXAlignment.Left
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness = 4
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = label
 	label.Parent = parent
 	return label
 end
 
--- ícone à esquerda e texto à direita; `sub` = segunda linha
+-- desenho grande em cima e texto embaixo (26/12); `sub` = segunda linha
 local function card(parent: Instance, y: number, w: number, h: number, color: Color3, sub: boolean): Card
 	local root = Instance.new("CanvasGroup")
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -69,18 +69,13 @@ local function card(parent: Instance, y: number, w: number, h: number, color: Co
 	holder.Parent = root
 	local icon = Instance.new("ImageLabel")
 	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.fromScale(1, 1)
-	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	icon.Size = UDim2.fromScale(1, 0.56)
+	icon.ScaleType = Enum.ScaleType.Fit
 	icon.Parent = holder
-	local left = h * 0.86 + 8
-	local title = text(
-		holder,
-		UDim2.new(1, -left, if sub then 0.54 else 0.9, 0),
-		UDim2.new(0, left, if sub then 0 else 0.05, 0),
-		color
-	)
+	local title = text(holder, UDim2.fromScale(1, if sub then 0.26 else 0.42), UDim2.fromScale(0, 0.54), color)
+	title.ZIndex = 2
 	local second = if sub
-		then text(holder, UDim2.new(1, -left, 0.44, 0), UDim2.new(0, left, 0.56, 0), Color3.new(1, 1, 1))
+		then text(holder, UDim2.fromScale(1, 0.18), UDim2.fromScale(0, 0.82), Color3.new(1, 1, 1))
 		else nil
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
@@ -93,7 +88,7 @@ local function scaleNow(): number
 	return math.clamp((if camera then camera.ViewportSize.Y else 720) / 720, C.MinScale, C.MaxScale)
 end
 
--- Altura do cartão grande: C.NewsY, ou logo abaixo do FREE SKIN quando ele está no caminho (celular).
+-- Altura do cartão grande: C.CardY, ou logo abaixo do FREE SKIN quando ele está no caminho (celular).
 local function newsY(): number
 	local menu = localPlayer.PlayerGui:FindFirstChild("MenuButtons")
 	local badge = menu and menu:FindFirstChild("FreeSkin", true)
@@ -103,10 +98,10 @@ local function newsY(): number
 		local at = badge.AbsolutePosition - origin.AbsolutePosition
 		local half = C.NewsW * k / 2
 		if at.X < view.X / 2 + half and at.X + badge.AbsoluteSize.X > view.X / 2 - half then
-			return math.max(C.NewsY, (at.Y + badge.AbsoluteSize.Y * 1.12 + C.NewsH * k / 2) / view.Y)
+			return math.max(C.CardY, (at.Y + badge.AbsoluteSize.Y * 1.12 + C.NewsH * k / 2) / view.Y)
 		end
 	end
-	return C.NewsY
+	return C.CardY
 end
 
 -- Mostra o cartão por `seconds`; no fim ele sobe para `goal` (Y na tela) encolhendo e some.
@@ -206,7 +201,7 @@ function BigNotice.init()
 	screen.DisplayOrder = 26 -- acima do escurecimento da seta (RebirthGuide 25); com janela aberta a tela toda some
 	screen.ScreenInsets = Enum.ScreenInsets.None
 	screen.Parent = localPlayer:WaitForChild("PlayerGui")
-	newsCard = card(screen, C.NewsY, C.NewsW, C.NewsH, Color3.new(1, 1, 1), true)
+	newsCard = card(screen, C.CardY, C.NewsW, C.NewsH, Color3.new(1, 1, 1), true)
 	for _, item in early do
 		BigNotice.show(item.Icon, item.Title, item.Sub, item.Color)
 	end

@@ -48,6 +48,26 @@ return function(t)
 		t.equal(Perks.sanitize(cfg, { BoostLeft = 1e12 }).BoostLeft, cfg.Starter.BoostSeconds * 10)
 	end)
 
+	t.test("Scrap de Robux: a marca fica no save, Starter antigo conta e a troca por 2x XP não dá menos", function()
+		t.equal(Perks.sanitize(cfg, {}).PaidScrap, false)
+		t.equal(Perks.sanitize(cfg, { PaidScrap = true }).PaidScrap, true)
+		t.equal(Perks.sanitize(cfg, { Starter = true }).PaidScrap, true) -- save de antes do campo
+		t.equal(Perks.sanitize(cfg, { Starter = true, PaidScrap = false }).PaidScrap, false) -- recebeu em 2x XP
+		t.equal(Perks.scrapAsBoost(cfg, cfg.XpBoost.Scrap), cfg.XpBoost.Seconds)
+		t.equal(Perks.scrapAsBoost(cfg, 1), 1)
+	end)
+
+	t.test("3x XP do Starter sem Scrap vale no lugar do 2x, fica no save e não passa de um pacote", function()
+		local data = Perks.new()
+		data.BoostLeft, data.TripleLeft = 10, 10
+		t.near(Perks.compute(cfg, data, {}).Xp, 3)
+		data.TripleLeft = 0
+		t.near(Perks.compute(cfg, data, {}).Xp, 2)
+		t.equal(Perks.sanitize(cfg, {}).TripleLeft, 0)
+		t.equal(Perks.sanitize(cfg, { TripleLeft = 700 }).TripleLeft, 700)
+		t.equal(Perks.sanitize(cfg, { TripleLeft = 1e12 }).TripleLeft, cfg.Starter.NoScrapBoost.Seconds)
+	end)
+
 	t.test("Boost x2 XP pago multiplica por cima de tudo e soma tempo até o teto", function()
 		local data = Perks.new()
 		data.Forever = 2 -- 3x

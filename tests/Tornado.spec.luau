@@ -4,6 +4,15 @@ local cfg = require("../src/shared/Config/TornadoConfig")
 local BASE, TOP = cfg.MaxLevels[1], cfg.MaxLevels[#cfg.MaxLevels]
 
 return function(t)
+	t.test("tamanho de pessoas/orbs: cresce de leve com o raio e muda aos poucos", function()
+		local w = cfg.WorldScale
+		t.near(Tornado.worldScale(cfg, cfg.Radius.Base), w.Min)
+		t.near(Tornado.worldScale(cfg, cfg.Infinite.Radius.Max), w.Max)
+		t.truthy(Tornado.worldScale(cfg, 20) < Tornado.worldScale(cfg, 56))
+		t.near(Tornado.approach(1.3, 0.85, 0.04), 1.26)
+		t.near(Tornado.approach(1, 1.01, 0.04), 1.01)
+	end)
+
 	t.test("xpMult: compras, amigos e eventos multiplicam o bônus de rebirth e objetos", function()
 		local base = Tornado.xpBonus(cfg, 2)
 		t.near(Tornado.xpMult(cfg, 2, 0), base)
@@ -111,7 +120,7 @@ return function(t)
 		t.equal(Tornado.addXp(xp, -xp - 1), xp)
 	end)
 
-	t.test("skip evolve: pula para o 1º nível da próxima forma, só se o rebirth já libera", function()
+	t.test("revive & evolve: pula para o 1º nível da próxima forma, só se o rebirth já libera", function()
 		local second = cfg.Forms[2].From
 		t.equal(Tornado.skipTarget(cfg, 1, 0), second)
 		t.equal(Tornado.skipTarget(cfg, second, 0), cfg.Forms[3].From)
@@ -262,21 +271,37 @@ return function(t)
 	end)
 
 	t.test("skipPlan: evolui, enche a barra ou avisa que não há o que entregar", function()
-		local plan = Tornado.skipPlan(cfg, 1, 0, 0)
+		local plan = Tornado.skipPlan(cfg, 1, 0, 0, true)
 		t.equal(plan.Kind, "Evolve")
 		t.equal(plan.Target, Tornado.skipTarget(cfg, 1, 0))
 		-- última forma liberada pelos rebirths atuais: enche a barra; barra já cheia = nada (Scrap)
 		local level = BASE
 		local blocked = Tornado.skipTarget(cfg, level, 0) == nil
 		if blocked then
-			local fill = Tornado.skipPlan(cfg, level, 0, 0)
+			local fill = Tornado.skipPlan(cfg, level, 0, 0, true)
 			t.equal(fill.Kind, "Fill")
 			t.equal(fill.Xp, Tornado.xpToNext(cfg, level))
-			t.equal(Tornado.skipPlan(cfg, level, Tornado.xpToNext(cfg, level), 0).Kind, "None")
+			t.equal(Tornado.skipPlan(cfg, level, Tornado.xpToNext(cfg, level), 0, true).Kind, "None")
 		end
 		local last = Tornado.maxLevel(cfg, Tornado.maxRebirths(cfg))
 		local full = Tornado.xpToNext(cfg, last)
 		t.equal(Tornado.skipPlan(cfg, last, full, Tornado.maxRebirths(cfg)).Kind, "None")
+	end)
+
+	t.test("skip lvl: aparece em todo nível e sobe 1; no máximo do rebirth enche a barra e some", function()
+		local last = Tornado.maxRebirths(cfg)
+		for rebirths = 0, last do
+			local top = Tornado.maxLevel(cfg, rebirths)
+			for level = 1, top - 1 do
+				local plan = Tornado.skipPlan(cfg, level, 0, rebirths)
+				t.equal(plan.Kind, "Evolve")
+				t.equal(plan.Target, level + 1)
+				t.truthy(Tornado.skipOffered(cfg, level, 0, rebirths))
+			end
+			t.equal(Tornado.skipPlan(cfg, top, 0, rebirths).Kind, "Fill")
+			t.equal(Tornado.skipOffered(cfg, top, 0, rebirths), rebirths < last) -- no fim do jogo não há o que vender
+			t.falsy(Tornado.skipOffered(cfg, top, Tornado.xpToNext(cfg, top), rebirths))
+		end
 	end)
 
 	t.test("níveis infinitos: depois do 24 a barra dobra, raio e velocidade crescem devagar até o teto", function()

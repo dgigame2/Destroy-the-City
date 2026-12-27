@@ -55,6 +55,11 @@ local function formatted(amount: number): string
 	return string.reverse((string.gsub(grouped, ",$", "")))
 end
 
+-- Conta restrita (item aleatório pago): o servidor troca o Scrap e o 2x XP do pacote por NoScrapBoost (Grants).
+local function noPaidScrap(): boolean
+	return Players.LocalPlayer:GetAttribute("PaidRandomRestricted") == true
+end
+
 local function benefits(): { Benefit }
 	local pack = MonetizationConfig.Starter
 	local rebirths = (Players.LocalPlayer:GetAttribute("Rebirths") :: number?) or 0
@@ -63,13 +68,16 @@ local function benefits(): { Benefit }
 	local slot: Benefit = if Perks.starterRebirth(rebirths) > rebirths
 		then { Icon = icons.SlotPlus, Value = "REBIRTH 1", Detail = slots }
 		else { Icon = icons.SlotPlus, Value = `+{pack.Slots} SLOT{plural}`, Detail = "OBJECTS" }
-	return {
-		{ Icon = icons.Scrap, Value = formatted(pack.Scrap), Detail = "SCRAP" },
+	local rest: { Benefit } = {
 		{ Icon = icons.Gear, Value = formatted(pack.Gears), Detail = "GEARS" },
 		{ Icon = icons.Barrel, Value = `{pack.Stars}+ STARS`, Detail = string.upper(pack.Object) },
 		slot,
 		{ Icon = icons.NameTag, Value = pack.Label, Detail = "NAME TAG" },
 	}
+	if not noPaidScrap() then
+		table.insert(rest, 1, { Icon = icons.Scrap, Value = formatted(pack.Scrap), Detail = "SCRAP" })
+	end
+	return rest
 end
 
 local function left(
@@ -125,10 +133,14 @@ end
 
 local function boost(card: Frame, x: number, y: number, w: number, h: number): ImageLabel
 	local pack = MonetizationConfig.Starter
+	local mult, seconds = pack.BoostMult, pack.BoostSeconds
+	if noPaidScrap() then
+		mult, seconds = pack.NoScrapBoost.Mult, pack.NoScrapBoost.Seconds
+	end
 	local banner = Menu.frame(card, x, y, w, h)
 	local icon = Menu.icon(banner, icons.Xp, 36, h / 2, 47)
-	left(banner, 69, 18, w - 69, `{pack.BoostMult}x XP BOOST`, 22, BOOST_INK, 27)
-	left(banner, 69, 43, w - 69, `{pack.BoostSeconds // 60} MIN OF PLAYTIME`, 13, LIGHT, 19)
+	left(banner, 69, 18, w - 69, `{mult}x XP BOOST`, 22, BOOST_INK, 27)
+	left(banner, 69, 43, w - 69, `{seconds // 60} MIN OF PLAYTIME`, 13, LIGHT, 19)
 	return icon
 end
 

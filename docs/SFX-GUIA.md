@@ -50,7 +50,7 @@ Sons em uso:
 | Levar dano | `Hurt` / `TornadoJuice.luau:133` | OUCH | 0.35 | 0.8 ± 0.08 |
 | Skill começa | `SkillCast` / `SkillFx.luau:353` | `rbxasset://sounds/swoosh.wav` | 0.5 | 0.65 ± 0.06 |
 | Skill explode no fim | `SkillBurst` / `SkillFx.luau:389` | BOOM | 0.7 | 0.8, menor com skill mais forte |
-| Buff de objeto do vento | `WindFx` / `WindClient.luau:209` | `electronicpingshort.wav` | 0.25 | 0.7 ± 0.08 |
+| Skill de um object | `SfxConfig.Objects[id]` / `WindClient.onFx` | um som por tipo de object (`ObjectSplat`, `ObjectMoo`...), Pro Sound Effects, 25/12 | ver Config | |
 | Coletar orb | `OrbClient.luau:207` | BUBBLE (0.45, pitch 1.5) + `swoosh.wav` (0.18, pitch 1.6) | | tier: 1 / 0.85 / 0.7; sobe na sequência |
 | Pessoas em pânico | `CrowdClient.luau:487` | `rbxassetid://9114012583` "Crowd Panic 2" (Pro Sound Effects, licenciado pelo Roblox) | 0.08–0.9 pela distância | |
 | Vento do tornado (loop) | `TornadoJuice.luau:72` | `rbxasset://sounds/action_falling.ogg` | 0.12 → 0.45 com o nível | 1.15 → 0.7 com o nível |

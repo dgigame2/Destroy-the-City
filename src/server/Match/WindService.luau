@@ -430,6 +430,18 @@ local function allowed(player: Player): boolean
 	return RateLimit.take(bucket, os.clock())
 end
 
+-- Quem quer saber (métricas): ("Crate", id da caixa), ("Equip", id) e ("Upgrade", id).
+local actListeners: { (Player, string, string) -> () } = {}
+function WindService.onAct(callback: (Player, string, string) -> ())
+	table.insert(actListeners, callback)
+end
+
+local function acted(player: Player, action: string, id: string)
+	for _, callback in actListeners do
+		task.spawn(callback, player, action, id)
+	end
+end
+
 local function crate(player: Player, id: unknown, count: unknown): (boolean, any)
 	local w = PlayerData.wind(player)
 	if w == nil or type(id) ~= "string" or type(count) ~= "number" or not allowed(player) then
@@ -438,8 +450,8 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	if not unlocked(player) then
 		return false, `Unlocks at Rebirth {cfg.UnlockRebirths}`
 	end
-	if PaidRandom.restricted(player) then
-		return false, "Crates are not available for you" -- política do Roblox (item aleatório pago); sem resposta = bloqueia
+	if PaidRandom.cratesBlocked(player) then
+		return false, WindConfig.CrateBlocked -- política do Roblox: conta restrita com Scrap de Robux
 	end
 	local rolls = {}
 	for i = 1, cfg.BuyMany do
@@ -449,6 +461,7 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	if ok then
 		PlayerData.publishWind(player)
 		task.spawn(PlayerData.save, player)
+		acted(player, "Crate", id)
 	end
 	return ok, result
 end
@@ -482,6 +495,7 @@ local function autoOpen(player: Player, id: string)
 		if ok then
 			PlayerData.publishWind(player)
 			Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, id, result)
+			acted(player, "Crate", id)
 		else
 			state = "wait" -- não dá para pagar o lote (BUY 3): é falta de Scrap
 		end
@@ -515,8 +529,8 @@ local function autoCrate(player: Player, id: unknown, amount: unknown): (boolean
 	if not PerkService.hasPass(player, "AutoCrate") then
 		return false, "AUTO OPEN pass needed"
 	end
-	if PaidRandom.restricted(player) then
-		return false, "Crates are not available for you"
+	if PaidRandom.cratesBlocked(player) then
+		return false, WindConfig.CrateBlocked
 	end
 	local state = Wind.autoCrateState(cfg, w, id, rebirthsOf(player))
 	if state == "stop" then
@@ -547,6 +561,9 @@ local function equip(player: Player, id: unknown): (boolean, string)
 			rt(player).Income = nil
 		end
 		PlayerData.publishWind(player)
+		if table.find(w.Equipped, id) then
+			acted(player, "Equip", id)
+		end
 	end
 	return ok, reason
 end
@@ -569,6 +586,7 @@ local function star(player: Player, id: unknown): (boolean, string, Wind.Owned?)
 	PlayerData.markOnboarding(player, "GearUpgrade")
 	PlayerData.publishWind(player)
 	task.spawn(PlayerData.save, player)
+	acted(player, "Upgrade", id)
 	return true, reason, snapshot
 end
 

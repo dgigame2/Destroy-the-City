@@ -152,10 +152,11 @@ local function canFight(victim: Player, attacker: Player): boolean
 	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now(), rebirthsA, rebirthsV) then
 		return true
 	end
-	notice(
-		attacker,
-		`You can't attack players more than {pcfg.LevelGap} levels or {pcfg.RebirthGap} rebirths away from you!`
-	)
+	-- só o motivo que barrou (o cliente pinta pelo começo do texto: InterfaceController)
+	local gap = if math.abs(rebirthsA - rebirthsV) > pcfg.RebirthGap
+		then `{pcfg.RebirthGap} rebirths`
+		else `{pcfg.LevelGap} levels`
+	notice(attacker, `You can't attack players more than {gap} away from you!`)
 	return false
 end
 

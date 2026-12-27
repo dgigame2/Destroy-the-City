@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
@@ -34,6 +35,16 @@ local YELLOW = Color3.fromRGB(255, 228, 90)
 local BuffHud = {}
 
 local localPlayer = Players.LocalPlayer
+local openOffer: ((name: string, id: number) -> ())? = nil
+
+-- Abre a janela de compra do buff `name` (OrbConfig.Tiers) sem encostar na orb: clique na faixa (OrbStrip).
+function BuffHud.offer(name: string)
+	for _, product in ProductConfig do
+		if product.Key == name and openOffer then
+			openOffer(name, product.ProductId)
+		end
+	end
+end
 
 local function tierByName(name: string): any
 	for _, tier in OrbConfig.Tiers do
@@ -192,39 +203,43 @@ function BuffHud.init()
 			end
 		end)
 	end
+	local function offer(name: string, id: number)
+		local tier = tierByName(name)
+		local function decline() -- orb rara sem compra: o servidor devolve ao chão (ignora se não era ela)
+			Remotes.event(Remotes.Names.Events.OrbDecline):FireServer()
+		end
+		if
+			localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+			or not tier
+			or type(id) ~= "number"
+			or id <= 0
+		then
+			decline()
+			return
+		end
+		offerKind, offerMult = tier.Kind, tier.Mult
+		task.spawn(function()
+			local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, Enum.InfoType.Product)
+			local price = if ok and info and info.PriceInRobux then tostring(info.PriceInRobux) else ""
+			local build = tier.Kind == "Build"
+			closeOffer = PassModal.product(
+				tier.Label,
+				if build then look.Icons.Build else look.Icons.Xp,
+				if build
+					then `{tier.Mult}x damage to buildings for {tier.Seconds} seconds!`
+					else `{tier.Label} for {tier.Seconds} seconds!`,
+				price,
+				function()
+					MarketplaceService:PromptProductPurchase(localPlayer, id)
+				end,
+				decline
+			)
+		end)
+	end
+	openOffer = offer
 	Remotes.event(Remotes.Names.Events.OrbOffer).OnClientEvent
 		:Connect(function(name: string, _label: string, id: number)
-			local tier = tierByName(name)
-			local function decline() -- orb rara sem compra: o servidor devolve ao chão (ignora se não era ela)
-				Remotes.event(Remotes.Names.Events.OrbDecline):FireServer()
-			end
-			if
-				localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
-				or not tier
-				or type(id) ~= "number"
-				or id <= 0
-			then
-				decline()
-				return
-			end
-			offerKind, offerMult = tier.Kind, tier.Mult
-			task.spawn(function()
-				local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, Enum.InfoType.Product)
-				local price = if ok and info and info.PriceInRobux then tostring(info.PriceInRobux) else ""
-				local build = tier.Kind == "Build"
-				closeOffer = PassModal.product(
-					tier.Label,
-					if build then look.Icons.Build else look.Icons.Xp,
-					if build
-						then `{tier.Mult}x damage to buildings for {tier.Seconds} seconds!`
-						else `{tier.Label} for {tier.Seconds} seconds!`,
-					price,
-					function()
-						MarketplaceService:PromptProductPurchase(localPlayer, id)
-					end,
-					decline
-				)
-			end)
+			offer(name, id)
 		end)
 
 	for _, kind in KINDS do

@@ -39,6 +39,16 @@ function Rewards.dailyCanClaim(claimed: boolean, hasBuff: boolean, aliveInMatch:
 	return not claimed and (not hasBuff or aliveInMatch)
 end
 
+-- Número do cartão da REWARDS: Scrap ou multiplicador do buff. Caixa fala pela imagem ("").
+function Rewards.short(prize: { Scrap: number?, Crate: string?, Buff: any? }): string
+	if prize.Crate then
+		return ""
+	elseif (prize.Scrap or 0) > 0 then
+		return tostring(prize.Scrap)
+	end
+	return if prize.Buff then `{prize.Buff.Mult}x` else ""
+end
+
 -- "m:ss" (2:14). Negativo vira 0:00.
 function Rewards.clock(seconds: number): string
 	local total = math.max(0, math.ceil(seconds))
@@ -81,6 +91,15 @@ function Rewards.goalProgress(kind: string?, progress: number, target: number): 
 		return `{math.floor(value / target * 100)}%`
 	end
 	return `{value} / {target}`
+end
+
+-- Linha curta do HUD: "ORBS 7/10", "PLAY 3/5 MIN", "XP BAR 40%".
+function Rewards.goalShort(name: string, kind: string?, progress: number, target: number): string
+	if kind == "XpBar" then
+		return `{name} {Rewards.goalProgress(kind, progress, target)}`
+	end
+	local value = math.floor(math.clamp(progress, 0, target))
+	return `{name} {value}/{target}{if kind == "Minutes" then " MIN" else ""}`
 end
 
 function Rewards.goalDone(goal: Goal): boolean

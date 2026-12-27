@@ -102,15 +102,11 @@ function TutorialFocus.new(
 	local caption = Instance.new("TextLabel")
 	caption.Name = "Caption"
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
-	caption.BackgroundColor3 = Color3.fromRGB(20, 22, 40)
-	caption.BackgroundTransparency = 0.15
+	caption.BackgroundTransparency = 1
 	caption.TextScaled = true
 	caption.TextColor3 = GOLD
 	caption.FontFace = FONT
 	passive(caption)
-	local capCorner = Instance.new("UICorner")
-	capCorner.CornerRadius = UDim.new(0.5, 0)
-	capCorner.Parent = caption
 	local capPad = Instance.new("UIPadding")
 	capPad.PaddingLeft = UDim.new(0.05, 0)
 	capPad.PaddingRight = UDim.new(0.05, 0)
@@ -118,7 +114,8 @@ function TutorialFocus.new(
 	capPad.PaddingBottom = UDim.new(0.12, 0)
 	capPad.Parent = caption
 	local capStroke = Instance.new("UIStroke")
-	capStroke.Thickness = 3
+	capStroke.Thickness = 4
+	capStroke.LineJoinMode = Enum.LineJoinMode.Round
 	capStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	capStroke.Parent = caption
 	caption.Parent = gui

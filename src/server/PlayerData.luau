@@ -169,7 +169,7 @@ local function merge(entry: Data, saved: any): number
 		Tornado.sanitize(TornadoConfig :: Tornado.Config, saved.Level, saved.Xp, saved.Rebirths)
 	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
-	entry.Wind.Slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, entry.Rebirths)
+	entry.Wind.Slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, entry.Rebirths, entry.Wind.Third)
 	entry.Onboarding = Onboarding.progress(saved.Onboarding, #entry.Wind.Equipped > 0)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
@@ -206,6 +206,7 @@ function PlayerData.publishWind(player: Player)
 			Owned = w.Owned,
 			Equipped = w.Equipped,
 			Slots = w.Slots,
+			Third = w.Third,
 			Legacy = w.Legacy,
 			PurchasedCrates = w.PurchasedCrates,
 			Kills = w.Kills,
@@ -495,7 +496,7 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 		return
 	end
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
-	local slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, rebirths)
+	local slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, rebirths, entry.Wind.Third)
 	if slots ~= entry.Wind.Slots then
 		entry.Wind.Slots = slots
 		PlayerData.publishWind(player)
@@ -623,6 +624,7 @@ function PlayerData.init(onReady: (Player) -> ())
 		-- Fixa a elegibilidade desta entrada: terminar o tutorial na primeira sessão não dispara DAILY.
 		player:SetAttribute("DailyAutoEligible", entry.Tutorial)
 		data[player] = entry
+		player:SetAttribute(FreeReward.SeenAttribute, entry.Perks.FreeSkins.Paintball == true)
 		tickFreeSkin(player, true)
 		player:SetAttribute(FreeReward.OwnedAttribute, entry.Perks.FreeSkins.Paintball == true)
 		player:GetAttributeChangedSignal("InMatch"):Connect(function()

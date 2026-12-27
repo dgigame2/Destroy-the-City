@@ -26,6 +26,7 @@ local Tornado = require(Shared.Logic.Tornado)
 local UiLayout = require(Shared.Logic.UiLayout)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local Track = require(script.Parent.Parent.Track)
 local Style = require(script.Parent.Parent.Ui.Style)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 
@@ -729,6 +730,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 		if id ~= serial or not root.Visible then
 			return
 		end
+		Track.send("Guide", "New tornado closed")
 		restoreHud() -- o HUD volta já (também quando o jogador pula a tela)
 		serial += 1
 		local mine = serial

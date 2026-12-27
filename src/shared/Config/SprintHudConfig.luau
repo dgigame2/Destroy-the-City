@@ -1,21 +1,19 @@
 --!strict
 -- Botão SPRINT do HUD (client/City/SprintButton). Medidas em px DESENHADOS (a tela real, sem UIScale).
 return table.freeze({
-	W = 150,
-	H = 58, -- >= 48: alvo de toque; a face útil é H - 12 (borda e faixa de baixo), cabe SPRINT + ON/OFF em duas linhas
-	TextGap = 9, -- px do centro da face até o centro de cada linha de texto
+	W = 170,
+	H = 52, -- >= 48: alvo de toque; uma linha só
 	Gap = 14, -- vão acima dos botões PULL/SKILL (mínimo 8)
 	Edge = 6, -- vão até a borda direita
-	Icon = 30,
+	Icon = 38,
 	Switch = table.freeze({ W = 42, H = 22, Knob = 18 }),
-	TextSize = 14,
-	SubSize = 12, -- mínimo legível
+	TextSize = 16,
 	SlideTime = 0.14,
-	-- cores: rosa/branco do interruptor ligado (referência do usuário), cinza desligado
-	OnTrack = { 255, 92, 160 },
-	OffTrack = { 70, 70, 80 },
+	-- interruptor: verde ligado, escuro desligado; tênis apagado quando desligado
+	OnTrack = { 76, 216, 60 },
+	OffTrack = { 20, 26, 46 },
+	OffIcon = { 165, 170, 190 },
 	Knob = { 255, 255, 255 },
-	Yellow = { 255, 228, 90 },
 	Key = "TurboWind", -- chave interna do passe (nome visível: SPRINT)
 	Attribute = "PerkSpeed", -- > 0 = ligado (servidor)
 })

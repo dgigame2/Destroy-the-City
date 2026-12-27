@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local TutorialConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.TutorialConfig)
+local PassModal = require(script.Parent.Parent.Ui.PassModal)
 local TutorialFocus = require(script.Parent.TutorialFocus)
 
 -- (nome do texto em TutorialConfig.After, botão); nil = nada a ensinar agora
@@ -33,7 +34,8 @@ function RebirthGuide.init()
 		while true do
 			task.wait(0.1)
 			local key: string?, target: GuiObject? = nil, nil
-			if player:GetAttribute("InMatch") == true and player:GetAttribute("Hp") ~= 0 then
+			-- pop-up de compra aberto por cima: o alvo está atrás dele
+			if player:GetAttribute("InMatch") == true and player:GetAttribute("Hp") ~= 0 and not PassModal.isOpen() then
 				if RebirthGuide.objects then
 					key, target = RebirthGuide.objects()
 				end

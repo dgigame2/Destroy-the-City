@@ -87,4 +87,13 @@ return function(t)
 		t.equal(Onboarding.step(2, p, true, true, 0, 10, 9), "moreGears")
 		t.equal(Onboarding.step(2, p, true, true, 0, nil, 10), "max")
 	end)
+
+	t.test("first crate is taught even with an object from a pack, only when it can be bought", function()
+		local p = Onboarding.progress({ EquippedObject = true }, true)
+		t.equal(Onboarding.step(1, p, true, true, 0, nil, 0, true), "buy")
+		t.equal(Onboarding.step(1, p, true, true, 0, nil, 0, false), nil)
+		t.equal(Onboarding.step(1, p, true, true, 10, nil, 0, true), nil)
+		t.equal(Onboarding.step(1, p, true, false, 0, nil, 0, true), nil)
+		t.equal(Onboarding.step(0, p, true, true, 0, nil, 0, true), nil)
+	end)
 end

@@ -29,7 +29,7 @@ O público joga muito no **celular deitado**. Pense primeiro no polegar esquerdo
 | Zona | O que fica | Por quê |
 |---|---|---|
 | Topo, centro | Painel de XP (forma atual, nível, barra, próxima forma), EVOLVE embaixo | Progresso é o que o jogador olha entre ações. O topo-centro é lido sem tirar o olho do tornado e não fica sob nenhum polegar. EVOLVE colado no XP: o botão aparece onde o olho já está quando a barra enche. |
-| Topo, esquerda do XP | SKIP EVOLVE (no céu) | Oferta paga perto do progresso que ela acelera, mas fora do centro para não parecer obrigatória. Precisa ficar à direita da barra do Roblox. |
+| Topo, esquerda do XP | SKIP LVL (no céu) | Oferta paga perto do progresso que ela acelera, mas fora do centro para não parecer obrigatória. Precisa ficar à direita da barra do Roblox. |
 | Esquerda, meio | OBJECTS, SHOP, INDEX, SETTINGS, REWARDS (grade de 2 colunas; REWARDS embaixo do INDEX; altura em `UiLayout.menuGrid`) | Menus são usados parado. Meio-esquerda fica acima do analógico e longe dos botões de combate: tocar num menu nunca acontece sem querer no meio da luta. |
 | Direita, baixo | SKILL e ATTACK/BLAST | Polegar direito descansa ali. Ações de combate precisam de alcance sem esticar. |
 | Baixo, centro | Barra de HP | Em combate o jogador olha para baixo-centro (tornado e chão). HP fica na visão periférica, entre os dois polegares, sem cobrir nenhum. |
@@ -85,6 +85,7 @@ Regra: HUD < menus < telas de morte/recompensa < números de feedback. Gui nova 
 |---|---|
 | `Style.block(name, theme, size, z, radius?, glint?)` | Bloco pintado (gradiente, studs, borda, brilho). Base de todo painel/botão novo. |
 | `Style.paint(target, theme, radius?, glint?)` | Pintar um Frame que já existe com o mesmo visual. Glint ligado por padrão. |
+| `Style.flat(root)` | Janela ou pop-up fora do `Menu.screen()`: tira studs, faixas paradas e listras de tudo dentro de `root` (também do que entrar depois). O botão verde `shopBuy` fica com studs. `Menu.window` e `PassModal` já vêm flat. **Nunca no HUD** (decisão do usuário, 25/12). |
 | `Style.shopCaption(label, comprável)` / `Style.ownedCaption(label)` | Texto dos botões de compra. Verde vivo (`shopBuy`) é só de compra com Robux; regras em `ESTUDO-CORES-COMPRA.md`. |
 | `Style.heavy(name, text, size)` | Texto do jogo: Montserrat Heavy branca, contorno preto 3 px. Padrão para tudo sobre o mundo. |
 | `Style.label(name, text, size?)` | Texto com contorno da paleta; sem `size` vira TextScaled (14..96). |

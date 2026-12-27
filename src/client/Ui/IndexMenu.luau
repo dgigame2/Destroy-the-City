@@ -30,6 +30,7 @@ local OfferStage = require(script.Parent.OfferStage)
 local ProgressBar = require(script.Parent.ProgressBar)
 local SkinsMenu = require(script.Parent.SkinsMenu)
 local TitlesMenu = require(script.Parent.TitlesMenu)
+local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 
 local icons = MonetizationConfig.Icons
@@ -404,11 +405,7 @@ local function objects(tab: ScrollingFrame)
 		local label = Menu.paragraph(body, 0, 0, 0, 0, text, max)
 		label.TextColor3 = color
 		label.TextScaled = true
-		local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
-		if limit then
-			limit.MinTextSize = D.TextMin
-			limit.MaxTextSize = max
-		end
+		Style.capText(label, max, D.TextMin)
 		return label
 	end
 
@@ -486,7 +483,7 @@ function IndexMenu.build(
 	local window = Menu.window("INDEX", icons.Index, {
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 0 },
 		{ Name = "COSMETICS", Icon = UiConfig.ShopArt.CandySwirl, Height = 0 },
-		{ Name = "REBIRTHS", Icon = UiConfig.Icons.RebirthArrows, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
+		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
 		{ Name = "SKILLS", Icon = icons.Power, Height = skillsHeight },
 		{ Name = "OBJECTS", Icon = icons.Basket, Height = 0 },
 	}, 760, 584, "purple")

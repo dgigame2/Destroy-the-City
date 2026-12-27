@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Crowd = require(Shared.Logic.Crowd)
+local ViewCone = require(Shared.Logic.ViewCone)
 local CityGen = require(Shared.Logic.CityGen)
 local Tornado = require(Shared.Logic.Tornado)
 local Skills = require(Shared.Logic.Skills)
@@ -34,6 +35,7 @@ local CrowdClient = {}
 
 local cfg = CrowdConfig
 local localPlayer = Players.LocalPlayer
+local WorldScale = require(script.Parent.WorldScale)
 local CELL = CityConfig.CellSize
 
 -- atingida por skill: tomba para (Dx, Dz), fica deitada e some (pé em Feet, olhando para Look; Alpha = transparência aplicada)
@@ -56,6 +58,7 @@ type Person = {
 	Head: BasePart?,
 	Animator: Animator,
 	HipY: number,
+	World: number, -- fator do WorldScale aplicado (HipY já inclui)
 	Walk: AnimationTrack,
 	Run: AnimationTrack,
 	Shoulders: { { Joint: any, Offset: CFrame } },
@@ -74,7 +77,7 @@ type Person = {
 	Idle: number, -- dt acumulado nos frames pulados (longe/fora da tela)
 	-- sendo engolida: começo, de onde (ângulo/raio em volta do eixo), centro (tornado ou zona de skill; nil = acabou)
 	-- e altura do chão
-	Swallow: { Start: number, Angle: number, Radius: number, Center: () -> Vector3?, GroundY: number }?,
+	Swallow: { Start: number, Angle: number, Radius: number, Center: () -> Vector3?, GroundY: number, Rise: number }?,
 	Fall: FallState?,
 	Hp: number?, -- vida que resta (nil = cheia, Fall.Health); cada acerto de skill tira 1
 }
@@ -331,6 +334,7 @@ local function spawnPerson(template: Model): Person?
 		Head = model:FindFirstChild("Head") :: BasePart?,
 		Animator = animator,
 		HipY = hipY * cfg.Size,
+		World = 1,
 		Walk = walk,
 		Run = run,
 		Shoulders = shoulders,
@@ -357,8 +361,23 @@ local function spawnPerson(template: Model): Person?
 	return p
 end
 
+-- acompanha o WorldScale mantendo os pés no chão
+local function rescale(p: Person, world: number)
+	local lift = p.HipY * (world / p.World - 1)
+	p.HipY += lift
+	p.Pos += Vector3.new(0, lift, 0)
+	p.Target += Vector3.new(0, lift, 0)
+	p.World = world
+	p.Model:ScaleTo(cfg.Size * world)
+end
+
+-- altura visível do funil neste nível (a mesma conta do TornadoClient)
+local function funnelHeight(level: number): number
+	return Tornado.radius(TornadoConfig, level) * TornadoConfig.Forms[Tornado.form(TornadoConfig, level)].Height
+end
+
 -- tornados vivos: posição no chão (XZ) e raio
-local function tornadoes(): { { Pos: Vector3, Radius: number, Root: BasePart } }
+local function tornadoes(): { { Pos: Vector3, Radius: number, Height: number, Root: BasePart } }
 	local list = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
@@ -366,7 +385,12 @@ local function tornadoes(): { { Pos: Vector3, Radius: number, Root: BasePart } }
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
 			local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
-			table.insert(list, { Pos = root.Position, Radius = Tornado.radius(TornadoConfig, level), Root = root })
+			table.insert(list, {
+				Pos = root.Position,
+				Radius = Tornado.radius(TornadoConfig, level),
+				Height = funnelHeight(level),
+				Root = root,
+			})
 		end
 	end
 	return list
@@ -422,7 +446,15 @@ local function skillZonesAt(s: Skill, elapsed: number): { Skills.Zone }
 end
 
 -- pega a pessoa: espiral em volta de (cx, cz) até o centro; muitas ao mesmo tempo (celular): só some
-local function startSwallow(p: Person, now: number, cx: number, cz: number, dist: number, center: () -> Vector3?)
+local function startSwallow(
+	p: Person,
+	now: number,
+	cx: number,
+	cz: number,
+	dist: number,
+	funnel: number, -- altura do funil (a pessoa termina no meio dele)
+	center: () -> Vector3?
+)
 	if swallowing < maxSwallow then
 		swallowing += 1
 		p.Swallow = {
@@ -431,6 +463,7 @@ local function startSwallow(p: Person, now: number, cx: number, cz: number, dist
 			Radius = dist,
 			Center = center,
 			GroundY = p.Pos.Y - p.HipY,
+			Rise = funnel * cfg.Swallow.RiseHeight,
 		}
 		p.PanicUntil = now + cfg.PanicHold
 		setGait(p, true)
@@ -549,6 +582,13 @@ local function update(dt: number)
 	frame += 1
 	local camera = Workspace.CurrentCamera
 	local camLook = if camera then camera.CFrame.LookVector else Vector3.zAxis
+	local view = if camera then camera.ViewportSize else Vector2.one
+	local cone = if camera then ViewCone.cos(camera.FieldOfView, view.X, view.Y, 10) else 0
+	-- perf: quem anda vai para o lugar novo de uma vez só (BulkMoveTo), em vez de um CFrame por pessoa
+	local movedRoots: { BasePart } = {}
+	local movedFrames: { CFrame } = {}
+	local world = WorldScale.get()
+	local rescales = 3 -- ScaleTo é caro: poucas pessoas por frame
 	for index, p in people do
 		-- pego pelo tornado: escondido até a hora de voltar
 		if p.BackAt > 0 then
@@ -560,6 +600,11 @@ local function update(dt: number)
 				continue
 			end
 			p.BackAt = 0
+		end
+
+		if p.World ~= world and rescales > 0 and p.Swallow == nil and p.Fall == nil then
+			rescales -= 1
+			rescale(p, world)
 		end
 
 		-- atingida por skill: tomba, fica deitada e imóvel e some (sem colisão: a pessoa é só visual)
@@ -598,7 +643,7 @@ local function update(dt: number)
 			continue
 		end
 
-		-- sendo engolida: espiral em volta do eixo do tornado, sobe, encolhe e some dentro dele
+		-- sendo engolida: resiste, deita, se debate em espiral, encolhe e some no meio do funil
 		local sw = p.Swallow
 		if sw then
 			local S = cfg.Swallow
@@ -609,23 +654,27 @@ local function update(dt: number)
 				swallowing -= 1
 				if p.Scale ~= 1 then
 					p.Scale = 1
-					p.Model:ScaleTo(cfg.Size)
+					p.Model:ScaleTo(cfg.Size * p.World)
 				end
 				p.BackAt = now + cfg.RespawnDelay
 				p.Visible = false
 				p.Model.Parent = nil
 				continue
 			end
-			local a, r, h, scale, spin = Crowd.swallow(S, t, sw.Angle, sw.Radius)
+			local a, r, lift, scale, tilt = Crowd.swallow(S, t, sw.Angle, sw.Radius)
+			local h = lift / S.Rise * sw.Rise
 			-- ScaleTo num R15 com acessórios é caro: só troca de tamanho a cada degrau (ScaleStep)
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
 			if stepped ~= p.Scale then
 				p.Scale = stepped
-				p.Model:ScaleTo(stepped * cfg.Size)
+				p.Model:ScaleTo(stepped * cfg.Size * p.World)
 			end
 			p.Pos = Vector3.new(c.X + math.cos(a) * r, sw.GroundY + p.HipY * scale + h, c.Z + math.sin(a) * r)
-			p.Root.CFrame = CFrame.new(p.Pos) * CFrame.Angles(0, spin, 0)
-			p.PanicUntil = now + cfg.PanicHold -- braços pra cima e grito durante a animação
+			-- de costas para o eixo, deitada para fora: os pés vão primeiro e os braços ficam estendidos
+			local away = Vector3.new(math.cos(a), 0, math.sin(a))
+			local wobble = math.sin(now * 12 + sw.Angle) * 0.3 * (1 - t)
+			p.Root.CFrame = CFrame.lookAt(p.Pos, p.Pos + away) * CFrame.Angles(-tilt, 0, wobble)
+			p.PanicUntil = now + cfg.PanicHold -- braços pra cima; o grito é só de quem está sendo engolida
 			table.insert(screamDists, (p.Pos - camPos).Magnitude)
 			continue
 		end
@@ -647,13 +696,14 @@ local function update(dt: number)
 			continue
 		end
 
-		-- longe ou atrás da câmera: anda só 1 a cada FarEvery frames (com o tempo acumulado)
+		-- longe ou fora da tela: anda só 1 a cada FarEvery frames (com o tempo acumulado)
 		local toPerson = p.Pos - camPos
+		local distance = toPerson.Magnitude
 		local dtp = dt + p.Idle
 		if
 			not p.Running
 			and #fields == 0 -- skill rodando: todo mundo é conferido todo frame (ninguém escapa da zona)
-			and (toPerson.Magnitude > cfg.FarDist or toPerson:Dot(camLook) < 0)
+			and (distance > cfg.FarDist or ViewCone.outside(cone, toPerson:Dot(camLook), distance, 10 * world))
 			and (frame + index) % cfg.FarEvery ~= 0
 		then
 			p.Idle = dtp
@@ -677,7 +727,7 @@ local function update(dt: number)
 			if root.Parent == localPlayer.Character then
 				eaten += 1
 			end
-			startSwallow(p, now, caught.Pos.X, caught.Pos.Z, caughtDist, function()
+			startSwallow(p, now, caught.Pos.X, caught.Pos.Z, caughtDist, caught.Height, function()
 				return if root.Parent then root.Position else nil
 			end)
 			continue
@@ -724,17 +774,20 @@ local function update(dt: number)
 			p.Pos += delta.Unit * step
 		end
 		local flat = Vector3.new(p.Target.X - p.Pos.X, 0, p.Target.Z - p.Pos.Z)
-		p.Root.CFrame = if flat.Magnitude > 0.01
-			then CFrame.lookAt(p.Pos, p.Pos + flat)
-			else CFrame.new(p.Pos) * p.Root.CFrame.Rotation
+		table.insert(movedRoots, p.Root)
+		table.insert(
+			movedFrames,
+			if flat.Magnitude > 0.01
+				then CFrame.lookAt(p.Pos, p.Pos + flat)
+				else CFrame.new(p.Pos) * p.Root.CFrame.Rotation
+		)
 
-		if panic then
-			table.insert(screamDists, (p.Pos - camPos).Magnitude)
-		end
 		if now >= p.NextTalk and (p.Pos - camPos).Magnitude <= cfg.Bubble.Radius then
 			talk(p, now, panic)
 		end
 	end
+
+	Workspace:BulkMoveTo(movedRoots, movedFrames, Enum.BulkMoveMode.FireCFrameChanged)
 
 	if eaten > 0 and now >= nextEaten then
 		Remotes.event(Remotes.Names.Events.PeopleEaten):FireServer(eaten)
@@ -760,8 +813,13 @@ local function armsUp()
 	local now = os.clock()
 	for _, p in people do
 		if p.Visible and p.BackAt == 0 and now < p.PanicUntil and not p.Animator.EvaluationThrottled then
-			for _, s in p.Shoulders do
-				s.Joint.Transform = s.Offset * s.Joint.Transform
+			for i, s in p.Shoulders do
+				local offset = s.Offset
+				if p.Swallow then -- desespero: os braços se debatem, um fora do tempo do outro
+					local wave = math.sin(now * 16 + i * 2.4)
+					offset *= CFrame.Angles(wave * 0.5, 0, wave * 0.5)
+				end
+				s.Joint.Transform = offset * s.Joint.Transform
 			end
 		end
 	end
@@ -836,6 +894,7 @@ local function onPull(userId: any, dx: any, dz: any, charge: any)
 		* Pvp.pullPower(pcfg, math.clamp(tonumber(charge) or 0, 0, 1))
 	local now = os.clock()
 	local c = root.Position
+	local height = funnelHeight((player:GetAttribute("TornadoLevel") :: number?) or 1)
 	for _, p in people do
 		if p.Visible and p.BackAt == 0 and p.Swallow == nil and p.Fall == nil then
 			local d = Crowd.inPull(c.X, c.Z, x, z, reach, pcfg.Burst.MinDot, p.Pos.X, p.Pos.Z)
@@ -843,7 +902,7 @@ local function onPull(userId: any, dx: any, dz: any, charge: any)
 				if player == localPlayer then
 					eaten += 1
 				end
-				startSwallow(p, now, c.X, c.Z, d, function()
+				startSwallow(p, now, c.X, c.Z, d, height, function()
 					return if root.Parent then root.Position else nil
 				end)
 			end

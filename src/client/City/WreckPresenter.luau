@@ -4,6 +4,7 @@
 -- cliente, pelo Tier (client/City/QualityTier):
 --   * perto/médio e dentro do teto de desabamentos: o prédio afunda e inclina (CFrame, sem física), solta
 --     pedaços que voam em arco (pool, teto do Tier, só perto) e poeira (pool, Tier Medium/High);
+--   * perto do tornado: a construção racha e as próprias peças entram no funil (Torn); objeto pequeno vai inteiro;
 --   * longe, fora do teto ou na entrada (snapshot): troca direto pelo destroço.
 -- O destroço fica para sempre (a cidade parece devastada): pilha de blocos perto/médio, 1 caixa baixa longe
 -- (LodManager). Na Etapa 3 a pilha vira a mesh do Blender escolhida pelo mesmo Wreck.pick.
@@ -68,6 +69,29 @@ type Swallowing = {
 	Seconds: number,
 	Age: number,
 	Scale: number, -- escala aplicada (ScaleTo só a cada degrau S.ScaleStep)
+}
+
+-- Peça de uma construção destroçada (WreckConfig.Torn): espiral própria até o eixo do tornado.
+type Shard = {
+	Part: BasePart,
+	From: Vector3, -- onde estava
+	Opened: Vector3, -- onde fica depois de rachar (a espiral parte daqui)
+	R0: number,
+	A0: number,
+	Delay: number,
+	Rotation: CFrame,
+	Spin: Vector3,
+	Size: Vector3,
+	Scale: number,
+}
+type Tearing = {
+	Model: Model,
+	Root: BasePart,
+	Start: Vector3, -- centro do tornado quando começou
+	Center: Vector3,
+	Radius: number,
+	Age: number,
+	Shards: { Shard },
 }
 
 type Flying = {
@@ -136,6 +160,7 @@ local SUCK_CFG: Swallow.Config = {
 	EndScale = S.EndScale,
 	Direction = if WhirlpoolConfig.SpinSpeed < 0 then -1 else 1,
 }
+local T = WreckConfig.Torn
 local P = WreckConfig.Pieces
 
 local CONCRETE = Color3.fromRGB(table.unpack(WreckConfig.Ruins.Concrete))
@@ -150,6 +175,7 @@ local ROLE_COLOR: { [string]: Color3 } = {
 local collapses: { Collapse } = {}
 local flying: { Flying } = {}
 local swallows: { Swallowing } = {}
+local tears: { Tearing } = {}
 local holes: { HoleSuck } = {}
 local holeShards: { HoleShard } = {}
 local swallowParts = 0
@@ -356,10 +382,95 @@ local function countParts(model: Model): number
 	return n
 end
 
+-- A construção racha e as próprias peças dela viram os destroços (nada é criado).
+local function startTear(model: Model, root: BasePart, radius: number)
+	local center = root.Position
+	local cf, size = model:GetBoundingBox()
+	local middle, bottom = cf.Position, cf.Position.Y - size.Y / 2
+	local shards: { Shard } = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local from = part.Position
+			local opened = from + (from - middle) * T.Open
+			local dx, dz = opened.X - center.X, opened.Z - center.Z
+			table.insert(shards, {
+				Part = part,
+				From = from,
+				Opened = opened,
+				R0 = math.sqrt(dx * dx + dz * dz),
+				A0 = math.atan2(dz, dx),
+				Delay = Swallow.delay((from.Y - bottom) / math.max(size.Y, 0.1), math.random(), T),
+				Rotation = part.CFrame.Rotation,
+				Spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * T.Spin,
+				Size = part.Size,
+				Scale = 1,
+			})
+		end
+	end
+	table.insert(
+		tears,
+		{ Model = model, Root = root, Start = center, Center = center, Radius = radius, Age = 0, Shards = shards }
+	)
+end
+
+-- Todas as peças de todas as construções destroçadas andam num BulkMoveTo só.
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
+local function stepTears(dt: number)
+	table.clear(moveParts)
+	table.clear(moveFrames)
+	for i = #tears, 1, -1 do
+		local tear = tears[i]
+		tear.Age += dt
+		local t = tear.Age / T.Seconds
+		if t >= 1 or tear.Model.Parent == nil then
+			tear.Model:Destroy()
+			swallowParts -= #tear.Shards
+			tears[i] = tears[#tears]
+			tears[#tears] = nil
+		else
+			if tear.Root.Parent ~= nil then
+				tear.Center = tear.Root.Position
+			end
+			local crack = 1 - math.min(t / T.OpenAt, 1)
+			for _, shard in tear.Shards do
+				local u = Swallow.progress(t, shard.Delay)
+				local dist, angle, rise = Swallow.at(u, shard.R0, shard.A0, tear.Radius, S)
+				-- a peça só passa a seguir o tornado depois que larga a construção
+				local center = tear.Start:Lerp(tear.Center, math.min(u * 3, 1))
+				local at = Vector3.new(
+					center.X + math.cos(angle) * dist,
+					shard.Opened.Y + rise,
+					center.Z + math.sin(angle) * dist
+				) + (shard.From - shard.Opened) * crack
+				local spin = shard.Spin * u
+				table.insert(moveParts, shard.Part)
+				table.insert(moveFrames, CFrame.new(at) * CFrame.Angles(spin.X, spin.Y, spin.Z) * shard.Rotation)
+				local scale = Swallow.shardScale(u, T)
+				if scale ~= shard.Scale then
+					shard.Scale = scale
+					shard.Part.Size = shard.Size * scale
+				end
+			end
+		end
+	end
+	if #moveParts > 0 then
+		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
 -- Tenta começar a engolir; false = sem tornado perto ou acima dos tetos (quem chamou usa o desabamento).
 -- suck = centro e raio do redemoinho do Maelstrom: engole para esse ponto fixo (no sentido do giro dele) em vez de ir ao tornado.
-local function startSwallow(model: Model, placement: Placement, height: number, limit: number, suck: Suck?): boolean
-	if #swallows + #collapses >= limit then
+-- tear = construção (não objeto solto): entra em pedaços.
+local function startSwallow(
+	model: Model,
+	placement: Placement,
+	height: number,
+	limit: number,
+	suck: Suck?,
+	tear: boolean
+): boolean
+	if #swallows + #tears + #collapses >= limit then
 		return false
 	end
 	local root: BasePart? = nil
@@ -381,6 +492,10 @@ local function startSwallow(model: Model, placement: Placement, height: number, 
 	local center = if root then root.Position else Vector3.new((suck :: Suck).X, placement.Y, (suck :: Suck).Z)
 	local dx, dz = pivot.Position.X - center.X, pivot.Position.Z - center.Z
 	swallowParts += parts
+	if tear and root and parts >= T.MinParts then
+		startTear(model, root, radius)
+		return true
+	end
 	table.insert(swallows, {
 		Model = model,
 		Root = root,
@@ -727,6 +842,9 @@ local function step(dt: number)
 	if #holes > 0 or #holeShards > 0 then
 		stepHoles(dt)
 	end
+	if #tears > 0 then
+		stepTears(dt)
+	end
 	for i = #swallows, 1, -1 do
 		local s = swallows[i]
 		s.Age += dt
@@ -833,7 +951,14 @@ function WreckPresenter.destroy(
 		and not simple
 		and not hole
 		and not landmark
-		and startSwallow(model, placement, height, tier.Collapses, suck)
+		and startSwallow(
+			model,
+			placement,
+			height,
+			tier.Collapses,
+			suck,
+			leavesWreck and not GuiService.ReducedMotionEnabled
+		)
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
 		LodManager.markDead(id, pile, box, true)
@@ -891,6 +1016,7 @@ function WreckPresenter.stats(): { [string]: number }
 	return {
 		Collapses = #collapses,
 		Swallows = #swallows,
+		Tears = #tears,
 		Holes = #holes,
 		HoleShards = #holeShards,
 		SwallowParts = swallowParts,
@@ -901,7 +1027,7 @@ end
 
 function WreckPresenter.init()
 	RunService.Heartbeat:Connect(function(dt)
-		if #collapses > 0 or #flying > 0 or #swallows > 0 or #holes > 0 or #holeShards > 0 then
+		if #collapses > 0 or #flying > 0 or #swallows > 0 or #tears > 0 or #holes > 0 or #holeShards > 0 then
 			step(dt)
 		end
 	end)

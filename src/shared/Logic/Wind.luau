@@ -81,6 +81,7 @@ export type Data = {
 	Owned: { [string]: Owned },
 	Equipped: { string },
 	Slots: number,
+	Third: boolean, -- comprou o slot 3 (dá para comprar antes do 2)
 	Kills: { [string]: number }, -- destruições do objeto até a 1ª cópia (garantia)
 	Scrap: number,
 	Gears: number, -- 2ª moeda: sobe 1★ direto (forceStar)
@@ -128,6 +129,7 @@ function Wind.new(cfg: Config): Data
 		Owned = {},
 		Equipped = {},
 		Slots = cfg.FreeSlots,
+		Third = false,
 		Kills = {},
 		Scrap = 0,
 		Gears = 0,
@@ -204,6 +206,7 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 		migrateStars(cfg, data)
 	end
 	data.Slots = count(saved.Slots, cfg.FreeSlots, cfg.MaxSlots, cfg.FreeSlots)
+	data.Third = saved.Third == true
 	if type(saved.Equipped) == "table" then
 		for _, id in saved.Equipped do
 			if type(id) == "string" and data.Owned[id] and not table.find(data.Equipped, id) then
@@ -373,9 +376,18 @@ function Wind.slotGrant(slots: number, maxSlots: number, amount: number): (numbe
 	return slots + fits, math.max(0, amount) - fits
 end
 
--- Slots depois do presente do rebirth: garante o 2º, sem somar a quem já comprou.
-function Wind.rebirthSlots(cfg: Config, slots: number, rebirths: number): number
-	return if rebirths >= cfg.SecondSlotRebirth then math.max(slots, 2) else slots
+-- Slots depois do presente do rebirth: garante o 2º, sem somar a quem já comprou. `third`: tem o slot 3 comprado,
+-- então com o 2º de graça fica com os três.
+function Wind.rebirthSlots(cfg: Config, slots: number, rebirths: number, third: boolean?): number
+	return if rebirths >= cfg.SecondSlotRebirth then math.max(slots, if third then 3 else 2) else slots
+end
+
+-- Card de slot `i`: qual posição de Equipped ele mostra (nil = fechado). Só com o 3 comprado, o 2 continua fechado.
+function Wind.slotIndex(i: number, slots: number, third: boolean): number?
+	if third and slots == 2 and i >= 2 then
+		return if i == 3 then 2 else nil
+	end
+	return if i <= slots then i else nil
 end
 
 -- Objeto da coleção pelo nome do modelo da cidade (Template, ou o próprio Id).

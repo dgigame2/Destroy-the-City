@@ -57,6 +57,11 @@ function KillFeed.init()
 		if bar and bar:IsA("GuiObject") then
 			top = math.max(top, bar.AbsolutePosition.Y + bar.AbsoluteSize.Y - gui.AbsolutePosition.Y + 6)
 		end
+		local guide = playerGui:FindFirstChild("OrbStrip")
+		local strip = guide and guide:FindFirstChild("Strip")
+		if strip and strip:IsA("GuiObject") and strip.Visible then
+			top = math.max(top, strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y + 6)
+		end
 		column.Position = UDim2.new(0.5, 0, 0, top)
 		-- largura máxima: nunca chega na seta do QUESTS (nem no resto da direita); o texto passa de "..." quando não cabe
 		local arrow = playerGui:FindFirstChild("QuestHud")

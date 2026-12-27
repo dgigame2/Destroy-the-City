@@ -27,10 +27,15 @@ function Onboarding.step(
 	canBuy: boolean?,
 	scrapMissing: number,
 	gearCost: number?,
-	gears: number
+	gears: number,
+	neverBought: boolean? -- nunca comprou caixa com Scrap
 ): Step?
 	if rebirths < 1 then
 		return nil
+	end
+	-- quem ganhou objeto de outro jeito (pacote, evento) também aprende a comprar a 1ª caixa, se já tem o Scrap
+	if neverBought and canBuy and scrapMissing <= 0 then
+		return "buy"
 	end
 	if not progress.EquippedObject or (rebirths >= 2 and not progress.GearUpgrade and not hasObject) then
 		if hasObject then

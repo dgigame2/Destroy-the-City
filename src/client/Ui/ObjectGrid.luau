@@ -112,6 +112,17 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 			local icon = Menu.icon(tile, object.Icon, cell.W / 2, Menu.mid(cell.H), size)
 			if owned[object.Id] == nil then
 				icon.ImageColor3 = rgb(IndexConfig.Silhouette)
+				if not progress then -- janela OBJECTS: o que falta fica apagado, o que você tem se destaca
+					local shade = Menu.frame(tile, 0, 0, 0, 0)
+					shade.Name = "Shade"
+					shade.Size = UDim2.fromScale(1, 1)
+					shade.BackgroundColor3 = Color3.new(0, 0, 0)
+					shade.BackgroundTransparency = IndexConfig.MissingShade
+					shade.ZIndex = 1
+					local round = Instance.new("UICorner")
+					round.CornerRadius = UDim.new(0, c.Radius)
+					round.Parent = shade
+				end
 			end
 			WindowFx.card(tile, slot, if owned[object.Id] ~= nil then icon else nil)
 			local ring = Instance.new("Frame")

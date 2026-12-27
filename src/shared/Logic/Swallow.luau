@@ -37,4 +37,20 @@ function Swallow.seconds(height: number, cfg: { Seconds: number, BigSeconds: num
 	return if height >= cfg.BigHeight then cfg.BigSeconds else cfg.Seconds
 end
 
+-- Destroçado: quando cada peça larga a construção. relY = 0 na base, 1 no topo (o telhado vai primeiro).
+function Swallow.delay(relY: number, noise: number, cfg: { Order: number, Spread: number }): number
+	return (1 - math.clamp(relY, 0, 1)) * cfg.Order + math.clamp(noise, 0, 1) * cfg.Spread
+end
+
+-- Progresso próprio da peça (0 enquanto ainda está na construção; todas chegam a 1 juntas, no fim).
+function Swallow.progress(t: number, delay: number): number
+	return math.clamp((t - delay) / (1 - delay), 0, 1)
+end
+
+-- Tamanho da peça em degraus: inteira até a metade do caminho, depois encolhe até EndScale.
+function Swallow.shardScale(u: number, cfg: { EndScale: number, SizeSteps: number }): number
+	local shrink = math.ceil(math.max(u - 0.5, 0) * 2 * cfg.SizeSteps) / cfg.SizeSteps
+	return 1 + (cfg.EndScale - 1) * shrink
+end
+
 return Swallow

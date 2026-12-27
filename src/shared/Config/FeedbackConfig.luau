@@ -109,7 +109,7 @@ local kinds: { [string]: Kind } = {
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
 	Equip = {
-		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.24, 1.3, 0, 0.1),
+		Sound = sound("rbxassetid://9119669065", 0.5, 1, 0.03, 0.1), -- "Suction Pop 4" (Pro Sound Effects): o object encaixa no vento
 		Shake = { Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0, Hidden = true },
 	},
@@ -226,7 +226,7 @@ local kinds: { [string]: Kind } = {
 	},
 	-- objeto do Vento disparou um buff (só o seu): estalo curto
 	WindFx = {
-		Sound = sound("rbxasset://sounds/electronicpingshort.wav", 0.22, 0.7, 0.08, 0.35),
+		Sound = sound("rbxasset://sounds/swoosh.wav", 0.3, 1.2, 0.06, 0.35), -- reserva: cada object tem o seu em SfxConfig.Objects
 		Shake = { Camera = 0.03, Seconds = 0.1 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},

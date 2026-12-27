@@ -625,6 +625,7 @@ table.freeze(opCrate)
 return table.freeze({
 	Objects = table.freeze(objects),
 	Crates = table.freeze(crates),
+	CrateBlocked = "NOT AVAILABLE IN YOUR REGION", -- jogador com ArePaidRandomItemsRestricted (server/PaidRandom)
 	OpCrate = opCrate,
 	OpCratePrices = table.freeze({ [1] = 19, [3] = 50, [10] = 139 }),
 	OpCrateAmounts = table.freeze({ 1, 3, 10 }), -- botões BUY do cartão; cada um é o produto OpCrate<n>

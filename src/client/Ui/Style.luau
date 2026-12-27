@@ -175,6 +175,7 @@ type Skin = {
 	Lip: Color3,
 	Radius: number,
 	Glint: boolean,
+	Keep: boolean, -- botão verde de compra: fica com studs até nas janelas flat
 }
 
 local function hex(code: string): Color3
@@ -216,8 +217,17 @@ local THEMES: { [string]: { string } } = {
 	windowObjectsTile = WindowPalette.ObjectsTile,
 	windowSettings = WindowPalette.Settings,
 	windowSettingsTile = WindowPalette.SettingsTile,
+	windowFreeSkin = WindowPalette.FreeSkin,
+	windowFreeSkinTile = WindowPalette.FreeSkinTile,
 	windowRewards = WindowPalette.Rewards,
 	windowRewardsTile = WindowPalette.RewardsTile,
+	windowRewardsDay = WindowPalette.RewardsDay,
+	windowRewardsBig = WindowPalette.RewardsBig,
+	-- janela TOP 10: azul do botão, ouro, prata e bronze
+	topBlue = { "4AA3FF", "1361E8", "B5DAFF", "0B47B8", "062A70" },
+	topFirst = { "FFD35C", "E39A00", "FFF0B8", "B87600", "6B4200" },
+	topSecond = { "C9D3E6", "8E9BB5", "F6F9FF", "74819B", "414A5E" },
+	topThird = { "EDA06A", "B9642C", "FFD9BC", "934A1B", "552808" },
 	freeReward = UiPalette.FreeReward,
 	orange = { "FFD826", "FF7E00", "FFF6B8", "FF3D00", "8A3200" },
 	gold = { "FFB300", "E85D00", "FFF6B8", "FFD24A", "8A3200" },
@@ -225,10 +235,12 @@ local THEMES: { [string]: { string } } = {
 	cyan = { "7BF8FF", "0A8FD8", "E0FFFF", "0A6BB0", "06487A" },
 	red = { "FF6A6A", "D8101C", "FFD0D0", "A00010", "580006" },
 	pink = { "FF8AE6", "D8209E", "FFD6F4", "A0107A", "58064A" }, -- raridade Mythic
+	ready = { "79D770", "3DB131", "C9F5C2", "349529", "0F4A14" }, -- REBIRTH: verde da barra de XP cheia
 	green = { "9CFF3A", "16B53A", "EAFFC9", "0E8A28", "0A5A1E" },
 	purple = { "E45CFF", "8A18D8", "F8D0FF", "6410A8", "3E0868" },
 	gray = { "AAB3C8", "5A637C", "E4E8F2", "454C62", "2A2F40" },
 	graphite = { "9AA1B0", "4B5160", "DCDFE8", "373C49", "20232D" }, -- SETTINGS: cinza neutro, menos azul que gray
+	slate = { "4A5A80", "2D3A5C", "8296C2", "26314F", "0C1222" }, -- SPRINT desligado
 	dark = { "06102E", "14244F", "1D2F66", "1D2F66", "06102E" },
 }
 
@@ -244,6 +256,7 @@ local function skinOf(themeName: string, radius: number, glint: boolean?): Skin
 		Lip = hex(t[5]),
 		Radius = radius,
 		Glint = glint ~= false,
+		Keep = themeName == "shopBuy",
 	}
 end
 
@@ -254,14 +267,14 @@ do
 	skins[hudArt.Panel] = skinOf("navy", 56, false)
 	skins[hudArt.XpTrack] = skinOf("dark", -1, false)
 	skins[hudArt.XpFill] = skinOf("cyan", -1)
-	skins[hudArt.Evolve] = skinOf("orange", 22, false)
+	skins[hudArt.Evolve] = skinOf("ready", 22, false)
 	skins[hudArt.KeyR] = skinOf("gold", 12, false)
 	skins[hudArt.Key] = skinOf("navy", 12, false)
 	skins[hudArt.Blast] = skinOf("cyan", -1)
 	skins[hudArt.Window] = skinOf("navy", 26)
 	skins[hudArt.WindowTitle] = skinOf("orange", 16)
 	skins[hudArt.WindowClose] = skinOf("red", 14)
-	skins[art.Row] = skinOf("navy", 16)
+	skins[art.Row] = skinOf("windowObjectsTile", 16)
 	skins[art.Buy] = skinOf("orange", 14)
 	skins[art.RobuxBuy] = skinOf("shopBuy", 14)
 	skins[art.Equip] = skinOf("cyan", 14) -- verde e so de compra com Robux
@@ -333,6 +346,7 @@ local function draw(target: GuiObject, s: Skin): Frame
 	face.Position = UDim2.fromOffset(3, 3)
 	face.Size = UDim2.new(1, -6, 1, -6)
 	vertical(face, s.Top, s.Bottom)
+	face:SetAttribute("KeepStuds", s.Keep) -- antes dos studs: Style.flat olha na hora em que eles entram
 	local studs = Style.studs(face, round(7), z)
 	if s.Glint then
 		-- dois brilhos diagonais retos
@@ -360,6 +374,23 @@ local function draw(target: GuiObject, s: Skin): Frame
 		bands.Parent = glint
 	end
 	return root
+end
+
+-- Janelas e pop-ups (25/12): estilo flat do pop-up de oferta. Some com studs, faixas diagonais paradas (Glint é filho
+-- dos studs) e listras de tudo que está ou entrar em `root`; cores, bordas, animações e ícones não mudam.
+-- O HUD não chama isto: continua com studs.
+local FLAT_HIDES = { Studs = true, Drift = true, Stripes = true }
+function Style.flat(root: Instance)
+	local function hide(d: Instance)
+		local parent = d.Parent -- pode já ter saído da árvore (sinal adiado)
+		if FLAT_HIDES[d.Name] and d:IsA("GuiObject") and not (parent and parent:GetAttribute("KeepStuds")) then
+			d.Visible = false
+		end
+	end
+	for _, d in root:GetDescendants() do
+		hide(d)
+	end
+	root.DescendantAdded:Connect(hide)
 end
 
 -- Pinta um Frame qualquer com o bloco (o conteúdo vai com ZIndex maior).
@@ -448,8 +479,7 @@ function Style.rebirthDecor(button: GuiObject, height: number): ImageLabel
 	tornado.ImageTransparency = 0.55
 	tornado.Parent = clip
 	clip.Parent = button
-	local arrows =
-		Style.art("Arrows", UiConfig.Icons.RebirthArrows, UDim2.fromOffset(height, height), button.ZIndex + 2)
+	local arrows = Style.art("Arrows", UiConfig.Icons.Rebirth, UDim2.fromOffset(height, height), button.ZIndex + 2)
 	arrows.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrows.Position = UDim2.new(1, -height * 0.62, 0.46, 0)
 	arrows.Parent = button
@@ -478,6 +508,26 @@ function Style.label(name: string, text: string, textSize: number?): TextLabel
 	limit.MaxTextSize = 96
 	limit.Parent = label
 	return label
+end
+
+-- Teto do texto com TextScaled, em px de desenho. O Roblox conta o teto em px de tela: sem multiplicar pela escala
+-- da janela, em tela grande a janela crescia e o texto não. Em tela pequena o teto não encolhe (a caixa já limita).
+function Style.capText(label: TextLabel, max: number, min: number?)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = min or limit.MinTextSize
+	local function update()
+		local k = 1
+		local node: Instance? = label
+		while node and node:IsA("GuiObject") do
+			local scale = node:FindFirstChildOfClass("UIScale")
+			k *= if scale then scale.Scale else 1
+			node = node.Parent
+		end
+		limit.MaxTextSize = max * math.max(k, 1)
+	end
+	update()
+	limit.Parent = label
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
 end
 
 -- Imagem da arte do HUD (UiConfig.HudArt), esticada no tamanho dado.

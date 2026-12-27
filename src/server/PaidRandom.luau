@@ -1,11 +1,15 @@
 --!strict
--- Política do Roblox para item aleatório pago (caixas de Scrap: o Starter Pack vende Scrap, então a caixa é paga por
--- via indireta). Regiões/idades com ArePaidRandomItemsRestricted não podem abrir caixa.
+-- Política do Roblox para item aleatório pago (ArePaidRandomItemsRestricted: região/idade). Quem é restrito:
+-- - não abre a OP CRATE (Robux) nem compra pack de Scrap ou evento ADMIN com sorteio (Objects), e o Scrap das outras compras vira 2x XP (Grants.paidScrap);
+-- - abre a caixa de Scrap, porque o Scrap dele só vem de jogar. Se a conta já recebeu Scrap de Robux
+--   (Perks.PaidScrap), a caixa de Scrap também fica fechada: atributo CratesBlocked.
 -- Falha ao perguntar = BLOQUEIA (nunca libera sem ter certeza). Atributo PaidRandomRestricted para a UI esconder a compra.
 
 local PolicyService = game:GetService("PolicyService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+
+local PlayerData = require(script.Parent.PlayerData)
 
 local PaidRandom = {}
 
@@ -16,11 +20,43 @@ function PaidRandom.restricted(player: Player): boolean
 	return known[player] ~= false -- sem resposta ainda (nil) = restrito
 end
 
+-- true só com a resposta do Roblox na mão (sem resposta não troca o prêmio de ninguém).
+function PaidRandom.confirmed(player: Player): boolean
+	return known[player] == true
+end
+
+function PaidRandom.cratesBlocked(player: Player): boolean
+	local entry = PlayerData.get(player)
+	return entry == nil or (entry.Perks.PaidScrap and PaidRandom.restricted(player))
+end
+
+-- Só no Studio (/restricted): faz de conta que o Roblox respondeu isto.
+function PaidRandom.simulate(player: Player, restricted: boolean)
+	if RunService:IsStudio() then
+		known[player] = restricted
+		player:SetAttribute("PaidRandomRestricted", restricted)
+		PaidRandom.publish(player)
+	end
+end
+
+function PaidRandom.publish(player: Player)
+	player:SetAttribute("CratesBlocked", PaidRandom.cratesBlocked(player))
+end
+
+local function publishWhenLoaded(player: Player)
+	while player.Parent and PlayerData.get(player) == nil do
+		task.wait(0.5)
+	end
+	PaidRandom.publish(player)
+end
+
 local function load(player: Player)
+	task.spawn(publishWhenLoaded, player)
 	if RunService:IsStudio() then
 		-- no Studio o PolicyService responde restrito/falha: libera só para testar; jogo publicado segue a política
 		known[player] = false
 		player:SetAttribute("PaidRandomRestricted", false)
+		PaidRandom.publish(player)
 		return
 	end
 	player:SetAttribute("PaidRandomRestricted", true)
@@ -32,6 +68,7 @@ local function load(player: Player)
 			local restricted = info.ArePaidRandomItemsRestricted ~= false
 			known[player] = restricted
 			player:SetAttribute("PaidRandomRestricted", restricted)
+			PaidRandom.publish(player)
 			return
 		end
 		task.wait(attempt * 2)
@@ -39,7 +76,7 @@ local function load(player: Player)
 			return
 		end
 	end
-	warn("[PaidRandom] policy unknown, crates blocked for", player.UserId)
+	warn("[PaidRandom] policy unknown, paid random items blocked for", player.UserId)
 end
 
 function PaidRandom.start()

@@ -148,7 +148,7 @@ return function(t)
 			BuffXp15 = "BOOST ORB: 2x XP FOR 15s",
 			BuffXp30x15 = "BOOST ORB: 1.5x XP FOR 30s",
 			BuffXp30 = "BOOST ORB: 2x XP FOR 30s",
-			BuffBuild30 = "BOOST ORB: 2x BUILDING DAMAGE FOR 30s",
+			BuffBuild30 = "BOOST ORB: 2x BUILDING DAMAGE FOR 60s",
 			Storm = "STORM ORB: 2x XP FOR 60s",
 			BuffXp3x60 = "BOOST ORB: 3x XP FOR 60s",
 		}

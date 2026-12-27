@@ -311,7 +311,12 @@ function PerkService.start()
 		last = now
 		for _, player in Players:GetPlayers() do
 			local entry = PlayerData.get(player)
-			if entry and entry.Perks.BoostLeft > 0 then
+			if entry and entry.Perks.TripleLeft > 0 then
+				entry.Perks.TripleLeft = Perks.tickBoost(entry.Perks.TripleLeft, dt)
+				if entry.Perks.TripleLeft == 0 then
+					PlayerData.publishPerks(player)
+				end
+			elseif entry and entry.Perks.BoostLeft > 0 then
 				entry.Perks.BoostLeft = Perks.tickBoost(entry.Perks.BoostLeft, dt)
 				if entry.Perks.BoostLeft == 0 then
 					PlayerData.publishPerks(player) -- muda o atributo: refresh recalcula

@@ -1,6 +1,6 @@
 --!strict
--- Botão REWARDS no HUD: contador de prêmios. A janela só abre sozinha em dois casos: FREE GIFTS quando o tutorial
--- termina nesta sessão (depois do BASICS COMPLETE!) e DAILY, depois do carregamento completo, numa reentrada de quem já
+-- Botão REWARDS no HUD: contador de prêmios. A janela só abre sozinha em dois casos: quando o tutorial
+-- termina nesta sessão (depois do BASICS COMPLETE!) e, depois do carregamento completo, numa reentrada de quem já
 -- concluiu o tutorial e tem recompensa diária a resgatar.
 
 local GuiService = game:GetService("GuiService")
@@ -21,7 +21,7 @@ local PauseMarquee = require(script.Parent.Parent.Ui.PauseMarquee)
 local Style = require(script.Parent.Parent.Ui.Style)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 local RewardsMenu = require(script.Parent.Parent.Ui.RewardsMenu)
-local MenuController = require(script.Parent.MenuController)
+local Track = require(script.Parent.Parent.Track)
 
 local RewardsController = {}
 
@@ -41,10 +41,13 @@ function RewardsController.init()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	local built = RewardsMenu.build(function()
-		MenuController.open("Shop")
-	end)
+	local built = RewardsMenu.build()
 	local window = built.Window
+	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.Root.Visible then
+			Track.send("Guide", "Rewards closed")
+		end
+	end)
 
 	-- Abrir na mão ou automaticamente encerra a tentativa desta sessão. Noutra reentrada, se ainda não resgatou,
 	-- o DAILY pode aparecer outra vez; não gravamos um dia artificialmente como visto.
@@ -116,7 +119,7 @@ function RewardsController.init()
 
 	task.spawn(RewardsData.welcomeBack)
 
-	-- fim do tutorial nesta sessão: espera o BASICS COMPLETE! e a tela NEW TORNADO saírem e abre FREE GIFTS, uma vez
+	-- fim do tutorial nesta sessão: espera o BASICS COMPLETE! e a tela NEW TORNADO saírem e abre a janela, uma vez
 	local learning = inTutorial()
 	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(function()
 		if inTutorial() then
@@ -167,7 +170,7 @@ function RewardsController.init()
 				})
 			then
 				openedThisSession = true
-				built.OpenDaily()
+				window.Open()
 				return
 			end
 			task.wait(0.25)
