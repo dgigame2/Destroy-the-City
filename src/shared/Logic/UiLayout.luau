@@ -21,6 +21,11 @@ function UiLayout.scale(viewportW: number, viewportH: number, config: UiConfig):
 	return math.clamp(s, config.MinScale, config.MaxScale)
 end
 
+-- Reforço para monitor grande: 1 até From px de altura, sobe até 1 + Boost em Full.
+function UiLayout.bigScreen(h: number, c: { From: number, Full: number, Boost: number }?): number
+	return if c then 1 + c.Boost * math.clamp((h - c.From) / (c.Full - c.From), 0, 1) else 1
+end
+
 function UiLayout.rect(x: number, y: number, w: number, h: number): Rect
 	return { X0 = x, Y0 = y, X1 = x + w, Y1 = y + h }
 end
@@ -186,9 +191,10 @@ function UiLayout.hudDock(
 	end
 	local step = c.GridStep
 	local columnH = step * 2 + cell + over
-	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / columnH * 0.64)
+	local big = UiLayout.bigScreen(h, c.BigScreen)
+	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / columnH * 0.64) * big
 	k = UiLayout.shrink(k, c.MenuShrink or 1, c.MenuMouseFloor)
-	local wallet = math.min(s * c.WalletScale, w * 0.19 / c.WalletWidth, h * 0.29 / c.WalletHeight)
+	local wallet = math.min(s * c.WalletScale, w * 0.19 / c.WalletWidth, h * 0.29 / c.WalletHeight) * big
 	wallet = UiLayout.shrink(wallet, c.WalletShrink or 1, c.WalletFloor)
 	local top = math.max(10, h * 0.018)
 	-- bloco inteiro (2 colunas x 3 linhas) centrado na vertical, colado à esquerda; nunca sobe sobre a carteira

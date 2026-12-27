@@ -52,6 +52,8 @@ return table.freeze({
 		-- Em tela curta, a grade encolhe sem mudar a disposição.
 		StickTop = 0.456,
 		Inset = 58,
+		-- monitor (26/12): HUD e menu +15% em tela de 1080p para cima (rampa desde 720; celular não muda)
+		BigScreen = table.freeze({ From = 720, Full = 1000, Boost = 0.15 }),
 		KeyScale = 1.344, -- PC: plaquinhas SKILL/ATTACK (26/12: +20% sobre 1.12)
 		KeyGap = 78,
 		-- PC: selos de comando e discos ficam no centro sem reduzir a area de toque.
@@ -96,7 +98,7 @@ return table.freeze({
 		Ref = 1136,
 		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
 		SkipMinTouch = 56, -- SKIP EVOLVE: diâmetro mínimo desenhado do disco (px)
-		MaxScale = 1.3,
+		MaxScale = 2.2, -- 26/12: era 1.3, o HUD parava de crescer acima de ~1420 px de altura
 		XpScale = 0.87, -- celular
 		PcXpScale = 0.72, -- PC: painel de XP ~17% menor (mais fino e mais estreito)
 		PcXpExtra = 200, -- PC: painel de XP +200 px de desenho na horizontal (~+21% de largura), mesma altura
@@ -467,7 +469,7 @@ return table.freeze({
 		Top = 14, -- sobra em cima para o nome, que passa da borda do disco
 		Gap = 8,
 		MinScale = 0.45, -- disco >= ~63 px e nome >= 12 px no celular curto
-		MaxScale = 1.5,
+		MaxScale = 1.75,
 		Grow = 1.62,
 		TouchRaise = 12, -- celular: o ponto-alvo inicial sobe tantos px (a varredura ainda evita tudo)
 		Step = 8, -- passo da varredura (px)

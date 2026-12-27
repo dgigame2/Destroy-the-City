@@ -496,7 +496,9 @@ end
 function Style.hudScale(gui: ScreenGui): number
 	local hud = UiConfig.Hud
 	local size = gui.AbsoluteSize
-	local wanted = math.clamp((size.Y + UiConfig.TopbarInset) / hud.Ref, hud.MinScale, hud.MaxScale)
+	local height = size.Y + UiConfig.TopbarInset
+	local big = UiLayout.bigScreen(height, UiConfig.LowPoly.BigScreen)
+	local wanted = math.clamp(height / hud.Ref * big, hud.MinScale, hud.MaxScale)
 	local chosen = 0.8 + 0.4 * Options.get().UiSize / 100 -- UI SIZE do Settings (50 = normal)
 	return math.max(math.min(wanted * chosen, (size.X - 24) / hud.W), 0.1)
 end
