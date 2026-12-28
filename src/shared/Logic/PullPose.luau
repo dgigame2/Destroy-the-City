@@ -41,6 +41,18 @@ export type Config = {
 			Tilt: number,
 			Alpha: Curve,
 		},
+		Field: {
+			Alpha: Curve,
+			Rings: { { R: number, H: number, Phase: number, Speed: number } },
+			Thick: number,
+			Mesh: string,
+			Count: number,
+			Min: number,
+			Loop: number,
+			To: number,
+			H0: number,
+			H1: number,
+		},
 	},
 	Release: {
 		Fat: number,
@@ -205,7 +217,53 @@ function PullPose.strike(
 	shock(cfg, t, pull, radius, tall, reach, charge, scale, emit)
 end
 
--- Segurando há `held` segundos. `turned` = giro acumulado (some curve(Charge.Spin, held) * dt a cada quadro);
+-- Vento do círculo inteiro (até `reach` studs): anéis perto da borda girando e fitas que correm dela até o tornado.
+local function field(
+	cfg: Config,
+	held: number,
+	turned: number,
+	fade: number,
+	radius: number,
+	reach: number,
+	scale: number,
+	emit: Emit
+)
+	local f = cfg.Charge.Field
+	local alpha = curve(f.Alpha, held) * (1 - fade)
+	if alpha <= 0 then
+		return
+	end
+	local thick = f.Thick * radius
+	for _, ring in f.Rings do
+		local s = ring.R * reach
+		emit(
+			"ChargeSpiral",
+			0,
+			ring.H * radius,
+			math.rad(ring.Phase) + turned * ring.Speed,
+			0,
+			0,
+			s,
+			thick,
+			s,
+			alpha,
+			0
+		)
+	end
+	local count = PullPose.count(f.Count, f.Min, scale)
+	for i = 0, count - 1 do
+		local x = held / f.Loop + i / count
+		local p = x % 1
+		local far = 0.95 * reach / radius
+		local r = lerp(far, f.To, p ^ 1.3)
+		local theta = math.rad(i * 137.5 + math.floor(x) * 47) + math.log(far / r) / cfg.Pitch[f.Mesh]
+		local s = r * radius
+		local height = lerp(f.H0, f.H1, p * p) * radius
+		emit(f.Mesh, 0, height, theta, 0, 0, s, math.min(s, thick), s, alpha * math.sin(math.pi * p), 0)
+	end
+end
+
+-- Segurando há `held` segundos (círculo até `reach`). `turned` = giro acumulado (some curve(Charge.Spin, held) * dt a cada quadro);
 -- `fade` 0 a 1 = soltou, os anéis fecham e somem.
 function PullPose.charging(
 	cfg: Config,
@@ -213,9 +271,11 @@ function PullPose.charging(
 	turned: number,
 	fade: number,
 	radius: number,
+	reach: number,
 	scale: number,
 	emit: Emit
 )
+	field(cfg, held, turned, fade, radius, reach, scale, emit)
 	local c, th = cfg.Charge, cfg.Charge.Threads
 	local flash = curve(c.Flash, held)
 	local alpha = curve(c.Alpha, held) * (1 - fade)

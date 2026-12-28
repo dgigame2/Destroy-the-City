@@ -25,6 +25,7 @@ return table.freeze({
 	-- 1. Breeze — Wind Burst: rajada que empurra
 	skill({
 		Name = "Wind Burst",
+		Info = "A WIND BLAST THAT FLIES AHEAD", -- tela NEW TORNADO
 		Look = "Breeze", -- visual em Parts/malhas (client/City/SkillLooks); sem as malhas cai nas partículas
 		VisualModel = table.freeze({ Name = "Wind_Burst", Spin = 0 }),
 		Color = { 220, 240, 255 },
@@ -42,6 +43,7 @@ return table.freeze({
 	-- 2. Dust Devil — Dust Dash: redemoinho que corre em linha e estoura no fim
 	skill({
 		Name = "Dust Dash",
+		Info = "DASH AHEAD AND BURST AT THE END", -- tela NEW TORNADO
 		Look = "Dust", -- client/City/SkillLooks (funil, nuvem arrastada e burst de chão)
 		VisualModel = table.freeze({ Name = "Dust_Dash", Impact = "Dust_Dash_Impact", Spin = 3 }),
 		Color = { 222, 196, 150 },
@@ -57,6 +59,7 @@ return table.freeze({
 	-- 3. Tornado — Vortex Slam: suga em volta e explode com o que juntou
 	skill({
 		Name = "Vortex Slam",
+		Info = "PULLS EVERYTHING IN, THEN EXPLODES", -- tela NEW TORNADO
 		Fx = "VortexSlam", -- visual próprio: client/City/VortexSlamFx
 		VisualModel = table.freeze({ Name = "Vortex_Slam", Impact = "Vortex_Slam_Impact", Spin = 3 }),
 		Color = { 200, 210, 230 },
@@ -73,6 +76,7 @@ return table.freeze({
 	-- Cyclones (0,8); City = o que um alvo levava inteiro sob um mini tornado (5 x 4 s + 5 do estouro).
 	skill({
 		Name = "Thunder Strike",
+		Info = "LIGHTNING STRIKES WHERE YOU AIM", -- tela NEW TORNADO
 		Fx = "Lightning", -- client/City/LightningFx
 		VisualModel = table.freeze({ Spin = 0 }),
 		Color = { 170, 215, 255 },
@@ -91,6 +95,7 @@ return table.freeze({
 	-- agora 7 s x 1,0 = 7,0 (a zona anda com o tornado, por isso sem o bônus de destruídos). Recarga igual.
 	skill({
 		Name = "Eye of the Storm",
+		Info = "A STORM CLOUD RAINS DAMAGE AROUND YOU", -- tela NEW TORNADO
 		Fx = "Rain", -- client/City/RainFx (nuvem 3D que segue o tornado + chuva); sem a malha usa nuvem simples
 		Look = "Eye", -- só de reserva se o RainFx falhar
 		VisualModel = table.freeze({ Name = "Eye_Of_The_Storm", Impact = "Eye_Of_The_Storm_Impact", Spin = 3 }),
@@ -104,6 +109,7 @@ return table.freeze({
 	-- 6. Typhoon — Tidal Surge: onda que avança arrastando e joga tudo para o alto no fim
 	skill({
 		Name = "Tidal Surge",
+		Info = "A GIANT WAVE SWEEPS EVERYTHING AHEAD", -- tela NEW TORNADO
 		Look = "Tide",
 		Fx = "TidalWave", -- onda de malha: client/City/TidalWaveFx
 		VisualModel = table.freeze({ Name = "Tidal_Surge", Impact = "Tidal_Surge_Impact", Spin = 0 }),
@@ -120,6 +126,7 @@ return table.freeze({
 	-- 7. Ash Twister — Ashfall: nuvem de cinza grande que acompanha o tornado e vai corroendo a cidade
 	skill({
 		Name = "Ashfall",
+		Info = "AN ASH CLOUD WEARS DOWN ALL AROUND YOU", -- tela NEW TORNADO
 		Look = "Ashfall", -- visual em Parts (client/City/SkillLooks)
 		VisualModel = table.freeze({ Name = "Vortex_Slam", Impact = "Vortex_Slam_Impact", Spin = 1 }),
 		Color = { 90, 90, 100 },
@@ -133,6 +140,7 @@ return table.freeze({
 	-- 8. Firenado — Inferno Spiral: tornado de fogo que zigue-zagueia, deixa fogo no chão e explode
 	skill({
 		Name = "Inferno Spiral",
+		Info = "A FIRE TORNADO LEAVES FLAMES BEHIND", -- tela NEW TORNADO
 		Look = "Inferno", -- explosão do fim (e visual de reserva sem o modelo)
 		Fx = "InfernoMini", -- mini Firenado do jogador + rastro de cinza e brasas: client/City/InfernoMiniFx
 		VisualModel = table.freeze({
@@ -157,6 +165,7 @@ return table.freeze({
 	-- 9. Reefbreaker — Coral Crush: o chão racha à frente e o recife sobe, jogando tudo para longe
 	skill({
 		Name = "Coral Crush",
+		Info = "CORAL BURSTS OUT OF THE GROUND", -- tela NEW TORNADO
 		Look = "Reef", -- explosão do fim em client/City/SkillLooks (e visual antigo se tirar o Fx)
 		Fx = "ReefCoral", -- coral que brota do chão: client/City/ReefCoralFx (tire esta linha para voltar ao antigo)
 		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Inferno_Spiral_Impact", Spin = 0 }),
@@ -174,6 +183,7 @@ return table.freeze({
 	-- 10. Maelstrom — Spiral Devastation: redemoinho de água à frente que puxa tudo em espiral antes de escoar
 	skill({
 		Name = "Spiral Devastation",
+		Info = "A WHIRLPOOL PULLS EVERYTHING IN", -- tela NEW TORNADO
 		Look = "Maelstrom", -- visual em Parts (client/City/SkillLooks)
 		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 2 de antes
 		Orbs = table.freeze({ Cap = 30 }), -- recolhe as orbs do dono dentro da zona: até Cap por tick (servidor, OrbService.collectAt)
@@ -191,6 +201,7 @@ return table.freeze({
 	-- 11. Twin Vortex — Crosswind Collapse: dois funis abrem para os lados e voltam fechando em pinça
 	skill({
 		Name = "Crosswind Collapse",
+		Info = "TWO TORNADOES SPIN OUT AND CRASH BACK", -- tela NEW TORNADO
 		Look = "Crosswind", -- visual em Parts (client/City/SkillLooks)
 		VisualModel = table.freeze({
 			Zones = { "Twin_Cyclones_CYCLONE_A", "Twin_Cyclones_CYCLONE_B" },
@@ -212,6 +223,7 @@ return table.freeze({
 	-- 12. Void Storm — Black Hole: singularidade à frente que cresce, puxa tudo e implode
 	skill({
 		Name = "Black Hole",
+		Info = "A BLACK HOLE GROWS, PULLS AND IMPLODES", -- tela NEW TORNADO
 		Look = "Hole",
 		Fx = "BlackHole", -- buraco negro de malha: client/City/BlackHoleFx (sem a malha no place, usa o Look)
 		VisualModel = table.freeze({ Name = "Black_Hole", Impact = "Black_Hole_Impact", Spin = 3 }),
@@ -230,6 +242,7 @@ return table.freeze({
 	-- 13. Obsidian Fang — Fang Storm: cinco presas de obsidiana giram em volta e cortam o que está perto
 	skill({
 		Name = "Fang Storm",
+		Info = "FIVE FANGS SPIN AROUND YOU", -- tela NEW TORNADO
 		Look = "Fang", -- visual em Parts (client/City/SkillLooks)
 		VisualModel = table.freeze({ Name = "Twin_Cyclones_CYCLONE_A", Impact = "Twin_Cyclones_Impact", Spin = 4 }),
 		Color = { 138, 43, 190 },
@@ -246,6 +259,7 @@ return table.freeze({
 	-- 14. Magma Titan — Volcanic Cataclysm: o titã bate no chão, abre fissuras de lava e deixa fogo no caminho
 	skill({
 		Name = "Volcanic Cataclysm",
+		Info = "LAVA CRACKS OPEN AND ERUPT", -- tela NEW TORNADO
 		Look = "Magma", -- visual em Parts (client/City/SkillLooks): fallback se faltar a malha das rachaduras
 		Fx = "MagmaCracks", -- rachaduras de lava de malha + erupção (client/City/MagmaCrackFx)
 		VisualModel = table.freeze({

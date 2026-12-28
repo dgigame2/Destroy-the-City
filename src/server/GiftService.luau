@@ -106,7 +106,6 @@ local function onGift(player: Player, key: unknown, userId: unknown): (boolean, 
 		Ready = target ~= nil and target:GetAttribute("PassesReady") == true and PlayerData.get(target) ~= nil,
 		Owned = owned,
 		Restricted = restricted,
-		NeedsOwn = key == "Starter" and not entry.Perks.Starter,
 	})
 	if reason or gift == nil then
 		return false, reason or "NOT AVAILABLE"
@@ -149,7 +148,7 @@ local function collect(player: Player): boolean
 			local item = productOf(letter.Key)
 			local ok, text = false, "unknown item"
 			if item then
-				ok, text = pcall(Grants.give, player, item.Grant, item.Icon, letter.Robux)
+				ok, text = pcall(Grants.give, player, item.Grant, item.Icon, letter.Robux, letter.Key, "gift")
 			end
 			if not ok or text == "" or item == nil then
 				warn("[GiftService] gift not delivered", letter.Key, player.UserId, text)
@@ -202,7 +201,7 @@ function GiftService.deliver(buyer: Player, key: string, purchaseId: string, rob
 		end
 		if target and target.Parent then
 			PerkService.grantPass(target, key, true)
-			Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(target, name, "★")
+			Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(target, name, "★", true, key, "gift")
 			if target ~= buyer then
 				notice(target, `{buyer.DisplayName} gifted you {name}!`)
 			end
@@ -220,6 +219,7 @@ function GiftService.deliver(buyer: Player, key: string, purchaseId: string, rob
 		end
 	end
 	if userId ~= buyer.UserId then
+		Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(buyer, name, "★", true, key, "sent")
 		notice(buyer, if target then `{name} sent to {target.DisplayName}!` else `{name} gift sent!`)
 	end
 	return "given"

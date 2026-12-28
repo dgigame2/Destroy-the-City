@@ -21,7 +21,6 @@ local PauseMarquee = require(script.Parent.Parent.Ui.PauseMarquee)
 local Style = require(script.Parent.Parent.Ui.Style)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 local RewardsMenu = require(script.Parent.Parent.Ui.RewardsMenu)
-local Track = require(script.Parent.Parent.Track)
 
 local RewardsController = {}
 
@@ -43,11 +42,6 @@ function RewardsController.init()
 
 	local built = RewardsMenu.build()
 	local window = built.Window
-	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not window.Root.Visible then
-			Track.send("Guide", "Rewards closed")
-		end
-	end)
 
 	-- Abrir na mão ou automaticamente encerra a tentativa desta sessão. Noutra reentrada, se ainda não resgatou,
 	-- o DAILY pode aparecer outra vez; não gravamos um dia artificialmente como visto.
@@ -58,7 +52,7 @@ function RewardsController.init()
 	holder.Name = "RewardsButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local button = Hud.button(holder, "orange", 0, 0, UiConfig.LowPoly.Cell, UiConfig.LowPoly.Radius, function()
+	local button = Hud.button(holder, "rewards", 0, 0, UiConfig.LowPoly.Cell, UiConfig.LowPoly.Radius, function()
 		if window.IsOpen() then
 			window.Close()
 		else
@@ -179,10 +173,12 @@ function RewardsController.init()
 
 	-- ESC: faixas rolando (somem junto com o resto no tutorial)
 	local marquee = PauseMarquee.new(playerGui)
-	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
-		marquee.Enabled = gui.Enabled
-	end)
-	marquee.Enabled = gui.Enabled
+	local function syncMarquee() -- a do SPRINT grátis vale também no tutorial
+		marquee.Enabled = gui.Enabled or localPlayer:GetAttribute("SprintOffer") == true
+	end
+	gui:GetPropertyChangedSignal("Enabled"):Connect(syncMarquee)
+	localPlayer:GetAttributeChangedSignal("SprintOffer"):Connect(syncMarquee)
+	syncMarquee()
 
 	-- Abrir o menu continua salvando o progresso, sem aviso de confirmação.
 	GuiService.MenuOpened:Connect(function()

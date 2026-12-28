@@ -42,7 +42,7 @@ local function onScreen(target: GuiObject, playerGui: Instance): boolean
 	return true
 end
 
--- Devolve update(key, target, text): chamar a cada passo da lógica. key nil (ou alvo nil/escondido) = sem foco.
+-- Devolve update(key, target, text, icon): icon = imagem à esquerda do texto (nil ou "" = sem). Chamar a cada passo da lógica. key nil (ou alvo nil/escondido) = sem foco.
 -- update devolve true se o foco está na tela (o TutorialClient esconde o próprio banner para não repetir o texto).
 -- name/order/timeout: outro foco por cima das janelas (RebirthGuide); com timeout, a chave volta a valer quando o
 -- jogador passa por outro passo. text "" ou lightweight = só anel e seta, sem escurecer.
@@ -51,8 +51,9 @@ function TutorialFocus.new(
 	name: string?,
 	order: number?,
 	timeout: number?,
-	lightweight: boolean?
-): (string?, GuiObject?, string) -> boolean
+	lightweight: boolean?,
+	again: { [string]: number }? -- chaves que voltam sozinhas tantos segundos depois de sumirem por tempo
+): (string?, GuiObject?, string, string?) -> boolean
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name or "TutorialFocus"
 	gui.ResetOnSpawn = false
@@ -119,11 +120,14 @@ function TutorialFocus.new(
 	capStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	capStroke.Parent = caption
 	caption.Parent = gui
+	local captionIcon = SvgIcons.image(gui, "CaptionIcon", UDim2.new(), 1)
+	captionIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	captionIcon.Visible = false
 
 	local key: string? = nil
 	local target: GuiObject? = nil
 	local since = 0
-	local expired: { [string]: boolean } = {}
+	local expired: { [string]: number } = {} -- quando sumiu por tempo
 	local arrowAt, arrowRot = Vector2.zero, 0
 
 	local function show()
@@ -139,6 +143,7 @@ function TutorialFocus.new(
 		ring.Visible = false
 		arrow.Visible = false
 		caption.Visible = false
+		captionIcon.Visible = false
 		for _, f in shades do
 			f.Visible = false
 		end
@@ -160,6 +165,11 @@ function TutorialFocus.new(
 		local k = math.clamp(view.Y / 720, F.MinScale, F.MaxScale)
 		local p = t.AbsolutePosition - origin
 		local hole = Tutorial.focusHole(view.X, view.Y, p.X, p.Y, t.AbsoluteSize.X, t.AbsoluteSize.Y, F.Pad)
+		-- o traço do anel fica por fora: 6 px de folga da borda da tela
+		local x0, y0 = math.max(hole.X, 6), math.max(hole.Y, 6)
+		hole.W = math.min(hole.X + hole.W, view.X - 6) - x0
+		hole.H = math.min(hole.Y + hole.H, view.Y - 6) - y0
+		hole.X, hole.Y = x0, y0
 		ring.Position = UDim2.fromOffset(hole.X, hole.Y)
 		ring.Size = UDim2.fromOffset(hole.W, hole.H)
 		-- faixas em cima, embaixo, à esquerda e à direita do buraco
@@ -177,13 +187,28 @@ function TutorialFocus.new(
 		local _, breaks = string.gsub(caption.Text, "\n", "")
 		local size, capW = F.Arrow * k, math.min(F.CaptionW * k, view.X - F.Gap * 2)
 		local capH = F.CaptionH * k * (1 + breaks * F.CaptionLine)
+		local centered = key == "NewCrateBuy"
+		if centered then
+			-- O cartão inteiro pode ocupar quase toda a altura no celular.
+			-- Reduz seta e legenda juntas para caberem acima ou abaixo dele.
+			local room = math.max(hole.Y, view.Y - hole.Y - hole.H) - F.Gap * 3
+			local shrink = math.clamp(room / (size + capH), 0.25, 1)
+			size, capW, capH = size * shrink, capW * shrink, capH * shrink
+		end
 		local ax, ay, rot, cx, cy =
-			Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap, caption.Text == "")
+			Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap, caption.Text == "", centered)
 		arrowAt, arrowRot = Vector2.new(ax, ay), rot
 		arrow.Size = UDim2.fromOffset(size, size)
 		arrow.Rotation = rot
-		caption.Position = UDim2.fromOffset(cx, cy)
 		caption.Size = UDim2.fromOffset(capW, capH)
+		if captionIcon.Visible then -- ícone e texto centrados juntos
+			local side, textW = capH * F.CaptionIcon, caption.TextBounds.X
+			local shift = (side + F.Gap) / 2
+			captionIcon.Size = UDim2.fromOffset(side, side)
+			captionIcon.Position = UDim2.fromOffset(cx - textW / 2 - F.Gap / 2, cy)
+			cx += shift
+		end
+		caption.Position = UDim2.fromOffset(cx, cy)
 	end
 
 	RunService.RenderStepped:Connect(function()
@@ -199,7 +224,11 @@ function TutorialFocus.new(
 		arrow.Position = UDim2.fromOffset(at.X, at.Y)
 	end)
 
-	return function(newKey: string?, newTarget: GuiObject?, text: string): boolean
+	return function(newKey: string?, newTarget: GuiObject?, text: string, icon: string?): boolean
+		local rest = if again and newKey then again[newKey] else nil
+		if rest and newKey and expired[newKey] and os.clock() - expired[newKey] >= rest then
+			expired[newKey] = nil
+		end
 		if timeout and newKey and not expired[newKey] then
 			table.clear(expired)
 		end
@@ -218,13 +247,15 @@ function TutorialFocus.new(
 			end
 		end
 		if os.clock() - since > (timeout or F.Timeout) then
-			expired[newKey] = true
+			expired[newKey] = os.clock()
 			hide()
 			return false
 		end
 		target = newTarget
 		caption.Text = text
 		caption.Visible = text ~= ""
+		captionIcon.Image = icon or ""
+		captionIcon.Visible = captionIcon.Image ~= "" and caption.Visible
 		for _, f in shades do
 			f.Visible = not lightweight and text ~= ""
 		end

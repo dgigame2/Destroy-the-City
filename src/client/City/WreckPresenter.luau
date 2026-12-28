@@ -1,13 +1,11 @@
 --!strict
 -- Desabamento e destroço de cada construção no CLIENTE (AUDITORIA §8.3). O servidor só diz "caiu" (id);
--- O QUE fica é igual em todo cliente (Logic/Wreck.pick + Logic/Ruins pela semente = id); COMO cai é de cada
--- cliente, pelo Tier (client/City/QualityTier):
+-- A semente do lote define os destroços. No Low a pilha usa uma grade menor.
 --   * perto/médio e dentro do teto de desabamentos: o prédio afunda e inclina (CFrame, sem física), solta
 --     pedaços que voam em arco (pool, teto do Tier, só perto) e poeira (pool, Tier Medium/High);
 --   * perto do tornado: a construção racha e as próprias peças entram no funil (Torn); objeto pequeno vai inteiro;
 --   * longe, fora do teto ou na entrada (snapshot): troca direto pelo destroço.
--- O destroço fica para sempre (a cidade parece devastada): pilha de blocos perto/médio, 1 caixa baixa longe
--- (LodManager). Na Etapa 3 a pilha vira a mesh do Blender escolhida pelo mesmo Wreck.pick.
+-- O LodManager libera a pilha quando o jogador se afasta ou a construção volta.
 -- Um único Heartbeat anima desabamentos e pedaços; nada é criado durante a animação além do que vem do pool.
 
 local GuiService = game:GetService("GuiService")
@@ -26,6 +24,11 @@ local BlackHoleFxConfig = require(Shared.Config.BlackHoleFxConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WreckConfig = require(Shared.Config.WreckConfig)
+local PvpConfig = require(Shared.Config.PvpConfig)
+local QualityConfig = require(Shared.Config.QualityConfig)
+local lightRuins = table.clone(WreckConfig.Ruins)
+lightRuins.MaxCells = QualityConfig.LightRuins.MaxCells
+lightRuins.MaxParts = QualityConfig.LightRuins.MaxParts
 local WhirlpoolConfig = require(Shared.Config.WhirlpoolFxConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Templates = require(Shared.Buildings.Templates)
@@ -103,6 +106,18 @@ type Flying = {
 	Spin: Vector3,
 }
 
+-- PULL: pedaço solto de uma construção no cone, voando para o tornado que puxou.
+type Drag = {
+	Part: BasePart,
+	Root: BasePart,
+	From: Vector3,
+	To: Vector3,
+	Age: number,
+	Delay: number,
+	Size: number,
+	Bend: number,
+}
+
 export type Suck = { X: number, Z: number, Radius: number }
 
 -- Construção sugada pelo Black Hole (BlackHoleTargets/Logic/HoleSwallow): do lote ao centro REAL do núcleo, em arco.
@@ -162,6 +177,7 @@ local SUCK_CFG: Swallow.Config = {
 }
 local T = WreckConfig.Torn
 local P = WreckConfig.Pieces
+local D = PvpConfig.PullDebris
 
 local CONCRETE = Color3.fromRGB(table.unpack(WreckConfig.Ruins.Concrete))
 local DARK = Color3.fromRGB(table.unpack(WreckConfig.Ruins.DarkConcrete))
@@ -179,6 +195,8 @@ local tears: { Tearing } = {}
 local holes: { HoleSuck } = {}
 local holeShards: { HoleShard } = {}
 local swallowParts = 0
+local drags: { Drag } = {}
+local pulls: { [BasePart]: { Reach: number, Until: number } } = {} -- PULL recente: engole de mais longe
 local piecePool: { BasePart } = {}
 local fxFolder: Folder? = nil
 local dust: ParticleEmitter? = nil
@@ -257,26 +275,31 @@ local function wallColor(model: Model?): Color3
 	return if wall and wall:IsA("BasePart") then wall.Color else CONCRETE
 end
 
--- Pilha de blocos (provisória) no lugar da construção, girada/espelhada pelo Wreck.pick + caixa baixa de longe.
-local function buildWreck(id: number, placement: Placement, color: Color3): (Model?, BasePart?, Wreck.Pick?)
+-- Pilha de blocos (provisória) no lugar da construção, girada/espelhada pelo Wreck.pick.
+local function buildWreck(id: number, placement: Placement, color: Color3): (Model?, Wreck.Pick?)
 	local template = Templates[placement.Template]
 	if template == nil or template.Footprint == nil then
-		return nil, nil, nil
+		return nil, nil
 	end
 	local w, d = template.Footprint[1], template.Footprint[2]
 	local pick = Wreck.pick(id, placement.Template, w, d, WreckConfig)
 	local boxes = if placement.Template == "Plane"
 		then Ruins.plane(w, d, id)
-		else Ruins.pile(w, d, template.Tier, id, WreckConfig.Ruins)
+		else Ruins.pile(
+			w,
+			d,
+			template.Tier,
+			id,
+			if QualityTier.current().Name == "Low" then lightRuins else WreckConfig.Ruins
+		)
 	if #boxes == 0 then
-		return nil, nil, pick
+		return nil, pick
 	end
 	local cframe = CFrame.new(placement.X, placement.Y, placement.Z)
 		* CFrame.Angles(0, math.rad(placement.Rotation + pick.Rotation), 0)
 	local mirror = if pick.Mirror then -1 else 1
 	local pile = Instance.new("Model")
 	pile.Name = "Wreck" .. id
-	local top = 0
 	for _, b in boxes do
 		local part = Instance.new("Part")
 		part.Size = Vector3.new(b.Size[1], b.Size[2], b.Size[3])
@@ -296,21 +319,8 @@ local function buildWreck(id: number, placement: Placement, color: Color3): (Mod
 			or (if b.Role == "RubbleWall" then color elseif b.Role == "RubbleDark" then DARK else CONCRETE)
 		Builder.studify(part)
 		part.Parent = pile
-		top = math.max(top, b.Pos[2] + b.Size[2] / 2)
 	end
-	-- longe: uma caixa baixa só (a cor da parede)
-	local box = Instance.new("Part")
-	box.Name = "WreckBox" .. id
-	box.Anchored = true
-	box.CanCollide = false
-	box.CanQuery = false
-	box.CanTouch = false
-	box.CastShadow = false
-	box.Material = Enum.Material.SmoothPlastic
-	box.Color = color:Lerp(CONCRETE, 0.5)
-	box.Size = Vector3.new(w * WreckConfig.Ruins.Margin, math.max(top * 0.6, 0.4), d * WreckConfig.Ruins.Margin)
-	box.CFrame = cframe * CFrame.new(0, box.Size.Y / 2, 0)
-	return pile, box, pick
+	return pile, pick
 end
 
 local function launchPieces(
@@ -354,9 +364,9 @@ local function launchPieces(
 	end
 end
 
--- Tornado vivo mais perto (no plano) de `at`, se estiver a até MaxDistance x raio dele.
+-- Tornado vivo mais perto (no plano) de `at`, se estiver a até MaxDistance x raio dele (ou no alcance de um PULL recente).
 local function nearestTornado(at: Vector3): (BasePart?, number)
-	local best, bestRadius, bestRatio = nil, 0, S.MaxDistance
+	local best, bestRadius, bestRatio = nil, 0, math.huge
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		-- fwjelaa-ignore: findfirstchild-chain (checado no if abaixo)
@@ -364,7 +374,11 @@ local function nearestTornado(at: Vector3): (BasePart?, number)
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
 			local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
 			local ratio = Vector2.new(root.Position.X - at.X, root.Position.Z - at.Z).Magnitude / radius
-			if ratio <= bestRatio then
+			local pull = pulls[root]
+			local limit = if pull and os.clock() < pull.Until
+				then math.max(S.MaxDistance, pull.Reach / radius)
+				else S.MaxDistance
+			if ratio <= limit and ratio <= bestRatio then
 				best, bestRadius, bestRatio = root, radius, ratio
 			end
 		end
@@ -895,6 +909,26 @@ local function step(dt: number)
 			c.Model:PivotTo(c.Base * offset * c.Base:Inverse() * c.Start)
 		end
 	end
+	for i = #drags, 1, -1 do
+		local d = drags[i]
+		d.Age += dt
+		local t = math.clamp((d.Age - d.Delay) / D.Seconds, 0, 1)
+		if t >= 1 then
+			givePiece(d.Part)
+			drags[i] = drags[#drags]
+			drags[#drags] = nil
+			continue
+		end
+		if d.Root.Parent then
+			d.To = d.Root.Position
+		end
+		-- acelera até o funil, com uma curva para o lado e subindo no fim
+		local way = d.To - d.From
+		local side = Vector3.new(-way.Z, 0, way.X) * d.Bend * math.sin(math.pi * t) * (1 - t)
+		local at = d.From + Vector3.new(way.X, 0, way.Z) * t * t + side + Vector3.yAxis * way.Magnitude * 0.3 * t ^ 3
+		d.Part.CFrame = CFrame.new(at) * CFrame.Angles(t * 9, t * 7 * d.Bend, 0)
+		d.Part.Size = Vector3.new(1, 0.7, 1) * d.Size * (1 - 0.7 * t * t)
+	end
 	local g = P.Gravity
 	for i = #flying, 1, -1 do
 		local f = flying[i]
@@ -929,9 +963,9 @@ function WreckPresenter.destroy(
 )
 	local noDebris = suck ~= nil or hole ~= nil
 	local color = wallColor(model)
-	local pile, box, pick = nil, nil, nil
+	local pile, pick = nil, nil
 	if leavesWreck and not noDebris then
-		pile, box, pick = buildWreck(id, placement, color)
+		pile, pick = buildWreck(id, placement, color)
 	end
 	local band = LodManager.band(id)
 	local tier = QualityTier.current()
@@ -941,7 +975,7 @@ function WreckPresenter.destroy(
 	if hole and animate and visible and not GuiService.ReducedMotionEnabled then
 		-- Black Hole: do lote até o núcleo, em arco; o lote fica limpo até o respawn (sem pilha, poeira nem peças padrão)
 		if startHole(id, model, placement, height, hole, color) then
-			LodManager.markDead(id, nil, nil, true)
+			LodManager.markDead(id, nil, true)
 			return
 		end
 	end
@@ -961,12 +995,12 @@ function WreckPresenter.destroy(
 		)
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
-		LodManager.markDead(id, pile, box, true)
+		LodManager.markDead(id, pile, true)
 		if tier.Dust then
 			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
 		end
 	elseif animate and visible and #collapses < tier.Collapses then
-		LodManager.markDead(id, pile, box, false)
+		LodManager.markDead(id, pile, false)
 		local base = CFrame.new(placement.X, placement.Y, placement.Z)
 		local a = Wreck.noise(id, 7) * math.pi * 2
 		local axis = Vector3.new(math.cos(a), 0, math.sin(a))
@@ -1006,8 +1040,54 @@ function WreckPresenter.destroy(
 			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
 		end
 	else
-		LodManager.markDead(id, pile, box, true)
+		LodManager.markDead(id, pile, true)
 		model:Destroy()
+	end
+end
+
+-- PULL de `root`: solta pedaços das construções no círculo (from = ponto da parede mais perto, model = de onde sai a cor)
+-- e, por D.Hold segundos, o que cair até `reach` studs é arrastado para dentro em vez de desabar no lugar.
+function WreckPresenter.pull(
+	root: BasePart,
+	reach: number,
+	sources: { { From: Vector3, Height: number, Model: Model? } }
+)
+	for old, pull in pulls do
+		if os.clock() >= pull.Until or old.Parent == nil then
+			pulls[old] = nil
+		end
+	end
+	-- o centro da construção fica mais longe que a parede que o círculo tocou: folga de 30%
+	pulls[root] = { Reach = reach * 1.3, Until = os.clock() + D.Hold }
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	local limit = math.floor(QualityTier.current().FlyingPieces * Options.get().Effects / 100)
+	for _, source in sources do
+		local color = wallColor(source.Model)
+		for _ = 1, D.PerTarget do
+			if #drags + #flying >= limit then
+				return
+			end
+			local part = takePiece()
+			part.Color = if math.random() < 0.6 then color else CONCRETE
+			part.Transparency = 0
+			local size = math.clamp(reach * D.Size * (0.5 + math.random() * 0.5) * 0.4, 0.8, 8)
+			local from = source.From + Vector3.new(0, math.random() * math.min(source.Height, reach * 0.4), 0)
+			part.Size = Vector3.new(size, size * 0.7, size)
+			part.CFrame = CFrame.new(from)
+			part.Parent = folder()
+			table.insert(drags, {
+				Part = part,
+				Root = root,
+				From = from,
+				To = root.Position,
+				Age = 0,
+				Delay = math.random() * 0.12,
+				Size = size,
+				Bend = math.random() - 0.5,
+			})
+		end
 	end
 end
 
@@ -1021,13 +1101,22 @@ function WreckPresenter.stats(): { [string]: number }
 		HoleShards = #holeShards,
 		SwallowParts = swallowParts,
 		Flying = #flying,
+		Drags = #drags,
 		Pool = #piecePool,
 	}
 end
 
 function WreckPresenter.init()
 	RunService.Heartbeat:Connect(function(dt)
-		if #collapses > 0 or #flying > 0 or #swallows > 0 or #tears > 0 or #holes > 0 or #holeShards > 0 then
+		if
+			#collapses > 0
+			or #flying > 0
+			or #drags > 0
+			or #swallows > 0
+			or #tears > 0
+			or #holes > 0
+			or #holeShards > 0
+		then
 			step(dt)
 		end
 	end)

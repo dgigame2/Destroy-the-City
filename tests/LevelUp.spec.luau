@@ -1,7 +1,8 @@
--- Tela NEW LEVEL!: status que mudaram e lugar livre na tela.
+-- Tela NEW LEVEL!: status que mudaram e animação da evolução.
 local LevelUp = require("../src/shared/Logic/LevelUp")
 local Tornado = require("../src/shared/Logic/Tornado")
-local UiLayout = require("../src/shared/Logic/UiLayout")
+local skills = require("../src/shared/Config/SkillConfig")
+local pvp = require("../src/shared/Config/PvpConfig")
 local cfg = require("../src/shared/Config/TornadoConfig")
 local elementFx = require("../src/shared/Config/ElementFxConfig")
 local fxConfig = require("../src/shared/Config/LevelUpFxConfig")
@@ -32,32 +33,38 @@ return function(t)
 		t.equal(flat[1].Name, "DAMAGE")
 	end)
 
-	t.test("place: centralizado, a maior escala que não encosta em nada", function()
-		local bounds = UiLayout.rect(0, 0, 800, 400)
-		-- tudo livre: escala máxima, bem no meio
-		local x, y, k = LevelUp.place(bounds, {}, 200, 100, 1, 0.3, 10)
-		t.equal(k, 1)
-		t.equal(x, 300)
-		t.equal(y, 150)
-		-- HUD em cima, analógico embaixo à esquerda e pulo à direita: encolhe/anda e não cruza nenhum
-		local blocked = {
-			UiLayout.rect(250, 0, 300, 80),
-			UiLayout.rect(0, 180, 330, 220),
-			UiLayout.rect(680, 290, 100, 100),
-		}
-		x, y, k = LevelUp.place(bounds, blocked, 400, 400, 1, 0.2, 10)
-		local card = UiLayout.rect(x, y, 400 * k, 400 * k)
-		for _, rect in blocked do
-			t.equal(UiLayout.intersects(card, rect, 10), false)
+	t.test("evolve: a antiga some, a nova nasce no mesmo instante e termina em 1, sem salto no giro", function()
+		local stage = require("../src/shared/Config/UiConfig").LevelUp.Stage
+		local before = LevelUp.evolve(stage.Charge - 1e-6, stage)
+		local after = LevelUp.evolve(stage.Charge, stage)
+		t.truthy(before.Old > 0 and before.Old < 0.1 and before.New == 0)
+		t.truthy(after.Old == 0 and after.New > 0 and after.New < 0.1)
+		t.truthy(math.abs(before.Spin - after.Spin) < 0.01)
+		t.truthy(math.abs(before.Debris - after.Debris) < 0.01)
+		local last = LevelUp.evolve(60, stage)
+		t.near(last.New, 1)
+		t.near(last.Spin, stage.Idle)
+		local top = 0
+		for i = 0, 100 do
+			top = math.max(top, LevelUp.evolve(stage.Charge + stage.Grow * i / 100, stage).New)
 		end
-		t.near(card.X0 + card.X1, 800) -- continua no centro
-		t.truthy(card.Y0 >= 10 and card.Y1 <= 390)
-		t.truthy(k > 0.2)
-		-- nada cabe: centro na escala mínima
-		x, y, k = LevelUp.place(bounds, { bounds }, 200, 100, 1, 0.5, 10)
-		t.equal(k, 0.5)
-		t.equal(x, 350)
-		t.equal(y, 175)
+		t.truthy(top > 1.02 and top < 1.25)
+	end)
+
+	t.test("skillGains e pullGains: o PULL sempre melhora; a skill só mostra o que melhorou", function()
+		for index = 2, #cfg.Forms do
+			local from, to = cfg.Forms[index].From - 1, cfg.Forms[index].From
+			local skill = LevelUp.skillGains(cfg, skills, from, to, 0)
+			t.truthy(#LevelUp.pullGains(cfg, pvp.Burst, from, to, 0) == 2, cfg.Forms[index].Name)
+			for _, item in skill do
+				t.truthy(item.Name == "DAMAGE" or item.Name == "SIZE" or item.Name == "COOLDOWN")
+			end
+			t.truthy(type(skills[index].Info) == "string", cfg.Forms[index].Name)
+		end
+		-- Breeze -> Dust Devil: recarga sobe de 4 para 8 s, então fica de fora
+		for _, item in LevelUp.skillGains(cfg, skills, 3, 4, 0) do
+			t.truthy(item.Name ~= "COOLDOWN")
+		end
 	end)
 
 	t.test("maior forma: save velho = forma atual; lixo não vale; só sobe; limitada às formas", function()

@@ -24,7 +24,7 @@ return function(t)
 			local object = assert(Wind.find(WindConfig, id), id)
 			local matched = false
 			for _, buff in object.Buffs do
-				matched = matched or buff.Kind == kind
+				matched = matched or buff.Kind == kind or buff.Kind == "Active" -- 27/12: alguns viraram skill do G; o clipe é o mesmo
 			end
 			t.truthy(matched)
 			t.truthy(library[id])

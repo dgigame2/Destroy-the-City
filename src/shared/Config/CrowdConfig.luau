@@ -15,6 +15,9 @@ return table.freeze({
 	-- pessoa calma longe (ou atrás da câmera) anda só 1 a cada FarEvery frames (mesma distância no total)
 	FarDist = 90,
 	FarEvery = 4,
+	-- pessoa além disto (x WorldScale) fica sem mãos e enfeites pequenos: de longe não dá para ver e são 1/3 dos triângulos
+	DetailDist = table.freeze({ Low = 70, Medium = 100, High = 120 }),
+	KeepAccessories = table.freeze({ Hair = true, Hat = true }), -- estes ficam de longe (roupa 3D também)
 	-- dentro da tela só pode aparecer a partir desta distância (perto: só fora do campo de visão)
 	SpawnVisibleDist = 110, -- 24/12: era 220 (quase todo respawn era recusado e a cidade ficava vazia)
 	-- avatares diferentes (amigos do jogador); sem amigos = Bacon Hair
@@ -82,6 +85,8 @@ return table.freeze({
 		MaxAtOnce = table.freeze({ Low = 4, Medium = 8, High = 14 }),
 		ScaleStep = 0.1, -- encolhe em degraus (ScaleTo por frame no R15 era caro)
 	}),
+	-- PULL: arrastada deitada pelo chão até a borda do tornado; só depois sobe na espiral do Swallow
+	Drag = table.freeze({ Speed = 45, MaxSeconds = 0.8, Tilt = 1.4 }),
 	-- braços pra cima (rotação do ombro, radianos)
 	ArmsUpAngle = 2.9,
 	ArmsSpread = 0.25,

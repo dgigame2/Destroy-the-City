@@ -128,36 +128,36 @@ function MenuController.init()
 	-- SHOP largo: cesta grande à esquerda (passa um pouco da borda) e "SHOP" levemente à direita do centro
 	local sc = UiConfig.LeftMenu.Shop
 	local shopRect = UiLayout.leftMenu(false, lp).Shop
-	local shop = Hud.button(grid, "red", 0, 0, lp.Cell, lp.Radius, function()
+	local shop = Hud.button(grid, "top", 0, 0, lp.Cell, lp.Radius, function()
 		clickToggle(windows.Shop)
 	end)
 	shop.Name = "SHOP"
 	shop.Size = UDim2.fromOffset(shopRect.W, shopRect.H)
-	-- placa e texto "SHOP" vêm prontos da prévia (shop_slab.png e shop_text.png, 12 px de folga em volta)
+	-- placa azul-clara pintada pelo Style; o texto "SHOP" vem pronto (shop_text.png, sc.Pad de folga em volta)
 	local base = shop:FindFirstChild("Base") :: GuiObject?
 	if base then
 		base.Visible = false
 	end
-	local slab = Instance.new("ImageLabel")
+	local slab = Menu.frame(shop, -4, -4, 0, 0)
 	slab.Name = "Slab"
-	slab.BackgroundTransparency = 1
-	slab.Image = icons.ShopSlab
-	slab.Position = UDim2.fromOffset(-sc.Pad, -sc.Pad)
-	slab.Size = UDim2.new(1, 2 * sc.Pad, 1, 2 * sc.Pad)
+	slab.Size = UDim2.new(1, 8, 1, 8)
 	slab.ZIndex = 1
-	slab.Parent = shop
+	Style.paint(slab, "cyan", 22)
 	local basket = Menu.icon(shop, icons.Basket, sc.IconX, sc.IconY, sc.Icon)
 	basket.Name = "Icon"
 	basket.Rotation = sc.Tilt
 	basket.ZIndex = 6
-	local word = slab:Clone() -- texto pronto, mesma moldura da placa, por cima da cesta
+	local word = Instance.new("ImageLabel") -- por cima da cesta
 	word.Name = "Word"
+	word.BackgroundTransparency = 1
 	word.Image = icons.ShopText
+	word.Position = UDim2.fromOffset(-sc.Pad, -sc.Pad)
+	word.Size = UDim2.new(1, 2 * sc.Pad, 1, 2 * sc.Pad)
 	word.ZIndex = 7
 	word.Parent = shop
 	MenuFx.wire(shop, basket, "SHOP", 0)
-	index = button("purple", icons.Index, "INDEX", windows.Index, 2)
-	local settings = button("gray", icons.Gear, "SETTINGS", windows.Settings, 3)
+	index = button("index", icons.Index, "INDEX", windows.Index, 2)
+	local settings = button("settings", icons.Gear, "SETTINGS", windows.Settings, 3)
 	indexHit = index
 	local slot = Instance.new("Frame") -- casa do REWARDS (RewardsController)
 	slot.Name = "RewardsSlot"
@@ -179,6 +179,7 @@ function MenuController.init()
 		end
 	end)
 
+	local aboveShop = false
 	local function fit()
 		local area = gui.AbsoluteSize
 		if area.X <= 0 or area.Y <= 0 then
@@ -186,11 +187,30 @@ function MenuController.init()
 		end
 		local touch = UserInputService.TouchEnabled
 		local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
-		local d = UiLayout.hudDock(area.X, area.Y, Style.hudScale(gui), touch, lp, -screen.Min.Y, screen.Height)
 		local banner = PaintballOffer.banner()
+		local d = UiLayout.hudDock(
+			area.X,
+			area.Y,
+			Style.hudScale(gui),
+			touch,
+			lp,
+			-screen.Min.Y,
+			screen.Height,
+			if banner then lp.FreeReserve else nil
+		)
 		local dockY, freeY, dockScale, badgeScale = PaintballOffer.desktopDock(area.Y, d, lp, not touch and banner)
 		scale.Scale = dockScale
 		grid.Position = UDim2.fromOffset(if touch then 6 else 10, dockY)
+		aboveShop = touch and area.X > area.Y
+		if aboveShop then -- celular deitado: FREE SKIN em cima do SHOP
+			local blockTop = d.Y - (lp.MenuTop + lp.Cell / 2) * d.Scale
+			local place =
+				UiLayout.leftTop(blockTop, lp.MobileCoinRow * d.Wallet, PaintballOffer.TouchHeight, lp.FreeMin)
+			local k = place.H / bannerH
+			freeScale.Scale = k
+			freeSkin.Position = UDim2.fromOffset(6 + lp.MenuPad * d.Scale + bannerW * k / 2, place.Y + bannerH * k / 2)
+			setFreeSkinRoom(true)
+		end
 		if not touch then
 			freeScale.Scale = math.max(0.1, badgeScale)
 			-- borda esquerda igual à do SHOP (grade em x = 10, SHOP em MenuPad)
@@ -213,7 +233,7 @@ function MenuController.init()
 		basket.Position = UDim2.fromOffset(sc.IconX, sc.IconY + (m.Shop.H - shopRect.H) / 2)
 	end
 	local function placeMobileReward()
-		if not UserInputService.TouchEnabled or not gui.Enabled then
+		if not UserInputService.TouchEnabled or not gui.Enabled or aboveShop then
 			return
 		end
 		local area, origin = gui.AbsoluteSize, gui.AbsolutePosition
@@ -230,7 +250,7 @@ function MenuController.init()
 				and surface.Enabled
 				and box
 				and box:IsA("GuiObject")
-				and box.Visible
+				and (box.Visible or childName == "Evolve") -- o lugar do EVOLVE fica livre mesmo antes de ele aparecer
 			then
 				local where, size = box.AbsolutePosition - origin, box.AbsoluteSize
 				if size.X > 0 and size.Y > 0 then
@@ -242,6 +262,7 @@ function MenuController.init()
 		avoid("QuestHud", "Panel")
 		avoid("TornadoHud", "SkipEvolveBox")
 		avoid("TornadoHud", "XpBar")
+		avoid("TornadoHud", "Evolve")
 		avoid("PvpHud", "Keys")
 		avoid("WindObjects", "Currencies")
 		local limit = math.min(area.Y * 0.56, area.Y - 100)
@@ -291,6 +312,7 @@ function MenuController.init()
 	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(fit)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	localPlayer:GetAttributeChangedSignal(PaintballOffer.OwnedAttribute):Connect(fit)
+	localPlayer:GetAttributeChangedSignal(PaintballOffer.SeenAttribute):Connect(fit)
 	fit()
 
 	UserInputService.InputBegan:Connect(function(input, processed)

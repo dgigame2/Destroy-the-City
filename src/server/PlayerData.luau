@@ -129,6 +129,16 @@ function PlayerData.claimFreeSkin(player: Player, requested: unknown): (boolean,
 	return success, reason
 end
 
+function PlayerData.claimSprint(player: Player, played: number, owned: boolean): boolean
+	local entry = editable(player)
+	if not entry or not Perks.claimSprint(MonetizationConfig, entry.Perks, played, owned) then
+		return false
+	end
+	PlayerData.publishPerks(player)
+	task.spawn(PlayerData.save, player)
+	return true
+end
+
 local store: DataStore? = nil
 do
 	local ok, result = pcall(function()
@@ -260,7 +270,10 @@ function PlayerData.setBundlePass(player: Player, bundle: string, owned: boolean
 end
 
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
-function PlayerData.markOnboarding(player: Player, step: "FirstDestroy" | "EquippedObject" | "GearUpgrade"): boolean
+function PlayerData.markOnboarding(
+	player: Player,
+	step: "FirstDestroy" | "EquippedObject" | "GearUpgrade" | "ObjectSkill"
+): boolean
 	local entry = editable(player)
 	if entry == nil or entry.Onboarding[step] then
 		return false
@@ -268,6 +281,8 @@ function PlayerData.markOnboarding(player: Player, step: "FirstDestroy" | "Equip
 	entry.Onboarding[step] = true
 	if step == "FirstDestroy" then
 		player:SetAttribute("TutorialFirstDestroy", true)
+	elseif step == "ObjectSkill" then
+		player:SetAttribute("ObjectSkillUsed", true)
 	end
 	return true
 end
@@ -289,6 +304,7 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("Rebirths", entry.Rebirths)
 	player:SetAttribute("TutorialDone", entry.Tutorial)
 	player:SetAttribute("TutorialFirstDestroy", entry.Onboarding.FirstDestroy)
+	player:SetAttribute("ObjectSkillUsed", entry.Onboarding.ObjectSkill)
 	PlayerData.publishWind(player)
 	PlayerData.publishPerks(player)
 	player:SetAttribute("Settings", HttpService:JSONEncode(entry.Settings))

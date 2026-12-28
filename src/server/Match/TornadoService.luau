@@ -282,7 +282,7 @@ function TornadoService.hitCity(
 	cause: { Owner: number, Start: number }?,
 	hitIds: { number }?,
 	fromObject: boolean?,
-	onlyTarget: number?
+	targets: { number }? -- só estas construções (nil = as do círculo)
 ): number
 	if attackerSafe(player) then
 		return 0
@@ -292,7 +292,7 @@ function TornadoService.hitCity(
 	local gains: { [Player]: number } = {}
 	local count = 0
 	damage *= damageBonus(player)
-	for _, id in (if onlyTarget then { onlyTarget } else CityService.query(x, z, radius, limit or cfg.MaxTargets)) do
+	for _, id in (targets or CityService.query(x, z, radius, limit or cfg.MaxTargets)) do
 		local info = CityService.info(id) :: MatchCity.Info
 		local dealt, killed, shares =
 			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel), player)

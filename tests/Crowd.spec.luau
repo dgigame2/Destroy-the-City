@@ -80,16 +80,6 @@ return function(t)
 		t.equal(Crowd.inZone({}, 0, 0), nil)
 	end)
 
-	t.test("pull: alcance e cone da frente", function()
-		-- tornado em (0,0) olhando +x, alcance 30, cone de 60° (cos 0,5)
-		t.near(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 20, 0) :: number, 20)
-		t.equal(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 40, 0), nil) -- longe
-		t.equal(Crowd.inPull(0, 0, 1, 0, 30, 0.5, -10, 0), nil) -- atrás
-		t.equal(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 10, 20), nil) -- fora do cone (63°)
-		t.truthy(Crowd.inPull(0, 0, 1, 0, 30, 0.5, 20, 10) ~= nil) -- dentro (26°)
-		t.equal(Crowd.inPull(5, 5, 1, 0, 30, 0.5, 5, 5), 0) -- em cima do tornado
-	end)
-
 	t.test("grito de fundo: piso fixo em vez de silêncio", function()
 		local floored = {
 			NearDist = 20,

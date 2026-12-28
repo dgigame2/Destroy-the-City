@@ -37,16 +37,37 @@ function TidalWave.fold(t: number, duration: number, sink: number): number
 	return (1 - math.clamp((duration - t) / sink, 0, 1)) ^ 2
 end
 
--- quadro da quebra (1..n) em t segundos, interpolando a timeline { { fração, quadro }, ... }
-function TidalWave.frame(t: number, duration: number, timeline: { { number } }): number
+-- posição na quebra (1..n, com fração) em t segundos, interpolando a timeline { { fração, quadro }, ... }
+function TidalWave.position(t: number, duration: number, timeline: { { number } }): number
 	local x = math.clamp(t / duration, 0, 1)
 	for i = 2, #timeline do
 		local a, b = timeline[i - 1], timeline[i]
 		if x <= b[1] then
-			return math.floor(a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1]) + 0.5)
+			return a[2] + (b[2] - a[2]) * (x - a[1]) / (b[1] - a[1])
 		end
 	end
 	return timeline[#timeline][2]
+end
+
+-- quadro inteiro (malha) mais perto dessa posição
+function TidalWave.frame(t: number, duration: number, timeline: { { number } }): number
+	return math.floor(TidalWave.position(t, duration, timeline) + 0.5)
+end
+
+-- Tamanho e centro entre dois quadros: a malha troca poucas vezes por segundo, mas a caixa muda sem saltos.
+function TidalWave.box(
+	geometry: { { Size: { number }, Center: { number } } },
+	position: number
+): ({ number }, { number })
+	local i = math.clamp(math.floor(position), 1, #geometry)
+	local a, b = geometry[i], geometry[math.min(i + 1, #geometry)]
+	local k = math.clamp(position - i, 0, 1)
+	local size, center = {}, {}
+	for axis = 1, 3 do
+		size[axis] = a.Size[axis] + (b.Size[axis] - a.Size[axis]) * k
+		center[axis] = a.Center[axis] + (b.Center[axis] - a.Center[axis]) * k
+	end
+	return size, center
 end
 
 -- When a rounded keyframe begins, rather than the authoring key's midpoint.

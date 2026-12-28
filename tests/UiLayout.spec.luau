@@ -30,6 +30,14 @@ local function inside(r, w, h)
 end
 
 return function(t)
+	t.test("span: cresce até o alvo sem passar da tela; encolhe só até o piso", function()
+		t.equal(UiLayout.span(1, 500, 300, 1000, 800, 0.6, 0.7), 1.2)
+		t.equal(UiLayout.span(1, 500, 300, 1000, 316, 0.6, 0.7), 1)
+		t.equal(UiLayout.span(1, 500, 300, 1000, 800, 0.4, 0.7), 0.8)
+		t.equal(UiLayout.span(1, 500, 300, 1000, 800, 0.1, 0.7), 0.7)
+		t.equal(UiLayout.span(1, 500, 300, 1000, 800, 0.4, math.huge), 1)
+	end)
+
 	local c = UiConfig
 
 	t.test("HUD low poly: grade e carteira separadas no PC", function()
@@ -46,6 +54,24 @@ return function(t)
 			end
 		end
 	end)
+	t.test(
+		"celular deitado: FREE SKIN em cima do SHOP, moedas em cima dela ou ao lado, sem encostar no menu",
+		function()
+			local lp = c.LowPoly
+			for _, size in { { 685, 280, 360 }, { 666, 296, 375 }, { 749, 323, 402 } } do
+				local w, h, fullH = size[1], size[2], size[3]
+				local d = UiLayout.hudDock(w, h, 0.4, true, lp, 58, fullH, lp.FreeReserve)
+				local blockTop = d.Y - (lp.MenuTop + lp.Cell / 2) * d.Scale
+				t.truthy(blockTop >= lp.FreeReserve - 0.01)
+				local m = UiLayout.leftMenu(false, lp, true, d.Compact)
+				t.truthy(d.Y + (m.Rewards.Y + m.Rewards.H) * d.Scale <= h - lp.StickVisual)
+				local coin = lp.MobileCoinRow * d.Wallet
+				local place = UiLayout.leftTop(blockTop, coin, 52, lp.FreeMin)
+				t.truthy(place.H >= lp.FreeMin and place.Y + place.H <= blockTop + 0.01)
+				t.truthy(not place.Row or place.Y >= coin)
+			end
+		end
+	)
 	t.test("HUD mobile mantem grade na rotacao e com inset oscilando", function()
 		local lp = c.LowPoly
 		for _, sizes in

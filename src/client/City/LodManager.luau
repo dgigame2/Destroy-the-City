@@ -11,7 +11,8 @@
 -- ter todas as construções na memória. A montagem respeita um orçamento por quadro (BuildBudget).
 -- Destroços: pilha perto/médio; longe são apagados (não voltam).
 -- Distâncias vêm do Tier (client/City/QualityTier).
--- Os modelos do Blender (Etapa 3) trazem LOD1 próprio; aqui o "Mid" é provisório (tira os detalhes).
+-- Com as versões simples importadas (LodMeshes): Mid = 1 malha com relevos no lugar do modelo inteiro (BuildMid);
+--   Far = malha média -> mínima -> PNG reto (Quality.step, por distância e altura). Sem elas vale o texto acima.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,23 +27,32 @@ local QualityTier = require(script.Parent.QualityTier)
 local LodManager = {}
 
 type Detail = { Part: BasePart, Parent: Instance }
+export type Simple = { Size: number, InFar: boolean, Mid: (() -> Model)? }
 
 export type Record = {
 	Id: number,
 	Model: Model?,
 	Build: (() -> Model)?, -- monta o modelo (nil depois de cair)
 	Small: boolean, -- prop pequeno: só existe na faixa Near
+	FarProp: boolean, -- prop pequeno com versão simples para a faixa Mid
+	InFar: boolean, -- aparece na faixa Far (rua, veículo e lazer somem ali, como sempre)
 	Details: { Detail },
 	DetailsOn: boolean,
+	BuildMid: (() -> Model)?, -- versão simples da faixa Mid (nil = modelo inteiro sem os detalhes)
+	IsMid: boolean, -- Model atual é o BuildMid
+	Size: number, -- fator de distância do degrau de longe (Quality.step)
+	Culled: boolean,
+	HasSteps: boolean, -- tem versões simples (um Impostor por degrau)
+	Step: number?, -- degrau do Impostor montado
 	Impostor: BasePart?,
-	MakeImpostor: (() -> BasePart?)?,
+	MakeImpostor: ((step: number) -> BasePart?)?,
 	Wreck: Instance?,
-	WreckBox: BasePart?,
 	Dead: boolean,
 	Chunk: number,
 }
 
-type Chunk = { Key: number, Cx: number, Cz: number, Band: Quality.Band?, Ids: { number } }
+-- D: distância da última conferência dos degraus de longe
+type Chunk = { Key: number, Cx: number, Cz: number, Band: Quality.Band?, Ids: { number }, D: number? }
 
 local localPlayer = Players.LocalPlayer
 local records: { [number]: Record } = {}
@@ -55,6 +65,8 @@ local running = false
 local stepping = false
 local SIZE = QualityConfig.ChunkSize
 local HALF = SIZE * math.sqrt(2) / 2
+local STEP_MOVE = 24 -- studs que a distância de um chunk precisa mudar para reconferir os degraus
+local lastTier = ""
 
 local function focus(): Vector3?
 	local character = localPlayer.Character
@@ -101,13 +113,47 @@ local function unload(rec: Record)
 	rec.Model = nil
 end
 
+-- Caixa/malha/PNG de longe no degrau certo para a distância do chunk.
+local function stand(rec: Record, chunk: Chunk)
+	local make = rec.MakeImpostor
+	if make == nil then
+		return
+	end
+	local tier = QualityTier.current()
+	rec.Culled = chunk.Band == "Far"
+		and Quality.hideFar(
+			chunk.D or 0,
+			rec.Size,
+			rec.Impostor ~= nil and rec.Impostor.Parent ~= nil,
+			tier.FarDistance,
+			QualityConfig.Hysteresis
+		)
+	if rec.Culled then
+		if rec.Impostor then
+			rec.Impostor:Destroy()
+			rec.Impostor = nil
+		end
+		rec.Step = nil
+		return
+	end
+	local step = Quality.step(chunk.D or 0, rec.Step, tier.Steps, QualityConfig.Hysteresis, rec.Size)
+	-- a caixa antiga (sem versão simples) é a mesma em todos os degraus
+	if rec.Impostor == nil or (step ~= rec.Step and rec.HasSteps) then
+		rec.Step = step
+		local old = rec.Impostor
+		rec.Impostor = make(step)
+		if old then
+			old:Destroy()
+		end
+	end
+	if rec.Impostor then
+		rec.Impostor.Parent = farFolder
+	end
+end
+
 -- Mostra um registro na faixa dada.
 local function apply(rec: Record, band: Quality.Band)
 	if rec.Dead then
-		if rec.WreckBox then
-			rec.WreckBox:Destroy()
-			rec.WreckBox = nil
-		end
 		if rec.Wreck then
 			if band == "Far" then
 				rec.Wreck:Destroy() -- longe: destroço não existe
@@ -118,27 +164,37 @@ local function apply(rec: Record, band: Quality.Band)
 		end
 		return
 	end
+	rec.Culled = false
 	local show = band == "Near" or (band == "Mid" and not rec.Small)
 	if not show then
 		unload(rec)
-		if band == "Far" and rec.Impostor == nil and rec.MakeImpostor then
-			rec.Impostor = rec.MakeImpostor()
-		end
-		if rec.Impostor then
-			rec.Impostor.Parent = if band == "Far" then farFolder else nil
+		-- prop com versão simples aparece também na faixa Mid (antes sumia ali)
+		if (band == "Far" and rec.InFar) or (band == "Mid" and rec.FarProp and QualityTier.current().FarProps) then
+			stand(rec, chunks[rec.Chunk])
+		elseif rec.Impostor then
+			rec.Impostor.Parent = nil
 		end
 		return
 	end
+	local mid = band == "Mid" and rec.BuildMid ~= nil
+	if rec.Model and rec.IsMid ~= mid and rec.Build then
+		unload(rec)
+	end
 	if rec.Model == nil and rec.Build then
-		local built = (rec.Build :: () -> Model)()
+		local built = (if mid then rec.BuildMid :: () -> Model else rec.Build :: () -> Model)()
 		rec.Model = built
-		collectDetails(rec, built)
+		rec.IsMid = mid
+		if mid then
+			rec.DetailsOn = true
+		else
+			collectDetails(rec, built)
+		end
 	end
 	local model = rec.Model
 	if model == nil then
 		return
 	end
-	local wantDetails = band == "Near"
+	local wantDetails = band == "Near" or mid
 	if rec.DetailsOn ~= wantDetails then
 		rec.DetailsOn = wantDetails
 		for _, d in rec.Details do
@@ -164,14 +220,15 @@ local function chunkFor(x: number, z: number): Chunk
 end
 
 -- Registra uma construção. build monta o modelo (sem pai) quando o chunk chegar perto.
--- makeImpostor: cria a caixa de longe só quando precisar (nil = some de longe). small: prop pequeno.
+-- makeImpostor: cria a caixa/malha de longe do degrau pedido só quando precisar (nil = some de longe). small: prop pequeno.
 function LodManager.add(
 	id: number,
 	build: () -> Model,
 	x: number,
 	z: number,
-	makeImpostor: (() -> BasePart?)?,
-	small: boolean
+	makeImpostor: ((step: number) -> BasePart?)?,
+	small: boolean,
+	simple: Simple? -- tem versão simples importada
 )
 	local chunk = chunkFor(x, z)
 	local rec: Record = {
@@ -179,20 +236,28 @@ function LodManager.add(
 		Model = nil,
 		Build = build,
 		Small = small,
+		FarProp = small and simple ~= nil,
+		InFar = simple == nil or simple.InFar,
+		BuildMid = simple and simple.Mid,
+		IsMid = false,
+		Size = if simple then simple.Size else 1,
+		Culled = false,
+		HasSteps = simple ~= nil,
+		Step = nil,
 		Details = {},
 		DetailsOn = true,
 		Impostor = nil,
 		MakeImpostor = makeImpostor,
 		Wreck = nil,
-		WreckBox = nil,
 		Dead = false,
 		Chunk = chunk.Key,
 	}
 	records[id] = rec
 	table.insert(chunk.Ids, id)
-	local at = focus()
 	if chunk.Band == nil then
+		local at = focus()
 		chunk.Band = if at then chunkBand(chunk, at, nil) else "Near"
+		chunk.D = if at then Quality.chunkDistance(chunk.Cx, chunk.Cz, at.X, at.Z, SIZE) else 0
 	end
 	apply(rec, chunk.Band :: Quality.Band)
 end
@@ -204,9 +269,9 @@ function LodManager.band(id: number): Quality.Band
 	return if chunk and chunk.Band then chunk.Band else "Near"
 end
 
--- A construção caiu: o modelo sai do LOD (quem chamou cuida dele), entram a pilha e a caixa de longe.
+-- A construção caiu: o modelo sai do LOD (quem chamou cuida dele), entra a pilha de destroços.
 -- reveal = false: guarda escondido até LodManager.reveal (depois da animação do desabamento).
-function LodManager.markDead(id: number, wreck: Instance?, wreckBox: BasePart?, reveal: boolean)
+function LodManager.markDead(id: number, wreck: Instance?, reveal: boolean)
 	local rec = records[id]
 	if rec == nil then
 		return
@@ -218,6 +283,7 @@ function LodManager.markDead(id: number, wreck: Instance?, wreckBox: BasePart?, 
 	end
 	rec.MakeImpostor = nil
 	rec.Build = nil
+	rec.BuildMid = nil
 	rec.Model = nil
 	if not rec.DetailsOn then
 		-- detalhes soltos (faixa Mid) não são filhos do modelo: destruir junto, senão vazam
@@ -227,7 +293,6 @@ function LodManager.markDead(id: number, wreck: Instance?, wreckBox: BasePart?, 
 	end
 	table.clear(rec.Details)
 	rec.Wreck = wreck
-	rec.WreckBox = wreckBox
 	if reveal then
 		apply(rec, LodManager.band(id))
 	end
@@ -239,16 +304,14 @@ function LodManager.revive(
 	build: () -> Model,
 	x: number,
 	z: number,
-	makeImpostor: (() -> BasePart?)?,
-	small: boolean
+	makeImpostor: ((step: number) -> BasePart?)?,
+	small: boolean,
+	simple: Simple?
 )
 	local rec = records[id]
 	if rec then
 		if rec.Wreck then
 			rec.Wreck:Destroy()
-		end
-		if rec.WreckBox then
-			rec.WreckBox:Destroy()
 		end
 		local chunk = chunks[rec.Chunk]
 		local index = chunk and table.find(chunk.Ids, id)
@@ -257,7 +320,7 @@ function LodManager.revive(
 		end
 		records[id] = nil
 	end
-	LodManager.add(id, build, x, z, makeImpostor, small)
+	LodManager.add(id, build, x, z, makeImpostor, small, simple)
 end
 
 function LodManager.reveal(id: number)
@@ -300,10 +363,44 @@ local function updateChunks(at: Vector3)
 	for i = 1, math.min(#changed, QualityConfig.ChunksPerStep) do
 		local c = changed[i]
 		c.Chunk.Band = c.Band
+		c.Chunk.D = c.D
 		for _, id in table.clone(c.Chunk.Ids) do
 			local rec = records[id]
 			if rec and c.Chunk.Band == c.Band then
 				apply(rec, c.Band)
+			end
+			if os.clock() - started > QualityConfig.BuildBudget then
+				task.wait()
+				started = os.clock()
+			end
+		end
+	end
+end
+
+-- Degraus de longe: só os chunks cuja distância mudou de verdade desde a última conferência.
+local function updateSteps(at: Vector3)
+	local started = os.clock()
+	local tierChanged = lastTier ~= QualityTier.current().Name
+	lastTier = QualityTier.current().Name
+	for _, chunk in chunkList do
+		if chunk.Band == "Near" then
+			continue
+		end
+		local d = Quality.chunkDistance(chunk.Cx, chunk.Cz, at.X, at.Z, SIZE)
+		if math.abs(d - (chunk.D or -math.huge)) < STEP_MOVE and not tierChanged then
+			continue
+		end
+		chunk.D = d
+		for _, id in table.clone(chunk.Ids) do
+			local rec = records[id]
+			if rec and not rec.Dead and tierChanged and rec.Small then
+				apply(rec, chunk.Band :: Quality.Band)
+			elseif
+				rec
+				and not rec.Dead
+				and ((rec.Culled and chunk.Band == "Far") or (rec.Impostor and rec.Impostor.Parent))
+			then
+				stand(rec, chunk)
 			end
 			if os.clock() - started > QualityConfig.BuildBudget then
 				task.wait()
@@ -320,7 +417,10 @@ local function step()
 	end
 	stepping = true
 	-- erro num modelo não pode deixar `stepping` preso: a cidade pararia de carregar até sair do jogo
-	local ok, err = pcall(updateChunks, at)
+	local ok, err = pcall(function()
+		updateChunks(at)
+		updateSteps(at)
+	end)
 	stepping = false
 	if not ok then
 		warn("[LodManager]", err)

@@ -93,21 +93,4 @@ return function(t)
 		t.equal(buff("FoodCart").Kind, "Heal")
 		t.near(buff("FoodCart").To, 0.015)
 	end)
-	t.test("Oil Tank pressure is forward-only, narrow, quota-bound and deterministic", function()
-		local b = buff("OilTank")
-		t.equal(b.Kind, "Pressure")
-		t.equal(buff("Barrel").Kind, "Burst")
-		local ids = Wind.pressureTargets({
-			{ Id = 5, X = 1, Z = 0.1 },
-			{ Id = 2, X = 1, Z = 0.1 },
-			{ Id = 7, X = 0.5, Z = 0.5 },
-			{ Id = 8, X = -0.5, Z = 0 },
-			{ Id = 9, X = 3, Z = 0 },
-			{ Id = 1, X = 2, Z = 0 },
-		}, 0, 0, 1, 0, 2.4, 0.36, 2)
-		t.equal(#ids, 2)
-		t.equal(ids[1], 2)
-		t.equal(ids[2], 5)
-		t.equal(#Wind.pressureTargets({}, 0, 0, 0, 0, 2, 0.5, 3), 0)
-	end)
 end

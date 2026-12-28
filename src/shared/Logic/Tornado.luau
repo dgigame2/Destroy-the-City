@@ -164,6 +164,12 @@ function Tornado.radius(cfg: Config, level: number): number
 	return grow(cfg, cfg.Radius.Base, cfg.Radius.Growth, cfg.Infinite.Radius, level)
 end
 
+-- Altura (studs acima da raiz do personagem) do título/vida: logo acima do que se vê do tornado. `up` e `away` = câmera
+-- acima da raiz e longe dela na horizontal: vista de cima, a borda de trás do funil aparece mais alta que o centro.
+function Tornado.tagHeight(top: number, halfWidth: number, up: number, away: number): number
+	return top + halfWidth * math.clamp((up - top) / math.max(away, 1), 0, 1)
+end
+
 -- Tamanho das pessoas para este tornado: Min no nível 1, Max no raio máximo (em escala log: cada nível soma igual).
 function Tornado.worldScale(cfg: any, radius: number): number
 	local u = math.log(radius / cfg.Radius.Base) / math.log(cfg.Infinite.Radius.Max / cfg.Radius.Base)

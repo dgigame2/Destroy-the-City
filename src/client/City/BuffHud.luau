@@ -13,7 +13,6 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
-local ProductConfig = require(Shared.Config.ProductConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
@@ -35,16 +34,6 @@ local YELLOW = Color3.fromRGB(255, 228, 90)
 local BuffHud = {}
 
 local localPlayer = Players.LocalPlayer
-local openOffer: ((name: string, id: number) -> ())? = nil
-
--- Abre a janela de compra do buff `name` (OrbConfig.Tiers) sem encostar na orb: clique na faixa (OrbStrip).
-function BuffHud.offer(name: string)
-	for _, product in ProductConfig do
-		if product.Key == name and openOffer then
-			openOffer(name, product.ProductId)
-		end
-	end
-end
 
 local function tierByName(name: string): any
 	for _, tier in OrbConfig.Tiers do
@@ -236,7 +225,6 @@ function BuffHud.init()
 			)
 		end)
 	end
-	openOffer = offer
 	Remotes.event(Remotes.Names.Events.OrbOffer).OnClientEvent
 		:Connect(function(name: string, _label: string, id: number)
 			offer(name, id)

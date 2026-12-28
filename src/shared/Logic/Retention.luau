@@ -180,6 +180,11 @@ local function nextRng(goals: Goals, seed: number): Rng.Rng
 	return Rng.new(seed * 31 + goals.Rolls * 104723)
 end
 
+-- O máximo de quests que alguém pode ter (com a extra do VIP): limite do save e do índice que o cliente manda.
+function Retention.maxGoals(cfg: Config): number
+	return cfg.GoalCount + cfg.ExtraGoalsMax
+end
+
 -- Quantas quests o jogador tem: GoalCount + extra do VIP (PerkGoals), com teto.
 function Retention.goalCount(cfg: Config, extra: any): number
 	local n = if type(extra) == "number" and extra == extra
@@ -332,7 +337,7 @@ function Retention.sanitize(cfg: Config, saved: any): Goals
 	if type(saved) ~= "table" or type(saved.Ids) ~= "table" then
 		return out
 	end
-	local max = cfg.GoalCount + cfg.ExtraGoalsMax
+	local max = Retention.maxGoals(cfg)
 	for i = 1, max do
 		local id = saved.Ids[i]
 		local g = if type(id) == "string" then find(cfg, id) else nil

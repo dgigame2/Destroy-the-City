@@ -9,7 +9,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GiftUiConfig = require(Shared.Config.GiftUiConfig)
+local UiConfig = require(Shared.Config.UiConfig)
+local UiLayout = require(Shared.Logic.UiLayout)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
+local Gifts = require(Shared.Logic.Gifts)
 local Prices = require(Shared.Logic.Prices)
 local Remotes = require(Shared.Remotes)
 
@@ -37,16 +41,35 @@ local function passOf(key: string): any
 	return nil
 end
 
--- Passes é um JSON { [chave] = true } no Player (replica para todos)
-local function owns(player: Player, key: string): boolean
-	local text = player:GetAttribute("Passes")
+-- Passes e Perks são JSON no Player (replicam para todos)
+local function decoded(player: Player, attribute: string): any
+	local text = player:GetAttribute(attribute)
 	if type(text) ~= "string" then
-		return false
+		return nil
 	end
 	local ok, value = pcall(function()
 		return HttpService:JSONDecode(text)
 	end)
-	return ok and type(value) == "table" and value[key] == true
+	return if ok and type(value) == "table" then value else nil
+end
+
+local function owns(player: Player, key: string): boolean
+	local passes = decoded(player, "Passes")
+	return passes ~= nil and passes[key] == true
+end
+
+-- Starter Pack, bundle ou Forever XP que este jogador já tem (moeda nunca)
+local function ownsProduct(player: Player, key: string): boolean
+	local perks = decoded(player, "Perks")
+	for _, product in ProductConfig do
+		if product.Key == key then
+			return perks ~= nil
+				and type(perks.Bundles) == "table"
+				and type(perks.Forever) == "number"
+				and Gifts.owned(perks, product.Grant.Kind, product.Grant.Id, product.Grant.Amount)
+		end
+	end
+	return false
 end
 PassModal.owns = owns
 
@@ -94,7 +117,9 @@ local function shell(w: number, h: number, title: string, icon: string): Modal
 	strip.Parent = layer
 	local function fit()
 		local area = screen.AbsoluteSize
-		scale.Scale = math.max(math.min((area.X - 16) / w, (area.Y - 16) / h, cfg.MaxScale), 0.3)
+		local full = math.max(math.min((area.X - 16) / w, (area.Y - 16) / h, cfg.MaxScale), 0.3)
+		-- piso: o botão de compra continua com 44 px
+		scale.Scale = UiLayout.span(full, w, h, area.X, area.Y, UiConfig.WindowSpan.Offer, 44 / cfg.Offer.ButtonH)
 		local at = screen.AbsolutePosition
 		strip.Position = UDim2.fromOffset(-at.X, -at.Y)
 		strip.Size = UDim2.new(1, at.X, 0, at.Y)
@@ -209,7 +234,8 @@ function PassModal.pick(item: string | { Key: string, Name: string, Icon: string
 	if not pass then
 		return
 	end
-	local isPass = passOf(key) ~= nil -- só passe tem "OWNED" na lista; o resto o servidor confere (ALREADY OWNED...)
+	local isPass = passOf(key) ~= nil
+	local ownedBy = if isPass then owns else ownsProduct
 	local p = cfg.Pick
 	local modal = shell(p.W, p.H, `GIFT {pass.Name}`, (pass :: any).Icon or icons.Gift)
 	local body = modal.Body
@@ -250,17 +276,15 @@ function PassModal.pick(item: string | { Key: string, Name: string, Icon: string
 		empty.Visible = #others == 0
 		list.CanvasSize = UDim2.fromOffset(0, #others * (p.RowH + p.RowGap))
 		for i, other in others do
-			local has = isPass and owns(other, key)
-			if isPass then
-				table.insert(
-					watches,
-					other:GetAttributeChangedSignal("Passes"):Connect(function()
-						if owns(other, key) ~= has then
-							rebuild()
-						end
-					end)
-				)
-			end
+			local has = ownedBy(other, key)
+			table.insert(
+				watches,
+				other:GetAttributeChangedSignal(if isPass then "Passes" else "Perks"):Connect(function()
+					if ownedBy(other, key) ~= has then
+						rebuild()
+					end
+				end)
+			)
 			local row = Menu.button(
 				list,
 				if has then "shopOwned" else "shopPanel",

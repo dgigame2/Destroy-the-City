@@ -1,12 +1,11 @@
 --!strict
--- "NEW LEVEL!" ao subir de nível: só texto (com contorno) e a imagem da forma, sem fundo, no centro da tela.
--- De cima para baixo: NEW LEVEL!, nome da forma, imagem da forma, DAMAGE e HP (antes → depois).
--- Vem antes da animação de evolução: o tornado espera a tela fechar (TornadoClient + LevelUpFx) e ela some sozinha.
--- Entrada em etapas (UiConfig.LevelUp.Intro): brilho, título bate com som, tornado salta girando, onda e faíscas,
--- nome sobe, linhas estouram uma a uma com som. Tudo por Tween com DelayTime: pular cancela tudo de uma vez.
--- Movimento reduzido (GuiService.ReducedMotionEnabled): aparece pronta, sem pulos.
--- Clique/toque no bloco pula (só o bloco recebe clique). Encolhe até não encostar no HUD, nos botões e, no toque, no anel do
--- analógico e no pulo (Logic/LevelUp.place).
+-- NEW TORNADO UNLOCKED!: tela cheia ao chegar numa forma pela 1ª vez.
+-- 1) carga: a forma antiga gira cada vez mais rápido no centro, com anéis de vento e destroços fechando nela;
+-- 2) clarão: a nova nasce no lugar (EvolveStage, 3D), com ondas e faíscas, e o título bate;
+-- 3) o palco desliza para a esquerda e entram o nome e os cartões: DAMAGE, HP, SKILL (antiga -> nova) e PULL.
+-- Vem antes da animação de evolução na cidade: o tornado espera a tela fechar (TornadoClient + LevelUpFx).
+-- 1º toque durante a animação = mostra tudo pronto; o seguinte fecha. Movimento reduzido: já aparece pronta.
+-- Tempos e tamanhos em UiConfig.LevelUp; contas em Logic/LevelUp.
 
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
@@ -17,170 +16,50 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local PvpConfig = require(Shared.Config.PvpConfig)
+local SkillConfig = require(Shared.Config.SkillConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local LevelUp = require(Shared.Logic.LevelUp)
 local Pvp = require(Shared.Logic.Pvp)
+local Skills = require(Shared.Logic.Skills)
 local Tornado = require(Shared.Logic.Tornado)
-local UiLayout = require(Shared.Logic.UiLayout)
 
 local Feedback = require(script.Parent.Parent.Feedback)
-local Track = require(script.Parent.Parent.Track)
-local Style = require(script.Parent.Parent.Ui.Style)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
+local Style = require(script.Parent.Parent.Ui.Style)
+local EvolveStage = require(script.Parent.EvolveStage)
 
 local cfg = TornadoConfig :: Tornado.Config
 local look = UiConfig.LevelUp
 local intro = look.Intro
+local WHITE = Color3.new(1, 1, 1)
 local YELLOW = Color3.fromRGB(255, 228, 90)
 local GREEN = Color3.fromRGB(150, 255, 120)
-local GOLD = Color3.fromRGB(255, 200, 40)
-local PURPLE = Color3.fromRGB(150, 70, 255)
-local BLUE = Color3.fromRGB(50, 170, 255)
+local GREY = Color3.fromRGB(176, 190, 214)
+local CENTER = Vector2.new(0.5, 0.5)
+local HOLD_MAX = 14 -- s: nunca deixa o jogador travado se a tela falhar
 
 local LevelUpScreen = {}
 
--- Retângulo (espaço AbsolutePosition) de tudo que está visível dentro de `object`; nil = nada visível.
-local function visibleBox(object: Instance, skip: Instance, box: UiLayout.Rect?): UiLayout.Rect?
-	if object == skip or (object:IsA("GuiObject") and not object.Visible) then
-		return box
-	end
-	if object:IsA("GuiObject") and object.AbsoluteSize.X > 0 and object.AbsoluteSize.Y > 0 then
-		local p, s = object.AbsolutePosition, object.AbsoluteSize
-		box = if box
-			then {
-				X0 = math.min(box.X0, p.X),
-				Y0 = math.min(box.Y0, p.Y),
-				X1 = math.max(box.X1, p.X + s.X),
-				Y1 = math.max(box.Y1, p.Y + s.Y),
-			}
-			else UiLayout.rect(p.X, p.Y, s.X, s.Y)
-	end
-	for _, child in object:GetChildren() do
-		box = visibleBox(child, skip, box)
-	end
-	return box
+local function box(parent: Instance, name: string, z: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.ZIndex = z
+	frame.Parent = parent
+	return frame
 end
 
--- O que não pode ser coberto: cada peça visível do HUD e, no toque, o anel do analógico e o pulo.
-local function blockedRects(skip: Instance, withHud: boolean): { UiLayout.Rect }
-	local rects = {}
-	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	for _, name in look.Avoid do
-		if not withHud then
-			break
-		end
-		local gui = playerGui and playerGui:FindFirstChild(name)
-		if gui and gui:IsA("ScreenGui") and gui.Enabled then
-			for _, child in gui:GetChildren() do
-				local box = visibleBox(child, skip, nil)
-				if box then
-					table.insert(rects, box)
-				end
-			end
-		end
-	end
-	if UserInputService.TouchEnabled then
-		-- zonas em px da tela inteira; AbsolutePosition começa abaixo da barra do Roblox
-		local view = (Workspace.CurrentCamera :: Camera).ViewportSize
-		local inset = GuiService:GetGuiInset()
-		local pad = UiConfig.TouchPad
-		local side = look.Stick * math.min(view.X, view.Y)
-		local jump = UiLayout.touchZones(view.X, view.Y, pad)[2]
-		for _, zone in { UiLayout.rect(0, view.Y - side - pad, side + pad, side + pad), jump } do
-			table.insert(
-				rects,
-				{ X0 = zone.X0 - inset.X, Y0 = zone.Y0 - inset.Y, X1 = zone.X1 - inset.X, Y1 = zone.Y1 - inset.Y }
-			)
-		end
-	end
-	return rects
+local function round(parent: Instance, radius: UDim)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = radius
+	corner.Parent = parent
 end
 
--- Texto solto com contorno preto, cabendo na caixa (TextScaled).
-local function text(parent: Instance, y: number, h: number, color: Color3): TextLabel
-	local label = Style.heavy("Text", "", h)
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.fromOffset(look.W / 2, y)
-	label.Size = UDim2.fromOffset(look.W, h)
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.ZIndex = 31
-	label.Parent = parent
-	return label
-end
-
--- Brilho atrás do tornado (não é fundo sólido): discos transparentes na cor da forma, mais fortes no meio, e
--- raios que giram devagar (um Tween em loop, pausado quando a tela some). Devolve (pintar(cor), giro, caixa).
-local function glow(parent: Instance, y: number): ((Color3) -> (), Tween, Frame)
-	local box = look.Image
-	local holder = Instance.new("Frame")
-	holder.Name = "Glow"
-	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.fromOffset(look.W / 2, y)
-	holder.Size = UDim2.fromOffset(box, box)
-	holder.ZIndex = 30
-	holder.Parent = parent
-	local tinted: { GuiObject } = {}
-	local rays = Instance.new("Frame")
-	rays.Name = "Rays"
-	rays.BackgroundTransparency = 1
-	rays.AnchorPoint = Vector2.new(0.5, 0.5)
-	rays.Position = UDim2.fromScale(0.5, 0.5)
-	rays.Size = UDim2.fromScale(look.RaysReach, look.RaysReach)
-	rays.ZIndex = 30
-	rays.Parent = holder
-	for i = 1, look.Rays do
-		local bar = Instance.new("Frame")
-		bar.Name = "Ray"
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.fromScale(0.5, 0.5)
-		bar.Size = UDim2.new(0, look.RayWidth, 1, 0)
-		bar.Rotation = (i - 1) * 180 / look.Rays
-		bar.BackgroundColor3 = if i % 2 == 1 then PURPLE else BLUE -- sunburst roxo e azul elétrico (Supertornado)
-		bar.BorderSizePixel = 0
-		bar.ZIndex = 30
-		local fade = Instance.new("UIGradient") -- some nas pontas: raio que nasce do centro
-		fade.Rotation = 90
-		fade.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0.45),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		fade.Parent = bar
-		bar.Parent = rays
-	end
-	for i, transparency in look.Glow do
-		local disc = Instance.new("Frame")
-		disc.Name = "Disc"
-		disc.AnchorPoint = Vector2.new(0.5, 0.5)
-		disc.Position = UDim2.fromScale(0.5, 0.5)
-		local size = 1 - (i - 1) * 0.22
-		disc.Size = UDim2.fromScale(size, size)
-		disc.BackgroundTransparency = transparency
-		disc.BorderSizePixel = 0
-		disc.ZIndex = 30
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = disc
-		disc.Parent = holder
-		table.insert(tinted, disc)
-	end
-	local spin = TweenService:Create(
-		rays,
-		TweenInfo.new(look.SpinSeconds, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
-		{ Rotation = 360 }
-	)
-	return function(color: Color3)
-		for _, part in tinted do
-			part.BackgroundColor3 = color
-		end
-	end, spin, holder
-end
-
--- UIScale de "pop" num filho (o UIScale do bloco é só o tamanho da tela; nunca dois no mesmo objeto).
+-- UIScale de "pop" num filho (o UIScale do bloco é só o tamanho da tela; nunca dois no mesmo objeto)
 local function popScale(object: GuiObject): UIScale
 	local pop = Instance.new("UIScale")
 	pop.Name = "Pop"
@@ -188,269 +67,254 @@ local function popScale(object: GuiObject): UIScale
 	return pop
 end
 
--- Monta o bloco (escondido) dentro de `gui` e devolve show(de, para, rebirths). Clique no bloco pula.
-local HOLD_MAX = 12 -- s
+-- Texto com contorno que cabe na caixa.
+local function words(
+	parent: Instance,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: Color3,
+	left: boolean?
+): TextLabel
+	local label = Style.heavy("Text", "", h)
+	label.Position = UDim2.fromOffset(x, y)
+	label.Size = UDim2.fromOffset(w, h)
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+	label.ZIndex = 34
+	label.Parent = parent
+	return label
+end
 
+local function picture(parent: Instance, id: string, x: number, y: number, side: number): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Image = id
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Position = UDim2.fromOffset(x, y)
+	image.Size = UDim2.fromOffset(side, side)
+	image.ZIndex = 34
+	image.Parent = parent
+	return image
+end
+
+type Card = { Frame: Frame, Pop: UIScale, Edge: UIStroke }
+local function card(parent: Instance, x: number, y: number, w: number, h: number): Card
+	local frame = box(parent, "Card", 33)
+	frame.AnchorPoint = CENTER
+	frame.Position = UDim2.fromOffset(x + w / 2, y + h / 2)
+	frame.Size = UDim2.fromOffset(w, h)
+	frame.BackgroundColor3 = Color3.fromRGB(14, 24, 46)
+	frame.BackgroundTransparency = 0.12
+	round(frame, UDim.new(0, 16))
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 3
+	edge.Parent = frame
+	return { Frame = frame, Pop = popScale(frame), Edge = edge }
+end
+
+local function vividOf(form: any): Color3
+	local h, sat = Color3.fromRGB(form.Color[1], form.Color[2], form.Color[3]):ToHSV()
+	return Color3.fromHSV(h, math.min(sat * 1.4, 1), 1) -- cor da forma, mais viva (como o aro do HUD)
+end
+
+local function gainText(list: { LevelUp.Gain }): string
+	local parts = {}
+	for _, item in list do
+		table.insert(parts, `<font color="#FFFFFF">{item.Name}</font> {item.Text}`)
+	end
+	return table.concat(parts, "   ")
+end
+
+-- Monta o bloco (escondido) dentro de `gui` e devolve show(de, para, rebirths).
 function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
-	local W = look.W
+	local W, side = look.W, look.StageSide
 	local root = Instance.new("TextButton")
 	root.Name = "LevelUp"
 	root.Text = ""
 	root.AutoButtonColor = false
 	root.Selectable = false
 	root.BackgroundTransparency = 1
-	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.AnchorPoint = CENTER
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromOffset(W, look.H)
 	root.ZIndex = 30
 	root.Visible = false
 	root.Parent = gui
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
 
-	local y = 0
-	local title = text(root, y, look.Title, YELLOW)
-	title.Text = "NEW TORNADO UNLOCKED!"
-	y += look.Title + look.Gap
-	local formName = text(root, y, look.Name, GOLD)
-	y += look.Name + look.Gap
-	local paint, spin, glowBox = glow(root, y)
-	local glowPop = popScale(glowBox)
-	local image = Instance.new("ImageLabel")
-	image.Name = "Form"
-	image.BackgroundTransparency = 1
-	image.AnchorPoint = Vector2.new(0.5, 0.5)
-	image.Position = UDim2.fromOffset(W / 2, y + look.Image / 2)
-	image.Size = UDim2.fromOffset(look.Form, look.Form)
-	image.ScaleType = Enum.ScaleType.Fit
-	image.ZIndex = 31
-	image.Parent = root
-	local imagePop = popScale(image)
-	-- onda (anel que abre e some) e faíscas que voam do tornado: pintadas uma vez, reaproveitadas a cada nível
-	local burst = intro.Burst
-	local ring = Instance.new("Frame")
-	ring.Name = "Ring"
-	ring.BackgroundTransparency = 1
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.ZIndex = 30
-	local ringRound = Instance.new("UICorner")
-	ringRound.CornerRadius = UDim.new(0.5, 0)
-	ringRound.Parent = ring
-	local ringLine = Instance.new("UIStroke")
-	ringLine.Thickness = 8
-	ringLine.Color = Color3.new(1, 1, 1)
-	ringLine.Parent = ring
-	ring.Parent = glowBox
-	local ring2 = ring:Clone() -- segundo anel de vento, um pouco depois do primeiro
-	ring2.Name = "Ring2"
-	local ringLine2 = ring2:FindFirstChildOfClass("UIStroke")
-	assert(ringLine2, "Ring2 sem UIStroke")
-	ring2.Parent = glowBox
-	-- estrelas paradas que piscam em volta do tornado (OfferFx.twinkle: só enquanto a tela está visível)
-	OfferFx.twinkle(glowBox, {
-		Vector2.new(0.14, 0.22),
-		Vector2.new(0.88, 0.16),
-		Vector2.new(0.05, 0.62),
-		Vector2.new(0.95, 0.56),
-		Vector2.new(0.3, 0.02),
-		Vector2.new(0.72, 0.97),
-	}, 33)
-	local sparks: { Frame } = {}
-	for i = 1, burst.Sparks do
-		local spark = Instance.new("Frame")
-		spark.Name = "Spark"
-		spark.AnchorPoint = Vector2.new(0.5, 0.5)
-		spark.Rotation = 45 -- losango
-		spark.BackgroundColor3 = if i % 2 == 0 then Color3.new(1, 1, 1) else YELLOW
-		spark.BorderSizePixel = 0
-		spark.ZIndex = 32
-		spark.Parent = glowBox
-		table.insert(sparks, spark)
-	end
-	y += look.Image + look.Gap
-	-- evolução: ícone da forma anterior > ícone da nova
-	local evo = Instance.new("Frame")
-	evo.Name = "Evolution"
-	evo.BackgroundTransparency = 1
-	evo.AnchorPoint = Vector2.new(0.5, 0)
-	evo.Position = UDim2.fromOffset(W / 2, y)
-	evo.Size = UDim2.fromOffset(W, look.Evo)
-	evo.ZIndex = 31
-	evo.Parent = root
-	local evoLayout = Instance.new("UIListLayout")
-	evoLayout.FillDirection = Enum.FillDirection.Horizontal
-	evoLayout.SortOrder = Enum.SortOrder.LayoutOrder -- ícone antigo, seta, ícone novo
-	evoLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	evoLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	evoLayout.Padding = UDim.new(0, 16)
-	evoLayout.Parent = evo
-	local function evoIcon(order: number): ImageLabel
-		local icon = Instance.new("ImageLabel")
-		icon.BackgroundTransparency = 1
-		icon.Size = UDim2.fromOffset(look.EvoIcon, look.EvoIcon)
-		icon.ScaleType = Enum.ScaleType.Fit
-		icon.LayoutOrder = order
-		icon.ZIndex = 31
-		icon.Parent = evo
-		return icon
-	end
-	local evoFrom = evoIcon(1)
-	local evoArrow = Style.heavy("Arrow", "→", look.EvoIcon)
-	evoArrow.AutomaticSize = Enum.AutomaticSize.X
-	evoArrow.Size = UDim2.fromOffset(0, look.EvoIcon)
-	evoArrow.TextColor3 = YELLOW
-	evoArrow.LayoutOrder = 2
-	evoArrow.ZIndex = 31
-	evoArrow.Parent = evo
-	local evoTo = evoIcon(3)
-	local evoPop = popScale(evo)
-	y += look.Evo + look.Gap
-	local nameY = look.Title + look.Gap
-	local rowsTop = y
-
 	-- gui própria sem recuo nenhum: cobre a tela toda, inclusive a faixa dos botões do Roblox
-	local function fullScreen(name: string, order: number): ScreenGui
+	local function fullScreen(name: string, order: number, color: Color3): Frame
 		local screen = Instance.new("ScreenGui")
 		screen.Name = name
 		screen.DisplayOrder = order
 		screen.ResetOnSpawn = false
 		screen.ScreenInsets = Enum.ScreenInsets.None
 		screen.Parent = gui.Parent
-		return screen
+		local frame = box(screen, name, 1)
+		frame.BackgroundColor3 = color
+		frame.Size = UDim2.fromScale(1, 1)
+		return frame
 	end
-
-	-- cidade levemente escurecida e desfocada atrás do bloco (não pega clique; some aos poucos)
-	local dim = Instance.new("Frame")
-	dim.Name = "LevelUpDim"
-	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 1
-	dim.BorderSizePixel = 0
-	dim.Size = UDim2.fromScale(1, 1) -- reajustada na hora de mostrar (cobre também a barra de cima)
-	dim.ZIndex = 29
+	local dim = fullScreen("LevelUpShade", 0, Color3.fromRGB(6, 8, 22))
 	dim.Visible = false
-	dim.Parent = fullScreen("LevelUpShade", 0)
+	local flash = fullScreen("LevelUpFlashGui", 2, WHITE)
 	local blur = Instance.new("BlurEffect")
 	blur.Name = "LevelUpBlur"
 	blur.Size = 0
 	blur.Enabled = false
 	blur.Parent = Lighting
-	local rowLabels = {
-		text(root, rowsTop, look.Row, GREEN),
-		text(root, rowsTop + look.Row + look.Gap, look.Row, GREEN),
-	}
-	local rowPops = { popScale(rowLabels[1]), popScale(rowLabels[2]) }
-	local titlePop = popScale(title)
-	local skip = text(root, 0, look.Skip, Color3.new(1, 1, 1))
-	skip.Text = if UserInputService.TouchEnabled then "TAP ANYWHERE TO SKIP" else "CLICK ANYWHERE TO SKIP"
 
-	-- clarão da revelação (tela toda, não pega clique)
-	local flash = Instance.new("Frame")
-	flash.Name = "LevelUpFlash"
-	flash.BackgroundColor3 = Color3.new(1, 1, 1)
-	flash.BackgroundTransparency = 1
-	flash.BorderSizePixel = 0
-	flash.Size = UDim2.fromScale(1, 1)
-	flash.ZIndex = 40
-	flash.Parent = fullScreen("LevelUpFlashGui", 2)
-
-	-- vento que se concentra no tornado antes da revelação: 3 anéis que encolhem (ficam na raiz: o brilho só abre depois)
-	local gatherRings: { Frame } = {}
-	local gatherLines: { UIStroke } = {}
-	for i, color in { PURPLE, BLUE, Color3.new(1, 1, 1) } do
-		local g = Instance.new("Frame")
-		g.Name = "Gather"
-		g.BackgroundTransparency = 1
-		g.AnchorPoint = Vector2.new(0.5, 0.5)
-		g.Position = image.Position
-		g.ZIndex = 32
-		g.Visible = false
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = g
+	-- ===== palco
+	local stageY = look.Title + side / 2
+	local middle, leftSide = UDim2.fromOffset(W / 2, stageY), UDim2.fromOffset(side / 2, stageY)
+	local holder = box(root, "Stage", 30)
+	holder.AnchorPoint = CENTER
+	holder.Size = UDim2.fromOffset(side, side)
+	local rays = box(holder, "Rays", 30)
+	rays.AnchorPoint = CENTER
+	rays.Position = UDim2.fromScale(0.5, 0.5)
+	rays.Size = UDim2.fromScale(1.7, 1.7)
+	local raysPop = popScale(rays)
+	local rayBars: { Frame } = {}
+	for i = 1, look.Rays do
+		local bar = box(rays, "Ray", 30)
+		bar.AnchorPoint = CENTER
+		bar.Position = UDim2.fromScale(0.5, 0.5)
+		bar.Size = UDim2.new(0, if i % 2 == 0 then 22 else 44, 1, 0)
+		bar.Rotation = (i - 1) * 180 / look.Rays
+		bar.BackgroundTransparency = 0
+		local fade = Instance.new("UIGradient") -- some nas pontas: raio que nasce do centro
+		fade.Rotation = 90
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.55),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = bar
+		rayBars[i] = bar
+	end
+	local spin = TweenService:Create(
+		rays,
+		TweenInfo.new(look.SpinSeconds, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+		{ Rotation = 360 }
+	)
+	-- brilho macio: discos quase transparentes, um dentro do outro
+	local halo = box(holder, "Halo", 30)
+	halo.AnchorPoint = CENTER
+	halo.Position = UDim2.fromScale(0.5, 0.5)
+	halo.Size = UDim2.fromScale(1, 1)
+	local discs: { Frame } = {}
+	for i = 1, look.Discs do
+		local disc = box(halo, "Disc", 30)
+		disc.AnchorPoint = CENTER
+		disc.Position = UDim2.fromScale(0.5, 0.5)
+		disc.Size = UDim2.fromScale(1 - (i - 1) / look.Discs, 1 - (i - 1) / look.Discs)
+		disc.BackgroundTransparency = 0.94
+		round(disc, UDim.new(0.5, 0))
+		discs[i] = disc
+	end
+	local haloPop = popScale(halo)
+	local function ring(name: string, z: number): (Frame, UIStroke)
+		local frame = box(holder, name, z)
+		frame.AnchorPoint = CENTER
+		frame.Position = UDim2.fromScale(0.5, 0.5)
+		frame.Visible = false
+		round(frame, UDim.new(0.5, 0))
 		local line = Instance.new("UIStroke")
-		line.Thickness = 5 + (3 - i)
-		line.Color = color
-		line.Parent = g
-		g.Parent = root
-		gatherRings[i], gatherLines[i] = g, line
+		line.Thickness = 6
+		line.Parent = frame
+		return frame, line
 	end
+	local gather: { { Frame: Frame, Line: UIStroke } } = {}
+	for i = 1, look.Rings do
+		local frame, line = ring("Gather", 33)
+		gather[i] = { Frame = frame, Line = line }
+	end
+	local waves: { { Frame: Frame, Line: UIStroke } } = {}
+	for i = 1, 2 do
+		local frame, line = ring("Wave", 31)
+		waves[i] = { Frame = frame, Line = line }
+	end
+	local actor = box(holder, "Actor", 32) -- modelo 3D ou, sem ele, a imagem da forma
+	actor.AnchorPoint = CENTER
+	actor.Position = UDim2.fromScale(0.5, 0.5)
+	actor.Size = UDim2.fromScale(1, 1)
+	local actorPop = popScale(actor)
+	local stage = EvolveStage.new(actor, side, 32)
+	local image = picture(actor, "", 0, 0, side)
+	image.ZIndex = 32
+	local sparks: { Frame } = {}
+	for i = 1, look.Sparks do
+		local spark = box(holder, "Spark", 33)
+		spark.AnchorPoint = CENTER
+		spark.Rotation = 45
+		spark.Visible = false
+		sparks[i] = spark
+	end
+	OfferFx.twinkle(holder, {
+		Vector2.new(0.1, 0.24),
+		Vector2.new(0.9, 0.18),
+		Vector2.new(0.05, 0.66),
+		Vector2.new(0.95, 0.6),
+		Vector2.new(0.74, 0.95),
+	}, 33)
 
-	-- raios pequenos (piscam de vez em quando, um por vez) e partículas que orbitam o tornado
-	local bolts: { Frame } = {}
-	for i = 1, 4 do
-		local b = Instance.new("Frame")
-		b.Name = "Bolt"
-		b.BackgroundTransparency = 1
-		b.AnchorPoint = Vector2.new(0.5, 0.5)
-		b.Position = UDim2.fromScale(0.5, 0.5)
-		b.Size = UDim2.fromScale(1, 1)
-		b.Rotation = (i - 1) * 90 + 25
-		b.ZIndex = 33
-		b.Visible = false
-		for _, seg in { { -6, 22, 54, 18 }, { 8, 66, 46, -24 }, { -2, 106, 50, 16 } } do
-			local s = Instance.new("Frame")
-			s.Name = "Segment"
-			s.AnchorPoint = Vector2.new(0.5, 0.5)
-			s.BorderSizePixel = 0
-			s.BackgroundColor3 = Color3.fromRGB(205, 235, 255)
-			s.Position = UDim2.new(0.5, seg[1], 0.5, look.Image * 0.28 + seg[2])
-			s.Size = UDim2.fromOffset(5, seg[3])
-			s.Rotation = seg[4]
-			s.ZIndex = 33
-			s.Parent = b
-		end
-		b.Parent = glowBox
-		table.insert(bolts, b)
+	-- ===== textos e cartões
+	local title = words(root, W / 2, look.Title / 2, W, look.Title, YELLOW)
+	title.AnchorPoint = CENTER
+	local titlePop = popScale(title)
+	local x, w, gap = look.ColumnX, look.ColumnW, look.Gap
+	local y = look.Title + (side - (look.Name + look.StatH + look.SkillH + look.PullH + 3 * gap)) / 2
+	local formName = words(root, x + w / 2, y + look.Name / 2, w, look.Name, WHITE)
+	formName.AnchorPoint = CENTER
+	local namePop = popScale(formName)
+	y += look.Name + gap
+	local half = (w - gap) / 2
+	local cards: { Card } = {}
+	local statValues: { TextLabel } = {}
+	for i, stat in { { "DAMAGE", UiConfig.BuffHud.Icons.Build }, { "HP", UiConfig.HudArt.Heart } } do
+		local c = card(root, x + (i - 1) * (half + gap), y, half, look.StatH)
+		picture(c.Frame, stat[2], 12, look.StatH / 2 - 27, 54)
+		words(c.Frame, 76, 12, half - 88, 26, WHITE, true).Text = stat[1]
+		statValues[i] = words(c.Frame, 76, 44, half - 88, 34, GREEN, true)
+		cards[i] = c
 	end
-	local orbits: { Tween } = {}
-	for index, spec in { { 0.44, 10, 11, 7 }, { 0.31, 7, 8, -11 } } do
-		local o = Instance.new("Frame")
-		o.Name = "Orbit"
-		o.BackgroundTransparency = 1
-		o.AnchorPoint = Vector2.new(0.5, 0.5)
-		o.Position = UDim2.fromScale(0.5, 0.5)
-		o.Size = UDim2.fromScale(1, 1)
-		o.ZIndex = 33
-		for i = 1, spec[2] do
-			local a = i / spec[2] * 2 * math.pi
-			local d = Instance.new("Frame")
-			d.Name = "Mote"
-			d.AnchorPoint = Vector2.new(0.5, 0.5)
-			d.Rotation = 45
-			d.BorderSizePixel = 0
-			d.BackgroundColor3 = if i % 3 == 0
-				then Color3.new(1, 1, 1)
-				elseif i % 3 == 1 then PURPLE:Lerp(BLUE, 0.3)
-				else BLUE
-			d.Position = UDim2.new(0.5, math.cos(a) * look.Image * spec[1], 0.5, math.sin(a) * look.Image * spec[1])
-			d.Size = UDim2.fromOffset(spec[3] - (i % 2) * 3, spec[3] - (i % 2) * 3)
-			d.ZIndex = 33
-			d.Parent = o
-		end
-		o.Parent = glowBox
-		table.insert(
-			orbits,
-			TweenService:Create(
-				o,
-				TweenInfo.new(math.abs(spec[4]), Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
-				{ Rotation = if index == 1 then 360 else -360 }
-			)
-		)
-	end
+	y += look.StatH + gap
+	local skillCard = card(root, x, y, w, look.SkillH)
+	picture(skillCard.Frame, UiConfig.HudArt.SkillIcon, 14, 16, 76)
+	local oldSkill = words(skillCard.Frame, 104, 12, w - 120, 22, GREY, true)
+	local newSkill = words(skillCard.Frame, 104, 38, w - 120, 42, WHITE, true)
+	local skillInfo = words(skillCard.Frame, 16, 98, w - 32, 24, WHITE, true)
+	local skillGain = words(skillCard.Frame, 16, 134, w - 32, 27, GREEN, true)
+	cards[3] = skillCard
+	y += look.SkillH + gap
+	local pullCard = card(root, x, y, w, look.PullH)
+	picture(pullCard.Frame, MonetizationConfig.Icons.Blast, 14, look.PullH / 2 - 32, 64)
+	words(pullCard.Frame, 92, 12, w - 108, 28, WHITE, true).Text = "PULL"
+	local pullGain = words(pullCard.Frame, 92, 48, w - 108, 27, GREEN, true)
+	cards[4] = pullCard
+	skillGain.RichText, pullGain.RichText = true, true
+	local skip = words(root, 0, look.H - look.Skip, W, look.Skip, WHITE)
+	skip.Text = if UserInputService.TouchEnabled then "TAP TO CONTINUE" else "CLICK TO CONTINUE"
 
-	-- DAMAGE/HP contando até o valor novo: um NumberValue por linha (um Tween só), texto refeito a cada mudança
-	local rowStats: { { Name: string, From: number, To: number } } = {}
+	-- DAMAGE/HP contando até o valor novo: um NumberValue por cartão (um Tween só), texto refeito a cada mudança
+	local stats: { LevelUp.Row } = {}
 	local counters: { NumberValue } = {}
-	local function rowText(i: number, value: number)
-		local stat = rowStats[i]
+	local function statText(i: number, value: number)
+		local stat = stats[i]
 		if stat then
-			rowLabels[i].Text = `{stat.Name}  {LevelUp.format(stat.From)} → {LevelUp.format(value)}`
+			statValues[i].Text = `{LevelUp.format(stat.From)} → {LevelUp.format(value)}`
 		end
 	end
-	for i = 1, #rowLabels do
+	for i = 1, #statValues do
 		local counter = Instance.new("NumberValue")
 		counter.Parent = root
 		counter.Changed:Connect(function(value)
-			rowText(i, value)
+			statText(i, value)
 		end)
 		counters[i] = counter
 	end
@@ -539,202 +403,180 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 	end
 	gui.Destroying:Once(restoreHud)
 
-	-- texto + contorno somem/aparecem juntos
-	local function fadeText(label: TextLabel, transparency: number)
-		label.TextTransparency = transparency
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Transparency = transparency
-		end
-	end
-
 	local serial = 0
 	local exit: Tween? = nil -- saída em curso (uma tela nova a cancela)
 	local playing: { Tween } = {}
-	local shift = 0 -- soma ao início de cada etapa (depois da concentração do vento)
+	local timers: { thread } = {}
+	local ready = false -- tudo já está na tela: o próximo toque fecha
+	local shownAt = 0
+	local colorBefore, colorAfter = WHITE, WHITE
+	local imageBefore, imageAfter = "", ""
+
 	local function tween(
 		object: Instance,
 		seconds: number,
-		style: Enum.EasingStyle,
 		at: number,
-		goal: { [string]: any }
+		goal: { [string]: any },
+		style: Enum.EasingStyle?
 	)
-		local info = TweenInfo.new(seconds, style, Enum.EasingDirection.Out, 0, false, at + shift)
+		local info =
+			TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, math.max(at, 0))
 		local item = TweenService:Create(object, info, goal)
 		item:Play()
 		table.insert(playing, item)
+	end
+	local function later(at: number, run: () -> ())
+		table.insert(timers, task.delay(at, run))
 	end
 	local function stopIntro()
 		for _, item in playing do
 			item:Cancel()
 		end
 		table.clear(playing)
+		for _, timer in timers do
+			if coroutine.status(timer) == "suspended" then
+				task.cancel(timer)
+			end
+		end
+		table.clear(timers)
 		flash.BackgroundTransparency = 1
-		for _, g in gatherRings do
-			g.Visible = false
+		for _, list in { gather, waves } do
+			for _, item in list do
+				item.Frame.Visible = false
+			end
 		end
-		for _, b in bolts do
-			b.Visible = false
-		end
-	end
-
-	-- estado final (sem animação): usado no movimento reduzido
-	local function settle()
-		glowPop.Scale, titlePop.Scale, imagePop.Scale = 1, 1, 1
-		image.Rotation = 0
-		image.Size = UDim2.fromOffset(look.Form, look.Form)
-		image.ImageTransparency = 0
-		formName.Position = UDim2.fromOffset(W / 2, nameY)
-		fadeText(title, 0)
-		fadeText(formName, 0)
-		skip.TextTransparency = 0.25
-		for _, pop in rowPops do
-			pop.Scale = 1
-		end
-		ring.Visible = false
-		ring2.Visible = false
-		evoPop.Scale = 1
 		for _, spark in sparks do
 			spark.Visible = false
 		end
 	end
-
-	-- toca a entrada em etapas; os sons só tocam se a tela ainda for esta (`mine`)
-	local function playIntro(mine: number, rowCount: number)
-		local back, quad = Enum.EasingStyle.Back, Enum.EasingStyle.Quad
-		local g, t, f, n, r, k = intro.Glow, intro.Title, intro.Form, intro.Name, intro.Rows, intro.Skip
-		-- 1) vento se concentra: anéis (roxo, azul, branco) encolhem até o centro, um depois do outro
-		shift = 0
-		local o = intro.Gather
-		local full = look.Image * 1.5
-		for i, ringFrame in gatherRings do
-			local line = gatherLines[i]
-			ringFrame.Visible = true
-			ringFrame.Size = UDim2.fromOffset(full, full)
-			line.Transparency = 0.85
-			local at = (i - 1) * o * 0.18
-			tween(ringFrame, o * 0.8, quad, at, { Size = UDim2.fromOffset(look.Image * 0.12, look.Image * 0.12) })
-			tween(line, o * 0.8, quad, at, { Transparency = 0 })
-			task.delay(o, function()
-				if mine == serial then
-					ringFrame.Visible = false
-				end
-			end)
+	local function paint(color: Color3)
+		for _, disc in discs do
+			disc.BackgroundColor3 = color
 		end
-		-- 2) clarão e a revelação (tudo abaixo começa depois da concentração)
-		shift = o
-		tween(flash, 0.07, quad, 0, { BackgroundTransparency = look.Flash })
-		tween(flash, 0.4, quad, 0.07, { BackgroundTransparency = 1 })
-		-- brilho abre atrás do tornado
-		glowPop.Scale = 0
-		tween(glowPop, g.Time, back, g.At, { Scale = 1 })
-		-- título: começa grande e transparente e "bate" no tamanho certo
-		titlePop.Scale = t.From
-		fadeText(title, 1)
-		tween(titlePop, t.Time, quad, t.At, { Scale = 1 })
-		tween(title, t.Time * 0.6, quad, t.At, { TextTransparency = 0 })
-		local titleStroke = title:FindFirstChildOfClass("UIStroke")
-		if titleStroke then
-			tween(titleStroke, t.Time * 0.6, quad, t.At, { Transparency = 0 })
+		for i, bar in rayBars do
+			bar.BackgroundColor3 = if i % 2 == 0 then color:Lerp(WHITE, 0.45) else color
 		end
-		task.delay(o + f.At, function() -- impacto: som junto com o aparecimento do tornado
-			if mine == serial then
-				Feedback.play("LevelUpSlam", { Gui = title, NoNumber = true })
-			end
-		end)
-		-- tornado salta (overshoot) girando
-		imagePop.Scale = 0
-		image.Rotation = f.Spin
-		tween(imagePop, f.Time, back, f.At, { Scale = 1 })
-		tween(image, f.Time, back, f.At, { Rotation = 0 })
-		-- "gira em 3D": largura abre de 0 até cheia (como virar de lado) e depois balança de leve, sem parar
-		local wide, narrow = UDim2.fromOffset(look.Form, look.Form), UDim2.fromOffset(look.Form * 0.8, look.Form)
-		image.Size = wide -- vem do fundo, do centro: cresce de 0 e aparece rápido
-		image.ImageTransparency = 1
-		tween(image, f.Time * 0.7, quad, f.At, { ImageTransparency = 0 })
-		local sway = TweenService:Create(
-			image,
-			TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, f.At + f.Time + shift),
-			{ Size = narrow }
-		)
-		sway:Play()
-		table.insert(playing, sway)
-		-- onda abre e some; faíscas voam para fora e somem
-		ring.Visible = true
-		ring.Size = UDim2.fromScale(0.35, 0.35)
-		ringLine.Transparency = 0
-		tween(ring, burst.Time, quad, burst.At, { Size = UDim2.fromScale(burst.Grow, burst.Grow) })
-		tween(ringLine, burst.Time, quad, burst.At, { Transparency = 1 })
-		ring2.Visible = true
-		ring2.Size = UDim2.fromScale(0.35, 0.35)
-		ringLine2.Transparency = 0
-		tween(
-			ring2,
-			burst.Time * 1.2,
-			quad,
-			burst.At + 0.18,
-			{ Size = UDim2.fromScale(burst.Grow * 1.3, burst.Grow * 1.3) }
-		)
-		tween(ringLine2, burst.Time * 1.2, quad, burst.At + 0.18, { Transparency = 1 })
-		evoPop.Scale = 0 -- evolução (ícones) estoura logo depois do nome
-		tween(evoPop, n.Time, back, n.At + 0.1, { Scale = 1 })
-		for i, spark in sparks do
-			local angle = (i / #sparks + math.random() * 0.06) * 2 * math.pi
-			local reach = burst.Reach * (0.7 + math.random() * 0.3)
-			spark.Visible = true
-			spark.Position = UDim2.fromScale(0.5, 0.5)
-			spark.Size = UDim2.fromOffset(burst.SparkSize, burst.SparkSize)
-			spark.BackgroundTransparency = 0
-			tween(spark, burst.Time, quad, burst.At, {
-				Position = UDim2.new(0.5, math.cos(angle) * reach, 0.5, math.sin(angle) * reach),
-				Size = UDim2.fromOffset(burst.SparkSize * 0.3, burst.SparkSize * 0.3),
-				BackgroundTransparency = 1,
-			})
-		end
-		-- nome sobe aparecendo
-		formName.Position = UDim2.fromOffset(W / 2, nameY + n.Rise)
-		fadeText(formName, 1)
-		tween(formName, n.Time, quad, n.At, { Position = UDim2.fromOffset(W / 2, nameY), TextTransparency = 0 })
-		local nameStroke = formName:FindFirstChildOfClass("UIStroke")
-		if nameStroke then
-			tween(nameStroke, n.Time, quad, n.At, { Transparency = 0 })
-		end
-		-- linhas estouram uma a uma, cada uma com som
-		for i, pop in rowPops do
-			local at = r.At + (i - 1) * r.Step
-			pop.Scale = 0
-			tween(pop, r.Time, back, at, { Scale = 1 })
-			if i <= rowCount then
-				counters[i].Value = rowStats[i].From -- parte do valor antigo e conta até o novo
-				rowText(i, rowStats[i].From)
-				tween(counters[i], look.Count, quad, at + r.Time, { Value = rowStats[i].To })
-				-- impacto no fim da contagem: estufa e volta
-				tween(pop, 0.1, quad, at + r.Time + look.Count, { Scale = 1.3 })
-				tween(pop, 0.2, back, at + r.Time + look.Count + 0.1, { Scale = 1 })
-			end
-			if i <= rowCount then
-				task.delay(o + at + r.Time + look.Count, function() -- som no fim da contagem (o impacto)
-					if mine == serial then
-						Feedback.play("LevelUpRow", { Gui = rowLabels[i], NoNumber = true, Pitch = 1 + (i - 1) * 0.12 })
-					end
-				end)
-			end
-		end
-		-- "skip" por último, discreto
-		skip.TextTransparency = 1
-		tween(skip, k.Time, quad, k.At, { TextTransparency = 0.25 })
 	end
 
-	-- some (encolhendo rápido, sem overshoot) e invalida o que estava agendado; `id` velho não fecha uma tela mais nova
+	-- estado final, sem animação (movimento reduzido ou 1º toque)
+	local function settle()
+		stopIntro()
+		stage.Finish()
+		paint(colorAfter)
+		image.Image = imageAfter
+		title.Text = "NEW TORNADO UNLOCKED!"
+		holder.Position = leftSide
+		raysPop.Scale, haloPop.Scale, actorPop.Scale, titlePop.Scale, namePop.Scale = 1, 1.25, 1, 1, 1
+		for _, c in cards do
+			c.Pop.Scale = 1
+		end
+		for i, stat in stats do
+			counters[i].Value = stat.To
+			statText(i, stat.To)
+		end
+		skip.Visible = true
+		ready = true
+	end
+
+	local function playIntro()
+		local back = Enum.EasingStyle.Back
+		local charge = look.Stage.Charge
+		-- 1) carga
+		title.Text = "EVOLVING..."
+		image.Image = imageBefore
+		paint(colorBefore)
+		holder.Position = middle
+		raysPop.Scale, haloPop.Scale, actorPop.Scale = 0, 0.5, 0.7
+		titlePop.Scale, namePop.Scale = 0.6, 0
+		skip.Visible = false
+		for _, c in cards do
+			c.Pop.Scale = 0
+		end
+		tween(actorPop, 0.3, 0, { Scale = 1 }, back)
+		tween(titlePop, charge, 0, { Scale = 0.8 })
+		tween(haloPop, charge, 0, { Scale = 1.1 })
+		for i, item in gather do
+			local at = 0.15 + (i - 1) * charge / (#gather + 1)
+			item.Line.Color = if i % 2 == 0 then WHITE else colorAfter
+			item.Line.Transparency = 1
+			item.Frame.Size = UDim2.fromScale(1.5, 1.5)
+			item.Frame.Visible = true
+			tween(item.Frame, charge - at, at, { Size = UDim2.fromScale(0.05, 0.05) })
+			tween(item.Line, (charge - at) * 0.6, at, { Transparency = 0.1 })
+		end
+		Feedback.play("EvolveCharge", { NoNumber = true })
+		-- 2) clarão: tudo que depende da forma nova troca aqui
+		later(charge, function()
+			paint(colorAfter)
+			image.Image = imageAfter
+			title.Text = "NEW TORNADO UNLOCKED!"
+			flash.BackgroundTransparency = look.Flash
+			titlePop.Scale = 2.2
+			actorPop.Scale = 1.18
+			for _, item in gather do
+				item.Frame.Visible = false
+			end
+			tween(flash, 0.45, 0, { BackgroundTransparency = 1 })
+			tween(titlePop, 0.24, intro.Title, { Scale = 1 })
+			tween(actorPop, 0.5, 0, { Scale = 1 })
+			tween(raysPop, 0.5, 0, { Scale = 1 }, back)
+			tween(haloPop, 0.4, 0, { Scale = 1.25 }, back)
+			for i, item in waves do
+				local at = (i - 1) * 0.16
+				item.Line.Color = if i == 1 then WHITE else colorAfter
+				item.Line.Transparency = 0
+				item.Frame.Size = UDim2.fromScale(0.2, 0.2)
+				item.Frame.Visible = true
+				tween(item.Frame, 0.7, at, { Size = UDim2.fromScale(1.7 + i * 0.3, 1.7 + i * 0.3) })
+				tween(item.Line, 0.7, at, { Transparency = 1 })
+			end
+			for i, spark in sparks do
+				local angle = (i / #sparks + math.random() * 0.05) * 2 * math.pi
+				local reach = side * (0.45 + math.random() * 0.35)
+				local size = 12 + math.random() * 14
+				spark.BackgroundColor3 = if i % 3 == 0 then WHITE elseif i % 3 == 1 then colorAfter else YELLOW
+				spark.BackgroundTransparency = 0
+				spark.Position = UDim2.fromScale(0.5, 0.5)
+				spark.Size = UDim2.fromOffset(size, size)
+				spark.Visible = true
+				tween(spark, 0.6 + math.random() * 0.4, 0, {
+					Position = UDim2.new(0.5, math.cos(angle) * reach, 0.5, math.sin(angle) * reach),
+					Size = UDim2.new(),
+					BackgroundTransparency = 1,
+				})
+			end
+			Feedback.play("LevelUpSlam", { Gui = title, NoNumber = true })
+			-- 3) o palco abre espaço; nome e cartões entram um a um
+			tween(holder, 0.45, intro.Slide, { Position = leftSide })
+			tween(namePop, 0.3, intro.Slide + 0.15, { Scale = 1 }, back)
+			for i, c in cards do
+				local at = intro.Cards + (i - 1) * intro.Step
+				tween(c.Pop, 0.3, at, { Scale = 1 }, back)
+				later(at, function()
+					Feedback.play("LevelUpRow", { Gui = c.Frame, NoNumber = true, Pitch = 1 + (i - 1) * 0.1 })
+				end)
+			end
+			for i, stat in stats do
+				counters[i].Value = stat.From
+				statText(i, stat.From)
+				tween(counters[i], look.Count, intro.Cards + (i - 1) * intro.Step + 0.25, { Value = stat.To })
+			end
+			later(intro.Skip, function()
+				skip.Visible = true
+				ready = true
+			end)
+		end)
+	end
+
+	-- some (encolhendo rápido) e invalida o que estava agendado; `id` velho não fecha uma tela mais nova
 	local function close(id: number)
 		if id ~= serial or not root.Visible then
 			return
 		end
-		Track.send("Guide", "New tornado closed")
 		restoreHud() -- o HUD volta já (também quando o jogador pula a tela)
 		serial += 1
 		local mine = serial
-		stopIntro() -- pular no meio da entrada: para tudo onde está e sai a partir dali
+		stopIntro()
 		local out = TweenService:Create(
 			scale,
 			TweenInfo.new(look.Fade, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
@@ -745,9 +587,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 			if mine == serial then
 				root.Visible = false
 				spin:Pause()
-				for _, orbit in orbits do
-					orbit:Cancel()
-				end
+				stage.Clear()
 			end
 		end)
 		out:Play()
@@ -762,18 +602,23 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 			end
 		end)
 	end
-	local shownAt = 0 -- ignora o clique que já vinha sendo repetido quando a tela abriu
-	UserInputService.InputBegan:Connect(function(input) -- clique/toque em qualquer parte da tela pula
+	UserInputService.InputBegan:Connect(function(input) -- em qualquer parte da tela
 		local kind = input.UserInputType
 		if
-			os.clock() - shownAt > 0.4
+			root.Visible
+			and os.clock() - shownAt > 0.4 -- ignora o clique que já vinha sendo repetido
 			and (
 				kind == Enum.UserInputType.MouseButton1
 				or kind == Enum.UserInputType.Touch
 				or input.KeyCode == Enum.KeyCode.ButtonA
 			)
 		then
-			close(serial)
+			if ready then
+				close(serial)
+			else
+				settle()
+				shownAt = os.clock()
+			end
 		end
 	end)
 	-- morte ou rebirth no meio da tela: fecha e devolve o HUD na hora
@@ -789,22 +634,28 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 		restoreHud()
 	end)
 
+	local function fit()
+		local area = gui.AbsoluteSize
+		scale.Scale = math.min(area.X * look.FitW / W, area.Y * look.FitH / look.H, look.MaxScale)
+	end
+
 	-- maior forma já vista (salva no servidor): lida AGORA, antes de qualquer subida desta sessão
 	local seen = (Players.LocalPlayer:GetAttribute("FormBest") :: number?) or 0
 	return function(from: number, to: number, rebirths: number)
 		close(serial) -- a carta anterior sai para não ficar por cima do novo "LEVEL UP!"
-		if Tornado.form(cfg, from) == Tornado.form(cfg, to) then
+		local formBefore, formAfter = Tornado.form(cfg, from), Tornado.form(cfg, to)
+		if formBefore == formAfter then
 			return -- só aparece ao trocar de forma (ex.: Breeze -> Dust Devil), não a cada nível
 		end
-		if not LevelUp.isNew(seen, Tornado.form(cfg, to)) then
+		if not LevelUp.isNew(seen, formAfter) then
 			return -- já viu esta forma (antes de um rebirth ou em outra sessão): nunca de novo
 		end
-		seen = Tornado.form(cfg, to)
+		seen = formAfter
 		shownAt = os.clock()
 		serial += 1
 		local mine = serial
 		hold()
-		task.delay(HOLD_MAX, function() -- nunca deixa o jogador travado se a tela falhar
+		task.delay(HOLD_MAX, function()
 			if mine == serial then
 				release()
 			end
@@ -818,93 +669,52 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 				exit:Cancel()
 				exit = nil
 			end
-			local form = cfg.Forms[Tornado.form(cfg, to)]
-			formName.Text = string.upper(form.Name)
-			image.Image = UiConfig.FormIcons[form.Name] or ""
-			local h, sat = Color3.fromRGB(form.Color[1], form.Color[2], form.Color[3]):ToHSV()
-			local vivid = Color3.fromHSV(h, math.min(sat * 1.4, 1), 1) -- cor da forma, mais viva (como o aro do HUD)
-			paint(vivid)
-			ringLine.Color = vivid:Lerp(Color3.new(1, 1, 1), 0.5)
-			ringLine2.Color = vivid
-			evoFrom.Image = UiConfig.FormIcons[cfg.Forms[Tornado.form(cfg, from)].Name] or ""
-			evoTo.Image = image.Image
-			local rows = LevelUp.rows(cfg, function(level)
+			local old, new = cfg.Forms[formBefore], cfg.Forms[formAfter]
+			colorBefore, colorAfter = vividOf(old), vividOf(new)
+			imageBefore, imageAfter = UiConfig.FormIcons[old.Name] or "", UiConfig.FormIcons[new.Name] or ""
+			formName.Text, formName.TextColor3 = string.upper(new.Name), colorAfter:Lerp(WHITE, 0.25)
+			stats = LevelUp.rows(cfg, function(level)
 				return Pvp.maxHp(PvpConfig :: any, level)
 			end, from, to, rebirths)
-			table.clear(rowStats)
-			local numbers: { [string]: { number } } = {
-				DAMAGE = { Tornado.dps(cfg, from, rebirths), Tornado.dps(cfg, to, rebirths) },
-				HP = { Pvp.maxHp(PvpConfig :: any, from), Pvp.maxHp(PvpConfig :: any, to) },
-			}
-			for i, label in rowLabels do
-				local row = rows[i]
-				label.Visible = row ~= nil
-				label.Text = if row then `{row.Name}  {row.Text}` else ""
+			local _, skillBefore = Skills.forForm(SkillConfig, formBefore)
+			local _, skillAfter = Skills.forForm(SkillConfig, formAfter)
+			oldSkill.Text = `{string.upper(skillBefore.Name)} →`
+			newSkill.Text, newSkill.TextColor3 = string.upper(skillAfter.Name), formName.TextColor3
+			skillInfo.Text = skillAfter.Info
+			skillGain.Text = gainText(LevelUp.skillGains(cfg, SkillConfig :: any, from, to, rebirths))
+			pullGain.Text =
+				gainText(LevelUp.pullGains(cfg, PvpConfig.Burst, from, to, rebirths, PvpConfig.Pull.WideReach))
+			for _, c in cards do
+				c.Edge.Color = colorAfter
 			end
-			for i, row in rows do
-				local pair = numbers[row.Name]
-				if pair then
-					rowStats[i] = { Name = row.Name, From = pair[1], To = pair[2] }
-				end
+			local function use3d(on: boolean)
+				stage.Frame.Visible, image.Visible = on, not on
 			end
-			local skipTop = rowsTop + #rows * (look.Row + look.Gap)
-			skip.Position = UDim2.fromOffset(W / 2, skipTop)
-			local H = skipTop + look.Skip
-			root.Size = UDim2.fromOffset(W, H)
+			use3d(stage.Load(old.Name, new.Name, colorAfter, function()
+				use3d(false)
+			end))
 
 			hideHud()
-			root.Visible = false -- fora das contas do lugar livre
-			local area = gui.AbsoluteSize
-			local origin = gui.AbsolutePosition
-			local x, top, k = LevelUp.place(
-				UiLayout.rect(origin.X, origin.Y, area.X, area.Y),
-				blockedRects(root, false), -- o HUD fica escondido durante a tela: só os controles de toque limitam
-				W,
-				H,
-				Style.compact(Style.hudScale(gui) * look.Scale, UiConfig.MinText / look.Skip),
-				look.MinScale,
-				UiConfig.Gap
-			)
-			root.Position = UDim2.fromOffset(x - origin.X + W * k / 2, top - origin.Y + H * k / 2)
-			scale.Scale = k -- tamanho da tela fixo; quem pula são os filhos (UIScale "Pop")
+			fit()
 			root.Visible = true
+			ready = false
 			dim.Visible, blur.Enabled = true, true
-			if GuiService.ReducedMotionEnabled then
+			local still = GuiService.ReducedMotionEnabled
+			if still then
 				dim.BackgroundTransparency, blur.Size = look.Dim, look.Blur / 2
 			else
 				local fade = TweenInfo.new(look.DimIn, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 				TweenService:Create(dim, fade, { BackgroundTransparency = look.Dim }):Play()
 				TweenService:Create(blur, fade, { Size = look.Blur }):Play()
+				spin:Play()
 			end
-			spin:Play()
-			for _, orbit in orbits do
-				orbit:Play()
-			end
-			if not GuiService.ReducedMotionEnabled then
-				task.spawn(function() -- um raio por vez, de tempos em tempos
-					task.wait(intro.Gather + 0.5)
-					while mine == serial and root.Visible do
-						local b = bolts[math.random(#bolts)]
-						b.Visible = true
-						task.wait(0.09)
-						b.Visible = false
-						task.wait(0.3 + math.random() * 0.5)
-					end
-				end)
-			end
-			if GuiService.ReducedMotionEnabled then
+			stage.Play(still)
+			if still then
 				settle()
 			else
-				playIntro(mine, #rows)
+				playIntro()
 			end
-			task.delay(
-				intro.Skip.At
-					+ intro.Skip.Time
-					+ look.Hold
-					+ (if GuiService.ReducedMotionEnabled then 0 else intro.Gather),
-				close,
-				mine
-			)
+			task.delay((if still then 0 else look.Stage.Charge + intro.Skip) + look.Hold, close, mine)
 		end)
 	end
 end

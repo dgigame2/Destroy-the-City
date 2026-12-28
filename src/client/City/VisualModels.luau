@@ -4,6 +4,8 @@ local assets = ReplicatedStorage:WaitForChild("SkillAssets")
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local config = shared.Config
 local SkinSizing = require(shared.Logic.SkinSizing)
+local SurfaceFallback = require(script.Parent.SurfaceFallback)
+local QualityTier = require(script.Parent.QualityTier)
 local skinConfig = require(config.TornadoSkinConfig)
 local SpinModelConfig = require(config.SpinModelConfig)
 local VisualModels = {}
@@ -198,6 +200,11 @@ function VisualModels.cloneSkin(name: string): Model?
 		end
 	end
 	local model = template:Clone()
+	if galaxyV3(name) then
+		for _, part in model:GetChildren() do
+			SurfaceFallback.watch(part, QualityTier.current().Name == "Low")
+		end
+	end
 	fitSerpent(name, model)
 	return model
 end

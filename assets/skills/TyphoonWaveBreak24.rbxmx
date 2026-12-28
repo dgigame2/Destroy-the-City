@@ -36,11 +36,6 @@
           <Y>5.88511200</Y>
           <Z>20.69798000</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>20.05024400</X>
-          <Y>5.88511200</Y>
-          <Z>20.69798000</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.02512200</X>
           <Y>2.94255600</Y>
@@ -76,11 +71,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>20.15459300</X>
-          <Y>7.68267000</Y>
-          <Z>20.57530300</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>20.15459300</X>
           <Y>7.68267000</Y>
           <Z>20.57530300</Z>
@@ -124,11 +114,6 @@
           <Y>10.25901000</Y>
           <Z>20.38126500</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>20.25894100</X>
-          <Y>10.25901000</Y>
-          <Z>20.38126500</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.02512250</X>
           <Y>5.12950500</Y>
@@ -164,11 +149,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>20.36328800</X>
-          <Y>12.34725300</Y>
-          <Z>20.24555500</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>20.36328800</X>
           <Y>12.34725300</Y>
           <Z>20.24555500</Z>
@@ -212,11 +192,6 @@
           <Y>13.36681700</Y>
           <Z>20.25557000</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>20.51398500</X>
-          <Y>13.36681700</Y>
-          <Z>20.25557000</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.04829750</X>
           <Y>6.68340850</Y>
@@ -252,11 +227,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>20.70260500</X>
-          <Y>13.82717200</Y>
-          <Z>21.36546500</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>20.70260500</X>
           <Y>13.82717200</Y>
           <Z>21.36546500</Z>
@@ -300,11 +270,6 @@
           <Y>14.01149100</Y>
           <Z>22.70754000</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>20.89122400</X>
-          <Y>14.01149100</Y>
-          <Z>22.70754000</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.13256800</X>
           <Y>7.00574550</Y>
@@ -340,11 +305,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>21.07984300</X>
-          <Y>14.16625200</Y>
-          <Z>23.69287700</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>21.07984300</X>
           <Y>14.16625200</Y>
           <Z>23.69287700</Z>
@@ -388,11 +348,6 @@
           <Y>14.20203900</Y>
           <Z>24.45222900</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>21.26846300</X>
-          <Y>14.20203900</Y>
-          <Z>24.45222900</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.21683950</X>
           <Y>7.10101950</Y>
@@ -428,11 +383,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>21.37702400</X>
-          <Y>14.11369700</Y>
-          <Z>25.09023700</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>21.37702400</X>
           <Y>14.11369700</Y>
           <Z>25.09023700</Z>
@@ -476,11 +426,6 @@
           <Y>13.88962900</Y>
           <Z>25.56397100</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>21.48137200</X>
-          <Y>13.88962900</Y>
-          <Z>25.56397100</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.21894700</X>
           <Y>6.94481450</Y>
@@ -516,11 +461,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>21.58572000</X>
-          <Y>13.51976100</Y>
-          <Z>26.11086800</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>21.58572000</X>
           <Y>13.51976100</Y>
           <Z>26.11086800</Z>
@@ -564,11 +504,6 @@
           <Y>12.98953800</Y>
           <Z>26.78296900</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>21.69006800</X>
-          <Y>12.98953800</Y>
-          <Z>26.78296900</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.21894700</X>
           <Y>6.49476900</Y>
@@ -604,11 +539,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>21.79441600</X>
-          <Y>12.39748700</Y>
-          <Z>27.77303500</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>21.79441600</X>
           <Y>12.39748700</Y>
           <Z>27.77303500</Z>
@@ -652,11 +582,6 @@
           <Y>11.62626300</Y>
           <Z>28.82065200</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>21.88752700</X>
-          <Y>11.62626300</Y>
-          <Z>28.82065200</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.21332950</X>
           <Y>5.81313150</Y>
@@ -692,11 +617,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>21.93569500</X>
-          <Y>10.69312800</Y>
-          <Z>29.77934900</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>21.93569500</X>
           <Y>10.69312800</Y>
           <Z>29.77934900</Z>
@@ -740,11 +660,6 @@
           <Y>9.69260700</Y>
           <Z>30.71016200</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>21.98386100</X>
-          <Y>9.69260700</Y>
-          <Z>30.71016200</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.15714750</X>
           <Y>4.84630350</Y>
@@ -780,11 +695,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>22.03202700</X>
-          <Y>8.74967900</Y>
-          <Z>31.72634100</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>22.03202700</X>
           <Y>8.74967900</Y>
           <Z>31.72634100</Z>
@@ -828,11 +738,6 @@
           <Y>7.28012500</Y>
           <Z>32.78268200</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>22.08019500</X>
-          <Y>7.28012500</Y>
-          <Z>32.78268200</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.10096650</X>
           <Y>3.64006250</Y>
@@ -868,11 +773,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>22.12836100</X>
-          <Y>5.46474700</Y>
-          <Z>33.72404300</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>22.12836100</X>
           <Y>5.46474700</Y>
           <Z>33.72404300</Z>
@@ -916,11 +816,6 @@
           <Y>4.17573900</Y>
           <Z>34.54674100</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>22.17652800</X>
-          <Y>4.17573900</Y>
-          <Z>34.54674100</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.04478600</X>
           <Y>2.08786950</Y>
@@ -956,11 +851,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>22.24155000</X>
-          <Y>3.06531600</Y>
-          <Z>35.27832700</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>22.24155000</X>
           <Y>3.06531600</Y>
           <Z>35.27832700</Z>
@@ -1004,11 +894,6 @@
           <Y>1.81020100</Y>
           <Z>36.00151500</Z>
         </Vector3>
-        <Vector3 name="MeshSize">
-          <X>22.34589700</X>
-          <Y>1.81020100</Y>
-          <Z>36.00151500</Z>
-        </Vector3>
         <CoordinateFrame name="CFrame">
           <X>0.02512250</X>
           <Y>0.90510050</Y>
@@ -1044,11 +929,6 @@
         <token name="Material">272</token>
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <Vector3 name="size">
-          <X>22.45024500</X>
-          <Y>1.23702100</Y>
-          <Z>36.43065600</Z>
-        </Vector3>
-        <Vector3 name="MeshSize">
           <X>22.45024500</X>
           <Y>1.23702100</Y>
           <Z>36.43065600</Z>

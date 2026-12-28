@@ -115,27 +115,45 @@ return function(t)
 	end)
 
 	t.test("cone da rajada: na frente e perto acerta; atrás ou longe não", function()
-		t.truthy(Pvp.inFront(0, 0, 1, 0, 5, 1, 10, cfg.Burst.MinDot))
-		t.equal(Pvp.inFront(0, 0, 1, 0, -5, 0, 10, cfg.Burst.MinDot), false)
-		t.equal(Pvp.inFront(0, 0, 1, 0, 11, 0, 10, cfg.Burst.MinDot), false)
-		t.truthy(Pvp.inFront(0, 0, 1, 0, 0, 0, 10, cfg.Burst.MinDot)) -- em cima
+		t.truthy(Pvp.inFront(0, 0, 1, 0, 5, 1, 10, 0.5))
+		t.equal(Pvp.inFront(0, 0, 1, 0, -5, 0, 10, 0.5), false)
+		t.equal(Pvp.inFront(0, 0, 1, 0, 11, 0, 10, 0.5), false)
+		t.truthy(Pvp.inFront(0, 0, 1, 0, 0, 0, 10, 0.5)) -- em cima
+	end)
+
+	t.test("PULL: o alcance largo é o do PvP x WideReach e cresce com a carga", function()
+		local near = Pvp.pullReach(cfg, 10, 0, false)
+		t.near(near, 10 * cfg.Burst.Reach + cfg.Burst.ReachExtra)
+		t.near(Pvp.pullReach(cfg, 10, 0, true), near * cfg.Pull.WideReach)
+		t.near(Pvp.pullReach(cfg, 10, 1, true), near * cfg.Pull.WideReach * cfg.Pull.HoldReach)
+	end)
+
+	t.test("cone (skill de objeto): construção atingida é a que o cone toca", function()
+		local dot = 0.5
+		t.truthy(Pvp.coneBox(0, 0, 1, 0, 30, dot, { 20, -5, 40, 5 })) -- em frente, só a borda no alcance
+		t.truthy(Pvp.coneBox(0, 0, 1, 0, 30, dot, { -2, -2, 2, 2 })) -- em cima
+		t.truthy(Pvp.coneBox(0, 0, 1, 0, 30, dot, { 5, 10, 15, 40 })) -- comprida, tocada pelo lado do cone
+		t.equal(Pvp.coneBox(0, 0, 1, 0, 30, dot, { 31, -5, 40, 5 }), false) -- longe
+		t.equal(Pvp.coneBox(0, 0, 1, 0, 30, dot, { -20, -5, -5, 5 }), false) -- atrás
+		t.equal(Pvp.coneBox(0, 0, 1, 0, 30, dot, { -5, 15, 2, 25 }), false) -- ao lado
 	end)
 
 	t.test("rajada: tornados do mesmo nível encostados se acertam em qualquer nível", function()
 		for level = 1, tcfg.MaxLevels[#tcfg.MaxLevels] do
 			local r = Tornado.radius(tcfg, level)
 			-- vítima na frente, borda com borda (centros a 2 raios)
-			t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, 2 * r, 0, r, r), `nível {level}`)
+			t.truthy(Pvp.burstHits(cfg, 0, 0, 2 * r, 0, r, r, 0), `nível {level}`)
 		end
 	end)
 
-	t.test("rajada: dentro do funil acerta de qualquer lado; fora, atrás ou longe, não", function()
+	t.test("PULL: círculo inteiro, acerta igual de qualquer lado até o alcance", function()
 		local r = 10
-		t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, -8, 0, r, r)) -- atrás, mas dentro do funil
-		t.equal(Pvp.burstHits(cfg, 0, 0, 1, 0, -12, 0, r, r), false) -- atrás e fora do funil
-		local reach = r * cfg.Burst.Reach + cfg.Burst.ReachExtra + r
-		t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, reach - 0.1, 0, r, r))
-		t.equal(Pvp.burstHits(cfg, 0, 0, 1, 0, reach + 0.1, 0, r, r), false)
+		local reach = Pvp.pullReach(cfg, r, 0, false) + r
+		for angle = 0, 330, 30 do
+			local x, z = math.cos(math.rad(angle)), math.sin(math.rad(angle))
+			t.truthy(Pvp.burstHits(cfg, 0, 0, x * (reach - 0.1), z * (reach - 0.1), r, r, 0))
+			t.equal(Pvp.burstHits(cfg, 0, 0, x * (reach + 0.1), z * (reach + 0.1), r, r, 0), false)
+		end
 	end)
 
 	t.test(
@@ -165,28 +183,33 @@ return function(t)
 		t.equal(Pvp.pullCharge(cfg, "1"), 0)
 		local half = Pvp.pullCharge(cfg, (p.TapSeconds + p.MaxHold) / 2)
 		t.near(half, 0.5)
-		local reach, dmg = Pvp.pullPower(cfg, 1)
-		t.near(reach, p.HoldReach)
-		t.near(dmg, p.HoldDamage)
-		reach, dmg = Pvp.pullPower(cfg, 0)
-		t.near(reach, 1)
-		t.near(dmg, 1)
 	end)
 
 	t.test("PULL: segurar não dá mais dano por segundo que tocar sem parar", function()
 		local p = cfg.Pull
-		local _, full = Pvp.pullPower(cfg, 1)
-		local holdDps = cfg.Burst.HpShare * full / (p.MaxHold + cfg.Burst.Cooldown)
-		local tapDps = cfg.Burst.HpShare / cfg.Burst.Cooldown
-		t.truthy(holdDps <= tapDps)
+		for held = p.TapSeconds, p.Hold.Seconds, 0.05 do
+			local cycle = held + cfg.Burst.Cooldown
+			t.truthy((held * p.Hold.HpShare + cfg.Burst.HpShare) / cycle <= cfg.Burst.HpShare / cfg.Burst.Cooldown)
+			t.truthy((held * p.Hold.City + cfg.Burst.CitySeconds) / cycle <= cfg.Burst.CitySeconds / cfg.Burst.Cooldown)
+		end
 		t.truthy(p.PullSeconds < cfg.Burst.Cooldown) -- puxão + explosão cabem na recarga
+	end)
+
+	t.test("PULL segurado: puxa depois do tempo de toque e até o servidor soltar", function()
+		local p = cfg.Pull
+		t.equal(Pvp.pullHolding(cfg, 0), false)
+		t.equal(Pvp.pullHolding(cfg, -0.3), false) -- apertou na recarga
+		t.equal(Pvp.pullHolding(cfg, p.TapSeconds), false)
+		t.truthy(Pvp.pullHolding(cfg, p.TapSeconds + 0.01))
+		t.truthy(Pvp.pullHolding(cfg, p.Hold.Seconds)) -- o cliente solta antes do limite do servidor
+		t.equal(Pvp.pullHolding(cfg, p.MaxCharging + 0.01), false)
 	end)
 
 	t.test("PULL: alcance maior segurando acerta mais longe", function()
 		local r = Tornado.radius(tcfg, 5)
 		local reach = r * cfg.Burst.Reach + cfg.Burst.ReachExtra + r
-		t.equal(Pvp.burstHits(cfg, 0, 0, 1, 0, reach + 1, 0, r, r), false)
-		t.truthy(Pvp.burstHits(cfg, 0, 0, 1, 0, reach + 1, 0, r, r, cfg.Pull.HoldReach))
+		t.equal(Pvp.burstHits(cfg, 0, 0, reach + 1, 0, r, r, 0), false)
+		t.truthy(Pvp.burstHits(cfg, 0, 0, reach + 1, 0, r, r, 1))
 	end)
 
 	t.test("PULL em tornado: só iguais ou menores, com imunidade, no máximo PlayerStuds", function()

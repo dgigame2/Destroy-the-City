@@ -11,11 +11,11 @@ return table.freeze({
 		Loaded = "Loaded", -- cliente -> servidor: (aparelho) cidade montada, controle liberado: começa o escudo da 1ª entrada
 		TutorialHint = "TutorialHint", -- cliente -> servidor: () a dica de "parado" apareceu (só métrica, 1 vez)
 		Track = "Track", -- cliente -> servidor: (evento, detalhe) só métrica (Menu/Offer/Prompt)
-		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon)
+		RewardGranted = "RewardGranted", -- servidor -> cliente: (text, icon, comprou?, chave do produto?, "buy" | "sent" | "gift"?)
 		SocialBuy = "SocialBuy", -- servidor -> outros: (userId, nome, chave) banner "fulano comprou"
 		Notice = "Notice", -- servidor -> cliente: (texto) aviso na tela
 		Burst = "Burst", -- cliente -> servidor: (dirX, dirZ) solta o PULL (clique); recarga, carga e alvo no servidor
-		PullCharge = "PullCharge", -- cliente -> servidor: () apertou o PULL; o servidor marca a hora (carga ao segurar)
+		PullCharge = "PullCharge", -- cliente -> servidor: () apertou o PULL; o servidor marca a hora e puxa enquanto segura
 		Died = "Died", -- servidor -> vítima: (nome de quem matou, nível, XP que tinha na barra, nível de quem matou, UserId dele) tela de morte
 		Killed = "Killed", -- servidor -> quem matou: (nome da vítima, segundos do bônus de XP de destruição; 0 = sem recompensa)
 		KillFeed = "KillFeed", -- servidor -> todos: (nome de quem matou, nome da vítima) aviso no topo (City/KillFeed)
@@ -54,8 +54,10 @@ return table.freeze({
 		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
 		Retention = "Retention",
 		ClaimTornadoSkinReward = "ClaimTornadoSkinReward", -- (skin) -> (sucesso, motivo); relogio e posse no servidor
+		ClaimSprintTrial = "ClaimSprintTrial", -- () -> sucesso; SPRINT grátis: o servidor confere o tempo de jogo e se já pegou
 		GiftPass = "GiftPass", -- (passe, userId) -> (compra aberta, motivo?) presente; o servidor confere e abre a compra (GiftService)
 		EquipSkin = "EquipSkin", -- (skin) -> (sucesso, motivo?): seleção cosmética; servidor confere o bundle
+		WindSkill = "WindSkill", -- (dirX, dirZ) -> (sucesso, recarga ou motivo) skill do objeto equipado (G); servidor confere tudo
 		WindEquip = "WindEquip", -- (objeto) -> (sucesso, motivo) equipar/tirar (o servidor confere os slots)
 	}),
 })

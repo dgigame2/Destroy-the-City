@@ -18,6 +18,24 @@ return function(t)
 		end
 	end)
 
+	t.test("GIFT: tudo da SHOP, menos ADMIN, tem produto criado e com o mesmo preço", function()
+		local products = {}
+		for _, product in ProductConfig do
+			products[product.Key] = product
+		end
+		local sold = { Starter = true, Bundle = true, Forever = true, Scrap = true, Gears = true }
+		for _, product in ProductConfig do
+			if sold[product.Grant.Kind] then
+				local gift = products[Gifts.productKey(product.Key)]
+				t.truthy(gift and gift.ProductId ~= 0)
+				t.equal(gift.PriceLabel, product.PriceLabel)
+			end
+		end
+		for _, pass in cfg.Passes do
+			t.truthy(products[Gifts.productKey(pass.Key)].ProductId ~= 0)
+		end
+	end)
+
 	t.test("GIFT: só abre a compra quando dá para entregar", function()
 		local ok = {
 			Known = true,
@@ -27,7 +45,6 @@ return function(t)
 			Ready = true,
 			Owned = false,
 			Restricted = false,
-			NeedsOwn = false,
 		}
 		t.equal(Gifts.refuse(ok), nil)
 		for field, value in
@@ -39,7 +56,6 @@ return function(t)
 				Ready = false,
 				Owned = true,
 				Restricted = true,
-				NeedsOwn = true,
 			}
 		do
 			local bad: any = table.clone(ok)

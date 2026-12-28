@@ -66,7 +66,7 @@ require(script.FriendBoost).start() -- +10% de XP por amigo no servidor
 require(script.GroupBoost).start() -- bônus de XP de quem está no grupo
 require(script.Leaderboards).start() -- placas Most Kills / Most Rebirths na SAFE ZONE
 require(script.BadgeAwards).start() -- badges do Roblox (BadgeConfig)
-require(script.Analytics).start() -- métricas: funil dos primeiros minutos e economia (AnalyticsService)
+require(script.Analytics).start() -- métricas: eventos soltos e economia (AnalyticsService)
 require(script.Match.SkillService).start() -- Q: uma skill por forma
 require(script.Match.WindService).start() -- Objetos no Vento: drops, Scrap, loja e buffs
 require(script.Match.OrbService).start() -- orbs de vento em volta de cada jogador (XP pequeno)

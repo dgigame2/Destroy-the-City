@@ -26,6 +26,7 @@ return table.freeze({
 		WideH = 44, -- a face útil é H - 12: com 34 o texto passava da borda
 		CompactH = 44,
 		CompactMinH = 38,
+		RowW = 120, -- celular sem faixa livre: largura do AUTO na linha do BUY
 		SwitchW = 42,
 		SwitchH = 22,
 		KnobSize = 18,

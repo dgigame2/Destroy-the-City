@@ -317,7 +317,9 @@ function TidalWaveFx.new(parent: Instance): Wave
 end
 
 -- A malha mantém o pivô no chão e cabe no raio da área de dano, incluindo a espuma final.
-local function show(wave: Wave, i: number, center: Vector3, yaw: number, radius: number, growth: number)
+-- position tem fração: a malha é a do quadro mais perto; tamanho e centro são interpolados (sem trancos na troca).
+local function show(wave: Wave, position: number, center: Vector3, yaw: number, radius: number, growth: number)
+	local i = math.floor(position + 0.5)
 	if wave.Frame ~= i then
 		wave.Frame = i
 		local source, part = wave.Frames[i], wave.Part
@@ -330,12 +332,12 @@ local function show(wave: Wave, i: number, center: Vector3, yaw: number, radius:
 			end
 		end
 	end
-	local data = wave.Geometry[i]
+	local boxSize, boxCenter = TidalWave.box(wave.Geometry, position)
 	local sx, sy, sz = TidalWave.frameScale(radius, growth, Config.RefSize, Config.BodySpan)
-	local size = Vector3.new(data.Size[1] * sx, data.Size[2] * sy, data.Size[3] * sz)
+	local size = Vector3.new(boxSize[1] * sx, boxSize[2] * sy, boxSize[3] * sz)
 	local pose = CFrame.new(center)
 		* CFrame.Angles(0, yaw, 0)
-		* CFrame.new(data.Center[1] * sx, data.Center[2] * sy, data.Center[3] * sz)
+		* CFrame.new(boxCenter[1] * sx, boxCenter[2] * sy, boxCenter[3] * sz)
 	wave.Part.CFrame, wave.Part.Size = TidalSurf.fitGround(center, pose, size, radius)
 end
 
@@ -359,11 +361,11 @@ function TidalWaveFx.update(
 		1
 	)
 	local fold = TidalWave.fold(t, duration, Config.SinkSeconds)
-	local frame = TidalWave.frame(t, duration, wave.Timeline)
+	local position = TidalWave.position(t, duration, wave.Timeline)
 	local impactFrame = TidalWave.frame(t, duration, Config.Timeline)
 	local bob = if reduced then 0 else math.sin(t * 5) * Config.Bob * radius * grow * (1 - fold)
 	local yaw = TidalWave.yaw(dx, dz)
-	show(wave, frame, center + Vector3.yAxis * bob, yaw, radius, grow)
+	show(wave, position, center + Vector3.yAxis * bob, yaw, radius, grow)
 	local size = wave.Part.Size
 	TidalSurf.update(wave.Surf, wave.Part.CFrame, size, t, duration, breakStart, reduced, center, radius)
 	local facing = flatDirection(Vector3.new(dx, 0, dz))
@@ -437,13 +439,13 @@ function TidalWaveFx.finish(wave: Wave, center: Vector3, dx: number, dz: number,
 	-- A espuma final ocupa o mesmo intervalo com 2 ou 4 quadros.
 	local yaw = TidalWave.yaw(dx, dz)
 	local last = #wave.Geometry
-	local first = wave.Timeline[#wave.Timeline][2] + 1
-	local steps = last - first + 1
+	local from = wave.Timeline[#wave.Timeline][2]
+	local steps = (last - from) * 4 -- quartos de quadro: achata sem degraus
 	local cadence = Config.ArrivalHold * 2 / math.max(1, steps)
-	for i = first, last do
-		task.delay(cadence * (i - first + 1), function()
+	for i = 1, steps do
+		task.delay(cadence * i, function()
 			if part.Parent then
-				show(wave, i, center, yaw, radius, 1)
+				show(wave, from + i / 4, center, yaw, radius, 1)
 			end
 		end)
 	end

@@ -1,7 +1,6 @@
 --!strict
 -- Tiers de qualidade do cliente (AUDITORIA §8.4). Cada cliente escolhe o seu; o estado da cidade é o mesmo.
--- Auto: toque sem teclado -> Low; senão mede o FPS nos primeiros SampleSeconds e cai para Low se ficar abaixo
--- de LowFps. Orçamentos [ESTIMATIVA -> calibrar no benchmark do celular].
+-- Auto: toque preferido usa Low. No PC inicia em Medium e acompanha os quadros renderizados.
 --   Particles: multiplicador das partículas dos efeitos (x a qualidade gráfica do Roblox)
 --   Near/Mid: raio (studs, no plano) das faixas de LOD em volta do jogador. Near = modelo inteiro;
 --             Mid = sem os detalhes pequenos; além = impostor (1 caixa por construção).
@@ -33,6 +32,11 @@ export type Tier = {
 	FacadeFull: number,
 	FacadeFade: number,
 	FacadeSimple: number,
+	-- versões simples (CityLodConfig), em studs para um prédio de LodHeight de altura: malha média até Steps[1],
+	-- mínima até Steps[2], depois PNG reto. FarProps: postes, carros e árvores também aparecem na faixa Mid
+	Steps: { number },
+	FarProps: boolean,
+	FarDistance: number, -- limite das silhuetas pequenas, proporcional à altura
 }
 
 local tiers: { [string]: Tier } = {
@@ -56,9 +60,13 @@ local tiers: { [string]: Tier } = {
 		FacadeFull = 350,
 		FacadeFade = 100,
 		FacadeSimple = 650,
+		Steps = table.freeze({ 420, 700 }),
+		FarProps = false,
+		FarDistance = 1100,
 	}),
 	Medium = table.freeze({
 		Name = "Medium",
+		FarDistance = 1650,
 		Particles = 0.8,
 		Near = 220,
 		Mid = 420,
@@ -77,9 +85,12 @@ local tiers: { [string]: Tier } = {
 		FacadeFull = 600,
 		FacadeFade = 150,
 		FacadeSimple = 1100,
+		Steps = table.freeze({ 700, 1200 }),
+		FarProps = true,
 	}),
 	High = table.freeze({
 		Name = "High",
+		FarDistance = math.huge,
 		Particles = 1,
 		Near = 320,
 		Mid = 640,
@@ -98,22 +109,31 @@ local tiers: { [string]: Tier } = {
 		FacadeFull = 900, -- perf 17/12: fachada completa (3 texturas por caixa) só até 900 studs; antes math.huge
 		FacadeFade = 200,
 		FacadeSimple = 1800,
+		Steps = table.freeze({ 1100, 1800 }),
+		FarProps = true,
 	}),
 }
 
 return table.freeze({
 	Tiers = table.freeze(tiers),
 	Order = table.freeze({ "Low", "Medium", "High" }),
-	Default = "High", -- PC sem medição ainda
-	SampleSeconds = 15,
-	SampleDelay = 5, -- segundos depois da cidade montada antes de medir (LOD ainda termina de montar)
+	Default = "High",
+	StartTier = "Medium",
+	SampleSeconds = 3,
+	SampleDelay = 1,
+	UpgradeSamples = 3,
+	UpgradeMargin = 6,
+	LightRuins = table.freeze({ MaxCells = 2, MaxParts = 5 }),
+	CrowdBatch = 2, -- máximo de avatares montados ou removidos no mesmo quadro
 	TrailMinEffects = 30, -- slider EFFECTS abaixo disso (%) desliga as trilhas (Trail) das skills e do tornado
-	LowFps = 25, -- PC muito fraco: direto para Low
+	LowFps = 32, -- PC muito fraco: direto para Low
 	MediumFps = 50, -- PC abaixo disso: Medium
 	-- LOD
 	ChunkSize = 128, -- studs [ESTIMATIVA, a calibrar]
 	LodInterval = 0.5, -- segundos entre atualizações do LOD (não por frame)
 	Hysteresis = 0.12, -- sair de uma faixa precisa de +12% de distância (sem troca seca indo e voltando)
+	LodHeight = 30, -- altura (studs) em que Steps vale como está; o fator fica entre LodSize[1] e LodSize[2]
+	LodSize = table.freeze({ 0.7, 2 }),
 	DetailVolume = 6, -- peças com volume até isso (studs³) são "detalhe" e somem na faixa Mid
 	ChunksPerStep = 6, -- chunks trocados por atualização (espalha o custo de reparent)
 	-- props de muitas peças viram 1 peça unida (client/City/MergedModels): a partir de MinParts peças,

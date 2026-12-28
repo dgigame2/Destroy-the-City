@@ -72,6 +72,19 @@ return function(t)
 		t.equal(Quality.band(900, "Near", 140, 280, 0.12, 0), "Far")
 	end)
 
+	t.test("LOD de longe: malha média, mínima e PNG reto, com folga ao afastar", function()
+		local steps = { 420, 700 }
+		t.equal(Quality.step(300, nil, steps, 0.12, 1), 1)
+		t.equal(Quality.step(500, nil, steps, 0.12, 1), 2)
+		t.equal(Quality.step(900, nil, steps, 0.12, 1), 3)
+		t.equal(Quality.step(900, nil, steps, 0.12, 2), 2) -- prédio alto segura a malha por mais tempo
+		t.equal(Quality.step(450, 1, steps, 0.12, 1), 1) -- 450 < 420 x 1.12
+		t.equal(Quality.step(480, 1, steps, 0.12, 1), 2)
+		t.equal(Quality.step(720, 1, steps, 0.12, 1), 2) -- não pula para o PNG dentro da folga
+		t.equal(Quality.step(750, 2, steps, 0.12, 1), 2)
+		t.equal(Quality.step(410, 3, steps, 0.12, 1), 1)
+	end)
+
 	t.test("detalhe: peça pequena some no Mid, grande fica", function()
 		t.truthy(Quality.isDetail(1, 1, 1, q.DetailVolume))
 		t.falsy(Quality.isDetail(4, 4, 4, q.DetailVolume))

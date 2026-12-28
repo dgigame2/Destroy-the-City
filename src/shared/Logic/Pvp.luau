@@ -10,7 +10,6 @@ export type Config = {
 		Cooldown: number,
 		Reach: number,
 		ReachExtra: number,
-		MinDot: number,
 		HpShare: number,
 		CitySeconds: number,
 	},
@@ -18,12 +17,14 @@ export type Config = {
 		TapSeconds: number,
 		MaxHold: number,
 		HoldReach: number,
-		HoldDamage: number,
 		HoldSpeed: number,
 		SlowAfter: number,
 		PullSeconds: number,
 		PlayerStuds: number,
 		ImmuneSeconds: number,
+		WideReach: number,
+		Orbs: number,
+		Hold: { Seconds: number, HpShare: number, City: number, ImmuneSeconds: number, Orbs: number, Debris: number },
 		MaxCharging: number,
 	},
 	TouchTap: { SlopPx: number, TapSeconds: number },
@@ -136,27 +137,20 @@ function Pvp.inFront(
 	return (vx * dx + vz * dz) / distance >= minDot
 end
 
--- Rajada acerta a vítima? Alcance até o CENTRO dela = raio do atacante x Reach + ReachExtra + raio da vítima (antes
--- era centro a centro sem o raio da vítima: tornados que se encostavam não se acertavam a partir do ~L5).
--- Vítima com o centro dentro do funil do atacante leva sempre, de qualquer lado; fora dele, só no cone.
+-- PULL acerta a vítima (de qualquer lado)? Alcance até o CENTRO dela = raio do atacante x Reach + ReachExtra + raio da
+-- vítima (antes era centro a centro sem o raio da vítima: tornados que se encostavam não se acertavam a partir do ~L5).
 function Pvp.burstHits(
 	cfg: Config,
 	ox: number,
 	oz: number,
-	dx: number,
-	dz: number,
 	tx: number,
 	tz: number,
 	attackerRadius: number,
 	victimRadius: number,
-	reachMult: number?
+	charge: number
 ): boolean
-	local vx, vz = tx - ox, tz - oz
-	if vx * vx + vz * vz <= attackerRadius * attackerRadius then
-		return true
-	end
-	local reach = (attackerRadius * cfg.Burst.Reach + cfg.Burst.ReachExtra) * (reachMult or 1) + victimRadius
-	return Pvp.inFront(ox, oz, dx, dz, tx, tz, reach, cfg.Burst.MinDot)
+	local reach = Pvp.pullReach(cfg, attackerRadius, charge, false) + victimRadius
+	return (tx - ox) ^ 2 + (tz - oz) ^ 2 <= reach * reach
 end
 
 -- PULL: carga 0..1 pelo tempo segurado (segundos do servidor). Até TapSeconds = toque (0); MaxHold = cheia (1).
@@ -196,10 +190,41 @@ function Pvp.formReset(best: number, form: number, rebirthed: boolean): (boolean
 	return false, best
 end
 
--- Multiplicadores de alcance e de dano da explosão para a carga.
-function Pvp.pullPower(cfg: Config, charge: number): (number, number)
-	local p = cfg.Pull
-	return 1 + (p.HoldReach - 1) * charge, 1 + (p.HoldDamage - 1) * charge
+-- Segurando há `held` segundos: já está puxando? (até TapSeconds pode ser só um toque)
+function Pvp.pullHolding(cfg: Config, held: number): boolean
+	return held > cfg.Pull.TapSeconds and held <= cfg.Pull.MaxCharging
+end
+
+-- Alcance do PULL em studs a partir do centro, com a carga 0..1. wide = cidade, pessoas, destroços e orbs; senão, jogadores.
+function Pvp.pullReach(cfg: Config, radius: number, charge: number, wide: boolean): number
+	return (radius * cfg.Burst.Reach + cfg.Burst.ReachExtra)
+		* (1 + (cfg.Pull.HoldReach - 1) * charge)
+		* (if wide then cfg.Pull.WideReach else 1)
+end
+
+-- O retângulo {minX, minZ, maxX, maxZ} toca o cone? Confere o ponto da caixa mais perto da origem, do eixo e dos lados.
+function Pvp.coneBox(
+	ox: number,
+	oz: number,
+	dx: number,
+	dz: number,
+	reach: number,
+	minDot: number,
+	box: { number }
+): boolean
+	local side = math.sqrt(1 - minDot * minDot)
+	for _, turn in { 0, side, -side } do
+		local c = if turn == 0 then 1 else minDot
+		local rx, rz = dx * c - dz * turn, dz * c + dx * turn
+		for _, t in { 0, 0.5, 1 } do
+			local x = math.clamp(ox + rx * reach * t, box[1], box[3])
+			local z = math.clamp(oz + rz * reach * t, box[2], box[4])
+			if Pvp.inFront(ox, oz, dx, dz, x, z, reach + 1e-6, minDot - 1e-6) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Puxa este tornado? Só do mesmo nível ou menor, e se a imunidade de puxão (immuneLeft segundos) acabou.

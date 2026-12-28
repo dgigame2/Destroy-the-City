@@ -3,7 +3,6 @@
 -- Só REBIRTHS e SKILLS rolam (pedido do usuário); as outras abas cabem inteiras no painel.
 -- Todos os números saem das configs do jogo (mudou o balanceamento, o Index muda junto).
 
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +22,7 @@ local Skills = require(Shared.Logic.Skills)
 local Wind = require(Shared.Logic.Wind)
 local ObjectDisplay = require(Shared.Logic.ObjectDisplay)
 
+local AttributeJson = require(script.Parent.AttributeJson)
 local Menu = require(script.Parent.Menu)
 local NativeText = require(script.Parent.NativeText)
 local ObjectGrid = require(script.Parent.ObjectGrid)
@@ -38,7 +38,7 @@ local tcfg = TornadoConfig :: Tornado.Config
 local PW = 536
 local localPlayer = Players.LocalPlayer
 local LIGHT = Color3.fromRGB(228, 244, 255)
-local YELLOW = Color3.fromRGB(255, 228, 90)
+local YELLOW = Color3.fromHex("#FFD36E")
 
 -- o que cada skill faz (ordem das formas)
 local DESCRIPTIONS = {
@@ -233,11 +233,11 @@ local function forms(pane: Frame)
 		local cells = IndexLayout.tiles(catalog.W, h, #stats, tiles, false)
 		for i, s in stats do
 			local c = cells[i]
-			local theme = if i == selected then "purple" else "windowIndexTile"
+			local theme = if i == selected then "cyan" else "windowIndexTile"
 			local button = Menu.button(grid, theme, c.X, c.Y, c.W, c.H, tiles.Radius, function()
 				selected = i
 				for j, other in picks do
-					Menu.repaint(other, if j == i then "purple" else "windowIndexTile", tiles.Radius)
+					Menu.repaint(other, if j == i then "cyan" else "windowIndexTile", tiles.Radius)
 				end
 				drawStats()
 			end)
@@ -297,7 +297,11 @@ local function rebirths(pane: ScrollingFrame)
 		-- acrescenta ao anterior)
 		local label = if r == 0 then "FORMS: " else "NEW: "
 		local news = if #new > 0 then label .. string.upper(table.concat(new, ", ")) else "BIGGER & STRONGER"
-		Menu.label(card, 58, 74, news .. extra, 11, "l", YELLOW)
+		local newsLine = Menu.label(card, 58, 74, news .. extra, 11, "l", YELLOW)
+		-- quebra em 2 linhas antes da arte das formas novas
+		newsLine.AutomaticSize = Enum.AutomaticSize.None
+		newsLine.Size = UDim2.fromOffset(if #new > 0 then PW - 58 - 114 else PW - 70, 34)
+		newsLine.TextWrapped = true
 		local art: ImageLabel? = nil
 		for k = 1, math.min(2, #new) do
 			local name = new[#new - k + 1]
@@ -329,7 +333,7 @@ local function skills(pane: ScrollingFrame)
 		40,
 		420,
 		52,
-		`Pulls objects and people in front of you into your tornado, then blasts them. Hold up to {PvpConfig.Pull.MaxHold}s for {PvpConfig.Pull.HoldReach}x range and damage, but you move slower. {PvpConfig.Burst.Cooldown}s cooldown.`,
+		`Hold to pull people, debris, orbs and smaller tornadoes from all around you, damaging them. Lasts up to {PvpConfig.Pull.Hold.Seconds}s and you move slower. Release for a small blast. {PvpConfig.Burst.Cooldown}s cooldown.`,
 		12.5
 	)
 	text.TextColor3 = Color3.new(1, 1, 1)
@@ -365,26 +369,18 @@ end
 
 -- objetos que o jogador já tem (atributo "Wind" do save); o resto aparece em silhueta
 local function ownedObjects(): { [string]: any }
-	local raw = localPlayer:GetAttribute("Wind")
-	if type(raw) ~= "string" then
-		return {}
-	end
-	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
-	return if ok and type(data) == "table" and type(data.Owned) == "table" then data.Owned else {}
+	local data = AttributeJson("Wind")
+	return if data and type(data.Owned) == "table" then data.Owned else {}
 end
 
 -- destruições até a 1ª cópia (garantia da cidade ou mérito), publicadas junto com o save
 local function killCounts(): { [string]: number }
-	local raw = localPlayer:GetAttribute("Wind")
-	if type(raw) ~= "string" then
-		return {}
-	end
-	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
-	return if ok and type(data) == "table" and type(data.Kills) == "table" then data.Kills else {}
+	local data = AttributeJson("Wind")
+	return if data and type(data.Kills) == "table" then data.Kills else {}
 end
 
 -- INDEX > OBJECTS: grade (páginas) + detalhe ao lado, os dois inteiros na tela.
-local function objects(tab: ScrollingFrame)
+local function objects(tab: ScrollingFrame, root: GuiObject)
 	local lc = IndexConfig :: any
 	local D = IndexConfig.Detail
 	local pane = fixedPane(tab, "ObjectsContent")
@@ -462,14 +458,22 @@ local function objects(tab: ScrollingFrame)
 	onHeight(pane, function(h)
 		grid.Resize(catalog.W, h)
 	end)
-	local function render()
-		grid.Update(ownedObjects(), {})
-		showDetail()
+	-- fora da tela não redesenha: ao aparecer (janela ou aba) monta com os dados do momento
+	local function onScreen(): boolean
+		return root.Visible and pane.Visible
 	end
-	render()
+	local function render()
+		if onScreen() then
+			grid.Update(ownedObjects(), {})
+			showDetail()
+		end
+	end
+	root:GetPropertyChangedSignal("Visible"):Connect(render)
+	pane:GetPropertyChangedSignal("Visible"):Connect(render)
 	localPlayer:GetAttributeChangedSignal("Wind"):Connect(render)
+	render()
 	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
-		if pane.Visible then
+		if onScreen() then
 			showDetail()
 		end
 	end)
@@ -484,10 +488,12 @@ function IndexMenu.build(
 		{ Name = "FORMS", Icon = UiConfig.FormIcons.Tornado, Height = 0 },
 		{ Name = "COSMETICS", Icon = UiConfig.ShopArt.CandySwirl, Height = 0 },
 		{ Name = "REBIRTHS", Icon = UiConfig.Icons.Rebirth, Height = (MAX_REBIRTH_ROWS + 1) * 108 + 10 },
-		{ Name = "SKILLS", Icon = icons.Power, Height = skillsHeight },
-		{ Name = "OBJECTS", Icon = icons.Basket, Height = 0 },
-	}, 760, 584, "purple")
-	forms(fixedPane(window.Panes[1], "FormsContent"))
+		{ Name = "SKILLS", Icon = UiConfig.HudArt.SkillIcon, Height = skillsHeight },
+		{ Name = "OBJECTS", Icon = icons.Chest, Height = 0 },
+	}, 760, 584, "cyan")
+	Menu.firstView(window, 1, function(pane)
+		forms(fixedPane(pane, "FormsContent"))
+	end)
 	local skinsBody = fixedPane(window.Panes[2], "SkinsContent")
 	local wardrobeOnly = false -- aberta só para as skins (tutorial): sem as outras abas
 	-- COSMETICS: duas áreas, SKINS e TITLES, escolhidas pelos botões do topo
@@ -518,8 +524,8 @@ function IndexMenu.build(
 	local function showArea(titles: boolean)
 		skinsHost.Visible = not titles
 		titlesHost.Visible = titles
-		Menu.repaint(areaTabs[1], if titles then "windowIndexTile" else "purple", 12)
-		Menu.repaint(areaTabs[2], if titles then "purple" else "windowIndexTile", 12)
+		Menu.repaint(areaTabs[1], if titles then "windowIndexTile" else "cyan", 12)
+		Menu.repaint(areaTabs[2], if titles then "cyan" else "windowIndexTile", 12)
 		if titles then
 			refreshTitles()
 		else
@@ -564,9 +570,11 @@ function IndexMenu.build(
 			refresh(nil)
 		end
 	end)
-	rebirths(window.Panes[3])
-	skills(window.Panes[4])
-	objects(window.Panes[5])
+	Menu.firstView(window, 3, rebirths)
+	Menu.firstView(window, 4, skills)
+	Menu.firstView(window, 5, function(pane)
+		objects(pane, window.Root)
+	end)
 	return window,
 		function(prefer: string?, early: boolean?)
 			restrict(early == true)

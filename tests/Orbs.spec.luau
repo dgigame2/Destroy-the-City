@@ -312,6 +312,24 @@ return function(t)
 		end
 	end)
 
+	t.test("PULL: pega só as de dentro, até o limite, e nunca as puladas", function()
+		local f = Orbs.new()
+		for i = 1, 6 do
+			Orbs.add(f, i, 0)
+		end
+		Orbs.add(f, -3, 0)
+		local function front(x: number): boolean
+			return x > 0
+		end
+		local tier = f.Tier[1]
+		t.equal(#Orbs.takeWhere(f, front, { [tier] = true }, 10), 0)
+		local ids, tiers = Orbs.takeWhere(f, front, {}, 4)
+		t.equal(#ids, 4)
+		t.equal(#tiers, 4)
+		t.equal(#Orbs.takeWhere(f, front, {}, 4), 2)
+		t.equal(#Orbs.takeWhere(f, front, {}, 4), 0)
+	end)
+
 	t.test("tamanho desenhado acompanha o tornado, com limites", function()
 		local cfg = { Ref = 16, Power = 0.7, Min = 0.5, Max = 2.5 }
 		t.near(Orbs.visualScale(cfg, 16), 1)

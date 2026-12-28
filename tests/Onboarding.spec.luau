@@ -22,7 +22,7 @@ return function(t)
 			t.equal(wind.Scrap, 0)
 			local object = results[1].Id
 			t.equal(Onboarding.step(1, p, true, true, 500, nil, 0), "equip")
-			t.truthy(Wind.equip(wind, object))
+			t.truthy(Wind.equip(Config, wind, object))
 			p = Onboarding.progress(p, #wind.Equipped > 0)
 			t.truthy(p.EquippedObject)
 			local scrap2, gear2 = Onboarding.rebirthReward(1, 2, Rewards.FirstRebirthScrap, Rewards.SecondRebirthGears)
@@ -65,7 +65,11 @@ return function(t)
 
 	t.test("gear hint says what a star does: real bonus now and after", function()
 		local text = ObjectDisplay.gearText(Wind.find(Config, "Car") :: any, 1, 10, 1)
-		t.equal(text, "Gears make objects stronger. 10 Gears = +1 star on Car: +6% Speed becomes +8% Speed.")
+		t.equal(
+			text,
+			"Gears make objects stronger. 10 Gears = +1 star on Car: "
+				.. "+6% Speed · CAR THROW: 1 target / 12s becomes +8% Speed · CAR THROW: 1 target / 11s."
+		)
 	end)
 
 	t.test("rebirth rewards do not apply on reload or skipped transitions", function()
@@ -95,5 +99,14 @@ return function(t)
 		t.equal(Onboarding.step(1, p, true, true, 10, nil, 0, true), nil)
 		t.equal(Onboarding.step(1, p, true, false, 0, nil, 0, true), nil)
 		t.equal(Onboarding.step(0, p, true, true, 0, nil, 0, true), nil)
+	end)
+
+	t.test("before the first rebirth only the gift object is taught: equip it, then nothing", function()
+		local p = Onboarding.progress(nil, false)
+		t.falsy(p.ObjectSkill)
+		t.equal(Onboarding.step(0, p, false, true, 0, nil, 0, true), nil)
+		t.equal(Onboarding.step(0, p, true, true, 0, nil, 0, true), "equip")
+		t.equal(Onboarding.step(0, Onboarding.progress(p, true), true, true, 0, nil, 0, true), nil)
+		t.truthy(Onboarding.progress({ ObjectSkill = true }, true).ObjectSkill)
 	end)
 end

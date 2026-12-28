@@ -36,14 +36,27 @@ function UiMotion.delay(index: number, count: number, step: number, limit: numbe
 	return (index - 1) * math.min(step, limit / math.max(count - 1, 1))
 end
 
--- Página (de 0) que a rolagem parada deve alinhar. at = posição em páginas. Só a que mais aparece, e só se faltar no
--- máximo near; longe disso devolve nil (fica onde o jogador parou).
-function UiMotion.page(at: number, count: number, near: number): number?
-	local goal = math.round(at)
-	if math.abs(at - goal) > near then
+-- Página (índice, de 1) que começa mais perto da posição. starts = começo de cada página, em ordem; elas podem ter
+-- alturas diferentes. 0 = nenhuma página.
+function UiMotion.page(at: number, starts: { number }): number
+	local best = 0
+	for i, start in starts do
+		if best == 0 or math.abs(at - start) < math.abs(at - starts[best]) then
+			best = i
+		end
+	end
+	return best
+end
+
+-- Onde a rolagem parada deve alinhar: o começo da página mais perto, e só se faltar no máximo near; longe disso
+-- devolve nil (fica onde o jogador parou).
+function UiMotion.snap(at: number, starts: { number }, near: number): number?
+	local goal = starts[UiMotion.page(at, starts)]
+	local first, last = starts[1], starts[#starts]
+	if goal == nil or math.abs(math.clamp(at, first, last) - goal) > near then
 		return nil
 	end
-	return math.clamp(goal, 0, math.max(count - 1, 0))
+	return goal
 end
 
 -- Largura do preenchimento de uma barra em cápsula: 0 some; pouco progresso já desenha a cápsula inteira (w = h).

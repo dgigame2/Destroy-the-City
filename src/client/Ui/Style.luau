@@ -223,25 +223,24 @@ local THEMES: { [string]: { string } } = {
 	windowRewardsTile = WindowPalette.RewardsTile,
 	windowRewardsDay = WindowPalette.RewardsDay,
 	windowRewardsBig = WindowPalette.RewardsBig,
-	-- janela TOP 10: azul do botão, ouro, prata e bronze
-	topBlue = { "4AA3FF", "1361E8", "B5DAFF", "0B47B8", "062A70" },
+	-- janela TOP 10: ciano de navegação, ouro, prata e bronze
+	topBlue = { "72D5FF", "2B9FDC", "DCF6FF", "1C7FB8", "0B3A58" },
 	topFirst = { "FFD35C", "E39A00", "FFF0B8", "B87600", "6B4200" },
 	topSecond = { "C9D3E6", "8E9BB5", "F6F9FF", "74819B", "414A5E" },
 	topThird = { "EDA06A", "B9642C", "FFD9BC", "934A1B", "552808" },
 	freeReward = UiPalette.FreeReward,
-	orange = { "FFD826", "FF7E00", "FFF6B8", "FF3D00", "8A3200" },
-	gold = { "FFB300", "E85D00", "FFF6B8", "FFD24A", "8A3200" },
-	navy = { "2B50A4", "101C4A", "8FC4FF", "1B2F70", "070E2A" },
-	cyan = { "7BF8FF", "0A8FD8", "E0FFFF", "0A6BB0", "06487A" },
-	red = { "FF6A6A", "D8101C", "FFD0D0", "A00010", "580006" },
-	pink = { "FF8AE6", "D8209E", "FFD6F4", "A0107A", "58064A" }, -- raridade Mythic
+	orange = { "FFD36E", "E08F16", "FFF3CC", "B8740C", "5A3600" },
+	gold = { "FFC23A", "D9760A", "FFF3CC", "FFD36E", "5A3600" },
+	navy = { "25508A", "17335C", "7FB0EA", "2A568F", "0A1730" },
+	cyan = { "72D5FF", "2B9FDC", "DCF6FF", "1C7FB8", "0B3A58" },
+	red = { "B8405A", "681E31", "FFC3C7", "7D2439", "330C16" },
+	pink = { "FF9CCB", "F65AA6", "FFE7C8", "D8438A", "6B1A45" }, -- raridade Mythic
 	ready = { "79D770", "3DB131", "C9F5C2", "349529", "0F4A14" }, -- REBIRTH: verde da barra de XP cheia
-	green = { "9CFF3A", "16B53A", "EAFFC9", "0E8A28", "0A5A1E" },
-	purple = { "E45CFF", "8A18D8", "F8D0FF", "6410A8", "3E0868" },
-	gray = { "AAB3C8", "5A637C", "E4E8F2", "454C62", "2A2F40" },
-	graphite = { "9AA1B0", "4B5160", "DCDFE8", "373C49", "20232D" }, -- SETTINGS: cinza neutro, menos azul que gray
+	green = { "82DFCC", "3F9F89", "D8FFF4", "2F8371", "12423A" },
+	purple = { "8F5CE6", "4A287B", "D6BDFF", "5A32A0", "1F0D3D" },
+	gray = { "4E607A", "3A485D", "8398B6", "2F3C50", "1A2330" },
 	slate = { "4A5A80", "2D3A5C", "8296C2", "26314F", "0C1222" }, -- SPRINT desligado
-	dark = { "06102E", "14244F", "1D2F66", "1D2F66", "06102E" },
+	dark = { "0D1A31", "142848", "1F3D6B", "1F3D6B", "08111F" },
 }
 
 -- radius < 0 = pílula/círculo
@@ -504,7 +503,7 @@ function Style.label(name: string, text: string, textSize: number?): TextLabel
 	stroke.Thickness = if (textSize or 40) >= 36 then 3 else 2
 	stroke.Parent = label
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize = 14 -- regra "No Tiny Text"
+	limit.MinTextSize = 12 -- regra do guia; conta em px de TELA, sem o UIScale: com 14 o texto estourava em janela reduzida
 	limit.MaxTextSize = 96
 	limit.Parent = label
 	return label

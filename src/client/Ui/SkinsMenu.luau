@@ -26,9 +26,9 @@ local SkinsMenu = {}
 local player = Players.LocalPlayer
 local cfg = TornadoConfig :: Tornado.Config
 local look = IndexConfig.Cosmetics
-local YELLOW = Color3.fromRGB(255, 228, 90)
+local YELLOW = Color3.fromHex("#FFD36E")
 local options = {
-	{ Id = SkinConfig.Default, Name = "DEFAULT", Bundle = "", Art = "", Color = "purple" },
+	{ Id = SkinConfig.Default, Name = "DEFAULT", Bundle = "", Art = "", Color = "cyan" },
 }
 for _, bundle in Monetization.Bundles do
 	table.insert(options, {
@@ -39,10 +39,7 @@ for _, bundle in Monetization.Bundles do
 		Color = bundle.Color,
 	})
 end
-table.insert(
-	options,
-	{ Id = "Paintball", Name = "PAINTBALL", Bundle = "", Art = PaintballOffer.Icon, Color = "purple" }
-)
+table.insert(options, { Id = "Paintball", Name = "PAINTBALL", Bundle = "", Art = PaintballOffer.Icon, Color = "cyan" })
 
 local ERROR_TEXT: { [string]: string } = {
 	not_owned = "BUNDLE NOT OWNED",
@@ -152,7 +149,7 @@ function SkinsMenu.build(
 	end
 	for _, dir in { -1, 1 } do
 		local size = look.Arrow
-		local button = Menu.button(preview, "purple", 0, 0, size, size, 12, function()
+		local button = Menu.button(preview, "cyan", 0, 0, size, size, 12, function()
 			step(dir)
 		end)
 		local x = look.Edge + size / 2
@@ -209,7 +206,8 @@ function SkinsMenu.build(
 		end
 		return options[1]
 	end
-	local action = Menu.button(parent, "purple", 0, 0, width, look.ActionH, 10, function()
+	local action: TextButton
+	action = Menu.button(parent, "cyan", 0, 0, width, look.ActionH, 10, function()
 		local option = chosen()
 		if asking then
 			return
@@ -356,41 +354,13 @@ function SkinsMenu.build(
 		Menu.repaint(
 			action,
 			if not ownedHere
-				then (if free then "purple" else "orange")
+				then (if free then "freeReward" else "orange")
 				elseif equipped == option.Id then "gray"
 				else "cyan",
 			10
 		)
 	end
-	-- Baixa as malhas das prévias antes de a janela abrir (primeiro a forma atual e a dos cartões).
-	task.spawn(function()
-		local forms = { cfg.Forms[formIndex()].Name, SkinConfig.Form }
-		for _, form in cfg.Forms do
-			table.insert(forms, form.Name)
-		end
-		local done: { [string]: boolean } = {}
-		for _, form in forms do
-			if done[form] then
-				continue
-			end
-			done[form] = true
-			local models: { Instance } = {}
-			for _, option in options do
-				local name = if option.Id == SkinConfig.Default then nil else readyModel(form, option.Id)
-				local model = if name
-					then Models.cloneSkin(name)
-					elseif option.Id == SkinConfig.Default then Models.clone(baseName(form))
-					else nil
-				if model then
-					table.insert(models, model)
-				end
-			end
-			ContentProvider:PreloadAsync(models)
-			for _, model in models do
-				model:Destroy()
-			end
-		end
-	end)
+	-- refresh já carrega os cartões e a forma selecionada ao abrir.
 	player:GetAttributeChangedSignal("Perks"):Connect(refresh)
 	player:GetAttributeChangedSignal(PaintballOffer.OwnedAttribute):Connect(refresh)
 	local assets = ReplicatedStorage:FindFirstChild("SkillAssets")

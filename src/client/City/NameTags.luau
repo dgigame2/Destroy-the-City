@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local TornadoConfig = require(Shared.Config.TornadoConfig)
@@ -38,7 +39,8 @@ local function tagFor(player: Player): Tag
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NameTag_" .. player.UserId
 	gui.Size = UDim2.fromOffset(140, 22)
-	gui.SizeOffset = Vector2.new(0, 1.8) -- acima do nível/vida (PvpClient)
+	-- o meu encosta no topo do tornado; o dos outros fica acima do nível/vida (PvpClient)
+	gui.SizeOffset = Vector2.new(0, if player == localPlayer then 0.6 else 2.2)
 	gui.ResetOnSpawn = false
 	local label = Style.heavy("Tag", "", 18)
 	label.Size = UDim2.fromScale(1, 1)
@@ -57,7 +59,12 @@ local function update()
 	for _, player in Players:GetPlayers() do
 		local text = player:GetAttribute("NameTag")
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if type(text) ~= "string" or text == "" or not show then
+		if
+			type(text) ~= "string"
+			or text == ""
+			or not show
+			or (player == localPlayer and localPlayer:GetAttribute("TutorialHideName") == true)
+		then
 			local old = tags[player]
 			if old then
 				old.Gui.Enabled = false
@@ -73,8 +80,17 @@ local function update()
 		local form = tcfg.Forms[Tornado.form(tcfg, level)]
 		tag.Gui.Enabled = true
 		tag.Gui.Adornee = root
-		tag.Gui.StudsOffsetWorldSpace =
-			Vector3.new(0, Tornado.radius(tcfg, level) * (form.Height + form.Crown / 2) + TornadoConfig.RootToGround, 0)
+		local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position - root.Position
+		tag.Gui.StudsOffsetWorldSpace = Vector3.new(
+			0,
+			Tornado.tagHeight(
+				Tornado.radius(tcfg, level) * form.Height - TornadoConfig.RootToGround,
+				(player:GetAttribute("TornadoHalfWidth") :: number?) or 0,
+				eye.Y,
+				Vector2.new(eye.X, eye.Z).Magnitude
+			),
+			0
+		)
 		local colors = COLORS[text] or COLORS.VIP
 		if tag.Label.Text ~= text then
 			tag.Label.Text = text

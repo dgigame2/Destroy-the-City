@@ -350,11 +350,11 @@ end
 local ACTIONS: { [string]: number } = table.freeze({
 	state = 0,
 	gift = #cfg.Gifts,
-	goal = cfg.GoalCount,
+	goal = Retention.maxGoals(cfg), -- com a 4ª quest do VIP (GoalCount recusava o CLAIM dela)
 	bonus = 0,
 	login = 0,
 	save = 0,
-	reroll = cfg.GoalCount,
+	reroll = Retention.maxGoals(cfg),
 })
 
 -- Quem quer saber de resgate (métricas): recebe "ClaimGift", "ClaimQuest" ou "ClaimLogin".
@@ -375,7 +375,7 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	if not RateLimit.take(rt(player).Bucket, os.clock()) then
 		return false, "slow down"
 	end
-	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal/reroll: 1..GoalCount)
+	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal/reroll: 1..maxGoals)
 	if type(action) ~= "string" or ACTIONS[action] == nil then
 		return false, "unknown"
 	end

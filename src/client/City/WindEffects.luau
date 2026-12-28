@@ -368,6 +368,33 @@ local function explode(c: Context, at: Vector3, radius: number)
 	debris(c, at + Vector3.new(0, 2, 0), 10, math.max(radius * 0.18, 1.5), radius, FIRE, 0.7, nil)
 end
 
+-- objeto arremessado do tornado ao alvo; `arc` = altura do arco (0 = rasante), `spin` = voltas
+local function throw(c: Context, id: string, arc: number, spin: number, done: () -> ())
+	local size = math.max(c.Tornado * 1.2, 8)
+	local start = c.From + Vector3.new(0, c.Tornado * (if arc > 0 then 1.5 else 0.4), 0)
+	local flat = Vector3.new(c.At.X - start.X, 0, c.At.Z - start.Z)
+	-- os modelos olham para +X
+	local look = CFrame.lookAlong(Vector3.zero, if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis)
+		* CFrame.Angles(0, math.pi / 2, 0)
+	actor(c, id, size, 0.5, function(a)
+		local pos = start:Lerp(c.At, a) + Vector3.new(0, math.sin(a * math.pi) * size * arc, 0)
+		return CFrame.new(pos) * look * CFrame.Angles(0, 0, a * spin * math.pi * 2)
+	end, done)
+end
+
+-- objeto que cai do céu em cima do alvo
+local function drop(c: Context, id: string, colors: { Color3 })
+	local size = math.max(c.Tornado * 1.1, 8)
+	local high = c.At + Vector3.new(0, size * 4, 0)
+	actor(c, id, size, 0.55, function(a)
+		return CFrame.new(high:Lerp(c.At, a * a)) * CFrame.Angles(0, a * 5, math.sin(a * 9) * 0.3)
+	end, function()
+		local radius = math.max(c.Radius, size)
+		ring(c, c.At, radius, rgb(255, 255, 255), 0.5)
+		debris(c, c.At, 8, 1.6, radius * 0.8, colors, 0.6, nil)
+	end)
+end
+
 -- ===== um efeito por objeto =====
 
 local EFFECTS: { [string]: (Context) -> () } = {
@@ -423,14 +450,25 @@ local EFFECTS: { [string]: (Context) -> () } = {
 		end)
 	end,
 	Cow = function(c)
-		local size = math.max(c.Tornado * 1.1, 8)
-		local high = c.At + Vector3.new(0, size * 4, 0)
-		actor(c, "Cow", size, 0.55, function(a)
-			return CFrame.new(high:Lerp(c.At, a * a)) * CFrame.Angles(0, a * 5, math.sin(a * 9) * 0.3)
-		end, function()
-			local radius = math.max(c.Radius, size)
-			ring(c, c.At, radius, rgb(255, 255, 255), 0.5)
-			debris(c, c.At, 8, 1.6, radius * 0.8, { rgb(190, 160, 120), rgb(245, 245, 245) }, 0.6, nil)
+		drop(c, "Cow", { rgb(190, 160, 120), rgb(245, 245, 245) })
+	end,
+	BankVault = function(c)
+		drop(c, "BankVault", { rgb(255, 214, 40), rgb(170, 180, 195) })
+	end,
+	Car = function(c)
+		throw(c, "Car", 1, 2, function()
+			explode(c, c.At, math.max(c.Tornado, 6))
+		end)
+	end,
+	OilTank = function(c)
+		throw(c, "OilTank", 1, 1, function()
+			explode(c, c.At, math.max(c.Tornado * 1.4, 8))
+		end)
+	end,
+	Submarine = function(c)
+		throw(c, "Submarine", 0, 0, function()
+			ring(c, c.At, math.max(c.Tornado * 1.2, 7), rgb(150, 220, 255), 0.5)
+			debris(c, c.At, 8, 1.4, math.max(c.Tornado, 6), { rgb(120, 200, 255) }, 0.5, Enum.PartType.Ball)
 		end)
 	end,
 	Plane = function(c)

@@ -15,13 +15,14 @@ local Rewards = require(Shared.Logic.Rewards)
 
 local Menu = require(script.Parent.Menu)
 local ProgressBar = require(script.Parent.ProgressBar)
+local Pulse = require(script.Parent.Pulse)
 local RewardsData = require(script.Parent.RewardsData)
 local WindowFx = require(script.Parent.WindowFx)
 
 local look = UiConfig.RewardsMenu
 local LIGHT = Color3.fromHex("#F5F8FF")
 local YELLOW = Color3.fromHex("#FFD36E")
-local CHECK = Color3.fromHex("#5BE03A")
+local CHECK = Color3.fromHex("#82DFCC")
 
 local W, H = 780, 444
 local LEFT, GAP = 32, 8
@@ -153,8 +154,7 @@ function RewardsMenu.build(): Built
 
 	local function beat(icon: ImageLabel)
 		if not GuiService.ReducedMotionEnabled then
-			local info = TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-			TweenService:Create(scaled(icon, 1), info, { Scale = look.Beat }):Play()
+			Pulse.new(scaled(icon, 1), look.Beat, 0.5):Play()
 		end
 	end
 
@@ -183,7 +183,7 @@ function RewardsMenu.build(): Built
 				if d == login.Days then "windowRewardsBig" else "windowRewardsDay"
 			)
 			local mid = DAY_W / 2
-			text(tile, mid, 18, DAY_W - 22, if today then "CLAIM" else `DAY {d}`, 14, if today then YELLOW else LIGHT)
+			text(tile, mid, 18, DAY_W - 22, if today then "CLAIM" else `DAY {d}`, 14, LIGHT)
 			local art: ImageLabel? = nil
 			if d < login.Day or (d == login.Day and not login.Claimable) then
 				claimed(tile, key, prize.Icon, mid, 60, 48, 40)
@@ -229,7 +229,7 @@ function RewardsMenu.build(): Built
 				art = Menu.icon(tile, icon, GIFT_W / 2, 35, 50)
 			end
 			if ready then
-				text(tile, GIFT_W / 2, 75, GIFT_W - 30, "CLAIM", 18, YELLOW)
+				text(tile, GIFT_W / 2, 75, GIFT_W - 30, "CLAIM", 18, LIGHT)
 			elseif gift.State == "locked" then
 				local bar = ProgressBar.new(tile, 11, 62, GIFT_W - 22, 25, ProgressBar.color("Reward"))
 				bar.Set(1 - gift.Left / gift.Seconds, Rewards.clock(gift.Left))

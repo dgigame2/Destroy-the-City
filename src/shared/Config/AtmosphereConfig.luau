@@ -15,7 +15,7 @@ return table.freeze({
 	Fog = table.freeze({
 		Low = table.freeze({ DensityMul = 1.35, HazeAdd = 0.45 }),
 		Medium = table.freeze({ DensityMul = 1.35, HazeAdd = 0.45 }),
-		High = table.freeze({ DensityMul = 1.15, HazeAdd = 0.25 }),
+		High = table.freeze({ DensityMul = 1.3, HazeAdd = 0.25 }), -- 26/12: era 1.15; fundo um pouco mais suave (pedido do usuário)
 	}),
 	Counts = table.freeze({
 		Low = table.freeze({ Skyline = 22, Hills = 14, Blocks = 100, Pillars = 0, Giants = 4 }),

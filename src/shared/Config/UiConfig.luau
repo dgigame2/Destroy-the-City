@@ -12,6 +12,18 @@ return table.freeze({
 	Shrink = SHRINK,
 	MinHudTouch = 48, -- alvo de toque dos botões do HUD (docs/UI-GUIA.md)
 	MinText = 12,
+	-- largura de cada janela em fração da tela (27/12, docs/PLANO-UI-PC-CELULAR.md, etapa 4)
+	WindowSpan = table.freeze({
+		SHOP = 0.68,
+		["TOP 10"] = 0.65,
+		["FREE SKIN"] = 0.66,
+		REWARDS = 0.73,
+		INDEX = 0.65,
+		SETTINGS = 0.65,
+		["STARTER PACK"] = 0.61,
+		Offer = 0.42, -- pop-ups do PassModal
+		Death = 0.32,
+	}),
 	WindowFloor = 0.7, -- janelas/telas cheias não encolhem abaixo desta escala (celular já está nela ou abaixo)
 	-- Medidas relativas ao HUD de referencia (1684 x 934).
 	LowPoly = table.freeze({
@@ -28,6 +40,9 @@ return table.freeze({
 		WalletRow = 62,
 		WalletHeight = 192,
 		MobileRow = 181,
+		MobileCoinRow = 48, -- celular: altura da linha de Scraps e Gears, no canto de cima à esquerda
+		FreeReserve = 47, -- celular: px livres em cima do SHOP enquanto a FREE SKIN está na tela
+		FreeMin = 38, -- celular: altura mínima da FREE SKIN com as moedas em cima dela
 		MobileScale = 0.5, -- escala alvo da grade: 48 px de toque quando a altura segura deixa
 		MobileScaleTiny = 0.43, -- escala alvo em telas abaixo de TinyBelow; a altura segura ainda pode reduzir
 		TinyBelow = 340,
@@ -69,16 +84,19 @@ return table.freeze({
 		Light = "79C2FF",
 		-- Luz superior, cor, sombra, borda inferior.
 		Colors = table.freeze({
-			cyan = { "A5FDFF", "42DAFF", "008BFF", "0045AB" },
-			gray = { "F2F4FA", "B4BCCF", "6A738C", "3A4055" }, -- SETTINGS
-			orange = { "FFEC93", "FFB523", "FF6200", "C23400" },
-			green = { "D4FFA0", "6FE03A", "17A636", "0A5A1E" }, -- faixa FREE SKIN
+			-- botões do menu: mesma base azul-marinho (top), cada um puxando de leve para a cor antiga dele
+			top = { "6FA3E0", "2F62A8", "17335C", "0A1730" }, -- TOP e SKIP LVL
+			objects = { "7CC8FF", "2A74CC", "164585", "0A1E3E" },
+			index = { "B49CFF", "5548B4", "30296E", "151236" },
+			settings = { "B4C2DA", "566A8C", "2F3E5A", "151D2E" },
+			rewards = { "FFC58C", "9A5F3C", "553430", "251A28" },
+			quests = { "FFF0B8", "FFD36E", "F0A62A", "B46E0C" },
+			orange = { "FFEC93", "FFB523", "FF6200", "C23400" }, -- 2x XP FOREVER (o usuário manteve a cor)
+			green = { "D8FFF4", "82DFCC", "3F9F89", "12423A" }, -- faixa FREE SKIN
 			ready = { "79D770", "45C738", "3DB131", "349529" }, -- EVOLVE/REBIRTH: mesmo verde da barra (ProgressBarConfig.XpReady)
-			purple = { "F3AEFF", "CE66FF", "872BFF", "5113B6" },
 			pink = { "FFB8FF", "FB53ED", "BF16D7", "7103AF" },
 			skill = { "F9ACFF", "E457FF", "9323F8", "5704BA" },
-			red = { "FFAC85", "FF584D", "F3001D", "91001C" },
-			blue = { "65B7FF", "1361E8", "0031A3", "001350" },
+			blue = { "65B7FF", "1361E8", "0031A3", "001350" }, -- STARTER PACK (o usuário manteve a cor)
 			navy = { "2058B2", "093688", "041B5D", "030F39" },
 			robux = { "D4FFA0", "92F33C", "16B53A", "0A5A1E" }, -- pílula de compra disponível
 			key = { "799CDB", "314C8F", "112658", "020E35" },
@@ -98,9 +116,11 @@ return table.freeze({
 		Ref = 1136,
 		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
 		SkipMinLevel = 4, -- SKIP LVL só aparece a partir deste nível (26/12: antes disso o jogador ainda está aprendendo)
-		SkipMinTouch = 56, -- SKIP LVL: diâmetro mínimo desenhado do disco (px)
+		SkipTouch = 0.44, -- SKIP LVL no celular: escala da faixa (encolhe se faltar vão até QUESTS)
+		SkipPc = 1.35, -- PC: idem, x a escala do painel de XP
 		MaxScale = 1.3,
-		XpScale = 0.87, -- celular
+		TouchW = 760, -- celular: painel de XP mais estreito no desenho; na mesma largura de tela tudo fica maior (26/12)
+		XpScale = 1.2, -- celular: teto da escala; o que manda é o espaço até os botões do Roblox
 		PcXpScale = 0.72, -- PC: painel de XP ~17% menor (mais fino e mais estreito)
 		PcXpExtra = 200, -- PC: painel de XP +200 px de desenho na horizontal (~+21% de largura), mesma altura
 		-- círculos (emblema escuro): fundo, aro na cor da forma e miolo (frações do círculo). O aro pisca branco ao trocar de forma.
@@ -120,19 +140,18 @@ return table.freeze({
 		W = 958,
 		H = 191,
 		Top = 16, -- px do mockup até o topo da TELA (faixa da barra do Roblox)
+		TouchEdge = 3, -- celular deitado: px entre a borda de cima da tela e a barra de XP
 		TouchKey = table.freeze({ W = 54, H = 47 }),
 		TouchKeyK = 1.12, -- PULL/SKILL no celular: um pouco maiores (~58 px num aparelho de 390)
-		TouchKeyGrow = 1.2, -- aplicado depois do mínimo de toque, senão o aumento some no celular (26/12)
-		TouchKeyEdge = table.freeze({ Right = 5, Gap = 8, Bottom = 22 }), -- rente ao canto (o nome cabe embaixo da tecla)
-		TouchXpK = 0.8, -- painel de XP no celular deitado: fração da escala normal; fica colado à direita dos botões do Roblox
-		-- EVOLVE/REBIRTH no celular: retangular (largo), colado embaixo do painel; medidas de desenho (px do mockup)
-		-- H: base da largura (a largura é H(ou 46 px de toque)*Aspect); Flat: altura DESENHADA em px (achatado, 13/12)
-		EvolveTouch = table.freeze({ H = 64, Aspect = 2.5, Flat = 33 }),
+		TouchKeyGrow = 1.53, -- aplicado depois do mínimo de toque, senão o aumento some no celular (26/12)
+		TouchKeyEdge = table.freeze({ Right = 5, Gap = 8, Bottom = 22 }), -- rente ao canto (o nome fica dentro da tecla)
+		-- EVOLVE/REBIRTH no celular: colado embaixo do painel; medidas de desenho: cresce junto com a barra de XP
+		EvolveTouch = table.freeze({ W = 340, H = 96 }),
 		TopMinScale = 0.36, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~12 px)
 		-- botões de toque (BLAST, SKILL): medidas em px para uma tela com o lado menor = Ref (iPhone 13, aprovado pelo
 		-- usuário); em outro aparelho tudo multiplica por lado menor / Ref (mesma proporção da tela), entre Min e Max
 		Touch = table.freeze({ Ref = 390, Min = 1, Max = 1.1 }), -- Max: no tablet (iPad 810) cresce menos (seria enorme)
-		TouchHp = 0.68, -- a vida encolhe no toque (área do analógico)
+		TouchHp = 1.25, -- celular (26/12: era 0.68, a vida ficava pequena demais)
 		PcHp = 0.87,
 		-- PC: teclinha R do EVOLVE/REBIRTH (arte 54x50 de desenho) com Scale e Margin (px de desenho). Altura do botão =
 		-- 50*Scale + 2*Margin: o respiro da R é o mesmo à esquerda, em cima e embaixo. Wide: multiplicador de largura do botão.
@@ -146,6 +165,7 @@ return table.freeze({
 		Rebirth = "rbxassetid://139495235442928", -- único ícone de rebirth do jogo (setas vermelha e branca)
 		XpBoost = "rbxassetid://83365346865503", -- igual ao BuffHud.Icons.Xp (XpBuff2)
 		AttackMouse = "rbxassetid://112522303112608",
+		TapHand = "rbxasset://textures/ui/Controls/TouchTapIcon.png", -- dedo do próprio Roblox (o do ProximityPrompt)
 		Crown = "rbxassetid://122647533744052",
 		Skull = "rbxassetid://116377281481102",
 		Star = "rbxassetid://133076583269232",
@@ -241,38 +261,52 @@ return table.freeze({
 	MinTouch = 44,
 	Margin = 16,
 	TopbarInset = 58,
-	-- "NEW LEVEL!" ao subir de nível: só texto e imagem, sem fundo, no centro da tela (px do mockup do HUD;
-	-- escala = Style.hudScale * Scale, encolhe até não encostar no HUD, nos botões, no anel do analógico e no pulo).
-	-- Layout de cima para baixo: título, nome da forma, imagem da forma, DAMAGE e HP (alturas em px do bloco).
+	UpgradePop = table.freeze({ Seconds = 2.4, StarAt = 0.35 }), -- objeto melhorado com Gears (Ui/UpgradePop)
+	-- NEW TORNADO UNLOCKED! (City/LevelUpScreen), px de design; cabe inteira na tela (Fit = fração do lado menor livre).
+	-- Palco 3D à esquerda (nasce no centro e desliza quando os cartões entram); nome e cartões à direita.
 	LevelUp = table.freeze({
-		W = 560, -- largura do bloco (título NEW TORNADO UNLOCKED! cabe numa linha)
-		Title = 64,
-		Name = 64, -- nome da forma, grande e dourado
-		Image = 450, -- caixa do brilho atrás do tornado (+40%)
-		Form = 430, -- imagem do tornado dentro do brilho (+40%)
-		Row = 34,
-		Skip = 26, -- "CLICK TO SKIP"
-		Gap = 8,
-		Scale = 1,
-		MinScale = 0.25,
-		-- brilho atrás do tornado (cor da forma): discos com transparência (mais forte no meio) e raios girando
-		Glow = table.freeze({ 0.86, 0.78, 0.66 }), -- transparência de cada disco, do maior para o menor
-		Rays = 6, -- barras cruzadas (cada uma vira 2 raios)
-		RayWidth = 34,
-		RaysReach = 1.9, -- raios maiores que a caixa do brilho (saem do tornado como no conceito)
-		Evo = 92, -- linha da evolução: ícone da forma anterior > ícone da nova
-		EvoIcon = 84,
-		HideExtra = table.freeze({ "SprintHud", "CrateStrip" }), -- além de Avoid: ScreenGuis escondidas durante a tela
-		Flash = 0.3, -- transparência mínima do clarão da revelação (1 = sem clarão)
+		W = 960,
+		H = 590,
+		FitW = 0.94,
+		FitH = 0.9,
+		MaxScale = 1.5,
+		Title = 74,
+		Skip = 26,
+		StageSide = 480,
+		ColumnX = 500,
+		ColumnW = 460,
+		Name = 58,
+		StatH = 92, -- DAMAGE e HP, lado a lado
+		SkillH = 176,
+		PullH = 92,
+		Gap = 12,
+		-- tempos do palco (Logic/LevelUp.evolve): Charge = a antiga gira e some; Grow = a nova nasce; giro em rad/s
+		Stage = table.freeze({
+			Charge = 1.35,
+			Collapse = 0.22,
+			Grow = 0.55,
+			Settle = 1.3,
+			Idle = 2.2,
+			Fast = 24,
+			Span = 1.3, -- altura visível, em tamanhos do tornado
+			Debris = 18,
+		}),
+		Rays = 10,
+		Discs = 14, -- brilho atrás do tornado
+		SpinSeconds = 16, -- segundos por volta dos raios
+		Rings = 3, -- anéis de vento que fecham durante a carga
+		Sparks = 18,
+		-- segundos depois do clarão
+		Intro = table.freeze({ Title = 0.1, Slide = 0.75, Cards = 1, Step = 0.16, Skip = 1.7 }),
 		Count = 0.7, -- s da contagem de DAMAGE/HP até o valor novo
-		Dim = 0.4, -- transparência do escurecimento da cidade (0 = preto)
+		Hold = 5, -- segundos para ler, depois dos cartões (tocar fecha)
+		Flash = 0.15, -- transparência mínima do clarão (1 = sem clarão)
+		Dim = 0.28, -- transparência do escurecimento da cidade (0 = preto)
 		DimIn = 0.35,
-		DimOut = 0.7, -- some aos poucos
-		Blur = 12, -- desfoque da cidade (BlurEffect.Size)
-		SpinSeconds = 14, -- segundos por volta dos raios (um Tween só, sem código por frame)
-		-- anel do analógico em repouso: quadrado no canto de baixo à esquerda, lado = fração do lado menor da tela.
-		-- Só o bloco recebe clique (para pular); evitar a área de toque inteira (UiLayout.touchZones) o deixaria minúsculo.
-		Stick = 0.55,
+		DimOut = 0.7,
+		Blur = 14,
+		Fade = 0.18,
+		HideExtra = table.freeze({ "SprintHud", "CrateStrip", "OrbStrip", "RegionBanner", "BigNotice", "SocialBanner" }), -- além de Avoid: ScreenGuis escondidas durante a tela
 		Avoid = table.freeze({
 			"TornadoHud",
 			"PvpHud",
@@ -283,21 +317,7 @@ return table.freeze({
 			"QuestHud",
 			"KillFeed",
 			"StarterHud",
-		}), -- ScreenGuis que ela não cobre
-		Hold = 3, -- segundos parada na tela depois da entrada (clique pula a qualquer momento)
-		Fade = 0.18, -- saída: encolhe rápido (Quad In, sem overshoot)
-		-- Entrada em etapas (segundos desde o início): brilho abre, título bate, tornado salta girando, onda e
-		-- faíscas, nome sobe, linhas estouram uma a uma, "skip" aparece. Regras: docs/UI-GUIA.md, "Animação".
-		Intro = table.freeze({
-			Gather = 0.25, -- vento se concentra, depois clarão e o tornado aparece (tudo abaixo soma este tempo)
-			Glow = table.freeze({ At = 0, Time = 0.35 }),
-			Title = table.freeze({ At = 0.05, Time = 0.2, From = 2.4 }), -- From = escala inicial (bate de grande)
-			Form = table.freeze({ At = 0, Time = 0.3, Spin = -35 }), -- Spin = graus de giro na entrada
-			Burst = table.freeze({ At = 0.3, Time = 0.55, Grow = 1.6, Sparks = 10, SparkSize = 18, Reach = 200 }),
-			Name = table.freeze({ At = 0.45, Time = 0.25, Rise = 24 }), -- Rise = px que o nome sobe
-			Rows = table.freeze({ At = 0.62, Step = 0.14, Time = 0.32 }), -- Step = intervalo entre linhas
-			Skip = table.freeze({ At = 1, Time = 0.3 }),
-		}),
+		}), -- ScreenGuis escondidas durante a tela (o StarterHud também desvia delas)
 	}),
 	-- Banner de região (City/RegionBanner): nome grande + "LV 9+ · texto" embaixo do EVOLVE, some sozinho.
 	RegionBanner = table.freeze({
@@ -460,7 +480,7 @@ return table.freeze({
 		MinScale = 0.45, -- disco >= ~63 px e nome >= 12 px no celular curto
 		MaxScale = 1.5,
 		Grow = 1.62,
-		TouchRaise = 12, -- celular: o ponto-alvo inicial sobe tantos px (a varredura ainda evita tudo)
+		TouchGap = 4, -- celular: px entre QUESTS/TOP e os quadrados das ofertas
 		Step = 8, -- passo da varredura (px)
 		Center = table.freeze({ 0.42, 0.28, 0.58, 0.85 }), -- X0,Y0,X1,Y1 em fração da tela: tornado
 	}),
@@ -493,7 +513,6 @@ return table.freeze({
 		Warn = { Color = { 255, 45, 45 }, Seconds = 3.5 }, -- "You can't attack players...": vermelho vivo, dá tempo de ler
 	},
 	Combo = { W = 320, H = 60 },
-	TouchPad = 8, -- folga em volta do botão de pulo do celular (px)
 	-- PC (sem toque ou com teclado): HUD mais minimalista. O celular continua com o layout acima.
 	Desktop = table.freeze({
 		HudScale = 0.75, -- multiplica a escala do HUD (janelas não mudam)

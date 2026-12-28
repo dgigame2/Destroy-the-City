@@ -1,4 +1,5 @@
 local PullPose = require("../src/shared/Logic/PullPose")
+local Pvp = require("../src/shared/Logic/Pvp")
 local PvpConfig = require("../src/shared/Config/PvpConfig")
 local TornadoConfig = require("../src/shared/Config/TornadoConfig")
 local Tornado = require("../src/shared/Logic/Tornado")
@@ -30,8 +31,7 @@ return function(t)
 		for _, form in TornadoConfig.Forms do
 			local radius = Tornado.radius(TornadoConfig, form.From)
 			for _, charge in { 0, 0.5, 1 } do
-				local reach = (radius * PvpConfig.Burst.Reach + PvpConfig.Burst.ReachExtra)
-					* (1 + (PvpConfig.Pull.HoldReach - 1) * charge)
+				local reach = Pvp.pullReach(PvpConfig, radius, charge, true) -- o desenho usa o alcance na cidade
 				for i = 0, 43 do
 					local low, far = measure(function(emit)
 						PullPose.strike(fx, i / 100, pull, radius, form.Height, reach, charge, 1, emit)
@@ -40,9 +40,10 @@ return function(t)
 					t.truthy(far <= reach)
 				end
 			end
+			local wide = Pvp.pullReach(PvpConfig, radius, 1, true)
 			for i = 0, 130 do
 				local low = measure(function(emit)
-					PullPose.charging(fx, i / 100, 0, 0, radius, 1, emit)
+					PullPose.charging(fx, i / 100, 0, 0, radius, wide, 1, emit)
 				end)
 				t.truthy(low > 0)
 			end

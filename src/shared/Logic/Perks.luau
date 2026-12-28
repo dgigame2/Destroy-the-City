@@ -17,6 +17,8 @@ export type Data = {
 	Forever: number, -- degrau comprado (0 = nenhum)
 	BoostLeft: number, -- segundos de TEMPO DE JOGO que ainda faltam do 2x XP do starter (só desce com o jogador no servidor)
 	TripleLeft: number, -- idem, do 3x XP do starter sem Scrap; enquanto dura, vale no lugar do 2x, que fica parado
+	SprintTrial: boolean, -- já pegou o SPRINT grátis (uma vez por conta)
+	SprintLeft: number, -- segundos de tempo de jogo que faltam do SPRINT grátis
 	XpBoostLeft: number, -- idem, do dev product Boost x2 XP (soma com o do starter: multiplica por cima)
 }
 
@@ -49,6 +51,8 @@ function Perks.new(): Data
 		Forever = 0,
 		BoostLeft = 0,
 		TripleLeft = 0,
+		SprintTrial = false,
+		SprintLeft = 0,
 		XpBoostLeft = 0,
 	}
 end
@@ -107,6 +111,11 @@ function Perks.sanitize(cfg: any, saved: any): Data
 	if triple == triple and triple < math.huge then
 		data.TripleLeft = math.clamp(math.floor(triple), 0, cfg.Starter.NoScrapBoost.Seconds)
 	end
+	data.SprintTrial = saved.SprintTrial == true
+	local sprint = tonumber(saved.SprintLeft) or 0
+	if data.SprintTrial and sprint == sprint and sprint < math.huge then
+		data.SprintLeft = math.clamp(math.floor(sprint), 0, cfg.SprintTrial.Seconds)
+	end
 	local xpLeft = tonumber(saved.XpBoostLeft) or 0
 	if xpLeft == xpLeft and xpLeft < math.huge then
 		data.XpBoostLeft = math.clamp(math.floor(xpLeft), 0, cfg.XpBoost.MaxSeconds)
@@ -117,6 +126,21 @@ end
 -- Conta com item aleatório pago restrito: o Scrap de uma compra vira segundos de 2x XP, pelo mesmo valor em Robux.
 function Perks.scrapAsBoost(cfg: any, scrap: number): number
 	return math.ceil(scrap * cfg.XpBoost.Seconds / cfg.XpBoost.Scrap)
+end
+
+-- SPRINT grátis: `played` = segundos de jogo nesta sessão; `owned` = já tem o passe.
+function Perks.sprintOffered(cfg: any, data: Data, played: number, owned: boolean, grace: number?): boolean
+	local trial = cfg.SprintTrial
+	return not owned and not data.SprintTrial and played >= trial.MinPlayed and played <= trial.MaxPlayed + (grace or 0)
+end
+
+function Perks.claimSprint(cfg: any, data: Data, played: number, owned: boolean): boolean
+	if not Perks.sprintOffered(cfg, data, played, owned, cfg.SprintTrial.Grace) then
+		return false
+	end
+	data.SprintTrial = true
+	data.SprintLeft = cfg.SprintTrial.Seconds
+	return true
 end
 
 function Perks.tickFreeSkin(data: Data, dt: number)
@@ -194,7 +218,7 @@ function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, _now
 		Scrap = (1 + scrap) * (if passes.DoubleScrap then 2 else 1),
 		Gears = if passes.DoubleGears then 2 else 1,
 		Drop = if passes.LuckyDrops then cfg.LuckyDrops else 1,
-		Speed = if passes.TurboWind then cfg.TurboWind else 0,
+		Speed = if passes.TurboWind or data.SprintLeft > 0 then cfg.TurboWind else 0,
 		Cooldown = if passes.QuickSkill then cfg.QuickSkill else 1,
 		Vip = vip,
 		Tag = if data.Bundles.BundleCandy and data.Bundles.BundleDragon then cfg.CombinedBundleTag else tag,

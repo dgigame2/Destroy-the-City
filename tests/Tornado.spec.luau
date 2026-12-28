@@ -13,6 +13,13 @@ return function(t)
 		t.near(Tornado.approach(1, 1.01, 0.04), 1.01)
 	end)
 
+	t.test("título em cima do tornado: topo do modelo, mais a borda de trás quando a câmera olha de cima", function()
+		t.near(Tornado.tagHeight(17, 8, 17, 50), 17)
+		t.near(Tornado.tagHeight(17, 8, 5, 50), 17) -- câmera mais baixa que o topo não abaixa
+		t.near(Tornado.tagHeight(17, 8, 42, 50), 21)
+		t.near(Tornado.tagHeight(17, 8, 90, 0), 25) -- câmera a pino: tem teto
+	end)
+
 	t.test("xpMult: compras, amigos e eventos multiplicam o bônus de rebirth e objetos", function()
 		local base = Tornado.xpBonus(cfg, 2)
 		t.near(Tornado.xpMult(cfg, 2, 0), base)

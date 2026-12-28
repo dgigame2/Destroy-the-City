@@ -50,41 +50,41 @@ return table.freeze({
 	Notice = table.freeze({
 		XpColor = { 120, 255, 130 }, -- título do cartão do buff de XP
 		NewsY = 0.31, -- faixa social (Ui/SocialBanner)
-		CardY = 0.36, -- cartão grande: buff, Gears, caixa nova
-		NewsW = 520,
-		NewsH = 190,
+		CardY = 0.27, -- cartão grande: buff, Gears, caixa nova (27/12: menor e mais alto; era 0.36)
+		NewsW = 340,
+		NewsH = 124,
 		NewsSeconds = 2.6,
 		BuildColor = { 255, 120, 90 },
 		ObjectColor = { 255, 200, 0 }, -- NEW OBJECT!: cartão grande com a imagem do objeto
 		ObjectSeconds = 4,
 		BarY = 0.08, -- voa para a barra de XP
 		Fly = 0.35,
-		MinScale = 0.55,
+		MinScale = 0.7, -- celular: a 2ª linha não fica menor que 12 px
 		MaxScale = 1.4,
 	}),
-	-- faixa que leva até a Storm e às raras (client/City/OrbStrip): px de design x (escala do HUD x Scale)
+	-- faixa que leva até a orb de buff mais perto (client/City/OrbStrip): px de design x escala. Discreta: só guia
 	Strip = table.freeze({
-		W = 300,
-		H = 54,
-		Radius = 14,
-		Scale = 1.5,
-		MinScale = 0.7, -- celular
-		Gap = 14, -- até a barra de XP (cabe a pílula do preço, que passa da borda de cima)
-		Icon = 66,
-		IconX = 12,
-		TextX = 48,
-		TextW = 142,
+		W = 252,
+		H = 44,
+		Alpha = 0.4, -- transparência do fundo escuro
+		Scale = 1.2, -- PC: x escala do HUD
+		MinScale = 0.7,
+		TouchFit = 0.62, -- celular
+		Gap = 10, -- até a barra de XP ou o EVOLVE
+		Icon = 42,
+		IconX = 26,
+		TextX = 50,
+		TextW = 98,
 		Text = 21,
-		ArrowX = 208,
-		Arrow = 32,
-		DistanceX = 259,
-		DistanceW = 62,
-		Small = 17,
-		PillW = 64,
-		PillH = 30,
-		Every = 0.1, -- segundos entre as atualizações da seta
-		Grace = 2, -- o aviso chega antes da orb: espera isto para concluir que ela sumiu
-		PaidSeconds = 20, -- orb paga: a faixa some sozinha (sempre há raras no mapa; não pode virar anúncio fixo)
+		ArrowX = 166,
+		Arrow = 30,
+		DistanceX = 214,
+		DistanceW = 60,
+		-- orb paga: etiqueta verde na borda de cima, como a do STARTER PACK; Drop = quanto a faixa desce para ela caber
+		Price = table.freeze({ X = 199, Y = -20, W = 66, H = 28, Text = 19, Drop = 13 }),
+		Slide = 0.34, -- segundos da descida quando o EVOLVE aparece (e da subida quando ele some)
+		Small = 20,
+		Every = 0.25, -- segundos entre as escolhas da orb (a seta gira a cada frame)
 	}),
 	Tries = 6, -- tentativas de achar um lugar livre (chão do mapa, fora da SAFE ZONE e de construção) por orb
 
@@ -272,9 +272,40 @@ return table.freeze({
 
 	-- visual (cliente)
 	Visual = table.freeze({
-		-- orb RARA (paga): farol que se vê de tornado grande (px na tela; studs do pilar de luz)
-		Rare = table.freeze({ Glow = 260, TextMax = 38, Pillar = 600, PillarWidth = 14, Ring = 60 }),
-		-- plaquinha das orbs de buff, logo acima da esfera (o modelo já tem o número dentro): ícone + "2x" + duração. Width x Height (pixels) é o TAMANHO
+		-- orb RARA (paga): brilho e nome vistos de longe, por cima dos prédios (px na tela), e redemoinho em volta.
+		-- O preço fica na faixa de guia (Strip), nunca na orb (26/12, usuário).
+		Rare = table.freeze({
+			Glow = 260,
+			GlowFrom = 20, -- o brilho só liga a mais de tantos diâmetros da câmera: de perto ele cobria o redemoinho
+			XpColor = table.freeze({ 255, 201, 51 }), -- a de 3x XP; a de dano usa a cor do tipo
+			-- "2x" "DAMAGE" / "60 SECONDS" (px). Inteiro até FullDist studs da câmera (x o tamanho da orb); depois encolhe até MinScale,
+			-- e a duração (ilegível pequena) some abaixo de SecondsFrom
+			Label = table.freeze({
+				Mult = 46,
+				Word = 31,
+				Seconds = 17,
+				Touch = 0.72,
+				FullDist = 120,
+				MinScale = 0.5,
+				SecondsFrom = 0.7,
+			}),
+			-- frações do diâmetro da orb; Rise = subidas/s, Spin = rad/s, Arc = rad de cada fita
+			Swirl = table.freeze({
+				RadiusLow = 0.66,
+				RadiusHigh = 1.25,
+				Height = 1.7,
+				Width = 0.3,
+				Slope = 0.08, -- a ponta da fita fica mais alta que o rastro
+				Floor = 1.2,
+				Spark = 0.09,
+				Rise = 0.42,
+				Spin = 5,
+				Arc = 1.9,
+				Ribbons = table.freeze({ Low = 5, Medium = 8, High = 10 }),
+				Sparks = table.freeze({ Low = 0, Medium = 8, High = 14 }), -- por segundo
+			}),
+		}),
+		-- plaquinha das orbs de buff grátis, logo acima da esfera (o modelo já tem o número dentro): ícone + "2x" + duração. Width x Height (pixels) é o TAMANHO
 		-- MÁXIMO; além de FullDist studs da câmera encolhe junto com a distância, até MinScale. Range conta
 		-- da câmera, que fica centenas de studs atrás com o tornado grande (78 escondia a plaquinha).
 		BuffBadge = table.freeze({
@@ -284,12 +315,12 @@ return table.freeze({
 			MultHeight = 0.62,
 			FullDist = 110,
 			MinScale = 0.5,
-			PaidColor = table.freeze({ 255, 205, 50 }), -- orb paga: borda e multiplicador dourados
-			PaidStroke = 3,
-			Price = table.freeze({ W = 0.62, H = 0.5 }), -- pílula do preço embaixo da plaquinha (frações dela)
 		}),
 		Float = 4, -- altura acima do chão
 		AnimateDist = 160, -- até isso da câmera a orb tem anéis de vento e se mexe (as de buff: sempre). Mais longe só encara a câmera
+		SmoothDist = 60, -- até aqui a orb se mexe em todo quadro (MoveEvery.Near)
+		-- segundos entre os movimentos: Near = todo quadro até 75 fps; Far = só vira para a câmera
+		MoveEvery = table.freeze({ Near = 1 / 75, Mid = 1 / 30, Far = 1 / 15 }),
 		-- tamanho desenhado acompanha o SEU tornado: (raio / Ref) ^ Power, entre Min e Max
 		TornadoScale = table.freeze({ Ref = 16, Power = 0.7, Min = 0.5, Max = 2.5 }),
 		ShellScale = 1.5, -- diâmetro da esfera de vidro (multiplica o Size)
@@ -324,6 +355,8 @@ return table.freeze({
 			Every = 0.25, -- segundos entre as trocas de quem está mais perto
 		}),
 		PopSeconds = 0.18, -- a orb voa para o tornado e encolhe
+		PullSpeed = 110, -- puxada de longe: studs/s, até PullSeconds
+		PullSeconds = 0.5,
 	}),
 
 	-- som da coleta: sopro curto + estalo agudo; o tom sobe em sequência (até StreakCap) e varia um pouco

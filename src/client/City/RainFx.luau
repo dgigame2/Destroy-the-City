@@ -8,6 +8,7 @@
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.RainFxConfig)
@@ -37,6 +38,7 @@ type Drop = {
 	Phase: number, -- 0..1 onde está na queda
 	Yaw: number,
 	Spin: number,
+	Shown: number, -- última transparência escrita (só escreve quando muda)
 }
 
 type Bit = { -- microdestroço levado pela chuva
@@ -46,6 +48,7 @@ type Bit = { -- microdestroço levado pela chuva
 	Phase: number,
 	Orbit: number,
 	Tumble: Vector3,
+	Shown: number,
 }
 
 export type State = {
@@ -53,6 +56,7 @@ export type State = {
 	Fill: Part, -- disco fraco dentro do alcance
 	Bits: { Bit },
 	Folder: Folder,
+	Key: string, -- quantidade e tamanho das peças: igual = dá para reusar
 	Body: MeshPart?, -- nuvem 3D
 	Bolts: MeshPart?, -- raios finos (só High/Medium)
 	Balls: { Part }, -- nuvem de reserva
@@ -120,8 +124,38 @@ local function newPart(folder: Folder, name: string, color: { number }, material
 	return part
 end
 
+-- A última chuva fica guardada fora do mapa: criar ~330 peças a cada uso travava um quadro.
+local spare: State? = nil
+
+-- Tudo que decide quantas peças a chuva tem e de que tamanho.
+local function keyOf(radius: number): string
+	local boost = math.clamp(radius / Config.Drops.RefRadius, 1, Config.Drops.MaxRadiusBoost)
+	return `{QualityTier.current().Name}|{Options.fxScale()}|{GuiService.ReducedMotionEnabled}|{boost}`
+end
+
+local function newRing(): SkillRangeOutline.State
+	return SkillRangeOutline.new(rgb(Config.Range.Color), QualityTier.current().Name == "Low")
+end
+
 -- radius: raio real da zona de dano (a chuva, o anel e os destroços usam ele)
 function RainFx.new(parent: Instance, radius: number): State
+	local key = keyOf(radius)
+	local old = spare
+	if old then
+		spare = nil
+		if old.Key == key then
+			old.Ring = newRing()
+			old.X, old.Z = nil, nil
+			old.Last, old.NextBolt, old.BoltUntil = os.clock(), os.clock() + 1, 0
+			old.Light.Brightness = 0
+			if old.Bolts then
+				old.Bolts.Transparency = 1
+			end
+			old.Folder.Parent = parent
+			return old
+		end
+		old.Folder:Destroy()
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "Rain"
 	folder.Parent = parent
@@ -215,6 +249,7 @@ function RainFx.new(parent: Instance, radius: number): State
 				Phase = (i - 1) / count + math.random() * 0.5 / count, -- espalha as alturas (sem todas juntas)
 				Yaw = math.random() * math.pi * 2,
 				Spin = (math.random() - 0.5) * 2 * d.Spin,
+				Shown = 1,
 			})
 		end
 	end
@@ -222,7 +257,7 @@ function RainFx.new(parent: Instance, radius: number): State
 	-- anel do alcance no chão + disco fraco
 	local rg = Config.Range
 	local low = QualityTier.current().Name == "Low"
-	local ring = SkillRangeOutline.new(rgb(rg.Color), low)
+	local ring = newRing()
 	local fill = newPart(folder, "RangeFill", rg.FillColor, Enum.Material.Neon)
 	fill.Shape = Enum.PartType.Cylinder
 
@@ -259,6 +294,7 @@ function RainFx.new(parent: Instance, radius: number): State
 			Phase = (i - 1) / math.max(bitScale * db.Count, 1) % 1 + math.random() * 0.1,
 			Orbit = db.Orbit * (0.5 + math.random()),
 			Tumble = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * db.Tumble,
+			Shown = 1,
 		})
 	end
 
@@ -267,6 +303,7 @@ function RainFx.new(parent: Instance, radius: number): State
 		Fill = fill,
 		Bits = bits,
 		Folder = folder,
+		Key = key,
 		Body = body,
 		Bolts = bolts,
 		Balls = balls,
@@ -365,6 +402,9 @@ function RainFx.update(state: State, center: Vector3, radius: number, t: number,
 
 	-- microdestroços: giram em volta do olho e sobem devagar pela parede de chuva
 	local db = Config.Debris
+	-- pedaços, gotas e respingos andam todos de uma vez só no fim
+	local parts: { BasePart } = {}
+	local frames: { CFrame } = {}
 	local orbitDir = if reduced then 0.5 else 1
 	for _, bit in state.Bits do
 		local p = (bit.Phase + now * db.Rise / db.MaxHeight) % 1
@@ -373,9 +413,17 @@ function RainFx.update(state: State, center: Vector3, radius: number, t: number,
 		local pos =
 			Vector3.new(center.X + math.cos(ang) * r, center.Y + 1 + p * db.MaxHeight, center.Z + math.sin(ang) * r)
 		local spin = now * orbitDir
-		bit.Part.CFrame = CFrame.new(pos) * CFrame.Angles(bit.Tumble.X * spin, bit.Tumble.Y * spin, bit.Tumble.Z * spin)
+		table.insert(parts, bit.Part)
+		table.insert(
+			frames,
+			CFrame.new(pos) * CFrame.Angles(bit.Tumble.X * spin, bit.Tumble.Y * spin, bit.Tumble.Z * spin)
+		)
 		local edge = math.min(p / db.FadeFraction, (1 - p) / db.FadeFraction, 1)
-		bit.Part.Transparency = 1 - edge * fade
+		local alpha = 1 - edge * fade
+		if alpha ~= bit.Shown then
+			bit.Shown = alpha
+			bit.Part.Transparency = alpha
+		end
 	end
 
 	for _, drop in state.Drops do
@@ -383,10 +431,15 @@ function RainFx.update(state: State, center: Vector3, radius: number, t: number,
 		local y = center.Y + state.DropHeight / 2 + travel * (1 - p)
 		local r = drop.Dist * zoneR
 		local pos = Vector3.new(center.X + math.cos(drop.Angle) * r, y, center.Z + math.sin(drop.Angle) * r)
-		drop.Part.CFrame = CFrame.new(pos) * CFrame.Angles(tiltRad, drop.Yaw + now * drop.Spin, 0)
+		table.insert(parts, drop.Part)
+		table.insert(frames, CFrame.new(pos) * CFrame.Angles(tiltRad, drop.Yaw + now * drop.Spin, 0))
 		-- aparece e some suave nas pontas da queda
 		local edge = math.min(p / 0.12, (1 - p) / 0.15, 1)
-		drop.Part.Transparency = 1 - (1 - d.Transparency) * edge * fade
+		local alpha = 1 - (1 - d.Transparency) * edge * fade
+		if alpha ~= drop.Shown then
+			drop.Shown = alpha
+			drop.Part.Transparency = alpha
+		end
 		local splash = drop.Splash
 		if splash then
 			-- Reuse the same contact at the end of each drop instead of spawning particles per frame.
@@ -395,15 +448,22 @@ function RainFx.update(state: State, center: Vector3, radius: number, t: number,
 			splash.Transparency = 1 - 0.55 * fade * math.sin(math.pi * hit)
 			if hit > 0 then
 				splash.Size = Vector3.new(splashWidth, 0.06, splashWidth * 0.25)
-				splash.CFrame = CFrame.new(pos.X, center.Y + 0.08, pos.Z) * CFrame.Angles(0, drop.Yaw, 0)
+				table.insert(parts, splash)
+				table.insert(frames, CFrame.new(pos.X, center.Y + 0.08, pos.Z) * CFrame.Angles(0, drop.Yaw, 0))
 			end
 		end
 	end
+	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 function RainFx.destroy(state: State)
 	SkillRangeOutline.destroy(state.Ring)
-	state.Folder:Destroy()
+	if spare then
+		state.Folder:Destroy() -- duas chuvas ao mesmo tempo: guarda só uma
+		return
+	end
+	state.Folder.Parent = nil
+	spare = state
 end
 
 return RainFx

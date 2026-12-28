@@ -28,7 +28,9 @@ function Coach.read(
 	local upgradeId, cost, equipNeeded = Wind.gearGuideTarget(cfg, owned, equipped, gears, selected)
 	local firstId
 	for id in owned do
-		firstId = if not firstId or id < firstId then id else firstId
+		if Wind.usable(cfg, id, rebirths) then
+			firstId = if not firstId or id < firstId then id else firstId
+		end
 	end
 	local step = Onboarding.step(
 		rebirths,
@@ -64,7 +66,7 @@ function Coach.read(
 		return step,
 			if inCrates
 				then "Open INVENTORY. Tap EQUIP: the bonus only works on equipped objects."
-				else "Tap EQUIP: the bonus only works on equipped objects.",
+				else "Tap EQUIP: objects only work when equipped.",
 			firstId,
 			nil
 	elseif step == "gear" then

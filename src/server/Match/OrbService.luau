@@ -377,6 +377,24 @@ function OrbService.collectAt(player: Player, x: number, z: number, reach: numbe
 	return #taken
 end
 
+local paid: { [number]: boolean } = {} -- orb paga nunca vem no PULL: a oferta só abre para quem encosta nela
+for i, tier in OrbConfig.Tiers do
+	paid[i] = tier.Paid == true or nil
+end
+
+-- PULL: puxa até `limit` orbs do dono que `inside` aceita. Mesmo ganho de encostar nelas; o cliente faz o voo.
+function OrbService.pull(player: Player, inside: (number, number) -> boolean, limit: number)
+	local field = fields[player]
+	if field == nil or not player:GetAttribute("InMatch") or player:GetAttribute("Hp") == 0 then
+		return
+	end
+	local taken, tiers = Orbs.takeWhere(field, inside, paid, limit)
+	if #taken > 0 then
+		reward(player, stateOf(player), (player:GetAttribute("TornadoLevel") :: number?) or 1, taken, tiers)
+		remote():FireClient(player, {}, taken, {})
+	end
+end
+
 -- Some com as raras que venceram e, no relógio, põe outra num ponto qualquer do mapa até ter RareCount.
 local function rareStep()
 	for i = #rares, 1, -1 do

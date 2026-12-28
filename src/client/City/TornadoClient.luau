@@ -21,11 +21,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
 local ShopFxConfig = require(Shared.Config.ShopFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
-local UiLayout = require(Shared.Logic.UiLayout)
 local Wind = require(Shared.Logic.Wind)
 local Prices = require(Shared.Logic.Prices)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
-local OfferPalette = require(Shared.Config.OfferPalette)
 local WindConfig = require(Shared.Config.WindConfig)
 local Onboarding = require(Shared.Logic.Onboarding)
 local OnboardingConfig = require(Shared.Config.OnboardingConfig)
@@ -42,7 +40,7 @@ local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
-local OfferMedallion = require(script.Parent.Parent.Ui.OfferMedallion)
+local PackBanner = require(script.Parent.Parent.Ui.PackBanner)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local NativeText = require(script.Parent.Parent.Ui.NativeText)
@@ -61,6 +59,7 @@ local TornadoVfx = require(script.Parent.TornadoVfx)
 local GroundFx = require(script.Parent.GroundFx)
 local VisualModels = require(script.Parent.VisualModels)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
+local ViewCone = require(Shared.Logic.ViewCone)
 local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
 
 local TornadoClient = {}
@@ -143,6 +142,7 @@ type Visual = {
 	CloudAt: Attachment,
 	Angle: number,
 	DashLean: Vector3,
+	Away: number, -- quadros seguidos fora da tela (tornado dos outros no celular)
 	Level: number,
 	Form: Tornado.Form,
 	Radius: number,
@@ -303,6 +303,7 @@ local function newVisual(own: boolean): Visual
 		-- fwjelaa-ignore: paid-random-no-policy (sorteio só visual; a compra aqui é o SKIP LVL, sem sorteio)
 		Angle = math.random() * math.pi * 2,
 		DashLean = Vector3.zero,
+		Away = 0,
 		Level = 0,
 		Form = cfg.Forms[1],
 		Radius = 0,
@@ -802,7 +803,15 @@ local function update(dt: number)
 		local spin = if v.EvolveSeconds > 0 then evolveFx.SpinBoost else 1
 		v.Angle = (v.Angle + dt * form.Spin * spin * math.pi * 2) % (math.pi * 4) -- duas voltas: as peças usam múltiplos de 0.5
 		v.Root.CFrame = CFrame.new(root.Position - Vector3.new(0, TornadoConfig.RootToGround, 0))
-		if v.Model then
+		-- fora da tela anda de vez em quando: parar de todo deixaria um tornado fantasma no lugar antigo
+		local eye = Workspace.CurrentCamera
+		local reach = h + r * form.Height * (v.ModelWidthPerHeight or 0)
+		local away = not v.Own
+			and eye ~= nil
+			and QualityTier.current().Name == "Low"
+			and ViewCone.hides(eye, v.Root.Position + Vector3.new(0, h / 2, 0), reach)
+		v.Away = if away then v.Away + 1 else 0
+		if v.Model and v.Away % SpinModelConfig.AwayEvery == 0 then
 			local velocity = root.AssemblyLinearVelocity
 			local base = v.Root.CFrame
 			if form.Name == "Dust Devil" and not GuiService.ReducedMotionEnabled then
@@ -869,7 +878,7 @@ local THIN = UserInputService.TouchEnabled
 local PANEL_H = if THIN then 152 else hud.H
 local PORTRAIT = if THIN then 152 else 188
 local E = if THIN then 0 else hud.PcXpExtra -- PC: painel mais largo (só na horizontal; a altura não muda)
-local XW = hud.W + E
+local XW = if THIN then hud.TouchW else hud.W + E
 
 local function portrait(parent: Frame, side: number)
 	local dia = PORTRAIT
@@ -953,6 +962,7 @@ end
 local function buildHud()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TornadoHud"
+	gui.ClipToDeviceSafeArea = false -- celular: a barra sobe até a borda da tela
 	gui.DisplayOrder = 1 -- a janela do rebirth fica por cima da vida e da skill
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
@@ -979,33 +989,35 @@ local function buildHud()
 			return
 		end
 		local wanted = math.min(full * (if THIN then hud.XpScale else hud.PcXpScale), gui.AbsoluteSize.X * 0.49 / XW)
-		if THIN then -- celular: menor, mas nunca abaixo do piso legível (tela curta já está no piso)
-			wanted = math.max(wanted * hud.TouchXpK, math.min(wanted, hud.TopMinScale))
-		end
 		-- SEMPRE em cima, na faixa da barra do Roblox (pedido do usuário: no meio da tela ocupa demais).
 		-- Centro da tela inteira; tela estreita: encolhe até caber entre os botões do Roblox (piso TopMinScale,
 		-- texto ainda legível) e, se nem assim couber, anda para a direita dos botões.
 		local free = GuiService.TopbarInset
 		local left = gui.AbsolutePosition.X
 		local screenCenter = (Workspace.CurrentCamera :: Camera).ViewportSize.X / 2
-		local room = if THIN
-			then (free.Width - UiConfig.Gap * 2) / 2
-			else math.min(screenCenter - free.Min.X, free.Max.X - screenCenter) - UiConfig.Gap
+		if THIN then -- celular: meio do aparelho, não da área segura (o recorte da câmera pode ser só de um lado)
+			local screen = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+			screenCenter = (screen.Min.X + screen.Max.X) / 2
+		end
+		local gap = if THIN then UiConfig.Gap / 2 else UiConfig.Gap
+		local room = math.min(screenCenter - free.Min.X, free.Max.X - screenCenter) - gap
 		local s = if free.Width > 0
 			then math.clamp(room / (XW / 2), math.min(hud.TopMinScale, wanted), wanted)
 			else wanted
-		local half = XW / 2 * s + UiConfig.Gap
+		local half = XW / 2 * s + gap
 		local x = if free.Width > 0
-			then math.min(
-				left + gui.AbsoluteSize.X - half,
-				if THIN then free.Min.X + half else math.max(screenCenter, free.Min.X + half) -- celular: colado nos botões do Roblox
-			)
+			then math.min(left + gui.AbsoluteSize.X - half, math.max(screenCenter, free.Min.X + half))
 			else screenCenter
 		local old = s
-		s = Style.compact(s, hud.TopMinScale)
+		s = if THIN then s else Style.compact(s, hud.TopMinScale)
 		uncut = old / s
 		scale.Scale = s
-		holder.Position = UDim2.fromOffset(x - left, hud.Top * s - UiConfig.TopbarInset)
+		local top = hud.Top * s - UiConfig.TopbarInset
+		if THIN then -- celular: o mais alto possível, também na sobra acima da faixa do Roblox
+			local edge = GuiService:GetInsetArea(Enum.ScreenInsets.None).Min.Y - gui.AbsolutePosition.Y
+			top = math.min(top, edge + hud.TouchEdge)
+		end
+		holder.Position = UDim2.fromOffset(x - left, top)
 	end
 	Style.onResize(gui, fitBar)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitBar)
@@ -1058,10 +1070,10 @@ local function buildHud()
 	infoRow.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	infoRow.VerticalAlignment = Enum.VerticalAlignment.Center
 	infoRow.SortOrder = Enum.SortOrder.LayoutOrder
-	infoRow.Padding = UDim.new(0, 20)
+	infoRow.Padding = UDim.new(0, if THIN then 14 else 20)
 	infoRow.Parent = info
 	local function infoText(name: string, order: number, color: Color3): TextLabel
-		local size = if THIN then 34 else 40
+		local size = if THIN then 30 else 40
 		local text = Style.hudText(info, name, 0, 0, 0, size, 4)
 		text.LayoutOrder = order
 		text.TextColor3 = color
@@ -1127,10 +1139,8 @@ local function buildHud()
 	end
 	local function fitAction()
 		if compact then
-			-- retangular achatado: largura de antes, altura desenhada ~Flat px; ícone à esquerda, nome à direita
-			local base = math.max(hud.EvolveTouch.H, (UiConfig.MinTouch + 2) / scale.Scale)
-			local width = base * UiConfig.Shrink.General * hud.EvolveTouch.Aspect * hud.EvolveGrow
-			local height = hud.EvolveTouch.Flat * UiConfig.Shrink.General * hud.EvolveGrow / scale.Scale
+			-- cresce junto com a barra; ícone à esquerda, nome à direita
+			local width, height = hud.EvolveTouch.W, hud.EvolveTouch.H
 			fitPad(width, height)
 			actionHit.Size = UDim2.fromOffset(width, height)
 			actionHit.Position = if gui.AbsoluteSize.X < gui.AbsoluteSize.Y
@@ -1201,223 +1211,92 @@ local function buildHud()
 		end
 	end
 	pickSkip((localPlayer:GetAttribute("TornadoLevel") :: number?) or 1)
-	-- redondo, maior e com contorno preto (disco atrás, como os retratos: UIStroke não acompanha o UIScale do HUD)
-	local SKIP = 140
-	-- caixa própria (fora do painel): mesma escala do painel, encolhe se o vão entre moedas e retrato for menor
+	-- faixa no estilo do STARTER PACK, embaixo da próxima forma (escolha do usuário 26/12)
 	local skipBox = Instance.new("Frame")
 	skipBox.Name = "SkipEvolveBox"
 	skipBox.BackgroundTransparency = 1
-	skipBox.AnchorPoint = Vector2.new(0.5, 0) -- o UIScale encolhe em volta deste ponto (topo-centro)
-	skipBox.Size = UDim2.fromOffset(SKIP + 12, SKIP + 18) -- disco + contorno + pílula que sai pela base
+	skipBox.Size = UDim2.fromOffset(PackBanner.W, PackBanner.H)
 	skipBox.Parent = gui
 	local skipScale = Instance.new("UIScale")
 	skipScale.Parent = skipBox
-	local function gridScale(grid: Instance): number
-		local fit = grid:FindFirstChildOfClass("UIScale")
-		return if fit then fit.Scale else 1
-	end
 	local function placeSkip()
-		local origin = gui.AbsolutePosition
-		local panelScale = holder.AbsoluteSize.X / XW
-		local right = holder.AbsolutePosition.X - UiConfig.Gap -- borda esquerda do retrato atual (x 0 do painel)
-		local left, top = origin.X + 12, origin.Y + 12
-		local objects = gui.Parent and gui.Parent:FindFirstChild("WindObjects")
-		local wallet = objects and objects:FindFirstChild("Currencies") :: Frame?
-		-- tamanho antigo do painel (sem o corte geral): o SKIP aplica só o corte dele, sem encolher duas vezes
-		local baseWant = panelScale * uncut * 1.5
-		if UserInputService.TouchEnabled then
-			local k = UiLayout.shrink(
-				math.max(hud.SkipMinTouch / SKIP, math.min(0.64, baseWant)),
-				UiConfig.Shrink.Shop,
-				UiConfig.MinHudTouch / SKIP
-			)
-			skipScale.Scale = k
-
-			local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
-			local portraitMode = w < h
-			local controls = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
-			local slot = controls and controls:FindFirstChild("RewardsSlot", true)
-			local cut = if slot and slot:IsA("GuiObject")
-				then slot.AbsolutePosition.Y - origin.Y + slot.AbsoluteSize.Y
-				else h * 0.3
-			local grid = controls and controls:FindFirstChild("Grid")
-			-- fileira única (celular curto): SHOP e REWARDS na mesma altura; o SKIP segue a posição de antes
-			local shopHit = grid and grid:FindFirstChild("SHOP")
-			local oneRow = shopHit ~= nil
-				and slot ~= nil
-				and slot:IsA("GuiObject")
-				and shopHit:IsA("GuiObject")
-				and math.abs(shopHit.AbsolutePosition.Y - slot.AbsolutePosition.Y) < 2
-			if not portraitMode and wallet and grid and not oneRow then
-				-- deitado: logo abaixo da carteira (que fica embaixo da barra do Roblox), à direita da coluna do menu
-				local rightEdge = wallet.AbsolutePosition.X
-				for _, child in grid:GetChildren() do
-					if child:IsA("GuiObject") and child.Visible then
-						rightEdge = math.max(rightEdge, child.AbsolutePosition.X + child.AbsoluteSize.X)
-					end
-				end
-				skipBox.Position = UDim2.fromOffset(
-					rightEdge + UiConfig.Gap + (SKIP + 12) * k / 2 - origin.X,
-					wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap - origin.Y
-				)
-				return
-			end
-			skipBox.Position = UDim2.fromOffset(
-				if portraitMode then w * 0.2 else w * 0.44,
-				math.max(cut + 12, holder.AbsolutePosition.Y - origin.Y + holder.AbsoluteSize.Y + 68)
-			)
+		local touch = UserInputService.TouchEnabled
+		local origin, area = gui.AbsolutePosition, gui.AbsoluteSize
+		local barAt, barSize = holder.AbsolutePosition - origin, holder.AbsoluteSize
+		if area.X <= 0 or barSize.X <= 0 then
 			return
 		end
-		local box, height = SKIP + 12, SKIP + 48
-		local desktopGrow = 1.42
-		local room = (right - left) / box
-		local bottom = origin.Y + gui.AbsoluteSize.Y - UiConfig.Gap
-		local menus = gui.Parent and gui.Parent:FindFirstChild("MenuButtons")
-		if wallet then
-			local besideLeft = wallet.AbsolutePosition.X + wallet.AbsoluteSize.X + UiConfig.Gap
-			local besideK = (right - besideLeft) / box
-			-- vão embaixo da carteira, acima do botão OBJECTS (celular curto: ao lado não sobra espaço)
-			local belowTop = wallet.AbsolutePosition.Y + wallet.AbsoluteSize.Y + UiConfig.Gap
-			local floorY = math.huge
-			-- fwjelaa-ignore: findfirstchild-chain (menus testado com `and`, grid testado no if)
-			local grid = menus and menus:FindFirstChild("Grid") :: GuiObject?
-			if menus and menus:IsA("ScreenGui") and grid then
-				floorY = grid.AbsolutePosition.Y -- a grade sobe no celular curto (UiLayout.menuGrid)
-					- (48 + UiConfig.LowPoly.MenuTop) * gridScale(grid) -- + selo NEW
-					- UiConfig.Gap
-			end
-			-- (a caixa começa 30*k abaixo do topo e tem SKIP + 18: total SKIP + 48)
-			-- ao lado da carteira só para na grade (2 colunas, 222 px de design) se ficar na frente dela
-			if grid and besideLeft < grid.AbsolutePosition.X + 2 * UiConfig.LowPoly.GridStep * gridScale(grid) then
-				besideK = math.min(besideK, (floorY - wallet.AbsolutePosition.Y) / (SKIP + 48))
-			end
-			local belowK = math.min((right - left) / box, (floorY - belowTop) / (SKIP + 48))
-			if belowK > besideK then
-				top, besideK = belowTop, belowK
-			else
-				left = besideLeft
-				top = wallet.AbsolutePosition.Y
-			end
-			room = besideK
-			if belowK == besideK or besideK < (right - left) / box then
-				bottom = math.min(bottom, floorY)
+		local screens = gui.Parent
+		if not touch then -- o STARTER PACK usa esta escala: painel de XP, limitada pelo vão entre a carteira e a barra
+			local wallet = screens and screens:FindFirstChild("WindObjects")
+			wallet = wallet and wallet:FindFirstChild("Currencies")
+			local left = if wallet and wallet:IsA("GuiObject")
+				then wallet.AbsolutePosition.X + wallet.AbsoluteSize.X - origin.X
+				else 0
+			local reference = math.max(
+				0.1,
+				math.min(barSize.X / XW * uncut * 1.5 * UiConfig.Shrink.Shop, (barAt.X - left - 2 * UiConfig.Gap) / 152)
+			)
+			if skipBox:GetAttribute("StarterReferenceScale") ~= reference then
+				skipBox:SetAttribute("StarterReferenceScale", reference)
 			end
 		end
-		-- STARTER follows the original fit, not this larger desktop presentation.
-		local reference = math.max(0.1, math.min(baseWant * UiConfig.Shrink.Shop, room))
-		if skipBox:GetAttribute("StarterReferenceScale") ~= reference then
-			skipBox:SetAttribute("StarterReferenceScale", reference)
+		-- vão: do EVOLVE (celular) ou da barra (PC) até QUESTS/TOP
+		local gap = UiConfig.Gap
+		local left = barAt.X + barSize.X + gap
+		local top = barAt.Y
+		if touch then
+			local at, size = HudFx.rest(actionHit)
+			left = at.X - origin.X + size.X + gap
+			top = barAt.Y + barSize.Y + 2
 		end
-		local k = math.max(0.1, math.min(baseWant * desktopGrow * UiConfig.Shrink.Shop, room))
-		local function center(lo: number, hi: number, factor: number): number
-			local half = box * factor / 2
-			return math.clamp(lo + (hi - lo) * 0.7, lo + half, math.max(hi - half, lo + half))
+		local right = area.X - gap
+		local quests = screens and screens:FindFirstChild("QuestHud")
+		quests = quests and quests:FindFirstChild("Panel")
+		if quests and quests:IsA("GuiObject") and quests.AbsoluteSize.X > 0 then
+			right = quests.AbsolutePosition.X - origin.X - gap
 		end
-		local x = center(left, right, k)
-		local freeSkin = menus and menus:FindFirstChild("FreeSkin")
-		if freeSkin and freeSkin:IsA("GuiObject") and freeSkin.Visible then
-			local p, size = freeSkin.AbsolutePosition, freeSkin.AbsoluteSize
-			local gap, half = UiConfig.Gap, box * k / 2
-			if
-				size.X > 0
-				and size.Y > 0
-				and x + half > p.X - gap
-				and x - half < p.X + size.X + gap
-				and top + height * k > p.Y - gap
-				and top + 30 * k < p.Y + size.Y + gap
-			then
-				local after = math.max(left, p.X + size.X + gap)
-				local before = math.min(right, p.X - gap)
-				local rightK = (right - after) / box
-				local leftK = (before - left) / box
-				local underY = p.Y + size.Y + gap
-				local underK = math.min((right - left) / box, (bottom - underY) / height)
-				if underK > rightK and underK > leftK then
-					top, k = underY, math.max(0.1, math.min(k, underK))
-					x = center(left, right, k)
-				elseif rightK >= leftK then
-					k = math.max(0.1, math.min(k, rightK))
-					x = center(after, right, k)
-				else
-					k = math.max(0.1, math.min(k, leftK))
-					x = center(left, before, k)
-				end
-			end
-		end
+		local want = if touch then hud.SkipTouch else barSize.X / XW * uncut * hud.SkipPc
+		local k = math.max(0.1, math.min(want, (right - left) / PackBanner.W))
 		skipScale.Scale = k
-		skipBox.Position = UDim2.fromOffset(x - origin.X, top + 30 * k - origin.Y)
+		skipBox.Position = UDim2.fromOffset(left, top)
 	end
-	holder:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
-	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
-	task.spawn(function() -- moedas são de outro script (WindClient): espera aparecerem e segue o tamanho delas
-		local objects = localPlayer:WaitForChild("PlayerGui"):WaitForChild("WindObjects", 30)
-		local wallet = objects and objects:WaitForChild("Currencies", 30) :: Frame?
-		if wallet then
-			wallet:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
-			wallet:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
+	for _, property in { "AbsolutePosition", "AbsoluteSize" } do
+		holder:GetPropertyChangedSignal(property):Connect(placeSkip)
+	end
+	actionHit:GetPropertyChangedSignal("Size"):Connect(placeSkip)
+	Style.onResize(gui, placeSkip)
+	task.spawn(function() -- QUESTS e a carteira são de outros scripts: espera aparecerem e segue o tamanho deles
+		local screens = localPlayer:WaitForChild("PlayerGui")
+		for screen, child in { QuestHud = "Panel", WindObjects = "Currencies" } do
+			task.spawn(function()
+				local found = screens:WaitForChild(screen, 30)
+				local target = found and found:WaitForChild(child, 30)
+				if target and target:IsA("GuiObject") then
+					target:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
+					target:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
+					placeSkip()
+				end
+			end)
 		end
-		local menuGui = localPlayer:WaitForChild("PlayerGui"):WaitForChild("MenuButtons", 30)
-		local grid = menuGui and menuGui:WaitForChild("Grid", 30)
-		local slot = grid and grid:WaitForChild("RewardsSlot", 30)
-		if slot and slot:IsA("GuiObject") then -- a coluna do menu muda de lugar/tamanho: o SKIP segue
-			slot:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
-			slot:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
-		end
-		local watchSkin
-		watchSkin = function(button: Instance)
-			if button.Name == "FreeSkin" and button:IsA("GuiObject") then
-				button:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
-				button:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
-				button:GetPropertyChangedSignal("Visible"):Connect(placeSkip)
-				placeSkip()
-			end
-		end
-		if menuGui and not UserInputService.TouchEnabled then
-			menuGui.ChildAdded:Connect(watchSkin)
-			local free = menuGui:FindFirstChild("FreeSkin")
-			if free then
-				watchSkin(free)
-			end
-		end
-		placeSkip()
 	end)
 	placeSkip()
-	local skipHit = Hud.button(skipBox, "skipMedal", 6, 6, SKIP, -1, function()
+	local defaultSkipIcon = UiConfig.FormIcons.Tornado
+	local skip = PackBanner.new(skipBox, "SkipEvolve", "top", defaultSkipIcon, "SKIP\nLVL", false, function()
 		if skipProduct and skipProduct.ProductId ~= 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
 		else
 			InterfaceController.toast("COMING SOON")
 		end
 	end)
-	skipHit.Name = "SkipEvolve"
-	skipHit.ZIndex = 6
+	skip.Title.TextSize = 38 -- palavras curtas: cabem maiores que as dos packs
+	local skipHit, skipIcon, skipPrice = skip.Row, skip.Icon, skip.Price
 	skipHit.Visible = false
-	OfferMedallion.mount(skipHit, skipBox, gui, SKIP, OfferPalette.Skip.Medal)
-	local defaultSkipIcon = UiConfig.FormIcons.Tornado
-	local skipIcon = Menu.icon(skipHit, defaultSkipIcon, SKIP / 2, 69, 76)
-	skipIcon.Name = "NextForm"
-	skipIcon.ZIndex = 8
-	local headline = Hud.block(skipHit, "OfferHeadline", "skipTitle", 7, 0, 126, 34, 12, 9)
-	local title = Menu.label(headline, 63, 15, "SKIP LVL", 24, nil, Color3.fromHex(OfferPalette.Skip.TitleInk))
-	Menu.fitText(title, 124)
-	title.Size = UDim2.fromOffset(title.Size.X.Offset, 27)
-	title.TextScaled = true
-	title.ZIndex = 10
-	local pricePill = Menu.frame(skipHit, 16, 104, 108, 32)
-	pricePill.Name = "Price"
-	pricePill.ZIndex = 9
-	local priceTint = Hud.paint(pricePill, "offerBlocked", -1, 9)
+	local priceTint = skip.Pill:FindFirstChildWhichIsA("UIGradient", true) :: UIGradient
 	local priceAvailableColor, pricePreviewColor = Hud.colors("robux"), priceTint.Color
 	local priced = false
-	local skipPrice = Menu.label(pricePill, 54, 14, "SOON", 25)
 	local skipPriceOutline = skipPrice:FindFirstChildOfClass("UIStroke")
 	local skipPriceOutlineDefault = if skipPriceOutline then skipPriceOutline.Transparency else 0
-	Menu.fitText(skipPrice, 106)
-	skipPrice.Size = UDim2.fromOffset(skipPrice.Size.X.Offset, 27)
-	skipPrice.TextScaled = true
-	skipPrice.ZIndex = 10
-	OfferMedallion.move(skipIcon, title, pricePill)
-	placeSkip()
 	local function updateSkip(level: number, xp: number, rebirths: number, covered: boolean)
 		pickSkip(level)
 		local offer = skipProduct
@@ -1440,6 +1319,9 @@ local function buildHud()
 			skipPrice.Text = "SOON"
 		end
 		local show = not covered and level >= hud.SkipMinLevel and Tornado.skipOffered(cfg, level, xp, rebirths)
+		if Tornado.canEvolve(cfg, level, xp, rebirths) then
+			show = false -- com o EVOLVE grátis na tela, a oferta paga ao lado só enche e confunde (PC e celular)
+		end
 		if show then
 			if level >= Tornado.maxLevel(cfg, rebirths) then -- aqui a compra enche a barra e libera o REBIRTH
 				skipIcon.Image = UiConfig.Icons.Rebirth
@@ -1615,7 +1497,7 @@ local function buildHud()
 			table.insert(names, string.upper(unlocked))
 		end
 		if opensObjects then
-			table.insert(names, "OBJECTS")
+			table.insert(names, "MORE OBJECTS") -- o 1º já veio no nível 5
 		end
 		prize.Text = if #names > 0 then `NEW: {table.concat(names, " + ")}!` else `REBIRTH {r + 1}`
 		xpChip.Value.Text = `{Tornado.xpBonusText(cfg, r + 1)}x`
@@ -1779,7 +1661,9 @@ local function buildHud()
 		if not rebirth then
 			window.Visible = false
 		end
-		layout()
+		if window.Visible then -- fechada: openWindow monta na hora
+			layout()
+		end
 	end
 	window:GetPropertyChangedSignal("Visible"):Connect(refresh)
 	task.spawn(function()
@@ -1826,7 +1710,19 @@ function TornadoClient.init()
 			end
 		end
 	end
-	QualityTier.onChanged(redraw)
+	local wasLow = QualityTier.current().Name == "Low"
+	QualityTier.onChanged(function(tier)
+		local low = tier.Name == "Low"
+		if low ~= wasLow then
+			wasLow = low
+			for _, v in visuals do
+				if v.RequestedVariant and v.RequestedVariant:match("_GalaxyDragonV3$") then
+					v.SkinAssetRevision = nil -- refaz a skin com o material do novo nível gráfico
+				end
+			end
+		end
+		redraw()
+	end)
 	local effects = Options.get().Effects
 	Options.onChanged(function()
 		if Options.get().Effects ~= effects then

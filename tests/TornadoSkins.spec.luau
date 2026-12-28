@@ -1,3 +1,4 @@
+local fs = require("@lune/fs")
 local Skins = require("../src/shared/Logic/TornadoSkins")
 local Perks = require("../src/shared/Logic/Perks")
 local config = require("../src/shared/Config/TornadoSkinConfig")
@@ -84,6 +85,19 @@ return function(t)
 			t.falsy(seen[id])
 			t.falsy(id == art.Candy[form.Name])
 			seen[id] = true
+		end
+	end)
+
+	t.test("nenhuma peça de skin fica sem textura (apareceria cinza, presa no tornado)", function()
+		for _, forms in config.FormModels do
+			for _, name in forms do
+				local pieces = string.split(fs.readFile(`assets/skills/{name}.rbxmx`), '<Item class="MeshPart">')
+				t.truthy(#pieces > 1)
+				for i = 2, #pieces do
+					local surface = string.find(pieces[i], 'class="SurfaceAppearance"', 1, true)
+					t.truthy(surface or string.find(pieces[i], 'name="TextureContent">%s*<uri>'))
+				end
+			end
 		end
 	end)
 end

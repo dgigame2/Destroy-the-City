@@ -5,33 +5,54 @@
 return table.freeze({
 	Hp = table.freeze({ Base = 100, Growth = 1.2 }),
 
-	-- PULL (clique / botão no celular; antes BLAST): puxa o que está no cone da frente e solta uma micro explosão.
-	-- Burst = o golpe base (toque rápido); Pull = puxão e carga ao segurar.
+	-- PULL (clique / botão no celular; antes BLAST): círculo em volta do tornado inteiro (28/12; antes era um cone).
+	-- Segurando: puxa e dá um pouco de dano o tempo todo (Pull.Hold). Ao soltar (ou num toque): puxão e explosão pequena.
 	Burst = table.freeze({
 		Cooldown = 0.6, -- segundos (conferido no servidor)
 		Reach = 1.5, -- alcance = raio do tornado x isto + ReachExtra
 		ReachExtra = 6,
-		MinDot = 0.5, -- cone de ~120°
 		HpShare = 0.12, -- dano em tornados = 12% da vida máxima de QUEM ataca (igual contra igual: ~9 rajadas)
 		CitySeconds = 0.6, -- dano em construções = este tanto de segundos do dano passivo
 	}),
-	-- Segurar carrega (hora do servidor): até TapSeconds conta como toque; carga cheia em MaxHold.
-	-- Carga cheia: alcance x HoldReach e explosão x HoldDamage. Segurar NÃO pode render mais dano por segundo que
-	-- tocar sem parar (1 s segurando + recarga = 18% em 1,6 s; tocar = 12% a cada 0,6 s): a vantagem é o alcance.
-	-- Puxão em tornado (PvP): só iguais ou menores, no máximo PlayerStuds por uso, e quem foi puxado fica
+	-- Segurar carrega (hora do servidor): até TapSeconds conta como toque; em MaxHold o círculo está cheio (alcance x HoldReach).
+	-- Segurar NÃO pode render mais dano por segundo que tocar sem parar (teste em Pvp.spec): a vantagem é alcance e puxão.
+	-- Puxão em tornado (PvP): só iguais ou menores, no máximo PlayerStuds por vez, e quem foi puxado fica
 	-- ImmuneSeconds sem poder ser puxado de novo (ainda leva dano). Explosão sai PullSeconds depois do puxão.
 	Pull = table.freeze({
 		TapSeconds = 0.15,
 		MaxHold = 1.0,
 		HoldReach = 1.5,
-		HoldDamage = 1.5,
 		HoldSpeed = 0.6, -- velocidade de andar enquanto segura
 		SlowAfter = 0.3, -- só fica lento depois de segurar este tanto (segundos); toque/clique rápido não desacelera
 		PullSeconds = 0.2,
 		PlayerStuds = 4,
 		ImmuneSeconds = 1.5,
-		MaxCharging = 4, -- segurando há mais que isto sem soltar (cliente travado/exploit): o servidor solta a carga
+		-- 27/12: cidade, pessoas, destroços e orbs usam este alcance maior; outros jogadores seguem no alcance do Burst.
+		WideReach = 1.6,
+		Orbs = 4, -- orbs puxadas ao soltar, no máximo (dão o XP de sempre: sem teto o PULL viraria aspirador)
+		-- Enquanto segura, a cada tique do servidor (TornadoConfig.Tick)
+		Hold = table.freeze({
+			Seconds = 4, -- segurou isto tudo: solta sozinho
+			HpShare = 0.05, -- dano em tornados por SEGUNDO (parte da vida máxima de quem ataca)
+			City = 0.4, -- dano em construções por segundo = este tanto do dano passivo
+			ImmuneSeconds = 0.5, -- puxões curtos em outro tornado, com esta pausa: dá para tentar fugir
+			Orbs = 1, -- orbs por tique
+			Debris = 0.35, -- segundos entre uma leva de destroços e outra (só desenho)
+		}),
+		MaxCharging = 4.5, -- rede de segurança: soltar nunca chegou (cliente travado/exploit), o servidor solta
 	}),
+	-- Círculo no chão enquanto segura o PULL: é a área que o servidor usa. Rival = até onde pega jogadores
+	-- (linha no seu, só com outro tornado por perto; disco no dos outros). Cores em RGB.
+	PullArea = table.freeze({
+		Color = table.freeze({ 120, 230, 255 }),
+		Rival = table.freeze({ 255, 90, 90 }),
+		Opacity = 0.95,
+		Disc = 0.78, -- transparência do disco no chão
+		Inflow = 0.55, -- segundos de cada onda que corre da borda até o tornado
+		Fade = 0.35, -- segundos para sumir depois de soltar
+	}),
+	-- Destroços: de cada construção no círculo sai até PerTarget pedaços que voam para o tornado (client/City/WreckPresenter)
+	PullDebris = table.freeze({ Targets = 8, PerTarget = 2, Seconds = 0.6, Size = 0.14, Hold = 1 }),
 	-- Celular: tocar na tela (fora de botões/analógico) = PULL. Toque que se mexe mais que SlopPx ou dura mais que
 	-- TapSeconds sem soltar não é tap: se ficou parado vira segurar (carga), se mexeu é câmera e é ignorado.
 	TouchTap = table.freeze({ SlopPx = 12, TapSeconds = 0.25 }),
@@ -184,6 +205,22 @@ return table.freeze({
 				Tilt = 8,
 				Alpha = table.freeze({ { 0.58, 0 }, { 0.72, 0.8 }, { 1, 1 }, { 1.15, 0.75 } }),
 			}),
+			-- vento no círculo inteiro: anéis na borda e fitas que correm dela até o tornado. R em x alcance; H e Thick em x raio
+			Field = table.freeze({
+				Alpha = table.freeze({ { 0.12, 0 }, { 0.3, 0.9 } }),
+				Rings = table.freeze({
+					{ R = 0.98, H = 0.16, Phase = 0, Speed = 0.35 },
+					{ R = 0.72, H = 0.3, Phase = 140, Speed = 0.5 },
+				}),
+				Thick = 2.4,
+				Mesh = "WindRibbon_Long",
+				Count = 9,
+				Min = 4,
+				Loop = 0.8,
+				To = 0.5, -- onde a fita acaba, em x raio
+				H0 = 0.2,
+				H1 = 0.9,
+			}),
 		}),
 		Release = table.freeze({
 			Fat = 0.95,
@@ -294,18 +331,18 @@ return table.freeze({
 			Seconds = 0.24,
 			Waves = table.freeze({
 				{
-					Tap = { R = 1.22, Push = 0.26, Band = 1 },
-					Charged = { R = 1.8, Push = 0.4, Band = 1.35 },
+					Tap = { R = 2.4, Push = 0, Band = 1.3 },
+					Charged = { R = 3.6, Push = 0, Band = 1.8 },
 					H = 0.52,
-					Tilt = 9,
+					Tilt = 2,
 					Delay = 0,
 					MinCharge = 0,
 				},
 				{
-					Tap = { R = 0.9, Push = 0.18, Band = 0.7 },
-					Charged = { R = 1.4, Push = 0.3, Band = 1 },
+					Tap = { R = 1.6, Push = 0, Band = 0.9 },
+					Charged = { R = 2.6, Push = 0, Band = 1.3 },
 					H = 0.74,
-					Tilt = 14,
+					Tilt = 3,
 					Delay = 0.04,
 					MinCharge = 0.5,
 				},

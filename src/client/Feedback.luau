@@ -28,6 +28,8 @@ local localPlayer = Players.LocalPlayer
 
 local Feedback = {}
 
+Feedback.lastClick = nil :: Vector2? -- centro do último botão clicado (px): de onde sai a animação de compra
+
 -- NoNumber: só som e tremor, sem o texto flutuando (ex.: giro grátis da roleta, pedido do usuário)
 -- Pitch: multiplica o tom do som (sequência de golpes subindo); Strength: multiplica o tremor da câmera
 -- Volume: multiplica o volume do som (ex.: ação de outro jogador, mais baixa quanto mais longe)
@@ -131,6 +133,9 @@ local function wobble(gui: GuiObject, degrees: number, seconds: number)
 	connection = RunService.RenderStepped:Connect(function()
 		local current = wobbling[gui]
 		if current == nil or current.Token ~= token or gui.Parent == nil then
+			if current and current.Token == token then
+				wobbling[gui] = nil -- sumiu no meio do balanço
+			end
 			connection:Disconnect()
 			return
 		end
@@ -330,6 +335,7 @@ local function hookButton(item: Instance)
 	if item:IsA("GuiButton") and not item:GetAttribute("FeedbackHooked") then
 		item:SetAttribute("FeedbackHooked", true)
 		item.Activated:Connect(function()
+			Feedback.lastClick = item.AbsolutePosition + item.AbsoluteSize / 2
 			-- um quadro depois: se o clique abriu/fechou janela ou foi recusado, só aquele som toca
 			task.delay(0, function()
 				if os.clock() - lastOverClick > SfxConfig.SameClick then

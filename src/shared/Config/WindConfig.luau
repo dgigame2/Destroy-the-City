@@ -15,6 +15,9 @@
 --   Hp     +From→To de vida máxima (PvP)
 --   Heal   cada construção derrubada cura From→To da vida máxima (PvP)
 --   Blast  a micro explosão do PULL (clique; antes BLAST) dá +From→To de dano na cidade
+--   Active skill do objeto (tecla ObjectSkill, G): na direção da mira, até Range x raio, acerta TargetsFrom→TargetsTo
+--          construções com Seconds do dano/s; recarga PeriodFrom→PeriodTo s. Com Radius: só as que estão até Radius x
+--          raio da primeira. Só um objeto com Active equipado por vez, e no máximo um por caixa.
 --   Skill  ao usar o Q, acerta TargetsFrom→TargetsTo construções à frente com Seconds do dano/s
 
 export type Buff = {
@@ -35,7 +38,7 @@ export type Buff = {
 	Threshold: number?,
 	Cap: number?,
 	Cooldown: number?,
-	Falloff: number?,
+	MinDot: number?, -- Active: cosseno da meia abertura da mira (0.94 = quase uma linha)
 }
 
 export type Object = {
@@ -48,6 +51,7 @@ export type Object = {
 	Color: { number }, -- cor da órbita/efeito quando não há modelo
 	Text: string, -- descrição curta para a coleção
 	Template: string?, -- nome do modelo da cidade quando difere do Id (Container cai do ContainerStack)
+	Skill: string?, -- nome da skill (só objetos com buff Active)
 	Unlock: number?, -- rebirths para o objeto novo cair da cidade/entrar na mérito; nil = sempre (os 12 originais)
 	Buffs: { Buff },
 }
@@ -201,8 +205,21 @@ local objects: { Object } = {
 		Source = "City",
 		Drop = 0.00075,
 		Color = { 220, 70, 60 },
-		Text = "+Speed",
-		Buffs = { { Kind = "Speed", From = 0.06, To = 0.14 } },
+		Text = "+Speed, throws a car",
+		Skill = "CAR THROW",
+		Buffs = {
+			{ Kind = "Speed", From = 0.06, To = 0.14 },
+			{
+				Kind = "Active",
+				PeriodFrom = 12,
+				PeriodTo = 8,
+				Seconds = 2.5,
+				Range = 5,
+				MinDot = 0.94,
+				TargetsFrom = 1,
+				TargetsTo = 2,
+			},
+		},
 	},
 	{
 		Id = "Cone",
@@ -245,8 +262,20 @@ local objects: { Object } = {
 		Source = "City",
 		Drop = 0.003,
 		Color = { 230, 50, 50 },
-		Text = "Water jet",
-		Buffs = { { Kind = "Auto", PeriodFrom = 12, PeriodTo = 8, Seconds = 3, Range = 2.5 } },
+		Text = "Water jet on buildings ahead",
+		Skill = "WATER JET",
+		Buffs = {
+			{
+				Kind = "Active",
+				PeriodFrom = 12,
+				PeriodTo = 8,
+				Seconds = 3,
+				Range = 4,
+				MinDot = 0.6,
+				TargetsFrom = 2,
+				TargetsTo = 3,
+			},
+		},
 	},
 	{
 		Id = "Truck",
@@ -289,8 +318,20 @@ local objects: { Object } = {
 		Source = "City",
 		Drop = 0.001,
 		Color = { 235, 235, 245 },
-		Text = "Q: bombing run ahead",
-		Buffs = { { Kind = "Skill", TargetsFrom = 1, TargetsTo = 3, Seconds = 4 } },
+		Text = "Bombs buildings ahead",
+		Skill = "BOMBING RUN",
+		Buffs = {
+			{
+				Kind = "Active",
+				PeriodFrom = 14,
+				PeriodTo = 10,
+				Seconds = 4,
+				Range = 5,
+				MinDot = 0.5,
+				TargetsFrom = 2,
+				TargetsTo = 4,
+			},
+		},
 	},
 	{
 		Id = "OilTank",
@@ -301,18 +342,18 @@ local objects: { Object } = {
 		Unlock = 4,
 		Drop = 0.0015,
 		Color = { 80, 80, 90 },
-		Text = "Pressure wave through buildings ahead",
+		Text = "Blasts buildings in a line",
+		Skill = "OIL BLAST",
 		Buffs = {
 			{
-				Kind = "Pressure",
-				EveryFrom = 9,
-				EveryTo = 6,
-				Range = 2.4,
-				Radius = 0.36,
+				Kind = "Active",
+				PeriodFrom = 12,
+				PeriodTo = 8,
 				Seconds = 2.4,
+				Range = 4.5,
+				MinDot = 0.9,
 				TargetsFrom = 2,
 				TargetsTo = 3,
-				Falloff = 0.55,
 			},
 		},
 	},
@@ -369,8 +410,22 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 5,
 		Color = { 190, 160, 70 },
-		Text = "More Scrap per active minute, scales with level",
-		Buffs = { { Kind = "ScrapIncome", From = 14, To = 21, LevelGrowth = 0.09 } },
+		Text = "Scrap per active minute, drops a vault",
+		Skill = "VAULT DROP",
+		Buffs = {
+			{ Kind = "ScrapIncome", From = 14, To = 21, LevelGrowth = 0.09 },
+			{
+				Kind = "Active",
+				PeriodFrom = 14,
+				PeriodTo = 10,
+				Seconds = 3.5,
+				Range = 4,
+				MinDot = 0.5,
+				Radius = 1.5,
+				TargetsFrom = 1,
+				TargetsTo = 2,
+			},
+		},
 	},
 	{
 		Id = "Container",
@@ -406,8 +461,20 @@ local objects: { Object } = {
 		Unlock = 6,
 		Drop = 0.0008,
 		Color = { 50, 90, 150 },
-		Text = "Q: cargo barrage",
-		Buffs = { { Kind = "Skill", TargetsFrom = 2, TargetsTo = 4, Seconds = 4.5 } },
+		Text = "Cargo barrage ahead",
+		Skill = "CARGO BARRAGE",
+		Buffs = {
+			{
+				Kind = "Active",
+				PeriodFrom = 14,
+				PeriodTo = 10,
+				Seconds = 4.5,
+				Range = 5,
+				MinDot = 0.5,
+				TargetsFrom = 3,
+				TargetsTo = 5,
+			},
+		},
 	},
 	{
 		Id = "Buoy",
@@ -428,8 +495,21 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 7,
 		Color = { 240, 200, 50 },
-		Text = "+PULL strength",
-		Buffs = { { Kind = "Blast", From = 0.15, To = 0.35 } },
+		Text = "+PULL strength, torpedo ahead",
+		Skill = "TORPEDO",
+		Buffs = {
+			{ Kind = "Blast", From = 0.15, To = 0.35 },
+			{
+				Kind = "Active",
+				PeriodFrom = 14,
+				PeriodTo = 10,
+				Seconds = 4,
+				Range = 6,
+				MinDot = 0.94,
+				TargetsFrom = 2,
+				TargetsTo = 3,
+			},
+		},
 	},
 	{
 		Id = "CruiseShip",
@@ -477,11 +557,22 @@ local objects: { Object } = {
 		Unlock = 8,
 		Drop = 0.0005,
 		Color = { 120, 200, 240 },
-		Text = "+XP, +Max HP, Q barrage",
+		Text = "+XP, +Max HP, drops a tower",
+		Skill = "TOWER DROP",
 		Buffs = {
 			{ Kind = "Xp", From = 0.2, To = 0.4 },
 			{ Kind = "Hp", From = 0.05, To = 0.1 },
-			{ Kind = "Skill", TargetsFrom = 2, TargetsTo = 4, Seconds = 5 },
+			{
+				Kind = "Active",
+				PeriodFrom = 16,
+				PeriodTo = 12,
+				Seconds = 5,
+				Range = 4,
+				MinDot = 0.5,
+				Radius = 2,
+				TargetsFrom = 3,
+				TargetsTo = 5,
+			},
 		},
 	},
 	{
@@ -514,10 +605,20 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 9,
 		Color = { 255, 110, 60 },
-		Text = "+PULL strength, Q barrage",
+		Text = "+PULL strength, rocket barrage",
+		Skill = "ROCKET BARRAGE",
 		Buffs = {
 			{ Kind = "Blast", From = 0.25, To = 0.5 },
-			{ Kind = "Skill", TargetsFrom = 3, TargetsTo = 5, Seconds = 5 },
+			{
+				Kind = "Active",
+				PeriodFrom = 16,
+				PeriodTo = 12,
+				Seconds = 5,
+				Range = 6,
+				MinDot = 0.5,
+				TargetsFrom = 4,
+				TargetsTo = 6,
+			},
 		},
 	},
 	{
@@ -542,10 +643,21 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 10,
 		Color = { 255, 120, 40 },
-		Text = "+Speed, meteor blasts",
+		Text = "+Speed, meteor strike",
+		Skill = "METEOR STRIKE",
 		Buffs = {
 			{ Kind = "Speed", From = 0.12, To = 0.24 },
-			{ Kind = "Burst", EveryFrom = 5, EveryTo = 3, Seconds = 3, Radius = 1.8 },
+			{
+				Kind = "Active",
+				PeriodFrom = 14,
+				PeriodTo = 10,
+				Seconds = 4,
+				Range = 5,
+				MinDot = 0.5,
+				Radius = 2.2,
+				TargetsFrom = 4,
+				TargetsTo = 7,
+			},
 		},
 	},
 	{
@@ -728,6 +840,9 @@ return table.freeze({
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
 	UnlockRebirths = 1,
+	-- 27/12: 1º objeto de graça neste nível, antes do 1º rebirth. Até o rebirth só ele equipa e funciona (Wind.usable).
+	Gift = table.freeze({ Id = "Hydrant", Level = 5 }),
+	SkillExtra = 12, -- studs somados ao alcance da skill do objeto (tornado pequeno)
 	GuaranteeAt = 25, -- 1ª cópia garantida nesta destruição do objeto (28/11: era 10, drops caíram pela metade)
 	-- Caminho por mérito (etapa 04): objeto "Crate" (só caixa) liberado pelo rebirth vira 1ª cópia sem sorte e sem compra
 	-- depois de Merit.Kills destruições de construções de classe >= Merit.MinClass. Um objeto por vez (ordem do catálogo).
@@ -764,7 +879,7 @@ return table.freeze({
 	MaxStars = 5,
 	FreeSlots = 1,
 	MaxSlots = 3,
-	SecondSlotRebirth = 5, -- neste rebirth o 2º slot sai de graça (dá para comprar antes)
+	SecondSlotRebirth = 3, -- 27/12: era 5; neste rebirth o 2º slot sai de graça (dá para comprar antes)
 	-- Gears (28/11): 2ª moeda, sobe 1★ direto num objeto (as peças continuam subindo estrela também).
 	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
 	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, teto GearsBarsCap) + chance GearsDrop por construção

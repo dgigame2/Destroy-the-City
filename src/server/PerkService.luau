@@ -40,6 +40,8 @@ local rewardBuckets: { [Player]: RateLimit.Bucket } = {}
 local sprintBuckets: { [Player]: RateLimit.Bucket } = {}
 local sprintOff: { [Player]: boolean } = {} -- desligou o SPRINT no HUD (só nesta sessão; quem tem o passe entra com ele ligado)
 
+local sprintPlayed: { [Player]: number } = {} -- segundos em jogo nesta sessão (janela do SPRINT grátis)
+
 local function refresh(player: Player)
 	local entry = PlayerData.get(player)
 	if entry == nil then
@@ -222,7 +224,8 @@ local function confirmPass(player: Player, key: string, passId: number)
 			-- cartão de prêmio + som (o cliente toca `Reward`), igual aos dev products
 			for _, pass in MonetizationConfig.Passes do
 				if pass.Key == key then
-					Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, pass.Name, "★", true)
+					Remotes.event(Remotes.Names.Events.RewardGranted)
+						:FireClient(player, pass.Name, "★", true, key, "buy")
 				end
 			end
 			return
@@ -256,11 +259,57 @@ local function onSprint(player: Player, on: unknown)
 	local now = os.clock()
 	local bucket = sprintBuckets[player] or RateLimit.new(4, 8, now)
 	sprintBuckets[player] = bucket
-	if type(on) ~= "boolean" or not RateLimit.take(bucket, now) or not PerkService.hasPass(player, "TurboWind") then
+	if type(on) ~= "boolean" or not RateLimit.take(bucket, now) then
+		return
+	end
+	local entry = PlayerData.get(player)
+	if not PerkService.hasPass(player, "TurboWind") and not (entry and entry.Perks.SprintLeft > 0) then
 		return
 	end
 	sprintOff[player] = if on then nil else true
 	refresh(player)
+end
+
+-- SPRINT grátis (26/12): SprintOffer = pode pegar agora; SprintTrialLeft = segundos que faltam (nil = sem teste).
+local function publishSprint(player: Player)
+	local entry = PlayerData.get(player)
+	if entry == nil then
+		return
+	end
+	local owned = PerkService.hasPass(player, "TurboWind")
+	player:SetAttribute(
+		"SprintOffer",
+		player:GetAttribute("PassesReady") == true
+			and Perks.sprintOffered(MonetizationConfig, entry.Perks, sprintPlayed[player] or 0, owned)
+	)
+	local left = entry.Perks.SprintLeft
+	player:SetAttribute("SprintTrialLeft", if left > 0 and not owned then math.ceil(left) else nil)
+end
+
+local function onClaimSprint(player: Player): boolean
+	local now = os.clock()
+	local bucket = rewardBuckets[player] or RateLimit.new(1, 3, now)
+	rewardBuckets[player] = bucket
+	if not RateLimit.take(bucket, now) or player:GetAttribute("PassesReady") ~= true then
+		return false
+	end
+	sprintOff[player] = nil -- entra ligado
+	local ok = PlayerData.claimSprint(player, sprintPlayed[player] or 0, PerkService.hasPass(player, "TurboWind"))
+	if ok then
+		publishSprint(player)
+	end
+	return ok
+end
+
+-- Comando de teste: a conta volta a poder pegar o SPRINT grátis, já com o tempo mínimo de jogo.
+function PerkService.resetSprintTrial(player: Player)
+	local entry = PlayerData.get(player)
+	if entry then
+		entry.Perks.SprintTrial, entry.Perks.SprintLeft = false, 0
+		sprintPlayed[player] = MonetizationConfig.SprintTrial.MinPlayed
+		PlayerData.publishPerks(player)
+		publishSprint(player)
+	end
 end
 
 local function onClaimFreeSkin(player: Player, requested: unknown): (boolean, string)
@@ -281,6 +330,7 @@ function PerkService.start()
 	Remotes.event(Remotes.Names.Events.Sprint).OnServerEvent:Connect(onSprint)
 	Remotes.func(Remotes.Names.Functions.EquipSkin).OnServerInvoke = onEquipTornadoSkin
 	Remotes.func(Remotes.Names.Functions.ClaimTornadoSkinReward).OnServerInvoke = onClaimFreeSkin
+	Remotes.func(Remotes.Names.Functions.ClaimSprintTrial).OnServerInvoke = onClaimSprint
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if not purchased then
 			return
@@ -302,6 +352,26 @@ function PerkService.start()
 		rewardBuckets[player] = nil
 		sprintBuckets[player] = nil
 		sprintOff[player] = nil
+		sprintPlayed[player] = nil
+	end)
+	local sprintClock = os.clock()
+	Loop.every("PerkService.sprint", 1, function()
+		local now = os.clock()
+		local dt = now - sprintClock
+		sprintClock = now
+		for _, player in Players:GetPlayers() do
+			local entry = PlayerData.get(player)
+			if entry and player:GetAttribute("InMatch") == true then
+				sprintPlayed[player] = (sprintPlayed[player] or 0) + dt
+				if entry.Perks.SprintLeft > 0 then
+					entry.Perks.SprintLeft = Perks.tickBoost(entry.Perks.SprintLeft, dt)
+					if entry.Perks.SprintLeft == 0 then
+						PlayerData.publishPerks(player) -- muda o atributo: refresh desliga o SPRINT
+					end
+				end
+				publishSprint(player)
+			end
+		end
 	end)
 	-- 2x XP do Starter Pack e Boost x2 XP: gastam TEMPO DE JOGO (só desce com o jogador no servidor)
 	local last = os.clock()

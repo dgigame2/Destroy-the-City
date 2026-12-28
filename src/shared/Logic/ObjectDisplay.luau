@@ -102,8 +102,6 @@ local units: { [string]: string } = table.freeze({
 	Blast = "PULL strength",
 })
 local literal: { [string]: string } = table.freeze({
-	Plane = "Bombs buildings",
-	CargoShip = "Drops explosive cargo on buildings",
 	Cow = "Jumps on buildings",
 	Shark = "Bites buildings",
 	BabyDragon = "Breathes fire",
@@ -116,6 +114,16 @@ function ObjectDisplay.describe(item: Object, stars: number?, level: number?, de
 	local id = item.Id
 	local function between(from: number, to: number): number
 		return Wind.value(from, to, rank, maxStars)
+	end
+	-- skill da tecla G: nome, alvos e recarga
+	local active, power = buffOf(item, "Active"), nil
+	if active then
+		local targets = math.round(between(active.TargetsFrom or 1, active.TargetsTo or 1))
+		local seconds = number(between(active.PeriodFrom or 12, active.PeriodTo or 8))
+		local name = item.Skill or "SKILL"
+		power = if detail
+			then `{name}: hits up to {buildingCount(targets)} ahead, {seconds}s cooldown`
+			else `{name}: {targets} {if targets == 1 then "target" else "targets"} / {seconds}s` -- uma linha no cartão
 	end
 	if id == "Mailbox" then
 		local scrap = buffOf(item, "ScrapPerKill")
@@ -131,20 +139,8 @@ function ObjectDisplay.describe(item: Object, stars: number?, level: number?, de
 			local text = "+"
 				.. number(Wind.incomeRate(income, rank, maxStars, levelNow, WindConfig.ObjectEconomy.LevelCap))
 				.. " Scrap per active minute"
-			return if detail then text .. ". Scales with level; only the best equipped income counts." else text
-		end
-	end
-	if id == "OilTank" then
-		local pressure = buffOf(item, "Pressure")
-		if pressure then
-			local cadence = math.round(between(pressure.EveryFrom or 9, pressure.EveryTo or 6))
-			local targets = math.round(between(pressure.TargetsFrom or 2, pressure.TargetsTo or 3))
-			return "Pressure blast hits up to "
-				.. buildingCount(targets)
-				.. " in a line"
-				.. " every "
-				.. cadence
-				.. (if detail then " buildings destroyed" else " kills")
+			local long = if detail then text .. ". Scales with level; only the best equipped income counts." else text
+			return if power then long .. " · " .. power else long
 		end
 	end
 	if id == "Buoy" then
@@ -175,13 +171,7 @@ function ObjectDisplay.describe(item: Object, stars: number?, level: number?, de
 	local burst = buffOf(item, "Burst")
 	if skill then
 		local targets = math.round(between(skill.TargetsFrom or 1, skill.TargetsTo or 3))
-		local name = if id == "Plane"
-			then "Bombs"
-			elseif id == "CargoShip" then "Cargo barrage hits"
-			elseif id == "Jet" then "Strafes"
-			elseif id == "Rocket" then "Rocket barrage hits"
-			elseif id == "MiniBlackHole" then "Singularity hits"
-			else "Skyscraper barrage hits"
+		local name = if id == "Jet" then "Strafes" else "Singularity hits"
 		table.insert(
 			parts,
 			name
@@ -199,13 +189,13 @@ function ObjectDisplay.describe(item: Object, stars: number?, level: number?, de
 		)
 	elseif burst then
 		local every = math.round(between(burst.EveryFrom or 8, burst.EveryTo or 5))
-		local text = if id == "Meteor"
-			then "Meteor blasts"
-			elseif id == "Train" then "Explodes buildings"
-			else literal[id] or item.Text
+		local text = if id == "Train" then "Explodes buildings" else literal[id] or item.Text
 		table.insert(parts, text .. " every " .. every .. (if detail then " buildings destroyed" else " kills"))
 	elseif literal[id] then
 		table.insert(parts, literal[id])
+	end
+	if power then
+		table.insert(parts, power)
 	end
 	return if #parts == 0 then item.Text else table.concat(parts, " · ")
 end

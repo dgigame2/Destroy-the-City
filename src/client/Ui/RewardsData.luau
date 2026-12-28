@@ -4,7 +4,6 @@
 -- save() e onChanged(); não conhece a origem dos números.
 
 local GuiService = game:GetService("GuiService")
-local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -22,6 +21,7 @@ local Tornado = require(Shared.Logic.Tornado)
 local Remotes = require(Shared.Remotes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
+local AttributeJson = require(script.Parent.AttributeJson)
 local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 local NoticeQueue = require(script.Parent.NoticeQueue)
@@ -63,15 +63,6 @@ local RewardsData = {}
 
 local listeners: { () -> () } = {}
 
-local function decode(name: string): any
-	local raw = localPlayer:GetAttribute(name)
-	if type(raw) ~= "string" then
-		return nil
-	end
-	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
-	return if ok and type(data) == "table" then data else nil
-end
-
 local function level(): number
 	return (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 end
@@ -108,8 +99,8 @@ local function loginDay(day: number, mult: number): (string, string)
 end
 
 function RewardsData.snapshot(): Snapshot
-	local s = decode("Retention")
-	local perks = decode("Perks")
+	local s = AttributeJson("Retention")
+	local perks = AttributeJson("Perks")
 	local snapshot: Snapshot = {
 		Ready = s ~= nil,
 		Login = {

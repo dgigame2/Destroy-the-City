@@ -8,6 +8,7 @@
 -- Visibilidade por distância: LodManager (chunks, Tier do client/City/QualityTier).
 
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +20,7 @@ local FarmSpot = require(Shared.Logic.FarmSpot)
 local Tornado = require(Shared.Logic.Tornado)
 local Tutorial = require(Shared.Logic.Tutorial)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Pvp = require(Shared.Logic.Pvp)
 local SpatialGrid = require(Shared.Logic.SpatialGrid)
 local StarterCluster = require(Shared.Logic.StarterCluster)
 local CityState = require(Shared.Logic.CityState)
@@ -30,6 +32,7 @@ local TerrainMesh = require(Shared.Logic.TerrainMesh)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local CityConfig = require(Shared.Config.CityConfig)
+local PvpConfig = require(Shared.Config.PvpConfig)
 local QualityConfig = require(Shared.Config.QualityConfig)
 local FacadeConfig = require(Shared.Config.FacadeConfig)
 local SlimTowerConfig = require(Shared.Config.SlimTowerConfig)
@@ -41,6 +44,7 @@ local Builder = require(Shared.City.Builder)
 local Remotes = require(Shared.Remotes)
 
 local LodManager = require(script.Parent.LodManager)
+local LodMeshes = require(script.Parent.LodMeshes)
 local MergedModels = require(script.Parent.MergedModels)
 local QualityTier = require(script.Parent.QualityTier)
 local NoDebrisZones = require(script.Parent.NoDebrisZones)
@@ -295,13 +299,45 @@ local function nearestId(x: number, z: number, level: number, radius: number): n
 	return best
 end
 
--- O tornado (raio `radius`) está encostando em algo que o nível quebra?
-function CityClient.touching(x: number, z: number, level: number, radius: number): boolean
-	return nearestId(x, z, level, radius) ~= nil
+-- Alvo da seta do tutorial (Tutorial.guidePick): casa até GuideRadius, senão a construção mais perto; longe (FarRadius)
+-- só se não houver nada em volta (SAFE ZONE).
+-- Devolve a base, a altura (a seta fica em cima do telhado), o maior lado (studs) e o modelo (contorno).
+function CityClient.guideBuilding(x: number, z: number, level: number): (Vector3?, number?, number?, Model?)
+	local s = state
+	if not s then
+		return nil, nil, nil, nil
+	end
+	local cue = TutorialConfig.TargetCue
+	local grid = CityClient.levelGrid(level)
+	local function standing(radius: number): { number }
+		local ids = {}
+		for _, id in SpatialGrid.queryCircle(grid, x, z, radius) do
+			local model = LodManager.model(id)
+			if not s.Dead[id] and model and model.Parent then
+				table.insert(ids, id)
+			end
+		end
+		return ids
+	end
+	local list = {}
+	local ids = standing(cue.GuideRadius)
+	for i, id in ids do
+		local b = infos[id].Box
+		local dx, dz = math.max(b[1] - x, 0, x - b[3]), math.max(b[2] - z, 0, z - b[4])
+		list[i] = {
+			House = Tutorial.isHouse(placements[id].Template, cue.NotHouse),
+			Dist = math.sqrt(dx * dx + dz * dz),
+		}
+	end
+	local pick = Tutorial.guidePick(list, Tornado.radius(TornadoConfig :: Tornado.Config, level))
+	local best = if pick then ids[pick] else standing(cue.FarRadius)[1]
+	if best == nil then
+		return nil, nil, nil, nil
+	end
+	local p = placements[best]
+	return Vector3.new(p.X, p.Y, p.Z), infos[best].Height, side(best), LodManager.model(best)
 end
 
--- Alvo da seta do tutorial: o mais perto do jogador; longe (FarRadius) só se não houver nada em volta (SAFE ZONE).
--- Devolve a base, a altura (a seta fica em cima do telhado) e o maior lado dele (studs).
 function CityClient.nearestTarget(x: number, z: number, level: number): (Vector3?, number?, number?)
 	local cue = TutorialConfig.TargetCue
 	local id = nearestId(x, z, level, cue.GuideRadius) or nearestId(x, z, level, cue.FarRadius)
@@ -314,14 +350,14 @@ end
 
 -- Junta num Model só tudo que está vivo, montado e o nível já quebra (um Highlight nele acende todos).
 -- grid = onde procurar construções (nil = as do tutorial); radius negativo devolve tudo ao lugar.
--- Devolve também quantas construções e quantos objetos pequenos são. keep = filtro extra por posição (trilha/região).
+-- Devolve também quantas construções e quantos objetos pequenos são. skip = modelo que fica de fora (o alvo do guia tem contorno próprio e mantém a cor natural).
 function CityClient.groupTargets(
 	grid: SpatialGrid.Grid?,
 	x: number,
 	z: number,
 	radius: number,
 	level: number,
-	keep: ((id: number, x: number, z: number) -> boolean)?
+	skip: Instance?
 ): (Model?, number, number)
 	local s, folder = state, buildingsFolder
 	if not ready or s == nil or folder == nil then
@@ -336,15 +372,12 @@ function CityClient.groupTargets(
 	end
 	assert(group, "Targets")
 	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
-	local function kept(id: number): boolean
-		return keep == nil or keep(id, placements[id].X, placements[id].Z)
-	end
 	local wanted: { [Instance]: boolean } = {}
 	local count = 0
 	for _, id in SpatialGrid.queryCircle(grid or earlyGrid(), x, z, radius) do
-		if not s.Dead[id] and breakable(id, level, form) and kept(id) then
+		if not s.Dead[id] and breakable(id, level, form) then
 			local model = LodManager.model(id)
-			if model and model.Parent then
+			if model and model.Parent and model ~= skip then
 				wanted[model] = true
 				count += 1
 			end
@@ -352,7 +385,7 @@ function CityClient.groupTargets(
 	end
 	local small = 0
 	for _, id in SpatialGrid.queryCircle(props(), x, z, math.min(radius, TutorialConfig.TargetCue.PropRadius)) do
-		if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) and kept(id) then
+		if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) then
 			local model = LodManager.model(id)
 			if model and model.Parent then
 				wanted[model] = true
@@ -371,6 +404,75 @@ function CityClient.groupTargets(
 		end
 	end
 	return group, count, small
+end
+
+-- Todas as construções e objetos (o PULL de qualquer jogador, de qualquer nível).
+local everyGrid: SpatialGrid.Grid? = nil
+local function allGrid(): SpatialGrid.Grid
+	local grid = everyGrid
+	if grid then
+		return grid
+	end
+	grid = SpatialGrid.new(MatchConfig.GridCell)
+	for id, info in infos do
+		local b = info.Box
+		SpatialGrid.insert(grid :: SpatialGrid.Grid, id, b[1], b[2], b[3], b[4])
+	end
+	everyGrid = grid
+	return grid :: SpatialGrid.Grid
+end
+
+-- Construções vivas do cone que um tornado deste nível quebra, as mais perto primeiro.
+local function ahead(
+	x: number,
+	z: number,
+	level: number,
+	dx: number,
+	dz: number,
+	reach: number,
+	minDot: number,
+	limit: number
+): { number }
+	local s = state
+	local ids: { number } = {}
+	if not ready or s == nil then
+		return ids
+	end
+	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
+	for _, id in SpatialGrid.queryCircle(allGrid(), x, z, reach) do
+		local info = infos[id]
+		if
+			not s.Dead[id]
+			and FarmSpot.breaks(MatchConfig.Resistance, info, level, form)
+			and Pvp.coneBox(x, z, dx, dz, reach, minDot, info.Box)
+		then
+			table.insert(ids, id)
+			if #ids >= limit then
+				break
+			end
+		end
+	end
+	return ids
+end
+
+-- Há algo para a skill do objeto acertar nesta mira? (dica do G)
+function CityClient.anyAhead(at: Vector3, level: number, dir: Vector3, reach: number, minDot: number): boolean
+	return #ahead(at.X, at.Z, level, dir.X, dir.Z, reach, minDot, 1) > 0
+end
+
+-- PULL de um tornado: pedaços das construções do círculo (as que o nível dele quebra) voam para ele e o que cair agora é arrastado (WreckPresenter.pull).
+function CityClient.pullDebris(root: BasePart, level: number, reach: number)
+	local x, z = root.Position.X, root.Position.Z
+	local sources = {}
+	for _, id in ahead(x, z, level, 1, 0, reach, -1, PvpConfig.PullDebris.Targets) do
+		local b = infos[id].Box
+		table.insert(sources, {
+			From = Vector3.new(math.clamp(x, b[1], b[3]), placements[id].Y + 1, math.clamp(z, b[2], b[4])),
+			Height = infos[id].Height,
+			Model = LodManager.model(id),
+		})
+	end
+	WreckPresenter.pull(root, reach, sources)
 end
 
 export type Farm = { Region: string, Ids: { number }, Goal: number }
@@ -665,13 +767,36 @@ local function lodAdd(id: number, revive: boolean)
 		end
 		return CityWorld.building(cityMap :: CityWorld.MapInfo, placement, id)
 	end
-	local function far(): BasePart?
-		return impostor(info, placement)
+	local name = placement.Template
+	local base = CFrame.new(placement.X, placement.Y, placement.Z) * CFrame.Angles(0, math.rad(placement.Rotation), 0)
+	local simple: LodManager.Simple? = nil
+	-- pátio de contêineres: de longe é a pilha de contêineres esticada no espaço dele; de perto não tem versão simples
+	local low, high = CityWorld.yardBounds(placement)
+	local fit: Vector3? = nil
+	if low and high then
+		name = "ContainerStack"
+		fit = high - low
+		base *= CFrame.new((low.X + high.X) / 2, 0, (low.Z + high.Z) / 2)
+	end
+	if info.Height >= IMPOSTOR_MIN_HEIGHT and LodMeshes.has(name) then
+		local limits = QualityConfig.LodSize
+		simple = {
+			Size = math.clamp(info.Height / QualityConfig.LodHeight, limits[1], limits[2]),
+			InFar = not NO_IMPOSTOR[info.Category],
+			Mid = if small or fit
+				then nil
+				else function(): Model
+					return LodMeshes.model(name, base, id, (Templates :: any)[name].Tier)
+				end,
+		}
+	end
+	local function far(step: number): BasePart?
+		return if simple then LodMeshes.far(name, step, base, fit) else impostor(info, placement)
 	end
 	if revive then
-		LodManager.revive(id, build, placement.X, placement.Z, far, small)
+		LodManager.revive(id, build, placement.X, placement.Z, far, small, simple)
 	else
-		LodManager.add(id, build, placement.X, placement.Z, far, small)
+		LodManager.add(id, build, placement.X, placement.Z, far, small, simple)
 	end
 end
 
@@ -723,10 +848,23 @@ local function destroyBuilding(id: number, animate: boolean, cause: { Owner: num
 	local model = LodManager.model(id)
 	if model == nil then
 		-- longe e desmontada: só marca como caída (sem destroço longe)
-		LodManager.markDead(id, nil, nil, true)
+		LodManager.markDead(id, nil, true)
 	else
 		if targetGroup and model.Parent == targetGroup then
 			model.Parent = buildingsFolder -- o desabamento não brilha
+		end
+		-- No Low o mesmo prédio leve pode desabar inteiro, sem criar todas as peças no impacto.
+		if
+			animate
+			and info.Category == "Building"
+			and model:GetAttribute("Near")
+			and QualityTier.current().Name ~= "Low"
+		then
+			-- a versão leve é uma peça só: quem desaba são as peças separadas por cor, como sempre
+			local split = CityWorld.building(cityMap :: CityWorld.MapInfo, placement, id, true)
+			split.Parent = model.Parent
+			model:Destroy()
+			model = split
 		end
 		WreckPresenter.destroy(
 			id,
@@ -760,6 +898,27 @@ end
 local fallQueue: { { Id: number, Cause: { Owner: number, Start: number }? } } = {}
 local fallQueued: { [number]: boolean } = {}
 local fallHead = 1
+-- quem volta também espera a vez: um quarteirão inteiro renascendo no mesmo quadro travava o jogo
+local backQueue: { number } = {}
+local backQueued: { [number]: boolean } = {}
+local backHead = 1
+
+local function drainBacks()
+	local started = os.clock()
+	while backHead <= #backQueue do
+		local id = backQueue[backHead]
+		backHead += 1
+		if backQueued[id] then
+			backQueued[id] = nil
+			restoreBuilding(id)
+			if os.clock() - started > QualityConfig.FallBudget then
+				return
+			end
+		end
+	end
+	table.clear(backQueue)
+	backHead = 1
+end
 
 local function drainFalls()
 	local started = os.clock()
@@ -786,7 +945,9 @@ local function applyEntries(entries: { Protocol.Entry }, animate: boolean, seq: 
 		local fell, revived = CityState.apply(s, e.Id, e.Hp, L)
 		if fell then
 			local cause = if byId then byId[e.Id] else nil
-			if animate then
+			if backQueued[e.Id] then
+				backQueued[e.Id] = nil -- caiu de novo antes de voltar na tela: continua no chão
+			elseif animate then
 				fallQueued[e.Id] = true
 				table.insert(fallQueue, { Id = e.Id, Cause = cause })
 			else
@@ -795,8 +956,9 @@ local function applyEntries(entries: { Protocol.Entry }, animate: boolean, seq: 
 		elseif revived then
 			if fallQueued[e.Id] then
 				fallQueued[e.Id] = nil -- voltou antes de cair na tela: fica de pé
-			else
-				restoreBuilding(e.Id)
+			elseif not backQueued[e.Id] then
+				backQueued[e.Id] = true
+				table.insert(backQueue, e.Id)
 			end
 		-- vida igual também é dano: pouco demais para mudar o byte (prédio gigante)
 		elseif animate and before and s.Hp[e.Id] <= before then
@@ -826,6 +988,7 @@ local function readSnapshot()
 		for id = 1, snap.Count do
 			if snap.Dead[id] and not s.Dead[id] then
 				CityState.apply(s, id, 0, L)
+				backQueued[id] = nil
 				destroyBuilding(id, false)
 			elseif not snap.Dead[id] and s.Dead[id] then
 				CityState.revive(s, id)
@@ -900,7 +1063,7 @@ local function holdCharacter(character: Model)
 	end
 end
 
-local function build()
+local function build(folder: Folder, buildings: Folder, wrecks: Folder)
 	if not game:IsLoaded() then
 		game.Loaded:Wait() -- Workspace.BakedMap (chão assado) chega inteiro do servidor antes disso
 	end
@@ -924,9 +1087,6 @@ local function build()
 	tutorialGrid = nil
 	state = CityState.new(infos)
 
-	local folder = Instance.new("Folder")
-	folder.Name = "City"
-	folder.Parent = Workspace
 	-- Chão/ruas/praça assados no place (plugin City Preview, Workspace.BakedMap): usa as peças salvas em vez de gerar.
 	-- O Ground assado vem para City.Ground (só neste cliente) e quem procura o chão (GroundHoleFx, cúpula) acha igual.
 	local baked = Workspace:FindFirstChild("BakedMap")
@@ -967,7 +1127,8 @@ local function build()
 		and baked:GetAttribute("BakedMap") == mapId
 		and baked:GetAttribute("BakedScale") == scale
 	local groundSingle = baked ~= nil and baked:GetAttribute("BakedSingleStreets") == true -- Ground assado SEM ruas
-	if bakedGround and current and (not groundSingle or streets) then
+	local hiddenGround = baked ~= nil and baked:GetAttribute("BakedSingleTerrain") == true
+	if bakedGround and current and (not groundSingle or streets) and (not hiddenGround or terrain) then
 		bakedGround.Parent = folder
 		if streets then
 			if groundSingle then
@@ -1000,6 +1161,7 @@ local function build()
 	local grid = layout.Grid
 	grid.Zone, grid.Step, grid.District, grid.Edge, grid.Occupied, grid.Finish = nil, nil, nil, nil, nil, nil
 	RunService.Heartbeat:Connect(drainFalls)
+	RunService.Heartbeat:Connect(drainBacks)
 	-- aviso ao entrar/sair da SAFE ZONE (no lugar da placa)
 	local wasSafe = false
 	RunService.Heartbeat:Connect(function()
@@ -1032,13 +1194,7 @@ local function build()
 			dome.LocalTransparencyModifier = if inside then 0.8 else 0
 		end)
 	end
-	local buildings = Instance.new("Folder")
-	buildings.Name = "Buildings"
-	buildings.Parent = folder
 	buildingsFolder = buildings
-	local wrecks = Instance.new("Folder")
-	wrecks.Name = "Wrecks"
-	wrecks.Parent = folder
 	LodManager.init(buildings, wrecks, folder)
 	progress(0.6)
 	-- cada construção entra já na faixa de LOD do chunk dela (as de longe nem entram no render), as mais perto do
@@ -1084,7 +1240,41 @@ local function build()
 	task.spawn(QualityTier.measure) -- FPS do Auto: só com a cidade montada
 end
 
+-- Prédio que cai troca a versão leve pelas peças separadas (destroyBuilding): as malhas delas têm que já estar na
+-- memória, senão o primeiro de cada modelo cairia faltando pedaços.
+local function preloadSplit()
+	local seen: { [string]: boolean } = {}
+	for id, placement in placements do
+		if QualityTier.current().Name == "Low" then
+			return
+		end
+		local name = placement.Template
+		if
+			not seen[name]
+			and infos[id].Category == "Building"
+			and Builder.near(Builder.meshName((Templates :: any)[name]))
+		then
+			seen[name] = true
+			local model = CityWorld.building(cityMap :: CityWorld.MapInfo, placement, id, true)
+			ContentProvider:PreloadAsync({ model })
+			model:Destroy()
+			task.wait()
+		end
+	end
+end
+
 function CityClient.init()
+	-- A câmera e as colisões já podem observar as pastas enquanto o layout é calculado.
+	local folder = Instance.new("Folder")
+	folder.Name = "City"
+	local buildings = Instance.new("Folder")
+	buildings.Name = "Buildings"
+	buildings.Parent = folder
+	local wrecks = Instance.new("Folder")
+	wrecks.Name = "Wrecks"
+	wrecks.Parent = folder
+	folder.Parent = Workspace
+
 	CityWorld.pauseBudget = QualityConfig.LoadBudget
 	localPlayer:GetAttributeChangedSignal("SkipLoading"):Connect(function()
 		if ready then
@@ -1097,6 +1287,7 @@ function CityClient.init()
 		while true do
 			task.wait(FACADE_REFRESH)
 			refreshFacades()
+			LodMeshes.refresh()
 		end
 	end)
 	Remotes.event(Remotes.Names.Events.CityCause).OnClientEvent:Connect(onCause) -- antes do CityDelta (mesma ordem de chegada)
@@ -1112,7 +1303,7 @@ function CityClient.init()
 		do
 			task.wait(0.1)
 		end
-		local ok, err = pcall(build)
+		local ok, err = pcall(build, folder, buildings, wrecks)
 		if not ok then
 			-- montagem quebrou: solta o personagem (holdCharacter espera `ready`) em vez de prender para sempre
 			warn("[CityClient] falha ao montar a cidade:", err)
@@ -1120,6 +1311,9 @@ function CityClient.init()
 		end
 		task.wait(0.5) -- a barra chega visivelmente a 100%
 		enter()
+		if ok and QualityTier.current().Name ~= "Low" then
+			preloadSplit()
+		end
 	end)
 end
 

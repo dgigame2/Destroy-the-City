@@ -59,7 +59,6 @@ local icons = {
 	VipTornado = "rbxassetid://101973078372656", -- passe VIP: tornado de cartola, sem contorno branco (assets/ui/icons_novos/vip_tornado.svg)
 	Chest = "rbxassetid://76056583989055",
 	Basket = "rbxassetid://125743352968070", -- cesta do Shop, sem contorno branco (janela SHOP e lista de atalhos)
-	ShopSlab = "rbxassetid://79404516875253", -- placa vermelha do botão SHOP, sem texto (assets/ui/icons_novos/shop_slab.png)
 	ShopText = "rbxassetid://75462619719165", -- "SHOP" com contorno, por cima da cesta (assets/ui/icons_novos/shop_text.png)
 	BasketShop = "rbxassetid://117014035694287", -- cesta do botão SHOP do HUD, com contorno branco e sombra preta já desenhados (assets/ui/icons_novos/basket_shop.png)
 	Gift = "rbxassetid://90951425806836", -- mesmo que Gift1
@@ -176,7 +175,7 @@ local passes: { Pass } = {
 		Price = "249",
 		Name = "2x GEARS",
 		Icon = icons.Gear,
-		Text = "Double Gears from rebirths and drops",
+		Text = "Double rebirth and drop Gears",
 		Theme = "offerSteel",
 	},
 	{
@@ -266,6 +265,7 @@ return table.freeze({
 	}),
 	-- eventos para o servidor inteiro (aba ADMIN). Kind/Mult/Seconds = evento pronto (AdminEvents); sem Kind = ainda sem efeito,
 	-- e sem produto no ProductConfig o cartão fica SOON.
+	-- Text: no máximo 3 linhas no celular curto, sem chance (as chances ficam só na folha do "i" INFO do cartão).
 	-- COW PARTY / SHARK ATTACK / METEOR STORM / PARTY: zona vermelha, um prêmio por golpe (Logic/AdminDrop)
 	EventDrop = table.freeze({
 		CowRadius = 100, -- studs: zona da vaca (o maior tornado tem raio ~56 no nível 24)
@@ -291,9 +291,9 @@ return table.freeze({
 			Mult = 5,
 			Seconds = 150,
 			Price = "199",
-			Name = "x5 XP FOR EVERYONE",
+			Name = "x5 XP",
 			Icon = icons.Xp,
-			Text = "2:30 minutes of x5 XP for every tornado here, with YOUR name on the banner!",
+			Text = "2:30 of x5 XP, with YOUR name on the banner!",
 		}),
 		table.freeze({
 			Key = "AdminScrap",
@@ -301,9 +301,9 @@ return table.freeze({
 			Mult = 5,
 			Seconds = 150,
 			Price = "149",
-			Name = "x5 SCRAP FOR EVERYONE",
+			Name = "x5 SCRAP",
 			Icon = icons.Scrap,
-			Text = "2:30 minutes of x5 Scrap from every building for the whole server.",
+			Text = "2:30 minutes of x5 Scrap from every building!",
 		}),
 		table.freeze({
 			Key = "AdminCow",
@@ -316,7 +316,7 @@ return table.freeze({
 			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca gigante numa zona vermelha
 			Every = 3,
 			Count = 3, -- vacas por rodada, espalhadas pelo mapa
-			Text = "Giant cows fall on red zones. Stand inside for loot, with a 1% chance per hit to get the Cow.",
+			Text = "Giant cows fall on red zones. Stand inside for loot!",
 		}),
 		table.freeze({
 			Key = "AdminShark",
@@ -329,7 +329,7 @@ return table.freeze({
 			Kind = "Shark", -- AdminShows: Pools poças de tubarão fixas pela cidade
 			Pools = 5,
 			Radius = 22, -- studs derrubados onde o tubarão cai
-			Text = "Sharks take over the city. Charge inside a pool for loot, with a 1% chance per jump to get the Shark.",
+			Text = "Charge in pools for loot!",
 		}),
 		table.freeze({
 			Key = "AdminMeteor",
@@ -343,7 +343,7 @@ return table.freeze({
 			Price = "299",
 			Name = "METEOR STORM",
 			Icon = icons.MeteorStorm,
-			Text = "Meteors rain on red zones. Stand inside for loot, with a 1% chance per hit to get the Meteor.",
+			Text = "Stand in red zones for loot!",
 		}),
 		table.freeze({
 			Key = "AdminParty",
@@ -351,14 +351,14 @@ return table.freeze({
 			Mult = 1,
 			Seconds = 150,
 			Price = "449",
-			Name = "SHARK & COW PARTY",
+			Name = "SHARK & COW",
 			Icon = icons.SharkCowParty,
 			Kind = "Party", -- AdminShows: vacas (Every) e poças de tubarão (Pools)
 			Every = 3,
 			Count = 2,
 			Pools = 3,
 			Radius = 22,
-			Text = "Giant cows and sharks all over the city. 1% chance per hit to get the Cow or the Shark.",
+			Text = "Giant cows and sharks all over the city!",
 		}),
 	}),
 	-- OBJECT CRATE (Robux): chances mostradas na janela OBJECTS (regra do Roblox para itens sorteados)
@@ -378,6 +378,9 @@ return table.freeze({
 	LuckyDrops = 2,
 	QuickSkill = 0.5,
 	TurboWind = 1,
+	-- SPRINT grátis (26/12): quem abre o ESC entre MinPlayed e MaxPlayed segundos da sessão pode pegar Seconds de SPRINT, uma vez
+	-- por conta. Grace = folga para clicar no CLAIM depois do fim da janela.
+	SprintTrial = table.freeze({ MinPlayed = 90, MaxPlayed = 600, Grace = 60, Seconds = 600 }),
 	VipXp = 0.1,
 	-- VIP ampliado (11/12). Logic/Perks transforma em atributos do jogador (PerkOrbReach, PerkBuffTime, PerkGoals,
 	-- PerkLogin); quem aplica lê o atributo (OrbService, RetentionService, WindService.claimLogin).

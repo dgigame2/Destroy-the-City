@@ -1,6 +1,8 @@
 --!strict
 -- Vitrine das ofertas (Starter e bundles): quadro fundo com degradê, raios, sombra no chão e placa na base.
 local Menu = require(script.Parent.Menu)
+local Motion = require(script.Parent.Motion)
+local ShopFx = require(script.Parent.ShopFx)
 
 export type Look = { Hero: { string }, Rays: { string }, Shadow: string }
 
@@ -120,6 +122,102 @@ function OfferStage.hero(
 	Menu.fitText(text, badgeW)
 	text.Size = UDim2.fromOffset(badgeW - 12, math.min(badgeH - 8, 22))
 	return burst, image, text
+end
+
+-- Seta fina e branca (traço com contorno escuro) no centro de um botão sem fundo.
+local function thinArrow(parent: Instance, x: number, y: number, left: boolean): TextButton
+	local W, H = 44, 64 -- alvo de toque
+	local button = Instance.new("TextButton")
+	button.Name = if left then "PreviousForm" else "NextForm"
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.BackgroundTransparency = 1
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = UDim2.fromOffset(x, y)
+	button.Size = UDim2.fromOffset(W, H)
+	button.ZIndex = 6
+	button.Parent = parent
+	for _, layer in { { 6.5, Color3.fromRGB(20, 12, 34) }, { 3, Color3.new(1, 1, 1) } } do
+		for _, line in { { -10, 0, 10, 0 }, { 3, -7, 10, 0 }, { 10, 0, 3, 7 } } do
+			local side = if left then -1 else 1
+			local ax, ay, bx, by = line[1] * side, line[2], line[3] * side, line[4]
+			local thick = layer[1] :: number
+			local stroke = Instance.new("Frame")
+			stroke.Name = "ArrowStroke"
+			stroke.BorderSizePixel = 0
+			stroke.BackgroundColor3 = layer[2] :: Color3
+			stroke.AnchorPoint = Vector2.new(0.5, 0.5)
+			stroke.Position = UDim2.fromOffset(W / 2 + (ax + bx) / 2, H / 2 + (ay + by) / 2)
+			stroke.Size = UDim2.fromOffset(math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2) + thick, thick)
+			stroke.Rotation = math.deg(math.atan2(by - ay, bx - ax))
+			stroke.ZIndex = if thick > 4 then 1 else 2
+			local cap = Instance.new("UICorner")
+			cap.CornerRadius = UDim.new(0.5, 0)
+			cap.Parent = stroke
+			stroke.Parent = button
+		end
+	end
+	Motion.button(button)
+	ShopFx.button(button)
+	return button
+end
+
+export type SkinStage = {
+	Stage: TextButton, -- área recortada onde vai a skin (imagem ou 3D)
+	Burst: Frame,
+	Select: (index: number) -> (), -- troca a forma: contador e onSelect
+}
+
+OfferStage.SkinW, OfferStage.SkinH = 190, 206 -- área da skin
+
+-- Vitrine alta de uma skin (bundles e FREE SKIN): skin grande, uma seta fina de cada lado, no meio da altura, e "1/14".
+function OfferStage.skin(
+	parent: Instance,
+	theme: string,
+	look: Look,
+	count: number,
+	onSelect: (index: number) -> ()
+): SkinStage
+	local W, H = OfferStage.SkinW, OfferStage.SkinH
+	local well = Menu.block(parent, theme, 12, 10, W + INSET * 2, H + 20, 16)
+	well.Name = "OfferHero"
+	-- botão: segura o clique (não arma a compra do cartão) e deixa arrastar a rolagem
+	local stage = Instance.new("TextButton")
+	stage.Name = "Stage"
+	stage.Text = ""
+	stage.AutoButtonColor = false
+	stage.BorderSizePixel = 0
+	stage.BackgroundColor3 = Color3.new(1, 1, 1)
+	stage.Position = UDim2.fromOffset(INSET, INSET)
+	stage.Size = UDim2.fromOffset(W, H)
+	stage.ClipsDescendants = true
+	stage.ZIndex = 2
+	stage.Parent = well
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 9)
+	corner.Parent = stage
+	gradient(stage, look.Hero, 23)
+	local burst = OfferStage.rays(stage, W / 2, 85, 170, look.Rays)
+	burst.ZIndex = 3
+	OfferStage.shadow(stage, W / 2, 149, 90, 12, look.Shadow).ZIndex = 3
+	local counter = Menu.label(well, INSET + W / 2, 194, "", 16)
+	counter.Name = "Counter"
+	counter.ZIndex = 6
+	local index = 1
+	local function pick(at: number)
+		index = (at - 1) % math.max(count, 1) + 1
+		counter.Text = if count > 1 then `{index}/{count}` else ""
+		onSelect(index)
+	end
+	if count > 1 then
+		for _, step in { -1, 1 } do
+			local left = step < 0
+			thinArrow(well, if left then 24 else INSET * 2 + W - 24, INSET + H / 2, left).Activated:Connect(function()
+				pick(index + step)
+			end)
+		end
+	end
+	return { Stage = stage, Burst = burst, Select = pick }
 end
 
 return OfferStage

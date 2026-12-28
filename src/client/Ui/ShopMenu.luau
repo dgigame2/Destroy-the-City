@@ -34,9 +34,11 @@ local ShopPalette = require(Shared.Config.ShopPalette)
 local OfferPalette = require(Shared.Config.OfferPalette)
 local Menu = require(script.Parent.Menu)
 local NativeText = require(script.Parent.NativeText)
+local PurchaseFx = require(script.Parent.PurchaseFx)
 local ShopMotion = require(script.Parent.ShopMotion)
 local Feedback = require(script.Parent.Parent.Feedback)
 local ShopFx = require(script.Parent.ShopFx)
+local SkinZoom = require(script.Parent.SkinZoom)
 local StarterCard = require(script.Parent.StarterCard)
 local OfferStage = require(script.Parent.OfferStage)
 local ProgressBar = require(script.Parent.ProgressBar)
@@ -47,7 +49,7 @@ local PassModal = require(script.Parent.PassModal)
 local localPlayer = Players.LocalPlayer
 local icons = MonetizationConfig.Icons
 local PW = 600 -- largura útil do painel
--- uma oferta por página; PAGE_H = altura do painel (janela - 79, Menu.window)
+-- uma oferta por página; PAGE_H = altura do painel (Menu.window)
 local PAGE_H, CARD_Y, CARD_H = 256, 2, 246
 local LIGHT = Color3.fromRGB(228, 244, 255)
 local YELLOW = Color3.fromHex(ShopPalette.Action)
@@ -146,7 +148,7 @@ MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, produc
 	end
 	for _, product in ProductConfig do
 		if product.ProductId ~= 0 and product.ProductId == productId then
-			finished(product.Key, purchased)
+			finished((product.Key:gsub("^Gift_", "")), purchased) -- o cartão do GIFTS usa a chave simples
 		end
 	end
 end)
@@ -190,10 +192,6 @@ end
 local function buyProduct(key: string)
 	if giftActive then
 		-- presente: nome e ícone da oferta para o PassModal escolher o jogador; o servidor confere o resto e responde em texto
-		if key == "Starter" and decoded("Perks").Starter ~= true then
-			refuse(key, "GET YOUR OWN FIRST")
-			return
-		end
 		if stock[key] == 0 then
 			refuse(key, "SOLD OUT")
 			return
@@ -473,10 +471,47 @@ local function percent(bonus: number): string
 	return string.format("+%d%%", math.floor(bonus * 100 + 0.5))
 end
 
--- Página de um bundle. Esquerda: vitrine da skin e as formas. Direita: trilha de bônus em cima; embaixo, objeto
--- (ou como equipar) ao lado de estoque + preço.
+-- Página de um bundle. Esquerda: a skin grande (setas trocam a forma, roda/pinça dão zoom). Direita: bônus em quadros,
+-- estoque, WHERE TO EQUIP e preço.
 local SIDE_X, SIDE_W = 230, 358
 local BUY_X, BUY_Y, BUY_W = 408, 182, 180
+local formShown: { [string]: number } = {} -- forma à vista em cada bundle: refazer a página (estoque) não volta para a 1ª
+
+-- Quadro de bônus: ícone à esquerda, valor em cima e nome embaixo. Devolve o ícone.
+local function perkTile(
+	card: Instance,
+	x: number,
+	y: number,
+	w: number,
+	color: string,
+	image: string,
+	value: string,
+	detail: string
+): (ImageLabel, Frame)
+	local tile = Menu.frame(card, x, y, w, 44)
+	tile.Name = "PerkTile"
+	tile.BackgroundTransparency = 0.55
+	tile.BackgroundColor3 = Color3.fromHex(color)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = tile
+	local icon = Menu.icon(tile, image, 20, 22, 34)
+	local function line(y0: number, text: string, size: number, height: number, ink: Color3?)
+		local label = Menu.label(tile, 41, y0, text, size, "l", ink)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		Menu.fitText(label, w - 41 + 10)
+		label.Size = UDim2.fromOffset(w - 47, height)
+	end
+	if detail:find("\n") then -- objeto: nome menor em cima e duas linhas
+		line(11, value, 8.5, 14, YELLOW)
+		line(29, detail, 9, 25)
+	else
+		line(14, value, 13, 20, YELLOW)
+		line(30, detail, 9, 15)
+	end
+	return icon, tile
+end
+
 local function bundlePage(
 	pane: Instance,
 	scroll: ScrollingFrame,
@@ -484,7 +519,6 @@ local function bundlePage(
 	manageSkin: (string) -> (),
 	bundle: MonetizationConfig.Bundle
 )
-	local extra = bundle.Object ~= nil
 	local isGalaxy = bundle.Skin == "Dragon"
 	local accent = Color3.fromHex(if isGalaxy then ShopPalette.GalaxyInk else ShopPalette.CandyInk)
 	local tile = if isGalaxy then "shopGalaxyTile" else "shopCandyTile"
@@ -492,95 +526,107 @@ local function bundlePage(
 	local look = if isGalaxy then OfferPalette.Galaxy else OfferPalette.Candy
 	local title = Menu.label(card, SIDE_X, 19, bundle.Name, 19, "l", accent)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	Menu.fitText(title, 250) -- até a etiqueta
-	local forms: { ImageLabel } = {}
-	local bonuses: { ImageLabel } = {}
-	local ready: { [string]: boolean } = {}
+	Menu.fitText(title, SIDE_W)
 	local readyCount = 0
 	local legacyBreeze = false
+	local bundleArt = if isGalaxy then BundleFormArt.Dragon else BundleFormArt.Candy
+	local arts: { string } = {} -- imagem de cada forma pronta, na ordem da evolução
 	for _, form in TornadoConfig.Forms do
 		local prefab = TornadoSkins.modelName(TornadoSkinConfig, form.Name, bundle.Skin)
 		local fallback = TornadoSkins.fallbackModelName(TornadoSkinConfig, form.Name, bundle.Skin)
-		if prefab and VisualModels.hasSkin(prefab) then
-			ready[form.Name] = true
+		local ready = prefab ~= nil and VisualModels.hasSkin(prefab)
+		if ready then
 			readyCount += 1
 		elseif isGalaxy and fallback and VisualModels.hasSkin(fallback) then
 			legacyBreeze = true
 		end
-	end
-	local tag = Menu.block(card, tile, PW - 128, 10, 116, 26, 9)
-	Menu.fitText(Menu.label(tag, 58, Menu.mid(26), bundle.Tag, 12, nil, accent), tag.Size.X.Offset)
-	local bundleArt = if isGalaxy then BundleFormArt.Dragon else BundleFormArt.Candy
-	local skin = if isGalaxy and not ready.Breeze
-		then UiConfig.ShopArt.GalaxyDragon
-		else bundleArt.Breeze or UiConfig.ShopArt.CandySwirl
-	local availability = if readyCount == 0
-		then (if legacyBreeze then "CLASSIC BREEZE" else "SKIN PREVIEW")
-		elseif readyCount == 1 and ready.Breeze then "BREEZE READY"
-		else string.format("%d FORMS READY", readyCount)
-	local burst, portrait, availabilityLabel =
-		OfferStage.hero(card, tile, 12, 10, 206, 136, look, skin, availability, YELLOW, 160, 26)
-	if readyCount > 0 and not (readyCount == 1 and ready.Breeze) then
-		NativeText.set(availabilityLabel, "shop_preview_forms", { count = readyCount }, availability)
-	end
-	local formSize, formStep = 26, 29.5
-	local perRow = math.ceil(#TornadoConfig.Forms / 2)
-	for k, form in TornadoConfig.Forms do
 		local asset = bundleArt[form.Name]
-		if not asset or (isGalaxy and not ready[form.Name]) then
-			continue
+		if asset and (ready or not isGalaxy) then
+			table.insert(arts, asset)
 		end
-		local col, row = (k - 1) % perRow, (k - 1) // perRow
-		local cx, cy = 25 + col * formStep, 177 + row * 28
-		OfferStage.shadow(card, cx, cy + formSize / 2 - 1, 20, 5, look.Shadow)
-		forms[k] = Menu.icon(card, asset, cx, cy, formSize)
-		forms[k].Name = "Preview_" .. (form.Name:gsub(" ", "_"))
 	end
-	if next(forms) then
-		OfferStage.heading(card, 14, 155, 202, "ALL FORMS", 9.5, 92, accent)
+	if #arts == 0 then
+		arts = { if isGalaxy then UiConfig.ShopArt.GalaxyDragon else UiConfig.ShopArt.CandySwirl }
 	end
-	-- trilha: ícone grande, valor e nome embaixo, direto no card (sem caixa)
-	local skinValue, skinDetail = tostring(readyCount), "SKIN\nFORMS"
+	local portrait: ImageLabel
+	local resetZoom: () -> ()
+	local zoomScale: UIScale
+	local stage = OfferStage.skin(card, tile, look, #arts, function(index)
+		formShown[bundle.Key] = index
+		portrait.Image = arts[index]
+		zoomScale.Scale = 1
+		resetZoom()
+	end)
+	-- a escala do zoom fica num quadro em volta: a arte continua com a animação dela (ShopFx)
+	local zoomFrame = Menu.frame(stage.Stage, 0, 0, OfferStage.SkinW, OfferStage.SkinH)
+	zoomFrame.Name = "Zoom"
+	zoomFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	zoomFrame.Position = UDim2.fromOffset(OfferStage.SkinW / 2, OfferStage.SkinH / 2)
+	zoomFrame.ZIndex = 4
+	zoomScale = Instance.new("UIScale")
+	zoomScale.Parent = zoomFrame
+	portrait = Menu.icon(zoomFrame, "", OfferStage.SkinW / 2, 85, 174)
+	portrait.ZIndex = 4
+	resetZoom = SkinZoom.bind(stage.Stage, function(zoom)
+		zoomScale.Scale = zoom
+	end, scroll)
+	stage.Select(formShown[bundle.Key] or 1)
+
+	local skinValue, skinDetail = tostring(readyCount), "SKIN FORMS"
 	if readyCount == 0 then
-		skinValue, skinDetail = "SKIN", if legacyBreeze then "CLASSIC\nBREEZE" else "PREVIEW\nONLY"
-	elseif readyCount == 1 and ready.Breeze then
-		skinValue, skinDetail = "SKIN", "BREEZE\nFORM"
+		skinValue, skinDetail = "SKIN", if legacyBreeze then "CLASSIC BREEZE" else "PREVIEW ONLY"
 	end
-	local trail = {
-		{ skinValue, skinDetail },
-		{ percent(bundle.Xp), "XP\nFOREVER" },
-		{ percent(bundle.Damage), "DAMAGE" },
-		{ percent(bundle.Scrap), "SCRAP\nFOREVER" },
-		{ bundle.Label, if isGalaxy then "ANIMATED\nTAG" else "NAME\nTAG" },
+	local list = {
+		{ UiConfig.FormIcons["Void Storm"], skinValue, skinDetail },
+		{ bundle.Perks[2].Icon, percent(bundle.Xp), "XP FOREVER" },
+		{ bundle.Perks[3].Icon, percent(bundle.Damage), "DAMAGE" },
+		{ bundle.Perks[4].Icon, percent(bundle.Scrap), "SCRAP FOREVER" },
+		{ bundle.Perks[5].Icon, bundle.Label, if isGalaxy then "ANIMATED TAG" else "NAME TAG" },
 	}
-	local w = SIDE_W / #trail
-	for k, item in trail do
-		local column = Menu.frame(card, SIDE_X + (k - 1) * w, 38, w, 92)
-		local icon = if k == 1 then UiConfig.FormIcons["Void Storm"] else bundle.Perks[k].Icon
-		OfferStage.shadow(column, w / 2, 41, 34, 7, look.Shadow)
-		bonuses[k] = Menu.icon(column, icon, w / 2, 21, 42)
-		local value = Menu.label(column, w / 2, 54, item[1], 14, nil, YELLOW)
-		Menu.fitText(value, w + 10) -- fitText tira 12: sobra 1 px de cada lado
-		local detail = Menu.label(column, w / 2, 62, item[2], 9.5)
-		Menu.fitText(detail, w + 10)
-		detail.AnchorPoint = Vector2.new(0.5, 0)
-		detail.Size = UDim2.fromOffset(w - 2, 30)
-		detail.TextYAlignment = Enum.TextYAlignment.Top
+	for _, object in WindConfig.Objects do
+		if object.Id == bundle.Object then
+			table.insert(list, { object.Icon, "BABY DRAGON", "+25% XP\nBreathes fire" })
+		end
 	end
-	OfferStage.hairline(card, SIDE_X, 131, SIDE_W)
+	-- 3 em cima; embaixo 3, ou 2 mais largos
+	local bonuses: { ImageLabel } = {}
+	local bottom = #list - 3
+	for k, item in list do
+		local row = (k - 1) // 3
+		local columns = if row == 0 then 3 else bottom
+		local step = (SIDE_W + 5) / columns
+		local icon, box = perkTile(
+			card,
+			SIDE_X + ((k - 1) % 3) * step,
+			36 + row * 48,
+			step - 5,
+			look.Shadow,
+			item[1],
+			item[2],
+			item[3]
+		)
+		table.insert(bonuses, icon)
+		if k == 6 then -- o objeto que vem junto: em destaque
+			box.BackgroundTransparency = 0.2
+			local line = Instance.new("UIStroke")
+			line.Color = YELLOW
+			line.Thickness = 2
+			line.Parent = box
+		end
+	end
 	local owned = not giftActive and perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true -- presente: o meu não trava
 	local left = if bundle.Limit > 0 then stock[bundle.Key] else nil
 	local fraction, stockCopy = BundleInventory.bar(bundle.Limit, left, stockChecked)
 	if stockCopy then
 		local stockTitle =
-			Menu.label(card, BUY_X + BUY_W / 2, 144, "LIMITED STOCK", 15, nil, Color3.fromHex(ShopPalette.StockInk))
-		Menu.fitText(stockTitle, BUY_W + 8)
+			Menu.label(card, SIDE_X + SIDE_W / 2, 143, "LIMITED STOCK", 15, nil, Color3.fromHex(ShopPalette.StockInk))
+		Menu.fitText(stockTitle, SIDE_W)
 		local outline = stockTitle:FindFirstChildOfClass("UIStroke")
 		if outline then -- vermelho direto no rosa/roxo some: o contorno branco separa
 			outline.Color = Color3.new(1, 1, 1)
 			outline.Thickness = 2.5
 		end
-		local meter = ProgressBar.new(card, BUY_X, 155, BUY_W, 25, Color3.fromHex(ShopPalette.StockInk))
+		local meter = ProgressBar.new(card, SIDE_X, 155, SIDE_W, 25, Color3.fromHex(ShopPalette.StockInk))
 		meter.Set(fraction or 0, stockCopy)
 		local remaining = BundleInventory.count(left)
 		if remaining then
@@ -592,52 +638,21 @@ local function bundlePage(
 			)
 		end
 	end
-	-- mesmo desenho nos dois bundles: título com linha, ícone com raios e sombra, texto à direita
-	local infoW = BUY_X - SIDE_X - 10
-	local infoIcon = icons.Skin
-	if extra then
-		for _, object in WindConfig.Objects do
-			if object.Id == bundle.Object then
-				infoIcon = object.Icon
-				break
-			end
-		end
-	end
-	OfferStage.heading(card, SIDE_X, 144, infoW, if extra then "BONUS OBJECT" else "HOW TO EQUIP", 9.5, 118, accent)
-	local cy = if extra then 172 else 175
-	OfferStage.rays(card, SIDE_X + 21, cy, 46, look.Rays)
-	OfferStage.shadow(card, SIDE_X + 21, cy + 18, 32, 6, look.Shadow)
-	table.insert(bonuses, Menu.icon(card, infoIcon, SIDE_X + 21, cy, 38))
-	local function info(x: number, y: number, width: number, text: string, size: number, color: Color3?, height: number)
-		local label = Menu.label(card, x, y, text, size, "l", color)
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		Menu.fitText(label, width + 12)
-		label.Size = UDim2.fromOffset(width, height)
-	end
-	local textX, textW = SIDE_X + 48, infoW - 48
-	if extra then
-		info(textX, 158, textW, "BABY DRAGON", 10, accent, 17)
-		info(textX, 172, textW, "+25% XP", 13, YELLOW, 20)
-		info(textX, 186, textW, "Breathes fire", 9.5, nil, 16)
-	else
-		info(textX, 164, textW, "EQUIP IT IN", 12.5, YELLOW, 20)
-		info(textX, 181, textW, "INDEX > COSMETICS", 12.5, nil, 20)
-	end
-	-- aviso claro: botão que já abre a skin no INDEX
+	local whereW = BUY_X - SIDE_X - 6
 	local where = Menu.button(
 		card,
 		if isGalaxy then "shopGalaxyAction" else "shopCandyAction",
 		SIDE_X,
-		195,
-		infoW,
-		31,
-		9,
-		function()
+		BUY_Y,
+		whereW,
+		44,
+		11,
+		function() -- abre a skin no INDEX
 			manageSkin(bundle.Skin)
 		end
 	)
 	where.Name = "WhereToEquip"
-	Menu.fitText(Menu.label(where, infoW / 2, Menu.mid(31), "WHERE TO EQUIP >", 12), infoW - 8)
+	Menu.fitText(Menu.label(where, whereW / 2, Menu.mid(44), "WHERE TO EQUIP >", 13), whereW)
 	local price: GuiButton? = nil
 	local priceLabel: TextLabel? = nil
 	if owned then
@@ -678,9 +693,8 @@ local function bundlePage(
 	remember(bundle.Key, fx)
 	ShopMotion.bind(scroll, card, {
 		Title = title,
-		Ambient = burst,
+		Ambient = stage.Burst,
 		Icons = bonuses,
-		Forms = forms,
 		Price = if sale then price else nil,
 		Live = fx,
 	})
@@ -712,10 +726,8 @@ end
 
 local function starter(pane: Instance, scroll: ScrollingFrame, perks: any)
 	local pack = MonetizationConfig.Starter
-	local mine = perks.Starter == true
-	local owned = mine and not giftActive
-	local needOwn = giftActive and not mine -- presente: só quem já tem o próprio Starter Pack pode dar
-	local sale = productOnSale(pack.Key) and not needOwn
+	local owned = perks.Starter == true and not giftActive
+	local sale = productOnSale(pack.Key)
 	local fx = StarterCard.strip(pane, scroll, CARD_Y, owned, sale, function(_card, x, y, w, h)
 		local button, label = priceButton(
 			_card,
@@ -730,10 +742,10 @@ local function starter(pane: Instance, scroll: ScrollingFrame, perks: any)
 				buyProduct(pack.Key)
 			end,
 			pack.Key,
-			if needOwn then "GET YOUR OWN FIRST" else nil,
+			nil,
 			if giftActive then "GIFT" else nil
 		)
-		if sale and not owned then
+		if sale and not owned and not giftActive then -- presente tem produto e preço próprios (priceButton)
 			StarterCard.bindPrice(label, true, "BUY  ")
 		end
 		return button, label
@@ -840,6 +852,46 @@ local function hitArea(button: GuiObject, w: number, h: number, onClick: () -> (
 	hit.Parent = button
 end
 
+-- Botão "i": o Info.svg do usuário (assets/ui/icons_novos) em Frames, nas medidas do SVG; não depende de imagem no grupo.
+local INFO = 26
+local function infoButton(card: Instance, w: number, onClick: () -> ())
+	local palette = ShopPalette.Info
+	local ink, white = Color3.fromHex(palette.Outline), Color3.new(1, 1, 1)
+	local root = Menu.frame(card, w - 39, 10, INFO, INFO)
+	root.Name = "Info"
+	local function shape(x: number, y: number, width: number, height: number, radius: number, color: Color3): Frame
+		local part = Instance.new("Frame")
+		part.BorderSizePixel = 0
+		part.BackgroundColor3 = color
+		part.AnchorPoint = Vector2.new(0.5, 0.5)
+		part.Position = UDim2.fromScale((x - 52) / 920, (y - 52) / 920)
+		part.Size = UDim2.fromScale(width / 920, height / 920)
+		part.ZIndex = root.ZIndex
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(radius, 0)
+		corner.Parent = part
+		part.Parent = root
+		return part
+	end
+	shape(512, 512, 920, 920, 0.5, ink)
+	local face, shade = Color3.fromHex(palette.Face), Color3.fromHex(palette.Shade)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, face),
+		ColorSequenceKeypoint.new(0.82, face),
+		ColorSequenceKeypoint.new(0.83, shade),
+		ColorSequenceKeypoint.new(1, shade),
+	})
+	gradient.Parent = shape(512, 512, 830, 830, 0.5, white)
+	shape(255, 224, 146, 31, 0.5, white).Rotation = -37
+	shape(512, 298, 178, 178, 0.5, ink) -- contorno do "i" por baixo do branco
+	shape(512, 608, 182, 393, 0.42, ink)
+	shape(512, 298, 130, 130, 0.5, white)
+	shape(512, 608, 134, 345, 0.42, white)
+	hitArea(root, INFO, INFO, onClick)
+end
+
 -- Quadro da folha (grade 3 x 2): ícone, valor grande e legenda.
 local function infoTile(
 	body: Frame,
@@ -891,19 +943,18 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 		local text = Menu.paragraph(
 			card,
 			50,
-			if pass.Short then 36 else 28,
+			if pass.Short then 36 else 26,
 			136,
-			if pass.Short then 24 else 30,
+			if pass.Short then 24 else 33, -- 2 linhas de 12 px na janela reduzida
 			pass.Short or pass.Text,
 			9.5
 		)
 		text.TextXAlignment = Enum.TextXAlignment.Center
-		local giftKey = "Gift_" .. pass.Key
-		local key = if gift then giftKey else pass.Key
+		local key = pass.Key -- no GIFTS o "Gift_" entra em sellKey, priceOf e productOnSale
 		local have = not gift and owned[pass.Key] == true
-		local sale = if gift then productOnSale(giftKey) else pass.PassId ~= 0
+		local sale = if gift then productOnSale(pass.Key) else pass.PassId ~= 0
 		local price = if gift
-			then Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(giftKey)), priceOf(giftKey))
+			then Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(sellKey(key))), priceOf(key))
 			else pass.Price
 		local function buy()
 			if gift and sale then
@@ -947,10 +998,7 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 					if gift then "GIFT" else nil
 				)
 			end)
-			local more = Menu.button(card, "cyan", PASS_W - 39, 10, 26, 26, 13, nil)
-			more.Name = "Info"
-			Menu.label(more, 13, Menu.mid(26), "i", 15)
-			hitArea(more, 26, 26, show)
+			infoButton(card, PASS_W, show)
 		end
 	end
 end
@@ -979,7 +1027,7 @@ local function packs(pane: Instance, scroll: ScrollingFrame)
 			local sale = lock == nil and productOnSale(product.Key)
 			local card = Menu.block(
 				pane,
-				if coin == "Scrap" then "offerOrange" else "offerCyan",
+				if coin == "Scrap" then "offerOrange" else "offerSteel",
 				6 + (i - 1) * (PACK_W + PACK_GAP),
 				CARD_Y + (row - 1) * (PACK_H + PACK_GAP),
 				PACK_W,
@@ -1089,19 +1137,29 @@ local function admin(pane: Instance, scroll: ScrollingFrame, first: number)
 		end
 		local button, label = buyButton(card, 12, 178, ADMIN_W - 24)
 		if prizes then -- regra do Roblox: todas as chances antes da compra, e o "i" sozinho não vale (precisa da palavra)
-			local show = infoSheet(pane, "ODDS PER HIT", function(body)
-				for row, id in prizes do
-					for i, odd in eventOdds(id) do
-						infoTile(body, scroll, "offerViolet", event.Key, (row - 1) * 3 + i - 1, odd[1], odd[2], odd[3])
+			local show = infoSheet(
+				pane,
+				if event.Key == "AdminShark" then "ODDS PER JUMP" else "ODDS PER HIT",
+				function(body)
+					for row, id in prizes do
+						for i, odd in eventOdds(id) do
+							infoTile(
+								body,
+								scroll,
+								"offerViolet",
+								event.Key,
+								(row - 1) * 3 + i - 1,
+								odd[1],
+								odd[2],
+								odd[3]
+							)
+						end
 					end
+					buyButton(body, (PW - VIP_BUY_W) / 2, VIP_TOP + 2 * (VIP_H + VIP_GAP) + 2, VIP_BUY_W)
 				end
-				buyButton(body, (PW - VIP_BUY_W) / 2, VIP_TOP + 2 * (VIP_H + VIP_GAP) + 2, VIP_BUY_W)
-			end)
-			local more = Menu.button(card, "cyan", ADMIN_W - 39, 10, 26, 26, 13, nil) -- mesmo "i" redondo do VIP
-			more.Name = "Info"
-			Menu.label(more, 13, Menu.mid(26), "i", 15)
-			Menu.label(card, ADMIN_W - 26, 44, "ODDS", 9) -- a palavra fica: chance paga não pode só o "i"
-			hitArea(more, 26, 26, show)
+			)
+			infoButton(card, ADMIN_W, show)
+			Menu.label(card, ADMIN_W - 26, 44, "INFO", 9) -- a palavra fica: chance paga não pode só o "i"
 		end
 		enliven(scroll, card, icon, event.Key, event.Key, k, sale, button, label)
 	end
@@ -1135,24 +1193,30 @@ end
 
 function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> ())
 	local window = Menu.window("SHOP", icons.Basket, {
-		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0, Width = 56 },
-		{ Name = "PASSES", Icon = icons.Passes, Height = 0, Width = 56 },
-		{ Name = "BUNDLES", Icon = icons.BundleTab, Height = 0, Width = 62 },
-		{ Name = "FOREVER XP", Icon = icons.Xp, Height = 0, Width = 82 },
-		{ Name = "PACKS", Icon = icons.ScrapBig, Height = 0, Width = 52 },
-		{ Name = "ADMIN", Icon = icons.Admin, Height = 0, Width = 52 },
-		{ Name = "GIFTS", Icon = icons.Gift, Height = 0, Width = 66, Theme = "green" }, -- verde, com o nome escrito
-	}, 652, PAGE_H + 79, "shopHeader", true)
+		{ Name = "STARTER", Icon = icons.StarterPack, Height = 0, Width = 70 },
+		{ Name = "PASSES", Icon = icons.Passes, Height = 0, Width = 63 },
+		{ Name = "BUNDLES", Icon = icons.BundleTab, Height = 0, Width = 74 },
+		{ Name = "XP", Icon = icons.Xp, Height = 0, Width = 38 },
+		{ Name = "PACKS", Icon = icons.ScrapBig, Height = 0, Width = 57 },
+		{ Name = "ADMIN", Icon = icons.Admin, Height = 0, Width = 59 },
+		{ Name = "GIFTS", Icon = icons.Gift, Height = 0, Width = 84, Theme = "green" },
+	}, 670, PAGE_H + Menu.ShopTop + 11, "shopHeader", true)
 	local scroll = window.Panes[1]
-	-- Páginas de PAGE_H (a altura do painel): uma oferta inteira por vez, sem sobra da vizinha.
+	-- Páginas de PAGE_H (a altura do painel): uma oferta inteira por vez, sem sobra da vizinha. No modo presente a dos
+	-- últimos passes só tem a altura das fileiras dela, senão o vão parecia o fim da loja e escondia os bundles.
 	local keys: { string } = {} -- chave de cada página, na ordem
 	local owner: { number } = {} -- aba de cada página
-	local tops: { [number]: number } = {} -- primeira página (de 0) de cada aba; nil se a seção não existe
-	local rest = 0 -- onde a rolagem parou, em páginas (1.4 = entre a segunda e a terceira)
+	local tops: { [number]: number } = {} -- começo de cada aba; nil se a seção não existe
+	local starts: { number } = {} -- começo de cada página, em alturas de painel
+	local total = 0 -- altura de todas as páginas, em alturas de painel
+	local rest = 0 -- onde a rolagem parou, em alturas de painel
 	local moving: Tween? = nil
 	local giftMode = false -- modo presente: a mesma loja (sem ADMIN), e o botão dá de presente
-	local function go(page: number, animated: boolean)
-		rest = math.clamp(page, 0, math.max(#keys - 1, 0))
+	local function home(): number -- quem já tem o STARTER abre a loja na página seguinte
+		return if not giftMode and decoded("Perks").Starter == true then 1 else 0
+	end
+	local function go(at: number, animated: boolean)
+		rest = math.clamp(at, 0, math.max(total - 1, 0))
 		if moving then
 			moving:Cancel()
 			moving = nil
@@ -1186,7 +1250,45 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		return scroll.CanvasPosition.Y / math.max(scroll.AbsoluteSize.Y, 1)
 	end
 	local function visible(): number -- página (de 0) que mais aparece
-		return math.clamp(math.round(position()), 0, math.max(#keys - 1, 0))
+		return math.max(UiMotion.page(position(), starts) - 1, 0)
+	end
+	-- a barra do Roblox é fina e some no fundo: desenha a nossa, num trilho com contorno e espaço dos dois lados
+	local R = ShopFxConfig.Rail
+	scroll.ScrollBarThickness = 0
+	scroll.ScrollBarImageTransparency = 1 -- com espessura 0 ainda sobrava um risco de 1 px
+	local rail = Instance.new("TextButton")
+	rail.Name = "Rail"
+	rail.Text = ""
+	rail.AutoButtonColor = false
+	rail.BackgroundTransparency = 1
+	rail.Position = UDim2.fromOffset(R.X + R.W / 2 - R.Hit / 2, Menu.ShopTop + CARD_Y + R.Stroke)
+	local railH = CARD_H - 2 * R.Stroke -- o contorno fica alinhado com o dos cartões
+	rail.Size = UDim2.fromOffset(R.Hit, railH)
+	rail.ZIndex = 5
+	rail.Parent = window.Root
+	local function bar(parent: Instance, x: number, y: number, w: number, h: number, color: Color3): Frame
+		local frame = Menu.frame(parent, x, y, w, h)
+		frame.BackgroundTransparency = 0
+		frame.BackgroundColor3 = color
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = frame
+		return frame
+	end
+	local track = bar(rail, (R.Hit - R.W) / 2, 0, R.W, railH, Color3.fromHex(R.Color))
+	track.Name = "Track"
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = R.Stroke
+	edge.Parent = track
+	local room = railH - 2 * R.Pad
+	local thumb = bar(track, R.Pad, R.Pad, R.W - 2 * R.Pad, room, YELLOW)
+	thumb.Name = "Thumb"
+	local function syncRail()
+		local h = room * math.clamp(1 / math.max(total, 1), R.Min, 1)
+		local at = math.clamp(position() / math.max(total - 1, 1), 0, 1)
+		thumb.Size = UDim2.fromOffset(R.W - 2 * R.Pad, h)
+		thumb.Position = UDim2.fromOffset(R.Pad, R.Pad + (room - h) * at)
+		rail.Visible = #keys > 1
 	end
 	local unsettled = false -- a rolagem ainda não parou
 	local openedAt = -math.huge
@@ -1199,35 +1301,39 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		if unsettled and not moving then
 			rest = position()
 		end
-		local near = math.round(rest)
-		local shown = keys[near + 1] -- atualizar estoque/posse não tira o jogador da oferta que ele via
+		local near = UiMotion.page(rest, starts)
+		local offset = rest - (starts[near] or 0)
+		local shown = keys[near] -- atualizar estoque/posse não tira o jogador da oferta que ele via
 		cancelConfirm()
 		Menu.clear(scroll)
 		table.clear(keys)
 		table.clear(owner)
 		table.clear(tops)
+		table.clear(starts)
+		total = 0
 		local perks, ownedPasses = decoded("Perks"), decoded("Passes")
-		local function page(tab: number, key: string): Frame
-			local index = #keys
-			pageNow = index
-			tops[tab] = tops[tab] or index
+		local function page(tab: number, key: string, height: number?): Frame
+			local start, h = total, height or PAGE_H
+			pageNow = #keys
+			tops[tab] = tops[tab] or start
 			table.insert(keys, key)
 			table.insert(owner, tab)
-			return Menu.frame(scroll, 0, index * PAGE_H, PW + 12, PAGE_H)
+			table.insert(starts, start)
+			total += h / PAGE_H
+			return Menu.frame(scroll, 0, start * PAGE_H, PW + 12, h)
 		end
-		-- modo presente: as mesmas abas da loja (sem ADMIN); o STARTER fica sempre, para quem já tem o próprio dar o outro
-		for _, tab in { 2, 3, 4, 5 } do
+		-- modo presente: as mesmas abas da loja (sem ADMIN)
+		for _, tab in { 1, 2, 3, 4, 5 } do
 			window.ShowTab(tab, true)
 		end
 		window.ShowTab(6, not giftMode)
-		window.ShowTab(1, giftMode or perks.Starter ~= true)
-		if giftMode or perks.Starter ~= true then
-			starter(page(1, "Starter"), scroll, perks)
-		end
+		starter(page(1, "Starter"), scroll, perks) -- quem já tem (comprou ou ganhou) vê OWNED
 		if giftMode then
 			-- passes: cartão e animações da aba PASSES, com o botão GIFT (inclui os ShopHidden)
 			for first = 1, #MonetizationConfig.Passes, 6 do
-				passes(page(2, `Gift{first}`), scroll, ownedPasses, true, first)
+				local rows = math.ceil(math.min(#MonetizationConfig.Passes - first + 1, 6) / 3)
+				local height = if rows == 2 then PAGE_H else CARD_Y + rows * (PASS_H + 6)
+				passes(page(2, `Gift{first}`, height), scroll, ownedPasses, true, first)
 			end
 		else
 			passes(page(2, "Passes"), scroll, ownedPasses)
@@ -1242,16 +1348,17 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 				admin(page(6, `Admin{first}`), scroll, first)
 			end
 		end
-		scroll.CanvasSize = UDim2.fromOffset(0, #keys * PAGE_H)
-		go((table.find(keys, shown or "") or near + 1) - 1 + rest - near, false)
-		window.Mark(owner[math.round(rest) + 1])
+		scroll.CanvasSize = UDim2.fromOffset(0, total * PAGE_H)
+		syncRail()
+		go((starts[table.find(keys, shown or "") or near] or 0) + offset, false)
+		window.Mark(owner[UiMotion.page(rest, starts)])
 		if os.clock() - openedAt < ShopFxConfig.Panel.Open then -- o estoque pode refazer as páginas na abertura
 			for _, card in live do
 				card.Fx.Opened() -- só estoura quem estiver na tela
 			end
 		end
 	end
-	-- modo presente: troca título, ícone, cor do cabeçalho e o texto da aba GIFT (vira BACK); depois refaz as páginas
+	-- modo presente: troca título, ícone e o texto da aba GIFT (vira BACK); depois refaz as páginas
 	local headerTitle = window.Header:FindFirstChild("Text") :: TextLabel?
 	local headerIcon = window.Header:FindFirstChild("Icon") :: ImageLabel?
 	local giftTab = window.Tabs[7]:FindFirstChild("Text") :: TextLabel?
@@ -1262,7 +1369,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		giftMode = on
 		giftActive = on
 		cancelConfirm()
-		rest = 0
+		rest = home()
 		if headerTitle then
 			headerTitle.Text = if on then "GIFT" else "SHOP"
 		end
@@ -1272,7 +1379,6 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		if giftTab then
 			giftTab.Text = if on then "BACK" else "GIFTS"
 		end
-		Menu.repaint(window.Header, if on then "pink" else "shopHeader", 13)
 		refresh()
 	end
 	window.Root:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -1308,6 +1414,43 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 	UserInputService.TouchEnded:Connect(function(input)
 		touches[input] = nil
 	end)
+	-- clicar no trilho ou arrastar a barra; ao soltar, para na oferta mais perto
+	local dragging: InputObject? = nil
+	local function drag(input: InputObject)
+		local half = thumb.AbsoluteSize.Y / 2
+		local from, length = track.AbsolutePosition.Y + half, math.max(track.AbsoluteSize.Y - 2 * half, 1)
+		local at = math.clamp((input.Position.Y - from) / length, 0, 1)
+		scroll.CanvasPosition = Vector2.new(0, at * math.max(total - 1, 0) * scroll.AbsoluteSize.Y)
+	end
+	rail.InputBegan:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
+			letGo()
+			dragging = input
+			drag(input)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		local held = dragging
+		if
+			held
+			and (
+				input == held
+				or held.UserInputType == Enum.UserInputType.MouseButton1
+					and input.UserInputType == Enum.UserInputType.MouseMovement
+			)
+		then
+			drag(input)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == dragging then
+			dragging = nil
+			go(starts[visible() + 1] or 0, true)
+		end
+	end)
 	local change = 0
 	local function settle() -- rolagem parada de vez e dedo/mouse solto: só acerta o que já está quase alinhado
 		change += 1
@@ -1323,11 +1466,11 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			end
 			unsettled = false
 			local at = position()
-			local goal = UiMotion.page(at, #keys, ShopFxConfig.Scroll.Near)
+			local goal = UiMotion.snap(at, starts, ShopFxConfig.Scroll.Near)
 			if goal and math.abs(at - goal) > 0.004 then
 				go(goal, true)
 			else
-				rest = math.clamp(at, 0, #keys - 1)
+				rest = math.clamp(at, 0, math.max(total - 1, 0))
 			end
 		end)
 	end
@@ -1336,6 +1479,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			return
 		end
 		window.Mark(owner[visible() + 1])
+		syncRail()
 		settle()
 	end)
 	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() -- a escala mudou: continua na mesma oferta
@@ -1375,6 +1519,9 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		if not window.IsOpen() then
 			unsettled = false -- fechou no meio de uma rolagem: vale a última posição guardada
 			openedAt = os.clock()
+			if #keys == 0 then
+				rest = home()
+			end
 		end
 		refresh()
 		task.spawn(fetchStock)
@@ -1450,6 +1597,9 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 					local asked = buying[key] ~= nil and buying[key].State ~= "idle"
 					if asked or not (attribute == "Passes" or passBundle(key)) then
 						table.insert(fresh, key)
+						if attribute == "Perks" and passBundle(key) then -- bundle vendido como passe: o servidor não manda RewardGranted
+							PurchaseFx.show(key, "", "buy")
+						end
 					end
 				end
 			end
@@ -1480,7 +1630,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 	return window,
 		function(bundleKey: string)
 			window.Open()
-			go((table.find(keys, bundleKey) or (tops[3] or 0) + 1) - 1, false)
+			go(starts[table.find(keys, bundleKey) or 0] or tops[3] or 0, false)
 		end
 end
 

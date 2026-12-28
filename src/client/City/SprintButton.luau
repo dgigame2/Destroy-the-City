@@ -7,6 +7,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,7 +21,12 @@ local Style = require(script.Parent.Parent.Ui.Style)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local PassModal = require(script.Parent.Parent.Ui.PassModal)
 
-local cfg = SprintHudConfig
+local cfg = table.clone(SprintHudConfig) :: any
+if UserInputService.TouchEnabled then
+	for key, value in SprintHudConfig.Touch :: any do
+		cfg[key] = value
+	end
+end
 local localPlayer = Players.LocalPlayer
 
 local SprintButton = {}
@@ -122,9 +128,93 @@ function SprintButton.init()
 	click.Parent = root
 	Motion.button(click, root)
 
+	-- SPRINT grátis: tempo no lugar do nome e barra redonda embaixo
+	local bar = Instance.new("Frame")
+	bar.Name = "TrialBar"
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.BackgroundColor3 = Color3.fromRGB(11, 20, 48)
+	bar.ZIndex = 3
+	bar.Visible = false
+	bar.Parent = root
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
+	fill.ZIndex = 4
+	fill.Parent = bar
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BackgroundTransparency = 0.35
+	shine.BorderSizePixel = 0
+	shine.Position = UDim2.new(0, 4, 0.18, 0)
+	shine.Size = UDim2.new(1, -8, 0.2, 0)
+	shine.ZIndex = 5
+	shine.Parent = fill
+	for _, part in { bar, fill, shine } do
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = part
+	end
+	local barLine = Instance.new("UIStroke")
+	barLine.Thickness = 2
+	barLine.Parent = bar
+	local tint = Instance.new("UIGradient")
+	tint.Rotation = 90
+	tint.Parent = fill
+	local yellow = ColorSequence.new(Color3.fromRGB(255, 236, 100), Color3.fromRGB(255, 154, 18))
+	local red = ColorSequence.new(Color3.fromRGB(255, 130, 112), Color3.fromRGB(214, 18, 44))
+
+	local function trialLeft(): number?
+		local left = localPlayer:GetAttribute("SprintTrialLeft")
+		return if type(left) == "number" and left > 0 then left else nil
+	end
+	local wasTrial = false
+	local columnW = 0 -- PC: largura desenhada de SKILL/PULL; o botão fica da mesma largura, para alinhar os dois lados
+	local redraw = false
+	local function widthOf(base: number): number
+		return math.max(base, columnW)
+	end
+	local function drawTrial(left: number?)
+		local trial = cfg.Trial
+		if redraw or (left ~= nil) ~= wasTrial then
+			redraw = false
+			wasTrial = left ~= nil
+			local w, h = widthOf(if left then trial.W else cfg.W), if left then trial.H else height
+			local y = if left then (h - Style.Depth - trial.Bar) / 2 - 1 else mid
+			root.Size = UDim2.fromOffset(w, h)
+			icon.Position = UDim2.fromOffset(8, y)
+			track.Position = UDim2.new(1, -8, 0, y)
+			title.Position = UDim2.fromOffset(textX, y)
+			title.Size = UDim2.fromOffset(w - textX - switchW - 14, (if left then trial.Text else cfg.TextSize) + 6)
+			Style.capText(title, if left then trial.Text else cfg.TextSize, 9)
+			title.TextXAlignment = if left then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			bar.Visible = left ~= nil
+			bar.Position = UDim2.new(0.5, 0, 0, h - Style.Depth - 6)
+			bar.Size = UDim2.new(1, -20, 0, trial.Bar)
+			title.Text = "SPRINT"
+			title.TextColor3 = Color3.new(1, 1, 1)
+		end
+		if left then
+			local low = left <= cfg.LowSeconds
+			title.Text = string.format("%d:%02d", left // 60, left % 60)
+			title.TextColor3 = if low then Color3.fromRGB(255, 141, 125) else Color3.fromRGB(255, 225, 74)
+			tint.Color = if low then red else yellow
+			-- nunca mais fina que a altura: a ponta fica sempre redonda
+			local full = widthOf(trial.W) - 20
+			fill.Size = UDim2.new(
+				0,
+				math.max(trial.Bar, full * math.min(1, left / MonetizationConfig.SprintTrial.Seconds)),
+				1,
+				0
+			)
+		end
+	end
+
 	local first = true
 	local function refresh()
-		local have = owned()
+		local left = if owned() then nil else trialLeft()
+		drawTrial(left)
+		local have = owned() or left ~= nil
 		local on = have and isOn()
 		onBlock.Visible = on
 		offBlock.Visible = not on
@@ -138,26 +228,37 @@ function SprintButton.init()
 		end
 		first = false
 		icon.ImageColor3 = if on then Color3.new(1, 1, 1) else rgb(cfg.OffIcon)
-		root.Visible = localPlayer:GetAttribute("TutorialDone") == true
-			and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
+		root.Visible = left ~= nil
+			or (
+				localPlayer:GetAttribute("TutorialDone") == true
+				and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) ~= true
+			)
 	end
 
-	-- lugar: logo acima de PULL/SKILL (toque: BurstButton; PC: Keys), rente à direita; lê o retângulo real deles
+	-- lugar: logo acima de PULL/SKILL (toque: BurstButton; PC: Keys), com a mesma borda direita; lê o retângulo real deles
 	local function place()
 		local pvp = playerGui:FindFirstChild("PvpHud")
 		local top: number? = nil
+		local edge = cfg.Edge
 		if pvp then
 			for _, name in { "BurstButton", "Keys" } do
 				local item = pvp:FindFirstChild(name)
 				if item and item:IsA("GuiObject") and item.Visible then
 					top = item.AbsolutePosition.Y - gui.AbsolutePosition.Y
+					edge = gui.AbsolutePosition.X + gui.AbsoluteSize.X - (item.AbsolutePosition.X + item.AbsoluteSize.X)
+					local column = if name == "Keys" then math.round(item.AbsoluteSize.X) else 0
+					if column ~= columnW then
+						columnW = column
+						redraw = true
+						refresh()
+					end
 					break
 				end
 			end
 		end
 		local viewport = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize or gui.AbsoluteSize
 		local y = if top then top - cfg.Gap else viewport.Y * 0.7
-		root.Position = UDim2.new(1, -cfg.Edge, 0, math.max(y, root.AbsoluteSize.Y))
+		root.Position = UDim2.new(1, -edge, 0, math.max(y, root.AbsoluteSize.Y))
 	end
 	Style.onResize(gui, place)
 	local camera = Workspace.CurrentCamera
@@ -174,6 +275,7 @@ function SprintButton.init()
 			local item = pvp:WaitForChild(name, 5)
 			if item and item:IsA("GuiObject") then
 				item:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+				item:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 				item:GetPropertyChangedSignal("Visible"):Connect(place)
 			end
 		end
@@ -181,14 +283,14 @@ function SprintButton.init()
 	end)
 
 	click.Activated:Connect(function()
-		if owned() then
+		if owned() or trialLeft() then
 			Remotes.event(Remotes.Names.Events.Sprint):FireServer(not isOn())
 		else
 			PassModal.offer(cfg.Key)
 		end
 	end)
 
-	for _, attribute in { "Passes", cfg.Attribute, RewardsConfig.TutorialFlag, "TutorialDone" } do
+	for _, attribute in { "Passes", cfg.Attribute, RewardsConfig.TutorialFlag, "TutorialDone", "SprintTrialLeft" } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(refresh)
 	end
 	refresh()

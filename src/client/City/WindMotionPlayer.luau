@@ -1,6 +1,7 @@
 --!strict
 -- Existing object effects remain the fallback if the optional mesh budget/API is unavailable.
 local Assets = game:GetService("AssetService")
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Http = game:GetService("HttpService")
@@ -17,6 +18,7 @@ local cache: { [string]: any } = {}
 local equipped: { [PVInstance]: { Id: string, Own: boolean, Low: boolean } } = {}
 local refs: { [string]: number } = {}
 local cacheFailures: { [string]: number } = {}
+local memoryFailures = 0
 local queue: { { Id: string, Own: boolean, Low: boolean } } = {}
 local active: { [PVInstance]: any } = {}
 local pending = false
@@ -96,7 +98,35 @@ local function reserve(own: boolean, low: boolean)
 	return true
 end
 
+-- Malhas já importadas (assets/perto): nada para montar nem memória de EditableMesh. nil = falta alguma.
+local function imported(id: string, count: number): { MeshPart }?
+	local folder = ReplicatedStorage:FindFirstChild("WindMotionMeshes")
+	local parts = {}
+	for i = 1, if folder then count else 0 do
+		local source = (folder :: Instance):FindFirstChild(`O_{id}_{i}`)
+		if not source or not source:IsA("MeshPart") then
+			return nil
+		end
+		table.insert(parts, source)
+	end
+	for i, source in parts do
+		local part = source:Clone()
+		part.CanCollide, part.CanQuery, part.CanTouch, part.Anchored, part.CastShadow = false, false, false, true, false
+		parts[i] = part
+	end
+	return if count > 0 and #parts == count then parts else nil
+end
+
 local function prepare(id: string, entry, text: string, low: boolean)
+	local first = nil
+	if ReplicatedStorage:FindFirstChild("WindMotionMeshes") == nil then
+		if not RunService:IsStudio() then
+			return
+		end
+		-- Sem memória para malha: falha já, antes de ler o clipe inteiro (tentava de novo a cada RetrySeconds e travava um quadro).
+		first = assert(Assets:CreateEditableMesh(), "editable mesh memory unavailable")
+		table.insert(entry.meshes, first)
+	end
 	local clip = Http:JSONDecode(text)
 	assert(clip.id == id and #clip.meshes <= Config.MaxMeshes and #clip.nodes <= Config.MaxTracks, "invalid clip")
 	assert(clip.impact > 0 and clip.endFrame <= 180 and #clip.root > 0, "invalid timeline")
@@ -106,16 +136,42 @@ local function prepare(id: string, entry, text: string, low: boolean)
 	end
 	assert(triangles <= (if low then Config.LowTriangles else Config.MaxTriangles), "clip exceeds device budget")
 	entry.clip = clip
-	for _, shape in clip.meshes do
+	local ready = imported(id, #clip.meshes)
+	if ready then
+		entry.parts = ready
+		ContentProvider:PreloadAsync(ready)
+		entry.ready = true
+		return
+	end
+	-- No jogo, se a importação estiver incompleta, WindClient usa o efeito simples.
+	-- Só o Studio monta clipes de revisão a partir dos vértices.
+	if not RunService:IsStudio() then
+		return
+	end
+	-- a malha inteira num quadro só travava: monta aos poucos (Config.BuildBudget s por quadro)
+	local started = os.clock()
+	local function breathe()
+		if os.clock() - started > Config.BuildBudget then
+			task.wait()
+			started = os.clock()
+		end
+	end
+	task.wait() -- a leitura do clipe já gastou este quadro
+	for i, shape in clip.meshes do
 		if not refs[id] then
 			return
 		end
 		-- AssetService may reject this API or return nil when device editable memory is exhausted.
-		local mesh = assert(Assets:CreateEditableMesh(), "editable mesh memory unavailable")
-		table.insert(entry.meshes, mesh)
+		local mesh = if i == 1 and first
+			then first
+			else assert(Assets:CreateEditableMesh(), "editable mesh memory unavailable")
+		if mesh ~= first then
+			table.insert(entry.meshes, mesh)
+		end
 		local vertices, colors = {}, {}
 		for _, v in shape[1] do
 			table.insert(vertices, mesh:AddVertex(vector(v, 10000)))
+			breathe()
 		end
 		for _, rgb in shape[3] do
 			table.insert(colors, mesh:AddColor(Color3.fromRGB(rgb[1], rgb[2], rgb[3]), 1))
@@ -124,6 +180,7 @@ local function prepare(id: string, entry, text: string, low: boolean)
 			local face = mesh:AddTriangle(vertices[f[1]], vertices[f[2]], vertices[f[3]])
 			local color = colors[f[4]]
 			mesh:SetFaceColors(face, { color, color, color })
+			breathe()
 		end
 		local part = Assets:CreateMeshPartAsync(Content.fromObject(mesh))
 		part.Color = Color3.new(1, 1, 1)
@@ -163,9 +220,19 @@ local function pump()
 			if not ok or not entry.ready or not refs[id] then
 				cache[id] = nil
 				dispose(entry)
+				if ok and not entry.ready and refs[id] then
+					cacheFailures[id] = os.clock() + Config.RetrySeconds
+				end
 				if not ok then
 					cacheFailures[id] = os.clock() + Config.RetrySeconds
 					local reason = string.lower(tostring(why))
+					if string.find(reason, "memory", 1, true) then
+						-- aparelho sem memória para malha: insistir a cada RetrySeconds só gastava quadro
+						memoryFailures += 1
+						cacheFailures[id] = os.clock() + Config.RetrySeconds * 2 ^ math.min(memoryFailures, 6)
+					else
+						memoryFailures = 0
+					end
 					unavailable = string.find(reason, "permission", 1, true) ~= nil
 						or string.find(reason, "not enabled", 1, true) ~= nil
 						or string.find(reason, "not allowed", 1, true) ~= nil

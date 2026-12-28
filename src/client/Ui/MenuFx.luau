@@ -11,12 +11,14 @@ local UiLayout = require(Shared.Logic.UiLayout)
 local Style = require(script.Parent.Style)
 local Motion = require(script.Parent.Motion)
 local HudFx = require(script.Parent.HudFx)
+local OfferFx = require(script.Parent.OfferFx)
+local Pulse = require(script.Parent.Pulse)
 
 local cfg = UiConfig.LeftMenu
 local MenuFx = {}
 
 type Pose = { Pos: UDim2, Size: UDim2, Rot: number }
-type Badge = { Root: Frame, Scale: UIScale, Text: TextLabel?, Kind: string, Tween: Tween?, On: boolean }
+type Badge = { Root: Frame, Scale: UIScale, Text: TextLabel?, Kind: string, On: boolean }
 
 local runs: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 local busyUntil: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -254,7 +256,7 @@ end
 -- cfg.Beckon.Every s; quando surge aviso novo (de 0 para > 0 ou count sobe) toca o Alarm uma vez. slot atrasa o balanço
 -- para dois botões não pularem juntos. count 0 para tudo na hora. Sem loop por quadro; movimento reduzido: só o contorno
 -- (parado). O ícone precisa ter passado por MenuFx.wire.
-type Beckon = { On: boolean, Last: number, Ring: Frame, Stroke: UIStroke, Pulse: Tween?, Token: number }
+type Beckon = { On: boolean, Last: number, Ring: Frame, Stroke: UIStroke, Token: number }
 local beckons: { [GuiObject]: Beckon } = setmetatable({}, { __mode = "k" }) :: any
 
 function MenuFx.beckon(hit: GuiObject, icon: GuiObject, count: number, slot: number)
@@ -277,7 +279,15 @@ function MenuFx.beckon(hit: GuiObject, icon: GuiObject, count: number, slot: num
 		stroke.Transparency = b.Ring.Dim
 		stroke.Parent = ring
 		ring.Parent = hit
-		entry = { On = false, Last = 0, Ring = ring, Stroke = stroke, Pulse = nil, Token = 0 }
+		local pulse = Pulse.new(stroke, b.Ring.Bright, b.Ring.Time, "Transparency")
+		OfferFx.live(ring, function() -- só pulsa com o botão na tela
+			stroke.Transparency = b.Ring.Dim
+			pulse:Play()
+		end, function()
+			pulse:Cancel()
+			stroke.Transparency = if reduced() then b.Ring.Bright else b.Ring.Dim
+		end)
+		entry = { On = false, Last = 0, Ring = ring, Stroke = stroke, Token = 0 }
 		beckons[hit] = entry
 	end
 	assert(entry, "beckon")
@@ -287,22 +297,11 @@ function MenuFx.beckon(hit: GuiObject, icon: GuiObject, count: number, slot: num
 	if on ~= entry.On then
 		entry.On = on
 		entry.Token += 1
-		entry.Ring.Visible = on
-		if entry.Pulse then
-			entry.Pulse:Cancel()
-			entry.Pulse = nil
+		if on and reduced() then
+			entry.Stroke.Transparency = b.Ring.Bright
 		end
+		entry.Ring.Visible = on
 		if on then
-			entry.Stroke.Transparency = if reduced() then b.Ring.Bright else b.Ring.Dim
-			if not reduced() then
-				local pulse = TweenService:Create(
-					entry.Stroke,
-					TweenInfo.new(b.Ring.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-					{ Transparency = b.Ring.Bright }
-				)
-				entry.Pulse = pulse
-				pulse:Play()
-			end
 			local token = entry.Token
 			task.spawn(function()
 				task.wait(slot * b.OffsetEach)
@@ -382,7 +381,14 @@ function MenuFx.badge(target: GuiObject, kind: "new" | "count" | "dot", value: n
 			text = label
 		end
 		root.Parent = target
-		local made: Badge = { Root = root, Scale = scale, Text = text, Kind = kind, Tween = nil, On = false }
+		local made: Badge = { Root = root, Scale = scale, Text = text, Kind = kind, On = false }
+		local breathe = Pulse.new(scale, b.Breathe, b.BreatheTime / 2)
+		OfferFx.live(root, function() -- só respira com o botão na tela
+			breathe:Play()
+		end, function()
+			breathe:Cancel()
+			scale.Scale = 1
+		end)
 		badges[target] = made
 		entry = made
 	end
@@ -396,20 +402,6 @@ function MenuFx.badge(target: GuiObject, kind: "new" | "count" | "dot", value: n
 	end
 	entry.On = on
 	entry.Root.Visible = on
-	if entry.Tween then
-		entry.Tween:Cancel()
-		entry.Tween = nil
-	end
-	entry.Scale.Scale = 1
-	if on and not reduced() then
-		local tween = TweenService:Create(
-			entry.Scale,
-			TweenInfo.new(cfg.Badge.BreatheTime / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = cfg.Badge.Breathe }
-		)
-		entry.Tween = tween
-		tween:Play()
-	end
 end
 
 return MenuFx

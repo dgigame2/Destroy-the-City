@@ -46,9 +46,8 @@ function AdminEvents.start(player: Player, key: string): string
 			end
 			-- o cliente pode ler o fim do evento em "Admin<Kind>Until"
 			ReplicatedStorage:SetAttribute(`Admin{def.Kind}Until`, from + def.Seconds)
-			Remotes.event(Remotes.Names.Events.Notice):FireAllClients(
-				`{string.upper(player.DisplayName)} BOUGHT {(string.gsub(def.Name, " FOR EVERYONE", ""))} FOR EVERYONE!`
-			)
+			Remotes.event(Remotes.Names.Events.Notice)
+				:FireAllClients(`{string.upper(player.DisplayName)} BOUGHT {def.Name} FOR EVERYONE!`)
 			return def.Name
 		end
 	end

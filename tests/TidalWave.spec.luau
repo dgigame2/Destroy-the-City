@@ -90,6 +90,25 @@ return function(t)
 		end
 	end)
 
+	t.test("onda: tamanho e centro mudam sem saltos entre as malhas", function()
+		local timeline = TidalWave.timeline24(Visual.Timeline, Visual.ImpactFrame)
+		local duration = Skills.duration(SkillConfig[6])
+		local lastSize, lastCenter
+		for i = 0, 120 do
+			local position = TidalWave.position(duration * i / 120, duration, timeline)
+			local size, center = TidalWave.box(Frames24, position)
+			if lastSize then
+				for axis = 1, 3 do
+					t.truthy(math.abs(size[axis] - lastSize[axis]) < 0.6) -- antes: até 2,58 de uma vez
+					t.truthy(math.abs(center[axis] - lastCenter[axis]) < 0.6)
+				end
+			end
+			lastSize, lastCenter = size, center
+		end
+		local size = TidalWave.box(Frames24, #Frames24)
+		near(size[1], Frames24[#Frames24].Size[1])
+	end)
+
 	t.test("onda: espuma descentralizada de avanço e impacto usa o seu próprio raio", function()
 		local radius = SkillConfig[6].Burst.Size * 12
 		near(radius, 18)

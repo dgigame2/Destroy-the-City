@@ -170,6 +170,21 @@ function Tutorial.skillContact(
 	return current, false
 end
 
+-- Qual ataque ensinar agora (um por vez, na ordem PULL -> skill). `Pull`/`Skill` = dá para ensinar já; `Started` = a dica
+-- já está na tela e vai até o fim; `PullDone` = usou o PULL ou o tempo da dica dele acabou (só aí vem a skill).
+function Tutorial.attackLesson(s: {
+	Pull: boolean,
+	PullStarted: boolean,
+	PullDone: boolean,
+	Skill: boolean,
+	SkillStarted: boolean,
+}): ("pull" | "skill")?
+	if not s.PullDone then
+		return if s.Pull or s.PullStarted then "pull" else nil
+	end
+	return if s.Skill or s.SkillStarted then "skill" else nil
+end
+
 -- Orb ou construção? Distâncias em studs (nil = não existe). Orb ganha se estiver até `ratio` x a distância
 -- da construção (orb dá XP mais rápido e quase sempre está perto). "none" se não há nenhuma.
 function Tutorial.hintKind(orbDist: number?, buildingDist: number?, ratio: number): "orb" | "building" | "none"
@@ -208,6 +223,8 @@ end
 
 -- Lugar do banner: centralizado em x, topo em `topY`; encolhe (até minK) e/ou anda para a direita até não
 -- cobrir o analógico nem o pulo (zones), nem os botões do HUD em `avoid`. Devolve x do centro, topo y, escala k, ou nil se nem no mínimo cabe.
+-- `center` (toque): nunca sai do centro; encolhe para acabar acima do tornado (no máximo até minK). As zonas não
+-- contam: o texto não pega toque e no meio da tela não cobre o desenho do analógico nem o pulo.
 function Tutorial.place(
 	viewW: number,
 	viewH: number,
@@ -218,17 +235,25 @@ function Tutorial.place(
 	minK: number,
 	gap: number,
 	pad: number,
-	avoid: { UiLayout.Rect }?
+	avoid: { UiLayout.Rect }?,
+	center: boolean?
 ): (number?, number, number)
 	local zones = UiLayout.touchZones(viewW, viewH, pad)
 	local k = maxK
+	if center then
+		local zoneTop = viewH * 0.42 -- o tornado começa aqui
+		k = math.clamp((zoneTop - topY) / h, minK, maxK)
+		zones = {}
+	end
 	while k >= minK - 1e-6 do
 		local bw, bh = w * k, h * k
 		local x0 = (viewW - bw) / 2
 		-- candidatos: centro e logo à direita de cada zona
 		local candidates = { x0 }
-		for _, z in zones do
-			table.insert(candidates, z.X1 + gap)
+		if not center then
+			for _, z in zones do
+				table.insert(candidates, z.X1 + gap)
+			end
 		end
 		for _, cx0 in candidates do
 			if cx0 >= gap and cx0 + bw <= viewW - gap then
@@ -274,6 +299,27 @@ end
 -- primeiros níveis (no "evolve"/"recap" o objetivo é outro).
 function Tutorial.guides(stage: Stage, level: number, maxLevel: number): boolean
 	return stage == "destroy" or ((stage == "fill" or stage == "play") and level <= maxLevel)
+end
+
+-- Casa de verdade? O nome do modelo contém "house", fora os de `notHouse` (Warehouse, Doghouse...).
+function Tutorial.isHouse(template: string, notHouse: { [string]: boolean }): boolean
+	return string.find(string.lower(template), "house", 1, true) ~= nil and not notHouse[template]
+end
+
+-- Alvo do guia numa lista do mais perto ao mais longe: o 1º se já está ao alcance (`touch` studs); senão a 1ª casa;
+-- sem casa, o 1º. Devolve o índice, nil = lista vazia.
+function Tutorial.guidePick(list: { { House: boolean, Dist: number } }, touch: number): number?
+	if #list == 0 then
+		return nil
+	end
+	if list[1].Dist > touch then
+		for i, item in list do
+			if item.House then
+				return i
+			end
+		end
+	end
+	return 1
 end
 
 export type OrbInfo = {
@@ -327,7 +373,8 @@ function Tutorial.focusArrow(
 	capW: number,
 	capH: number,
 	gap: number,
-	beside: boolean?
+	beside: boolean?,
+	centered: boolean?
 ): (number, number, number, number, number)
 	local midX, midY = hole.X + hole.W / 2, hole.Y + hole.H / 2
 	local function clampX(x: number, half: number): number
@@ -335,6 +382,16 @@ function Tutorial.focusArrow(
 	end
 	local need = gap * 3 + size + capH
 	local below, above = vh - (hole.Y + hole.H), hole.Y
+	-- No cartão de caixa, seta e legenda compartilham o mesmo eixo.
+	if centered and math.max(below, above) >= need then
+		local x = clampX(midX, math.max(size, capW) / 2)
+		if below >= above then
+			local ay = hole.Y + hole.H + gap + size / 2
+			return x, ay, 180, x, ay + size / 2 + gap + capH / 2
+		end
+		local ay = hole.Y - gap - size / 2
+		return x, ay, 0, x, ay - size / 2 - gap - capH / 2
+	end
 	if not beside and math.max(below, above) >= need then
 		if below >= above then
 			local ay = hole.Y + hole.H + gap + size / 2
@@ -360,6 +417,18 @@ function Tutorial.focusArrow(
 		then math.max(ax - size / 2 + capW / 2, hole.X + hole.W + gap + capW / 2)
 		else math.min(ax + size / 2 - capW / 2, hole.X - gap - capW / 2)
 	return ax, ay, rot, clampX(cx, capW / 2), cy
+end
+
+-- Posição de rolagem para centralizar um cartão na área visível, em pixels de tela.
+function Tutorial.focusScroll(
+	current: number,
+	cardX: number,
+	cardW: number,
+	paneX: number,
+	paneW: number,
+	maxScroll: number
+): number
+	return math.clamp(current + cardX + cardW / 2 - paneX - paneW / 2, 0, math.max(0, maxScroll))
 end
 
 -- O ponto (cx, cz) deixa o jogador (px, pz) mais perto do destino (gx, gz), sem desviar mais que ~60 graus?

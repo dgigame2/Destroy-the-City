@@ -18,6 +18,7 @@ local Prices = require(Shared.Logic.Prices)
 local Tornado = require(Shared.Logic.Tornado)
 local Remotes = require(Shared.Remotes)
 
+local HudFx = require(script.Parent.HudFx)
 local Menu = require(script.Parent.Menu)
 local OfferFx = require(script.Parent.OfferFx)
 local NoticeQueue = require(script.Parent.NoticeQueue)
@@ -124,11 +125,14 @@ function SocialBanner.init()
 				clear()
 				local root = Menu.block(gui, "purple", 0, 0, W, H, 18, false)
 				root.AnchorPoint = Vector2.new(0.5, 0.5)
-				root.Position = UDim2.fromScale(0.5, OrbConfig.Notice.NewsY)
 				local view = (Workspace.CurrentCamera :: Camera).ViewportSize
 				local scale = Instance.new("UIScale")
 				scale.Scale = math.max(0.62, math.min(Style.hudScale(gui), view.X * 0.7 / W))
 				scale.Parent = root
+				-- abaixo do EVOLVE
+				local top =
+					math.max(OrbConfig.Notice.NewsY * gui.AbsoluteSize.Y, HudFx.belowXp(gui) + H * scale.Scale / 2 + 8)
+				root.Position = UDim2.new(0.5, 0, 0, top)
 				current = root
 				local avatar = Menu.icon(root, "", 50, H / 2, 72)
 				local round = Instance.new("UICorner")
@@ -156,8 +160,8 @@ function SocialBanner.init()
 				line(73, string.upper(name), 16, Color3.fromRGB(255, 232, 90))
 				local button = Menu.button(root, "shopBuy", 388, 12, 160, 72, 12, buy, true)
 				local face = button:FindFirstChild("Face") or button
-				local top = Menu.label(face, 80, 20, "GET IT TOO", 17)
-				top.TextColor3 = Color3.new(1, 1, 1)
+				local upper = Menu.label(face, 80, 20, "GET IT TOO", 17)
+				upper.TextColor3 = Color3.new(1, 1, 1)
 				local bottom = Menu.label(face, 80, 48, `{Style.Robux} {price}`, 20)
 				bottom.TextColor3 = Color3.new(1, 1, 1)
 				OfferFx.enter(root, scale.Scale)

@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MachineFxConfig = require(Shared.Config.MachineFxConfig)
 local MachineMotion = require(Shared.Logic.MachineMotion)
+local ViewCone = require(Shared.Logic.ViewCone)
 
 local MachineFx = {}
 
@@ -18,7 +19,27 @@ local cfg = MachineFxConfig
 local cannon = cfg.Cannon :: MachineMotion.Cannon
 
 type Item = { Part: BasePart, Rel: CFrame, Size: Vector3, Transparency: number }
-type Machine = { Model: Model, Pivot: CFrame, Items: { [string]: Item } }
+type Machine = { Model: Model, Pivot: CFrame, Center: Vector3, Radius: number, Items: { [string]: Item } }
+
+local PARTICLES, LENSES, RINGS = {}, {}, {} -- nomes prontos: montar texto a cada quadro gerava lixo
+for i = 0, 15 do
+	PARTICLES[i] = "Anim_Particle_" .. i
+end
+for c = 0, 3 do
+	LENSES[c] = "Anim_Lens_" .. c
+	RINGS[c] = {}
+	for j = 0, 2 do
+		RINGS[c][j] = `Anim_Ring_{c}_{j}`
+	end
+end
+
+-- peças movidas de uma vez só no fim de cada máquina
+local parts: { BasePart } = {}
+local frames: { CFrame } = {}
+local function move(part: BasePart, frame: CFrame)
+	table.insert(parts, part)
+	table.insert(frames, frame)
+end
 
 local machines: { Machine } = {}
 
@@ -44,7 +65,10 @@ local function attach(model: Instance)
 			}
 		end
 	end
-	table.insert(machines, { Model = model, Pivot = pivot, Items = items })
+	local box, size = model:GetBoundingBox()
+	-- folga: os anéis saem um pouco além dos canhões
+	local radius = size.Magnitude / 2 * 1.2
+	table.insert(machines, { Model = model, Pivot = pivot, Center = box.Position, Radius = radius, Items = items })
 end
 
 local function detach(model: Instance)
@@ -57,15 +81,17 @@ end
 
 local function spinAbout(item: Item, pivot: CFrame, angle: number)
 	-- gira em torno do eixo vertical que passa pelo centro da máquina
-	item.Part.CFrame = pivot * CFrame.Angles(0, angle, 0) * item.Rel
+	move(item.Part, pivot * CFrame.Angles(0, angle, 0) * item.Rel)
 end
 
 local function spinOwn(item: Item, pivot: CFrame, angle: number)
 	-- gira em torno do eixo vertical que passa pelo centro da própria peça
-	item.Part.CFrame = pivot * CFrame.new(item.Rel.Position) * CFrame.Angles(0, angle, 0) * item.Rel.Rotation
+	move(item.Part, pivot * CFrame.new(item.Rel.Position) * CFrame.Angles(0, angle, 0) * item.Rel.Rotation)
 end
 
 local function update(m: Machine, t: number)
+	table.clear(parts)
+	table.clear(frames)
 	local items, pivot = m.Items, m.Pivot
 	local turn = 2 * math.pi
 	local spin: { [string]: number } = cfg.Spin :: any
@@ -93,34 +119,41 @@ local function update(m: Machine, t: number)
 	-- partículas orbitando, piscando e subindo
 	local orbit = t * spin.Orbit * turn
 	for i = 0, 15 do
-		local item = items["Anim_Particle_" .. i]
+		local item = items[PARTICLES[i]]
 		if item then
 			local k = MachineMotion.tri(t / cfg.Particle.Period + (i * 7 % 40) / 40)
-			item.Part.CFrame = pivot * CFrame.new(0, cfg.Particle.Bob * k, 0) * CFrame.Angles(0, orbit, 0) * item.Rel
+			move(item.Part, pivot * CFrame.new(0, cfg.Particle.Bob * k, 0) * CFrame.Angles(0, orbit, 0) * item.Rel)
 			item.Part.Size = item.Size * (1 + cfg.Particle.Grow * k)
 		end
 	end
 	-- canhões: lente pisca e 3 anéis saem em sequência
 	local flash = MachineMotion.lensScale(cannon, t)
 	for c = 0, 3 do
-		local lens = items["Anim_Lens_" .. c]
+		local lens = items[LENSES[c]]
 		if lens then
 			lens.Part.Size = lens.Size * flash
 		end
-		local first, last = items[`Anim_Ring_{c}_0`], items[`Anim_Ring_{c}_2`]
+		local first, last = items[RINGS[c][0]], items[RINGS[c][2]]
 		if first and last then
 			local a, b = first.Rel.Position, last.Rel.Position
 			for j = 0, 2 do
-				local ring = items[`Anim_Ring_{c}_{j}`]
+				local ring = items[RINGS[c][j]]
 				if ring then
 					local u = MachineMotion.ringProgress(cannon, t, j)
 					local at = a + (b - a) * MachineMotion.ringLerp(cannon, 0, 1, u)
-					ring.Part.CFrame = pivot * CFrame.new(at) * ring.Rel.Rotation
+					move(ring.Part, pivot * CFrame.new(at) * ring.Rel.Rotation)
 					ring.Part.Size = ring.Size * MachineMotion.ringScale(cannon, u)
 				end
 			end
 		end
 	end
+	Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- perto o bastante e dentro da tela (a pose depende só do relógio: parar fora da tela não deixa salto)
+local function shown(m: Machine, camera: Camera): boolean
+	return (camera.CFrame.Position - m.Pivot.Position).Magnitude <= cfg.Range
+		and not ViewCone.hides(camera, m.Center, m.Radius)
 end
 
 function MachineFx.init()
@@ -136,7 +169,7 @@ function MachineFx.init()
 		local camera = Workspace.CurrentCamera
 		local t = os.clock()
 		for _, m in machines do
-			if camera == nil or (camera.CFrame.Position - m.Pivot.Position).Magnitude <= cfg.Range then
+			if camera == nil or shown(m, camera) then
 				update(m, t)
 			end
 		end

@@ -1,9 +1,10 @@
 --!strict
 -- PvP entre tornados (o servidor decide tudo). Números em Config/PvpConfig, fórmulas em Logic/Pvp.
 --   * Vida própria (atributos Hp/MaxHp; não usa a vida do Humanoid) que regenera fora de combate.
---   * PULL (clique; antes BLAST): PullCharge ao apertar marca a hora do servidor; Burst ao soltar puxa o que está
---     no cone à frente e, PullSeconds depois, solta a micro explosão (dano em tornados e construções). Carga, alcance,
---     recarga e quem é puxado: tudo no servidor (Logic/Pvp: pullCharge, pullPower, canPullPlayer, pullStuds).
+--   * PULL (clique; antes BLAST): círculo em volta do tornado. PullCharge ao apertar marca a hora do servidor (atributo
+--     PullHold, os clientes desenham por ele); enquanto segura, cada tique puxa e dá um pouco de dano (holdTick); Burst ao
+--     soltar puxa e, PullSeconds depois, solta a micro explosão. Carga, alcance, recarga e quem é puxado: tudo no
+--     servidor (Logic/Pvp: pullCharge, pullReach, burstHits, canPullPlayer, pullStuds).
 --   * Skills (Q) ficam no SkillService, que usa PvpService.knock para mover outros jogadores.
 --   * Derrota por jogador: perde DeathXpLoss do XP da barra (nunca nível). O tornado se dispersa, recompõe e ganha escudo de
 --     Shield.Spawn s (ShieldUntil, hora do servidor); protegido não ataca jogadores. Recompensa: ver PvpReward.
@@ -25,6 +26,7 @@ local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
+local OrbService = require(script.Parent.OrbService)
 local Leaderboards = require(script.Parent.Parent.Leaderboards)
 local ReviveState = require(script.Parent.Parent.ReviveState)
 local PlayerData = require(script.Parent.Parent.PlayerData)
@@ -276,6 +278,87 @@ function PvpService.knock(victim: Player, attacker: Player, vx: number, vz: numb
 	return false
 end
 
+-- Começo da carga (nil = soltou). O atributo leva a hora para os clientes (PullFx, CrowdClient).
+local function setCharge(player: Player, at: number?)
+	states[player].ChargeAt = at
+	player:SetAttribute("PullHold", at)
+end
+
+-- Puxa os tornados iguais ou menores do círculo (curto, com `immune` segundos de pausa); os maiores não se mexem.
+local function pullPlayers(player: Player, pos: Vector3, charge: number, immune: number)
+	if evolving(player) then
+		return
+	end
+	local t, level = now(), levelOf(player)
+	local radius = Tornado.radius(tcfg, level)
+	for _, other in Players:GetPlayers() do
+		local r = if other ~= player then rootOf(other) else nil
+		local otherState = states[other]
+		if r == nil or otherState == nil then
+			continue
+		end
+		local ox, oz = r.Position.X - pos.X, r.Position.Z - pos.Z
+		local dist = math.sqrt(ox * ox + oz * oz)
+		local victimRadius = Tornado.radius(tcfg, levelOf(other))
+		if
+			dist > 1e-3
+			and Pvp.burstHits(pcfg, pos.X, pos.Z, r.Position.X, r.Position.Z, radius, victimRadius, charge)
+			and Pvp.canPullPlayer(level, levelOf(other), otherState.PullImmuneUntil - t)
+		then
+			local speed = Pvp.pullStuds(pcfg, dist, radius) / pcfg.Pull.PullSeconds
+			if
+				speed > 0
+				and PvpService.knock(other, player, -ox / dist * speed, -oz / dist * speed, pcfg.Pull.PullSeconds)
+			then
+				otherState.PullImmuneUntil = t + immune -- só gasta a imunidade se puxou
+			end
+		end
+	end
+end
+
+-- Dano do PULL no círculo: tornados (hpShare da vida máxima de quem ataca), construções (`seconds` do dano passivo) e orbs.
+local function hitAround(player: Player, pos: Vector3, charge: number, hpShare: number, seconds: number, orbs: number)
+	local level = levelOf(player)
+	local radius = Tornado.radius(tcfg, level)
+	local reach = Pvp.pullReach(pcfg, radius, charge, true)
+	for _, other in Players:GetPlayers() do
+		local r = if other ~= player then rootOf(other) else nil
+		if
+			r
+			and Pvp.burstHits(
+				pcfg,
+				pos.X,
+				pos.Z,
+				r.Position.X,
+				r.Position.Z,
+				radius,
+				Tornado.radius(tcfg, levelOf(other)),
+				charge
+			)
+		then
+			damage(other, player, hpShare * Pvp.maxHp(pcfg, level))
+		end
+	end
+	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+	local windBlast = (player:GetAttribute("WindBlast") :: number?) or 0
+	TornadoService.hitCity(player, pos.X, pos.Z, reach, Tornado.dps(tcfg, level, rebirths) * seconds * (1 + windBlast))
+	OrbService.pull(player, function(ox, oz)
+		return (ox - pos.X) ^ 2 + (oz - pos.Z) ^ 2 <= reach * reach
+	end, orbs)
+end
+
+-- Um tique segurando o PULL há `held` segundos.
+local function holdTick(player: Player, held: number, dt: number)
+	local root = rootOf(player)
+	if root == nil then
+		return
+	end
+	local hold = pcfg.Pull.Hold
+	local charge = Pvp.pullCharge(pcfg, held)
+	pullPlayers(player, root.Position, charge, hold.ImmuneSeconds)
+	hitAround(player, root.Position, charge, hold.HpShare * dt, hold.City * dt, hold.Orbs)
+end
+
 local nextPrune = 0
 
 local function step(dt: number)
@@ -285,16 +368,21 @@ local function step(dt: number)
 		PvpReward.prune(ledger, t)
 	end
 	for _, player in Players:GetPlayers() do
+		local chargeAt = states[player].ChargeAt
+		if chargeAt and (not alive(player) or t - chargeAt > pcfg.Pull.MaxCharging) then
+			-- morreu, ou soltar nunca chegou: não puxa para sempre, e paga a recarga
+			setCharge(player, nil)
+			states[player].NextBurst = t + pcfg.Burst.Cooldown
+			chargeAt = nil
+		end
 		if not alive(player) then
 			continue
 		end
-		local chargeAt = states[player].ChargeAt
-		if chargeAt and t - chargeAt > pcfg.Pull.MaxCharging then -- soltar nunca chegou: não fica lento para sempre
-			states[player].ChargeAt = nil
-			chargeAt = nil
-		end
 		-- lento só depois de SlowAfter segurando (Logic/Pvp.pullSpeed); toque rápido nunca chega a isso
 		setCharging(player, chargeAt ~= nil and Pvp.pullSpeed(pcfg, t - chargeAt) < 1)
+		if chargeAt and Pvp.pullHolding(pcfg, t - chargeAt) then
+			holdTick(player, t - chargeAt, math.min(dt, 0.5))
+		end
 		local hp = player:GetAttribute("Hp") :: number
 		local elapsed = t - states[player].LastHit
 		local healed = Pvp.regen(pcfg, hp, maxHpOf(player, levelOf(player)), elapsed, dt)
@@ -309,42 +397,21 @@ local function onPullCharge(player: Player)
 	if state == nil or not alive(player) or state.ChargeAt ~= nil then
 		return
 	end
-	state.ChargeAt = math.max(now(), state.NextBurst) -- apertou na recarga: a carga só conta quando ela acaba
+	setCharge(player, math.max(now(), state.NextBurst)) -- apertou na recarga: a carga só conta quando ela acaba
 end
 
--- Micro explosão do PULL: dano em tornados no cone e nas construções à frente (igual ao antigo BLAST x dmgMult).
-local function explode(player: Player, x: number, z: number, reachMult: number, dmgMult: number)
+-- Micro explosão do PULL ao soltar: o golpe base em volta do tornado, no alcance da carga.
+local function explode(player: Player, charge: number)
 	local root = rootOf(player)
 	if root == nil or not alive(player) then
 		return
 	end
-	local level = levelOf(player)
-	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
-	local radius = Tornado.radius(tcfg, level)
-	local reach = (radius * pcfg.Burst.Reach + pcfg.Burst.ReachExtra) * reachMult
 	local pos = root.Position
-	local hit = pcfg.Burst.HpShare * Pvp.maxHp(pcfg, level) * dmgMult
-	for _, other in Players:GetPlayers() do
-		local r = if other ~= player then rootOf(other) else nil
-		local victimRadius = Tornado.radius(tcfg, levelOf(other))
-		if
-			r and Pvp.burstHits(pcfg, pos.X, pos.Z, x, z, r.Position.X, r.Position.Z, radius, victimRadius, reachMult)
-		then
-			damage(other, player, hit)
-		end
-	end
-	local half = reach * 0.5
-	local windBlast = (player:GetAttribute("WindBlast") :: number?) or 0
-	TornadoService.hitCity(
-		player,
-		pos.X + x * half,
-		pos.Z + z * half,
-		half,
-		Tornado.dps(tcfg, level, rebirths) * pcfg.Burst.CitySeconds * dmgMult * (1 + windBlast)
-	)
-	if windBlast > 0 then -- Sorveteria: a explosão solta bolas de sorvete
+	hitAround(player, pos, charge, pcfg.Burst.HpShare, pcfg.Burst.CitySeconds, pcfg.Pull.Orbs)
+	if ((player:GetAttribute("WindBlast") :: number?) or 0) > 0 then -- Sorveteria: a explosão solta bolas de sorvete
+		local half = Pvp.pullReach(pcfg, Tornado.radius(tcfg, levelOf(player)), charge, true) * 0.5
 		Remotes.unreliable(Remotes.Names.Unreliable.WindFx)
-			:FireAllClients(player.UserId, "IceCreamStand", pos.X + x * half, pos.Z + z * half, half)
+			:FireAllClients(player.UserId, "IceCreamStand", pos.X, pos.Z, half)
 	end
 end
 
@@ -355,7 +422,7 @@ local function onBurst(player: Player, dx: any, dz: any)
 	end
 	local t = now()
 	local chargeAt = state.ChargeAt
-	state.ChargeAt = nil
+	setCharge(player, nil)
 	setCharging(player, false)
 	if not alive(player) or t < state.NextBurst then
 		return
@@ -375,57 +442,10 @@ local function onBurst(player: Player, dx: any, dz: any)
 	end
 	-- carga pela hora do SERVIDOR (sem PullCharge = toque); Logic limita ao máximo
 	local charge = Pvp.pullCharge(pcfg, if chargeAt then t - chargeAt else 0)
-	local reachMult, dmgMult = Pvp.pullPower(pcfg, charge)
-	local level = levelOf(player)
-	local radius = Tornado.radius(tcfg, level)
-	local pos = root.Position
-	-- fase 1: puxa tornados iguais ou menores (curto, com imunidade); maiores só levam a explosão
-	if not evolving(player) then
-		for _, other in Players:GetPlayers() do
-			local r = if other ~= player then rootOf(other) else nil
-			local otherState = if other ~= player then states[other] else nil
-			if r and otherState then
-				local victimRadius = Tornado.radius(tcfg, levelOf(other))
-				local ox, oz = r.Position.X - pos.X, r.Position.Z - pos.Z
-				local dist = math.sqrt(ox * ox + oz * oz)
-				if
-					dist > 1e-3
-					and Pvp.burstHits(
-						pcfg,
-						pos.X,
-						pos.Z,
-						x,
-						z,
-						r.Position.X,
-						r.Position.Z,
-						radius,
-						victimRadius,
-						reachMult
-					)
-					and Pvp.canPullPlayer(level, levelOf(other), otherState.PullImmuneUntil - t)
-				then
-					local studs = Pvp.pullStuds(pcfg, dist, radius)
-					if studs > 0 then
-						local speed = studs / pcfg.Pull.PullSeconds
-						if
-							PvpService.knock(
-								other,
-								player,
-								-ox / dist * speed,
-								-oz / dist * speed,
-								pcfg.Pull.PullSeconds
-							)
-						then
-							otherState.PullImmuneUntil = t + pcfg.Pull.ImmuneSeconds -- só gasta a imunidade se puxou
-						end
-					end
-				end
-			end
-		end
-	end
+	-- fase 1: puxa; fase 2: micro explosão
+	pullPlayers(player, root.Position, charge, pcfg.Pull.ImmuneSeconds)
 	Remotes.unreliable(Remotes.Names.Unreliable.BurstFx):FireAllClients(player.UserId, x, z, charge)
-	-- fase 2: micro explosão depois do puxão
-	task.delay(pcfg.Pull.PullSeconds, explode, player, x, z, reachMult, dmgMult)
+	task.delay(pcfg.Pull.PullSeconds, explode, player, charge)
 end
 
 local function onPlayer(player: Player)
@@ -449,7 +469,7 @@ local function onPlayer(player: Player)
 			task.delay(pcfg.Shield.LoadMax, onLoaded, player)
 		end
 		states[player].LastHit = -math.huge
-		states[player].ChargeAt = nil -- renasceu: solta a carga (e a lentidão)
+		setCharge(player, nil) -- renasceu: solta a carga (e a lentidão)
 		setCharging(player, false)
 		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 		humanoid.Died:Once(function()

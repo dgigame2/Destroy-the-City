@@ -408,6 +408,11 @@ return function(t)
 		t.equal(table.find(first, g.Ids[cfg.GoalCount + 1]), nil)
 		t.equal(Retention.fill(cfg, g, cfg.GoalCount, 7), false) -- VIP acabou: fill não tira
 		t.equal(#Retention.sanitize(cfg, g).Ids, cfg.GoalCount + 1)
+		-- a 4ª quest (VIP) cabe no limite do remote e paga
+		local last = Retention.goalCount(cfg, 1)
+		t.truthy(last <= Retention.maxGoals(cfg))
+		g.Progress[last] = Retention.targetAt(g, last, Retention.find(cfg, g.Ids[last]) :: any)
+		t.truthy((Retention.claimGoal(cfg, g, last, last, 7, 1)))
 	end)
 
 	t.test("login VIP: multiplicador vai para a UI", function()

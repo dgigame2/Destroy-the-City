@@ -56,6 +56,24 @@ function UiLayout.place(w: number, h: number, c: UiConfig, desktop: boolean?): L
 	return { Scale = s, Toast = toast, Popup = popup }
 end
 
+-- Escala para a janela ocupar `target` da largura da tela (PC e celular se encontram no meio, 27/12). Cresce só até
+-- caber; encolhe só até `floor` (texto 12 px e toque 44 px).
+function UiLayout.span(
+	scale: number,
+	w: number,
+	h: number,
+	areaW: number,
+	areaH: number,
+	target: number,
+	floor: number
+): number
+	local wanted = target * areaW / w
+	if wanted > scale then
+		return math.max(scale, math.min(wanted, (areaW - 16) / w, (areaH - 16) / h))
+	end
+	return math.max(wanted, math.min(scale, floor))
+end
+
 -- Encolhe uma escala/medida por `factor` sem passar do piso; quem já estava abaixo do piso fica como estava.
 function UiLayout.shrink(value: number, factor: number, floor: number?): number
 	return math.max(value * factor, math.min(value, floor or 0))
@@ -138,7 +156,8 @@ function UiLayout.hudDock(
 	touch: boolean,
 	c: any,
 	insetTop: number?,
-	screenHeight: number?
+	screenHeight: number?,
+	reserve: number? -- celular deitado: px livres em cima do bloco (FREE SKIN em cima do SHOP)
 )
 	local cell = c.Cell
 	local over = c.MenuTop
@@ -169,6 +188,10 @@ function UiLayout.hudDock(
 			else h - (if math.min(w, fullH) > c.LargeTouchBelow then c.StickVisual * 2 else c.StickVisual) - c.MobileGap
 		local k = math.max(0.01, math.min(wanted, (w - c.MobileGap * 2) / grid.W, (zoneTop - startTop) / columnH))
 		k = UiLayout.shrink(k, c.MenuShrink or 1, c.MenuTouchFloor)
+		if reserve and not portrait then
+			startTop = math.max(startTop, reserve)
+			k = math.max(0.01, math.min(k, (zoneTop - startTop) / columnH))
+		end
 		local blockH = columnH * k
 		local dockTop = if portrait
 			then startTop
@@ -205,6 +228,21 @@ function UiLayout.hudDock(
 		Horizontal = false,
 		Cols = 2,
 	}
+end
+
+-- Celular deitado: o canto de cima à esquerda, entre os botões do Roblox e o bloco do menu (`blockTop`). A FREE SKIN fica
+-- em cima do SHOP e as moedas em cima dela (Row); sem altura para as duas, as moedas vão para a direita da FREE SKIN.
+function UiLayout.leftTop(
+	blockTop: number,
+	coinH: number,
+	want: number,
+	min: number
+): { Row: boolean, Y: number, H: number }
+	local room = blockTop - coinH - 2
+	if room >= min then
+		return { Row = true, Y = coinH, H = math.min(want, room) }
+	end
+	return { Row = false, Y = -2, H = math.max(1, math.min(want, blockTop)) }
 end
 
 function UiLayout.intersects(a: Rect, b: Rect, gap: number?): boolean

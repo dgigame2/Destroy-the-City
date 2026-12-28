@@ -14,4 +14,12 @@ function ViewCone.outside(cos: number, depth: number, distance: number, size: nu
 	return distance > size and depth + size < distance * cos
 end
 
+-- A esfera (center, radius) está toda fora da tela desta câmera? (10 graus de folga)
+function ViewCone.hides(camera: Camera, center: Vector3, radius: number): boolean
+	local to = center - camera.CFrame.Position
+	local view = camera.ViewportSize
+	local cone = ViewCone.cos(camera.FieldOfView, view.X, view.Y, 10)
+	return ViewCone.outside(cone, to:Dot(camera.CFrame.LookVector), to.Magnitude, radius)
+end
+
 return ViewCone

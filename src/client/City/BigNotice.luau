@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local C = require(Shared.Config.OrbConfig).Notice
 local Icons = require(Shared.Config.UiConfig).BuffHud.Icons
 
+local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
 local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 
@@ -88,20 +89,35 @@ local function scaleNow(): number
 	return math.clamp((if camera then camera.ViewportSize.Y else 720) / 720, C.MinScale, C.MaxScale)
 end
 
--- Altura do cartão grande: C.CardY, ou logo abaixo do FREE SKIN quando ele está no caminho (celular).
+-- Altura do cartão grande: C.CardY, ou abaixo do EVOLVE e do FREE SKIN quando estão no caminho (celular).
 local function newsY(): number
 	local menu = localPlayer.PlayerGui:FindFirstChild("MenuButtons")
 	local badge = menu and menu:FindFirstChild("FreeSkin", true)
 	local origin = newsCard and newsCard.Root.Parent
+	local y = C.CardY
+	if origin and origin:IsA("ScreenGui") then
+		y = math.max(y, (HudFx.belowXp(origin) + C.NewsH * scaleNow() / 2) / origin.AbsoluteSize.Y)
+	end
+	-- nome da região e faixa da orb ficam no mesmo lugar: o cartão desce para baixo deles enquanto estão na tela
+	if origin and origin:IsA("ScreenGui") then
+		for gui, child in { RegionBanner = "Banner", OrbStrip = "Strip" } do
+			local holder = localPlayer.PlayerGui:FindFirstChild(gui)
+			local piece = holder and holder:FindFirstChild(child)
+			if piece and piece:IsA("GuiObject") and piece.Visible and (holder :: ScreenGui).Enabled then
+				local bottom = piece.AbsolutePosition.Y + piece.AbsoluteSize.Y - origin.AbsolutePosition.Y
+				y = math.max(y, (bottom + C.NewsH * scaleNow() / 2) / origin.AbsoluteSize.Y)
+			end
+		end
+	end
 	if badge and badge:IsA("GuiObject") and badge.Visible and origin and origin:IsA("ScreenGui") then
 		local view, k = origin.AbsoluteSize, scaleNow()
 		local at = badge.AbsolutePosition - origin.AbsolutePosition
 		local half = C.NewsW * k / 2
 		if at.X < view.X / 2 + half and at.X + badge.AbsoluteSize.X > view.X / 2 - half then
-			return math.max(C.CardY, (at.Y + badge.AbsoluteSize.Y * 1.12 + C.NewsH * k / 2) / view.Y)
+			return math.max(y, (at.Y + badge.AbsoluteSize.Y * 1.12 + C.NewsH * k / 2) / view.Y)
 		end
 	end
-	return C.CardY
+	return y
 end
 
 -- Mostra o cartão por `seconds`; no fim ele sobe para `goal` (Y na tela) encolhendo e some.

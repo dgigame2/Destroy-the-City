@@ -335,7 +335,7 @@ add("perk", function(player, arg)
 	end
 	for _, product in ProductConfig do
 		if product.Key == arg then
-			local text = Grants.give(player, product.Grant, product.Icon)
+			local text = Grants.give(player, product.Grant, product.Icon, nil, product.Key)
 			return if text == "" then "Failed" else text
 		end
 	end
@@ -367,6 +367,11 @@ add("daily", function(player, arg)
 		w.LoginDay = -1
 	end
 	return `Daily reset: claimed day {WindService.claimLogin(player) or "?"}`
+end)
+
+add("sprinttrial", function(player)
+	PerkService.resetSprintTrial(player)
+	return "Free sprint offer is ready. Press ESC."
 end)
 
 add("skiptutorial", function(player)

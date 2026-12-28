@@ -65,5 +65,6 @@ require(script.City.RebirthGuide).init() -- depois do 1º rebirth: OBJECTS, caix
 require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
 require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
 require(script.City.CrateStrip).init() -- faixa dos últimos objetos ganhos (caixas), acima do SPRINT
+require(script.City.SprintTrial).init() -- SPRINT grátis: faixa com CLAIM quando o jogador abre o ESC
 require(script.City.SprintButton).init() -- botão SPRINT (liga/desliga ou compra) acima de PULL/SKILL
 require(script.City.MachineFx).init() -- Máquina Climática da praça: funil, partículas, core e anéis dos canhões

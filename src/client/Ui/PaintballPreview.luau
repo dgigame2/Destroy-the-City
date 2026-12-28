@@ -8,7 +8,7 @@ local TornadoSkins = require(Shared:WaitForChild("Logic"):WaitForChild("TornadoS
 
 local SkinSizing = require(Shared:WaitForChild("Logic"):WaitForChild("SkinSizing"))
 local VisualModels = require(script.Parent.Parent.City.VisualModels)
-local Menu = require(script.Parent.Menu)
+local SkinZoom = require(script.Parent.SkinZoom)
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -83,9 +83,9 @@ local function fitCamera(camera: Camera, radius: number, normalSize: number?)
 	camera.Focus = CFrame.identity
 end
 
--- matchSkins: mesmo enquadramento das outras skins (menu SKINS). Sem static nem matchSkins, arrastar gira; + / -, roda e pinça dão zoom.
+-- matchSkins: mesmo enquadramento das outras skins (menu SKINS). Sem static nem matchSkins, arrastar gira; roda e pinça dão zoom.
 function PaintballPreview.new(
-	host: Frame,
+	host: GuiObject,
 	x: number,
 	y: number,
 	w: number,
@@ -174,43 +174,21 @@ function PaintballPreview.new(
 
 	-- arrastar para os lados gira a câmera em volta do tornado (o balanço automático para até trocar de forma)
 	local drags: { RBXScriptConnection } = {}
-	local zoom = 1
-	local function setZoom(value: number)
+	local resetZoom: () -> () = function() end
+	local function setZoom(zoom: number)
 		local camera, origin = activeCamera, home
 		if not camera or not origin then
 			return
 		end
 		stopOrbit()
-		zoom = math.clamp(value, 0.8, 2.5)
 		camera.CFrame = CFrame.lookAt(camera.CFrame.Position.Unit * (origin.Position.Magnitude / zoom), Vector3.zero)
 	end
 	if not static and not matchSkins then
 		local drag: InputObject? = nil
 		local lastX = 0
 		root.Active = true
-		for i, sign in { "-", "+" } do
-			local factor = if sign == "+" then 1.25 else 0.8
-			local button = Menu.button(root, "cyan", w - 104 + (i - 1) * 50, h - 50, 44, 44, 10, function()
-				setZoom(zoom * factor)
-			end)
-			button.Name = if sign == "+" then "ZoomIn" else "ZoomOut"
-			button.ZIndex = root.ZIndex + 2
-			Menu.label(button, 22, Menu.mid(44), sign, 24).ZIndex = root.ZIndex + 3
-		end
-		root.MouseWheelForward:Connect(function()
-			setZoom(zoom * 1.12)
-		end)
-		root.MouseWheelBackward:Connect(function()
-			setZoom(zoom / 1.12)
-		end)
-		local pinchStart = 1
-		root.TouchPinch:Connect(function(_, scale, _, state)
+		resetZoom = SkinZoom.bind(root, setZoom, nil, function()
 			drag = nil -- dois dedos: não girar junto
-			if state == Enum.UserInputState.Begin then
-				pinchStart = zoom
-			else
-				setZoom(pinchStart * scale)
-			end
 		end)
 		root.InputBegan:Connect(function(input)
 			local kind = input.UserInputType
@@ -341,7 +319,7 @@ function PaintballPreview.new(
 		activeCamera = camera
 		activeForm = form
 		home = camera.CFrame
-		zoom = 1
+		resetZoom()
 		animate()
 
 		root:SetAttribute("Form", form)

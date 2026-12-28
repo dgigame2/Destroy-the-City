@@ -92,7 +92,7 @@ local function hide(state: State)
 	end
 end
 
-function Outline.update(state: State, center: Vector3, radius: number, opacity: number)
+function Outline.update(state: State, center: Vector3, radius: number, opacity: number, bold: number?)
 	if not state.Alive then
 		return
 	end
@@ -111,7 +111,7 @@ function Outline.update(state: State, center: Vector3, radius: number, opacity: 
 	end
 	local points = state.Directions
 	local origin = center + Vector3.new(0, 0.16, 0)
-	local thickness = math.clamp(size.Y * 0.004, 2.4, 4.8)
+	local thickness = math.clamp(size.Y * 0.004, 2.4, 4.8) * (bold or 1)
 	local wa = origin + points[#points] * radius
 	local pa = camera:WorldToViewportPoint(wa)
 	for i, line in state.Lines do
@@ -141,6 +141,39 @@ function Outline.update(state: State, center: Vector3, radius: number, opacity: 
 		line.BackgroundTransparency = 1 - math.clamp(opacity, 0, 1)
 		line.Visible = true
 	end
+end
+
+-- Faixa com pontas redondas de `from` a `to` (iguais = círculo): refaz os pontos e desenha como o círculo.
+function Outline.lane(state: State, from: Vector3, to: Vector3, radius: number, opacity: number)
+	local half = Vector3.new(to.X - from.X, 0, to.Z - from.Z) / 2
+	local angle = math.atan2(half.Z, half.X)
+	local count = #state.Directions
+	for i = 1, count do
+		local a = (i - 0.5) * TAU / count - math.pi / 2 -- a 1ª metade fica na ponta de `to`
+		local cap = if i <= count / 2 then half else -half
+		state.Directions[i] = cap + Vector3.new(math.cos(a + angle), 0, math.sin(a + angle)) * radius
+	end
+	Outline.update(state, from + half, 1, opacity, 2) -- lição da skill: linha grossa, o foco escurece a tela
+end
+
+-- Cone (PULL): ponta em `center`, arco no alcance. direction = vetor unitário no chão; minDot = cosseno da meia abertura.
+function Outline.sector(
+	state: State,
+	center: Vector3,
+	direction: Vector3,
+	reach: number,
+	minDot: number,
+	opacity: number
+)
+	local half = math.acos(minDot)
+	local facing = math.atan2(direction.Z, direction.X)
+	local count = #state.Directions
+	state.Directions[1] = Vector3.zero
+	for i = 2, count do
+		local a = facing - half + (i - 2) / (count - 2) * 2 * half
+		state.Directions[i] = Vector3.new(math.cos(a), 0, math.sin(a))
+	end
+	Outline.update(state, center, reach, opacity, 2)
 end
 
 function Outline.destroy(state: State)

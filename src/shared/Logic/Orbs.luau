@@ -76,6 +76,23 @@ function Orbs.takeUpTo(
 	end)
 end
 
+-- PULL: até `limit` orbs que `inside` aceita (posição da orb), menos os tipos em `skip`. Devolve ids e tipos.
+function Orbs.takeWhere(
+	field: Field,
+	inside: (number, number) -> boolean,
+	skip: { [number]: boolean },
+	limit: number
+): ({ number }, { number })
+	local n = 0
+	return removeWhere(field, function(id)
+		if n >= limit or skip[field.Tier[id]] or not inside(field.X[id], field.Z[id]) then
+			return true
+		end
+		n += 1
+		return false
+	end)
+end
+
 -- Tira UMA orb pelo id (Storm Orb que ninguém pegou). Devolve se existia.
 function Orbs.remove(field: Field, id: number): boolean
 	if field.X[id] == nil then

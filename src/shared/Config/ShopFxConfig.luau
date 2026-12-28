@@ -20,6 +20,10 @@ return table.freeze({
 	}),
 	-- rolagem: só ajusta depois de Quiet s parada e se faltar no máximo Near (fração da página)
 	Scroll = table.freeze({ Quiet = 0.3, Near = 0.1, Time = 0.22 }),
+	-- barra de rolagem: trilho com contorno à direita dos cartões (X = borda esquerda na janela); Hit = largura que aceita
+	-- clique e arrasto; Min = altura mínima da barra (fração do trilho)
+	Zoom = table.freeze({ Min = 0.8, Max = 2.5, Wheel = 1.12 }), -- prévia de skin: roda e pinça (client/Ui/SkinZoom)
+	Rail = table.freeze({ X = 632, W = 17, Pad = 3, Stroke = 3, Hit = 36, Min = 0.2, Color = "23262F" }),
 	Header = table.freeze({
 		Tile = 28, -- igual ao TileSize de Style.studs
 		Drift = 7,

@@ -54,8 +54,8 @@ function Grants.handles(kind: string): boolean
 	return BUILTIN[kind] == true or handlers[kind] ~= nil
 end
 
-local function notify(player: Player, text: string, icon: string, bought: boolean)
-	Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, text, icon, bought)
+local function notify(player: Player, text: string, icon: string, bought: boolean, key: string?, how: string?)
+	Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, text, icon, bought, key, how)
 end
 
 -- Banner para os OUTROS jogadores: "fulano just bought X" (Logic/SocialOffer filtra o que não aparece).
@@ -228,7 +228,8 @@ end
 
 -- Entrega um prêmio genérico e avisa o jogador. Retorna o texto mostrado.
 -- `robux` = Robux gasto (recibo): a compensação em Scrap fica proporcional a ele.
-function Grants.give(player: Player, reward: Reward, icon: string?, robux: number?): string
+-- `key` = produto da animação de compra; `how` = "buy" (recibo) ou "gift" (chegou de presente), ver Ui/PurchaseFx.
+function Grants.give(player: Player, reward: Reward, icon: string?, robux: number?, key: string?, how: string?): string
 	spent = robux
 	local ok, result = pcall(Grants.deliver, player, reward)
 	spent = nil
@@ -236,9 +237,9 @@ function Grants.give(player: Player, reward: Reward, icon: string?, robux: numbe
 		error(result, 0) -- o StoreService trata (não confirma a compra)
 	end
 	local text = result :: string
-	if text ~= "" and reward.Kind ~= "OpCrate" then -- a OP mostra os prêmios na própria abertura
+	if text ~= "" and (key or reward.Kind ~= "OpCrate") then -- a OP mostra os prêmios na própria abertura
 		-- à parte: o aviso nunca dá erro nem espera no meio de uma entrega (compra com Robux marca o recibo logo depois)
-		task.spawn(notify, player, "+ " .. text, icon or "🎁", icon ~= nil) -- com ícone = veio da loja
+		task.spawn(notify, player, "+ " .. text, icon or "🎁", icon ~= nil, key, how) -- com ícone = veio da loja
 	end
 	return text
 end

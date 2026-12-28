@@ -133,7 +133,7 @@ return function(t)
 			Skill = true,
 			ScrapPerKill = true,
 			ScrapIncome = true,
-			Pressure = true,
+			Active = true,
 			ClutchHeal = true,
 		}
 		for _, object in cfg.Objects do
@@ -195,14 +195,73 @@ return function(t)
 		local data = Wind.new(cfg)
 		Wind.addCopy(cfg, data, "Car")
 		Wind.addCopy(cfg, data, "Cone")
-		t.equal((Wind.equip(data, "Car")), true)
-		t.equal((Wind.equip(data, "Cone")), true) -- slot cheio: troca Car por Cone
+		t.equal((Wind.equip(cfg, data, "Car")), true)
+		t.equal((Wind.equip(cfg, data, "Cone")), true) -- slot cheio: troca Car por Cone
 		t.equal(data.Equipped[1], "Cone")
 		t.equal(#data.Equipped, 1)
 		data.Slots = 2
-		t.equal((Wind.equip(data, "Car")), true)
-		t.equal((Wind.equip(data, "Car")), true) -- equipar de novo tira
+		t.equal((Wind.equip(cfg, data, "Car")), true)
+		t.equal((Wind.equip(cfg, data, "Car")), true) -- equipar de novo tira
 		t.equal(#data.Equipped, 1)
+	end)
+
+	t.test("skill de objeto (G): uma por caixa e só um equipado por vez", function()
+		for _, crate in cfg.Crates do
+			local n = 0
+			for _, item in crate.Items do
+				local buff = Wind.activeBuff(cfg, item.Id)
+				if buff then
+					n += 1
+					t.truthy(Wind.find(cfg, item.Id).Skill, item.Id)
+					t.truthy(buff.PeriodTo <= buff.PeriodFrom and buff.TargetsTo >= buff.TargetsFrom, item.Id)
+				end
+			end
+			t.equal(n, 1)
+		end
+		local data = Wind.new(cfg)
+		data.Slots = 3
+		for _, id in { "Cone", "Car", "Plane" } do
+			Wind.addCopy(cfg, data, id)
+		end
+		Wind.equip(cfg, data, "Car")
+		Wind.equip(cfg, data, "Cone")
+		local ok, _, out = Wind.equip(cfg, data, "Plane") -- há slot livre, mas o Car sai
+		t.truthy(ok)
+		t.equal(out, "Car")
+		t.equal(table.concat(data.Equipped, ","), "Plane,Cone")
+		t.equal(Wind.skillObject(cfg, data), "Plane")
+		-- save antigo com dois: fica o primeiro, a posse continua
+		data.Equipped = { "Car", "Cone", "Plane" }
+		local loaded = Wind.sanitize(cfg, data)
+		t.equal(table.concat(loaded.Equipped, ","), "Car,Cone")
+		t.truthy(loaded.Owned.Plane)
+	end)
+
+	t.test("skill de objeto: alvos na mira, limite pelas estrelas e Radius em volta do primeiro", function()
+		local function at(id, x, z)
+			return { Id = id, Box = { x - 1, z - 1, x + 1, z + 1 } }
+		end
+		local items = { at(1, 0, -10), at(2, 12, 0), at(3, 20, 0), at(4, 22, 2), at(5, 200, 0) }
+		local buff = { Kind = "Active", Range = 4, MinDot = 0.6, TargetsFrom = 2, TargetsTo = 3 }
+		t.equal(table.concat(Wind.skillTargets(cfg, buff, 1, items, 0, 0, 1, 0, 10), ","), "2,3")
+		t.equal(table.concat(Wind.skillTargets(cfg, buff, 5, items, 0, 0, 1, 0, 10), ","), "2,3,4")
+		t.equal(#Wind.skillTargets(cfg, buff, 5, items, 0, 0, -1, 0, 10), 0)
+		local area = { Kind = "Active", Range = 30, MinDot = 0.6, Radius = 1, TargetsFrom = 5, TargetsTo = 5 }
+		t.equal(table.concat(Wind.skillTargets(cfg, area, 1, items, 0, 0, 1, 0, 10), ","), "2,3,4") -- o 5 está longe do 1º
+	end)
+
+	t.test("objeto de presente: só no nível, antes do rebirth e uma vez", function()
+		local data = Wind.new(cfg)
+		local gift = cfg.Gift
+		t.falsy(Wind.giftDue(cfg, data, gift.Level - 1, 0))
+		t.truthy(Wind.giftDue(cfg, data, gift.Level, 0))
+		t.falsy(Wind.giftDue(cfg, data, gift.Level, 1))
+		Wind.addCopy(cfg, data, gift.Id)
+		t.falsy(Wind.giftDue(cfg, data, gift.Level + 1, 0))
+		t.truthy(Wind.usable(cfg, gift.Id, 0))
+		t.falsy(Wind.usable(cfg, "Cone", 0))
+		t.truthy(Wind.usable(cfg, "Cone", 1))
+		t.truthy(Wind.activeBuff(cfg, gift.Id))
 	end)
 
 	t.test("bônus soma os equipados e o XP tem teto de 2x", function()
@@ -211,12 +270,12 @@ return function(t)
 		for _, id in { "Cone", "Shark", "Cow" } do
 			Wind.addCopy(cfg, data, id)
 			data.Owned[id].Stars = 5
-			Wind.equip(data, id)
+			Wind.equip(cfg, data, id)
 		end
 		t.near(Wind.bonus(cfg, data).Xp, cfg.XpCap)
 		local car = Wind.new(cfg)
 		Wind.addCopy(cfg, car, "Car")
-		Wind.equip(car, "Car")
+		Wind.equip(cfg, car, "Car")
 		t.near(Wind.bonus(cfg, car).Speed, 0.06)
 	end)
 
@@ -559,7 +618,7 @@ return function(t)
 		data.Scrap = 700
 		t.equal((Wind.openCrates(cfg, data, "Airport", 1, { 0.9 }, 1)), false)
 		t.equal(data.Scrap, 700)
-		t.equal((Wind.equip(data, "Plane")), true)
+		t.equal((Wind.equip(cfg, data, "Plane")), true)
 		t.equal(data.Owned.Plane.Stars, 1)
 	end)
 

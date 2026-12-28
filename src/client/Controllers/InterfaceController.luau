@@ -27,6 +27,7 @@ local Options = require(script.Parent.Parent.Options)
 local Feedback = require(script.Parent.Parent.Feedback)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local BigNotice = require(script.Parent.Parent.City.BigNotice)
+local PurchaseFx = require(script.Parent.Parent.Ui.PurchaseFx)
 local NoticeQueue = require(script.Parent.Parent.Ui.NoticeQueue)
 
 local localPlayer = Players.LocalPlayer
@@ -151,7 +152,11 @@ local function renderToast(
 		tween:Play()
 		return tween
 	end
-	label.Position = toastHome
+	-- recusa no celular: menor e abaixo do tornado, para não cobrir o nome
+	local small = not silent and color == nil and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local size = currentScale * (if small then 0.65 else 1)
+	local home = if small then UDim2.new(toastHome.X, UDim.new(0.66, 0)) else toastHome
+	label.Position = home
 	toastText, toastGlyph, toastSuffix = text, glyph or "", suffix == true
 	refs.ToastIcon.ImageTransparency = 0
 	local denied = not silent and color == nil
@@ -167,15 +172,11 @@ local function renderToast(
 		outline.Transparency = 0
 	end
 	if scale then
-		scale.Scale = if reduced then currentScale else currentScale * 0.55
+		scale.Scale = if reduced then size else size * 0.55
 	end
 	label.Visible = true
 	if scale and not reduced then
-		play(
-			scale,
-			TweenInfo.new(look.Enter, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Scale = currentScale }
-		)
+		play(scale, TweenInfo.new(look.Enter, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = size })
 	end
 	-- dica do guia (silent) é frase: fica o tempo de ler
 	local hold = seconds or if silent then math.max(look.Hold, #text * look.ReadPerChar) else look.Hold
@@ -183,11 +184,11 @@ local function renderToast(
 	local info = TweenInfo.new(look.Exit, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	play(label, info, {
 		TextTransparency = 1,
-		Position = if reduced then toastHome else toastHome - UDim2.fromOffset(0, look.Lift * currentScale),
+		Position = if reduced then home else home - UDim2.fromOffset(0, look.Lift * size),
 	})
 	play(refs.ToastIcon, info, { ImageTransparency = 1 })
 	if scale and not reduced then
-		play(scale, info, { Scale = currentScale * 0.7 })
+		play(scale, info, { Scale = size * 0.7 })
 	end
 	if outline then
 		play(outline, info, { Transparency = 1 })
@@ -312,11 +313,17 @@ function InterfaceController.init()
 	Remotes.event(Remotes.Names.Events.Notice).OnClientEvent:Connect(function(text: string, icon: string?)
 		if Options.get().Notices then
 			-- evento ADMIN comprado: cartão grande, que espera a loja fechar (o toast passava atrás da janela)
-			local who, what = string.match(text, "^(.-) BOUGHT (.+ FOR EVERYONE)!$")
+			local who, what = string.match(text, "^(.-) BOUGHT (.+) FOR EVERYONE!$")
 			if who then
 				for _, event in MonetizationConfig.Admin do
 					if string.upper(event.Name) == string.upper(what) then
-						BigNotice.show(event.Icon, `{who} BOUGHT`, string.upper(what), { 255, 216, 0 }, 5)
+						BigNotice.show(
+							event.Icon,
+							`{who} BOUGHT`,
+							`{string.upper(what)} FOR EVERYONE`,
+							{ 255, 216, 0 },
+							5
+						)
 						return
 					end
 				end
@@ -327,7 +334,8 @@ function InterfaceController.init()
 				for _, object in WindConfig.Objects do
 					if string.upper(object.Name) == found then
 						local look = OrbConfig.Notice
-						BigNotice.show(object.Icon, "NEW OBJECT!", found, look.ObjectColor, look.ObjectSeconds)
+						local sub = if object.Skill then `{found}: {object.Skill}` else found
+						BigNotice.show(object.Icon, "NEW OBJECT!", sub, look.ObjectColor, look.ObjectSeconds)
 						return
 					end
 				end
@@ -353,24 +361,28 @@ function InterfaceController.init()
 		end
 	end)
 	-- compra/prêmio: cartão grande "YOU BOUGHT X" que espera a loja fechar (sem o cartão com presentinho)
-	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent:Connect(function(text: string, _, bought: boolean?)
-		for _, event in MonetizationConfig.Admin do
-			if text == "+ " .. event.Name then
-				return -- o servidor já anuncia para todos: "X BOUGHT Y FOR EVERYONE!"
+	Remotes.event(Remotes.Names.Events.RewardGranted).OnClientEvent
+		:Connect(function(text: string, _, bought: boolean?, key: string?, how: string?)
+			if PurchaseFx.show(key, text, how) then
+				return
 			end
-		end
-		local name = string.upper((string.gsub((string.gsub(text, "^%+ ", "")), "^You got ", "")))
-		local icon = SvgIcons.id("StarFull")
-		for _, pass in MonetizationConfig.Passes do
-			if string.upper(pass.Name) == name then
-				icon = (MonetizationConfig.Icons :: any)[pass.Key] or icon
+			for _, event in MonetizationConfig.Admin do
+				if text == "+ " .. event.Name then
+					return -- o servidor já anuncia para todos: "X BOUGHT Y FOR EVERYONE!"
+				end
 			end
-		end
-		if string.find(name, "XP", 1, true) then
-			icon = UiConfig.BuffHud.Icons.Xp
-		end
-		BigNotice.show(icon, if bought then "YOU BOUGHT" else "YOU GOT", name, { 255, 216, 0 }, 5)
-	end)
+			local name = string.upper((string.gsub((string.gsub(text, "^%+ ", "")), "^You got ", "")))
+			local icon = SvgIcons.id("StarFull")
+			for _, pass in MonetizationConfig.Passes do
+				if string.upper(pass.Name) == name then
+					icon = (MonetizationConfig.Icons :: any)[pass.Key] or icon
+				end
+			end
+			if string.find(name, "XP", 1, true) then
+				icon = UiConfig.BuffHud.Icons.Xp
+			end
+			BigNotice.show(icon, if bought then "YOU BOUGHT" else "YOU GOT", name, { 255, 216, 0 }, 5)
+		end)
 
 	ReplicatedStorage:GetAttributeChangedSignal("MatchState"):Connect(onStateChanged)
 	onStateChanged()

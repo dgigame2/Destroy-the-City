@@ -28,7 +28,9 @@ local SkillConfig = require(Shared.Config.SkillConfig)
 local PvpConfig = require(Shared.Config.PvpConfig)
 
 local CityClient = require(script.Parent.CityClient)
+local SurfaceFallback = require(script.Parent.SurfaceFallback)
 local QualityTier = require(script.Parent.QualityTier)
+local QualityConfig = require(Shared.Config.QualityConfig)
 local Options = require(script.Parent.Parent.Options)
 
 local CrowdClient = {}
@@ -74,10 +76,21 @@ type Person = {
 	BackAt: number, -- pego pelo tornado: volta neste instante (0 = está na rua)
 	NextTalk: number,
 	Scale: number, -- escala aplicada (ScaleTo só quando muda um degrau)
+	Small: { BasePart }, -- mãos e enfeites pequenos: somem de longe (setDetail)
+	Bare: boolean, -- true = sem as peças de Small
 	Idle: number, -- dt acumulado nos frames pulados (longe/fora da tela)
 	-- sendo engolida: começo, de onde (ângulo/raio em volta do eixo), centro (tornado ou zona de skill; nil = acabou)
 	-- e altura do chão
-	Swallow: { Start: number, Angle: number, Radius: number, Center: () -> Vector3?, GroundY: number, Rise: number }?,
+	Swallow: {
+		Start: number,
+		Drag: number,
+		From: number,
+		Angle: number,
+		Radius: number,
+		Center: () -> Vector3?,
+		GroundY: number,
+		Rise: number,
+	}?,
 	Fall: FallState?,
 	Hp: number?, -- vida que resta (nil = cheia, Fall.Health); cada acerto de skill tira 1
 }
@@ -108,6 +121,7 @@ local swallowing = 0 -- animações de engolir rodando agora (limite: Swallow.Ma
 local maxSwallow = cfg.Swallow.MaxAtOnce.Low
 local falling = 0 -- quedas por skill rodando agora (limite: Fall.MaxAtOnce da qualidade)
 local maxFall = cfg.Fall.MaxAtOnce.Low
+local detailDist = cfg.DetailDist.Low
 local skills: { Skill } = {}
 
 local function rand(a: number, b: number): number
@@ -191,6 +205,63 @@ local function r6Bacon(): Model
 end
 
 -- Avatares que o servidor montou (ScreenGui só nossa no PlayerGui). Nada chegou = Bacon R6 local.
+-- Tira do boneco o que ninguém vê (juntas de boneco de pano e valores de escala do Roblox): metade das instâncias.
+-- O motor recria as juntas e arruma os acessórios quando o R15 entra no mapa, então cada um entra uma vez (longe da
+-- vista), fica pronto e só depois é limpo. Com AutomaticScalingEnabled desligado o motor não recria nada.
+local EXTRAS = { "BallSocketConstraint", "NoCollisionConstraint", "ValueBase", "HumanoidDescription" }
+-- Encaixes que nenhuma junta usa, molde do corpo sem roupa 3D por cima e controle de rosto (nada anima o rosto).
+-- Com eles, cada pessoa que voltava para o mapa custava 4x mais.
+local function stripRig(model: Model)
+	local used: { [Instance]: boolean } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Constraint") then
+			if d.Attachment0 then
+				used[d.Attachment0] = true
+			end
+			if d.Attachment1 then
+				used[d.Attachment1] = true
+			end
+		end
+	end
+	local dressed = model:FindFirstChildWhichIsA("WrapLayer", true) ~= nil
+	for _, d in model:GetDescendants() do
+		if (d:IsA("Attachment") and not used[d]) or (d:IsA("WrapTarget") and not dressed) or d:IsA("FaceControls") then
+			d:Destroy()
+		end
+	end
+end
+
+local function lighten(templates: { Model })
+	local rigs: { { Model: Model, Hum: Humanoid, Home: Instance? } } = {}
+	for _, m in templates do
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		local root = m:FindFirstChild("HumanoidRootPart")
+		if hum and hum.RigType == Enum.HumanoidRigType.R15 and root and root:IsA("BasePart") then
+			root.Anchored = true
+			m:PivotTo(CFrame.new(0, 5000, 0))
+			table.insert(rigs, { Model = m, Hum = hum, Home = m.Parent })
+			m.Parent = Workspace
+		end
+	end
+	if #rigs == 0 then
+		return
+	end
+	task.wait(0.2)
+	for _, rig in rigs do
+		rig.Model.Parent = rig.Home
+		rig.Hum.AutomaticScalingEnabled = false
+		for _, d in rig.Model:GetDescendants() do
+			for _, class in EXTRAS do
+				if d:IsA(class) then
+					d:Destroy()
+					break
+				end
+			end
+		end
+		stripRig(rig.Model)
+	end
+end
+
 local function loadTemplates(): { Model }
 	local templates = {}
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -222,6 +293,7 @@ local function loadTemplates(): { Model }
 			end
 		end
 	end
+	lighten(templates)
 	return templates
 end
 
@@ -295,8 +367,28 @@ local function animation(id: string): Animation
 	return a
 end
 
+-- mãos e enfeites pequenos (roupa 3D fica: sem ela a pessoa muda de cor)
+local function smallParts(model: Model): { BasePart }
+	local list = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local accessory = d:FindFirstAncestorOfClass("Accessory")
+			local small = d.Name == "LeftHand" or d.Name == "RightHand"
+			if accessory then
+				small = not (cfg.KeepAccessories :: any)[accessory.AccessoryType.Name]
+					and d:FindFirstChildOfClass("WrapLayer") == nil
+			end
+			if small and d.Transparency == 0 then
+				table.insert(list, d)
+			end
+		end
+	end
+	return list
+end
+
 local function spawnPerson(template: Model): Person?
 	local model = template:Clone()
+	SurfaceFallback.watch(model:FindFirstChild("Head"))
 	-- fwjelaa-ignore: findfirstchild-chain (makeTemplate já garantiu root e Humanoid)
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	-- fwjelaa-ignore: findfirstchild-chain (idem)
@@ -351,6 +443,8 @@ local function spawnPerson(template: Model): Person?
 		NextTalk = os.clock() + rand(0, cfg.Bubble.GapMax),
 		Scale = 1,
 		Idle = 0,
+		Small = smallParts(model),
+		Bare = false,
 	}
 	p.Visible = placeNear(p, true) -- primeira leva pode aparecer à vista (já aparece a cidade cheia)
 	if not p.Visible then
@@ -359,6 +453,18 @@ local function spawnPerson(template: Model): Person?
 	model.Parent = if p.Visible then folder else nil
 	setGait(p, false)
 	return p
+end
+
+-- longe da câmera: sem as peças pequenas. A folga de 10% evita ligar e desligar na beirada.
+local function setDetail(p: Person, distance: number)
+	local limit = detailDist * p.World
+	local bare = distance > (if p.Bare then limit * 0.9 else limit)
+	if bare ~= p.Bare then
+		p.Bare = bare
+		for _, part in p.Small do
+			part.Transparency = if bare then 1 else 0
+		end
+	end
 end
 
 -- acompanha o WorldScale mantendo os pés no chão
@@ -376,8 +482,9 @@ local function funnelHeight(level: number): number
 	return Tornado.radius(TornadoConfig, level) * TornadoConfig.Forms[Tornado.form(TornadoConfig, level)].Height
 end
 
--- tornados vivos: posição no chão (XZ) e raio
-local function tornadoes(): { { Pos: Vector3, Radius: number, Height: number, Root: BasePart } }
+-- tornados vivos: posição no chão (XZ), raio e até onde o PULL segurado puxa agora (0 = não está segurando)
+local function tornadoes(): { { Pos: Vector3, Radius: number, Pull: number, Height: number, Root: BasePart } }
+	local pcfg = PvpConfig :: Pvp.Config
 	local list = {}
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
@@ -385,9 +492,15 @@ local function tornadoes(): { { Pos: Vector3, Radius: number, Height: number, Ro
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
 			local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+			local radius = Tornado.radius(TornadoConfig, level)
+			local start = player:GetAttribute("PullHold") :: number?
+			local held = if start then Workspace:GetServerTimeNow() - start else 0
 			table.insert(list, {
 				Pos = root.Position,
-				Radius = Tornado.radius(TornadoConfig, level),
+				Radius = radius,
+				Pull = if Pvp.pullHolding(pcfg, held)
+					then Pvp.pullReach(pcfg, radius, Pvp.pullCharge(pcfg, held), true)
+					else 0,
 				Height = funnelHeight(level),
 				Root = root,
 			})
@@ -453,14 +566,18 @@ local function startSwallow(
 	cz: number,
 	dist: number,
 	funnel: number, -- altura do funil (a pessoa termina no meio dele)
-	center: () -> Vector3?
+	center: () -> Vector3?,
+	edge: number? -- PULL: primeiro é arrastada pelo chão até tantos studs do eixo
 )
 	if swallowing < maxSwallow then
+		local drag = if edge and dist > edge then math.min((dist - edge) / cfg.Drag.Speed, cfg.Drag.MaxSeconds) else 0
 		swallowing += 1
 		p.Swallow = {
-			Start = now,
+			Start = now + drag, -- a espiral só começa depois do arrasto
+			Drag = drag,
+			From = dist,
 			Angle = math.atan2(p.Pos.Z - cz, p.Pos.X - cx),
-			Radius = dist,
+			Radius = if drag > 0 then edge :: number else dist,
 			Center = center,
 			GroundY = p.Pos.Y - p.HipY,
 			Rise = funnel * cfg.Swallow.RiseHeight,
@@ -550,6 +667,19 @@ local function setFade(fall: FallState, alpha: number)
 	for _, entry in fall.Decals do
 		entry.Decal.Transparency = entry.Alpha + (1 - entry.Alpha) * alpha
 	end
+end
+
+-- Alguma skill está em cima deste ponto?
+local function underSkill(
+	fields: { { Zones: { { X: number, Z: number, R: number } }, Mine: boolean } },
+	at: Vector3
+): boolean
+	for _, f in fields do
+		if Crowd.inZone(f.Zones, at.X, at.Z) then
+			return true
+		end
+	end
+	return false
 end
 
 local function update(dt: number)
@@ -662,6 +792,11 @@ local function update(dt: number)
 				continue
 			end
 			local a, r, lift, scale, tilt = Crowd.swallow(S, t, sw.Angle, sw.Radius)
+			if sw.Drag > 0 then
+				local u = math.clamp((now - sw.Start) / sw.Drag + 1, 0, 1)
+				r = if u < 1 then sw.From + (sw.Radius - sw.From) * u * u else r
+				tilt = math.max(tilt, cfg.Drag.Tilt * math.min(u * 3, 1)) -- cai logo e vai deitada, sem levantar
+			end
 			local h = lift / S.Rise * sw.Rise
 			-- ScaleTo num R15 com acessórios é caro: só troca de tamanho a cada degrau (ScaleStep)
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
@@ -699,12 +834,13 @@ local function update(dt: number)
 		-- longe ou fora da tela: anda só 1 a cada FarEvery frames (com o tempo acumulado)
 		local toPerson = p.Pos - camPos
 		local distance = toPerson.Magnitude
+		setDetail(p, distance)
 		local dtp = dt + p.Idle
 		if
 			not p.Running
-			and #fields == 0 -- skill rodando: todo mundo é conferido todo frame (ninguém escapa da zona)
-			and (distance > cfg.FarDist or ViewCone.outside(cone, toPerson:Dot(camLook), distance, 10 * world))
 			and (frame + index) % cfg.FarEvery ~= 0
+			and (distance > cfg.FarDist or ViewCone.outside(cone, toPerson:Dot(camLook), distance, 10 * world))
+			and not underSkill(fields, p.Pos) -- a zona é conferida todo frame: ninguém escapa dela
 		then
 			p.Idle = dtp
 			continue
@@ -715,7 +851,7 @@ local function update(dt: number)
 		local nearest, nearestDist, caught, caughtDist = nil, math.huge, nil, 0
 		for _, t in threats do
 			local d = Vector2.new(t.Pos.X - p.Pos.X, t.Pos.Z - p.Pos.Z).Magnitude
-			if d < t.Radius then
+			if d < math.max(t.Radius, t.Pull) and (caught == nil or d < caughtDist) then
 				caught, caughtDist = t, d
 			end
 			if d - t.Radius < nearestDist then
@@ -729,7 +865,7 @@ local function update(dt: number)
 			end
 			startSwallow(p, now, caught.Pos.X, caught.Pos.Z, caughtDist, caught.Height, function()
 				return if root.Parent then root.Position else nil
-			end)
+			end, caught.Radius)
 			continue
 		end
 		-- zona de skill (Q) em cima dela
@@ -879,32 +1015,31 @@ local function onSkill(
 	})
 end
 
--- PULL de qualquer jogador (mesmo evento do PullFx): quem está no alcance e no cone da frente é puxado e engolido
-local function onPull(userId: any, dx: any, dz: any, charge: any)
+-- PULL solto de qualquer jogador (mesmo evento do PullFx): quem está no círculo é puxado e engolido.
+-- Enquanto segura, quem puxa é o laço das pessoas (tornadoes().Pull).
+local function onPull(userId: any, _: any, _: any, charge: any)
 	local player = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
 	local character = player and player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local x, z = Pvp.direction(dx, dz)
-	if player == nil or folder == nil or not (root and root:IsA("BasePart")) or x == nil or z == nil then
+	if player == nil or folder == nil or not (root and root:IsA("BasePart")) then
 		return
 	end
 	local pcfg = PvpConfig :: Pvp.Config
 	local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
-	local reach = (radius * pcfg.Burst.Reach + pcfg.Burst.ReachExtra)
-		* Pvp.pullPower(pcfg, math.clamp(tonumber(charge) or 0, 0, 1))
+	local reach = Pvp.pullReach(pcfg, radius, math.clamp(tonumber(charge) or 0, 0, 1), true)
 	local now = os.clock()
 	local c = root.Position
 	local height = funnelHeight((player:GetAttribute("TornadoLevel") :: number?) or 1)
 	for _, p in people do
 		if p.Visible and p.BackAt == 0 and p.Swallow == nil and p.Fall == nil then
-			local d = Crowd.inPull(c.X, c.Z, x, z, reach, pcfg.Burst.MinDot, p.Pos.X, p.Pos.Z)
-			if d then
+			local d = Vector2.new(p.Pos.X - c.X, p.Pos.Z - c.Z).Magnitude
+			if d <= reach then
 				if player == localPlayer then
 					eaten += 1
 				end
 				startSwallow(p, now, c.X, c.Z, d, height, function()
 					return if root.Parent then root.Position else nil
-				end)
+				end, radius)
 			end
 		end
 	end
@@ -925,15 +1060,42 @@ function CrowdClient.init()
 		folder.Name = "Crowd"
 		folder.Parent = Workspace
 		makeScream()
-		local count = (cfg.Count :: any)[QualityTier.current().Name] or cfg.Count.Low
-		for i = 1, count do
-			local p = spawnPerson(templates[(i - 1) % #templates + 1])
-			if p then
-				table.insert(people, p)
-			end
+		-- Espalha a criação dos avatares e atualiza os tetos quando o Auto muda.
+		local target = 0
+		local function setBudget()
+			local name = QualityTier.current().Name
+			target = (cfg.Count :: any)[name] or cfg.Count.Low
+			maxSwallow = (cfg.Swallow.MaxAtOnce :: any)[name] or cfg.Swallow.MaxAtOnce.Low
+			detailDist = (cfg.DetailDist :: any)[name] or cfg.DetailDist.Low
+			maxFall = (cfg.Fall.MaxAtOnce :: any)[name] or cfg.Fall.MaxAtOnce.Low
 		end
-		maxSwallow = (cfg.Swallow.MaxAtOnce :: any)[QualityTier.current().Name] or cfg.Swallow.MaxAtOnce.Low
-		maxFall = (cfg.Fall.MaxAtOnce :: any)[QualityTier.current().Name] or cfg.Fall.MaxAtOnce.Low
+		setBudget()
+		QualityTier.onChanged(setBudget)
+		RunService.Heartbeat:Connect(function()
+			if #people == target then
+				return
+			end
+			for _ = 1, QualityConfig.CrowdBatch do
+				if #people < target then
+					local p = spawnPerson(templates[#people % #templates + 1])
+					if p then
+						table.insert(people, p)
+					end
+				elseif #people > target then
+					-- Deixa a animação e a contagem de XP terminarem.
+					local p = people[#people]
+					if p.Swallow or p.Fall then
+						break
+					end
+					table.remove(people)
+					p.Walk:Destroy()
+					p.Run:Destroy()
+					p.Model:Destroy()
+				else
+					break
+				end
+			end
+		end)
 		Remotes.unreliable(Remotes.Names.Unreliable.SkillFx).OnClientEvent:Connect(onSkill)
 		Remotes.unreliable(Remotes.Names.Unreliable.BurstFx).OnClientEvent:Connect(onPull)
 		RunService.Heartbeat:Connect(update)

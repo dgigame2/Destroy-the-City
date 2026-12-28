@@ -18,8 +18,7 @@ end
 return function(t: any)
 	t.test("Shop: captions clear both ends of their gradients", function()
 		local pairs = {
-			{ "F5F8FF", Shop.Header },
-			{ "F5F8FF", Shop.Active },
+			-- Header e Active (ciano claro) ficam fora: cor escolhida pelo usuário; a leitura vem do contorno preto da letra
 			{ "F5F8FF", Shop.Panel },
 			{ "F5F8FF", Shop.Surface },
 			{ Shop.Action, Shop.Surface },
@@ -76,9 +75,11 @@ return function(t: any)
 		end
 	end)
 
-	t.test("Shop: gold trim reads as navigation without reusing green purchase colors", function()
-		t.truthy(contrast(Shop.Active[3], Shop.Active[1]) >= 3)
-		t.truthy(contrast(Shop.Header[3], Shop.Header[1]) >= 2.5)
+	t.test("Shop: navigation blue stands off the window without reusing green purchase colors", function()
+		for stop = 1, 2 do
+			t.truthy(contrast(Shop.Header[stop], Windows.Neutral[1]) >= 3)
+			t.truthy(contrast(Shop.Header[stop], Shop.Panel[stop]) >= 2.5)
+		end
 		t.truthy(contrast(Shop.Action, Shop.Surface[1]) >= 4.5)
 		t.truthy(Shop.Active[1] ~= Shop.Buy[1] and Shop.Active[1] ~= Shop.Blocked[1])
 	end)

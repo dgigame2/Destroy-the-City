@@ -1,7 +1,6 @@
 --!strict
 -- Tier de qualidade DESTE cliente (Low / Medium / High; Config/QualityConfig, Logic/Quality.pick).
--- Começa pelo aparelho (toque sem teclado = Low) e, no PC, mede o FPS nos primeiros SampleSeconds: abaixo de
--- LowFps cai para Low. A escolha do jogador (atributo "QualityChoice" no Player, menu da Etapa 9) vence.
+-- O Auto adapta a cena durante a partida. A escolha manual do jogador vence.
 -- Quem usa: LodManager (distâncias), WreckPresenter (desabamentos e pedaços), ElementFx (partículas e tetos).
 
 local Players = game:GetService("Players")
@@ -16,20 +15,15 @@ local Quality = require(Shared.Logic.Quality)
 local QualityTier = {}
 
 local localPlayer = Players.LocalPlayer
-local currentName = QualityConfig.Default
-local avgFps: number? = nil
+local currentName: string = QualityConfig.StartTier
+local autoName = currentName
+local streak = 0
 local listeners: { (QualityConfig.Tier) -> () } = {}
 local started = false
 
 local function choose()
 	local chosen = localPlayer:GetAttribute("QualityChoice")
-	local name = Quality.pick(
-		UserInputService.TouchEnabled,
-		UserInputService.KeyboardEnabled,
-		avgFps,
-		if type(chosen) == "string" then chosen else nil,
-		QualityConfig
-	)
+	local name = if type(chosen) == "string" and QualityConfig.Tiers[chosen] then chosen else autoName
 	if name ~= currentName then
 		currentName = name
 		local tier = QualityConfig.Tiers[name]
@@ -47,17 +41,27 @@ function QualityTier.onChanged(callback: (QualityConfig.Tier) -> ())
 	table.insert(listeners, callback)
 end
 
+local function automatic(fps: number?): string
+	return Quality.auto(
+		UserInputService.TouchEnabled,
+		UserInputService.KeyboardEnabled,
+		UserInputService.PreferredInput == Enum.PreferredInput.Touch,
+		fps,
+		QualityConfig
+	)
+end
+
 function QualityTier.init()
 	if started then
 		return
 	end
 	started = true
+	autoName = automatic(nil)
 	choose()
 	localPlayer:GetAttributeChangedSignal("QualityChoice"):Connect(choose)
 end
 
--- Mede o FPS médio por SampleSeconds (só conta frames, sem custo). Chamado com a cidade já montada e
--- depois de SampleDelay: medir durante o carregamento jogava PC bom para o Low.
+-- Mede quadros exibidos. Heartbeat pode rodar mais vezes que a renderização.
 local measuring = false
 function QualityTier.measure()
 	if measuring then
@@ -65,14 +69,15 @@ function QualityTier.measure()
 	end
 	measuring = true
 	task.wait(QualityConfig.SampleDelay)
-	local frames, elapsed = 0, 0
-	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function(dt)
+	local frames, start = 0, os.clock()
+	RunService.PreRender:Connect(function()
 		frames += 1
-		elapsed += dt
+		local now = os.clock()
+		local elapsed = now - start
 		if elapsed >= QualityConfig.SampleSeconds then
-			connection:Disconnect()
-			avgFps = frames / elapsed
+			local fps = frames / elapsed
+			frames, start = 0, now
+			autoName, streak = Quality.adapt(autoName, automatic(fps), fps, streak, QualityConfig)
 			choose()
 		end
 	end)

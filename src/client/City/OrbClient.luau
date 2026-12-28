@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -24,12 +25,10 @@ local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
 local OrbMotionConfig = require(Shared.Config.OrbMotionConfig)
-local ProductConfig = require(Shared.Config.ProductConfig)
 local UiConfig = require(Shared.Config.UiConfig)
-local UiPalette = require(Shared.Config.UiPalette)
-local Prices = require(Shared.Logic.Prices)
 local Remotes = require(Shared.Remotes)
 local Options = require(script.Parent.Parent.Options)
+local OrbSwirl = require(script.Parent.OrbSwirl)
 local QualityTier = require(script.Parent.QualityTier)
 local Style = require(script.Parent.Parent.Ui.Style)
 local VisualModels = require(script.Parent.VisualModels)
@@ -60,12 +59,14 @@ type Orb = {
 	Core: BasePart, -- a esfera de vidro
 	Pieces: { Piece }, -- todas as peças do modelo, com a esfera
 	RingsOn: boolean,
+	NextMove: number, -- os.clock do próximo movimento (Visual.MoveEvery)
 	Base: Vector3,
 	Bob: number,
 	BobSeconds: number,
 	Phase: number,
 	Tier: number,
 	At: Vector3,
+	Swirl: OrbSwirl.Swirl?, -- só a paga
 }
 local orbs: { [number]: Orb } = {}
 local drawnScale = 1 -- tamanho das orbs conforme o MEU tornado (Orbs.visualScale)
@@ -241,41 +242,6 @@ local function badgeText(parent: Instance, text: string, y: number, height: numb
 	label.Parent = parent
 end
 
--- Orb paga: preço em Robux numa pílula verde, embaixo da plaquinha.
-local function badgePrice(board: BillboardGui, key: string)
-	local look = vis.BuffBadge.Price
-	for _, product in ProductConfig do
-		if product.Key ~= key then
-			continue
-		end
-		local pill = Instance.new("Frame")
-		pill.Name = "Price"
-		pill.AnchorPoint = Vector2.new(0.5, 0.25)
-		pill.Position = UDim2.fromScale(0.5, 1)
-		pill.Size = UDim2.fromScale(look.W, look.H)
-		pill.BackgroundColor3 = Color3.new(1, 1, 1)
-		pill.ZIndex = 3
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = pill
-		local fill = Instance.new("UIGradient")
-		fill.Rotation = 90
-		fill.Color = ColorSequence.new(Color3.fromHex(UiPalette.Buy[1]), Color3.fromHex(UiPalette.Buy[2]))
-		fill.Parent = pill
-		local edge = Instance.new("UIStroke")
-		edge.Thickness = 2
-		edge.Parent = pill
-		local quote = ReplicatedStorage:GetAttribute(Prices.attr(key))
-		local text = Style.heavy("Text", `{Style.Robux} {Prices.label(quote, product.PriceLabel)}`, 16)
-		text.Size = UDim2.fromScale(1, 0.86)
-		text.Position = UDim2.fromScale(0, 0.07)
-		text.TextScaled = true
-		text.ZIndex = 4
-		text.Parent = pill
-		pill.Parent = board
-	end
-end
-
 -- Plaquinha das orbs de buff (também no Low): ícone do buff (o mesmo do HUD) + multiplicador + duração.
 local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
 	local look = vis.BuffBadge
@@ -288,7 +254,6 @@ local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
 	board.StudsOffset = Vector3.new(0, tier.Size * vis.ShellScale / 2, tier.Size * vis.ShellScale / 2)
 	board.SizeOffset = Vector2.new(0, 0.5)
 	board.LightInfluence = 0
-	board.ClipsDescendants = false -- a pílula do preço passa da borda de baixo
 	local plate = Instance.new("Frame")
 	plate.Size = UDim2.fromScale(1, 1)
 	plate.BackgroundColor3 = Color3.fromRGB(22, 31, 54)
@@ -304,17 +269,8 @@ local function buffBadge(core: BasePart, tier: OrbConfig.Tier)
 	icon.Image = if tier.Kind == "Build" then icons.Build elseif (tier.Mult or 1) < 2 then icons.XpLow else icons.Xp
 	icon.Parent = plate
 	local white = Color3.new(1, 1, 1)
-	if tier.Paid then
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = rgb(look.PaidColor)
-		stroke.Thickness = look.PaidStroke
-		stroke.Parent = plate
-	end
-	badgeText(plate, `{tier.Mult}x`, 0, look.MultHeight, if tier.Paid then rgb(look.PaidColor) else white)
+	badgeText(plate, `{tier.Mult}x`, 0, look.MultHeight, white)
 	badgeText(plate, `{tier.Seconds}s`, look.MultHeight, 1 - look.MultHeight - 0.06, white)
-	if tier.Paid then
-		badgePrice(board, tier.Name)
-	end
 	board.Parent = core
 end
 
@@ -346,7 +302,7 @@ local function addHalo(core: BasePart, tier: OrbConfig.Tier, color: { number })
 end
 
 -- ORB RARA: brilho dourado que pulsa e aparece de longe, por cima dos prédios (é a "marca no mapa" dela).
-local function beacon(core: BasePart, color: Color3, label: string)
+local function beacon(core: BasePart, color: Color3)
 	local look = vis.Rare
 	local board = Instance.new("BillboardGui")
 	board.Name = "Beacon"
@@ -360,7 +316,7 @@ local function beacon(core: BasePart, color: Color3, label: string)
 	glow.Size = UDim2.fromScale(1, 1)
 	glow.Image = vis.Halo.Texture
 	glow.ImageColor3 = color
-	glow.ImageTransparency = 0.2
+	glow.ImageTransparency = 0.5
 	glow.Parent = board
 	if not GuiService.ReducedMotionEnabled then
 		glow.Size = UDim2.fromScale(0.65, 0.65)
@@ -368,50 +324,83 @@ local function beacon(core: BasePart, color: Color3, label: string)
 			Size = UDim2.fromScale(1, 1),
 		}):Play()
 	end
-	local text = Instance.new("TextLabel") -- o que é, em letra grande: ninguém pisa sem saber
-	text.BackgroundTransparency = 1
-	text.AnchorPoint = Vector2.new(0.5, 0.5)
-	text.Position = UDim2.fromScale(0.5, 0.16)
-	text.Size = UDim2.fromScale(0.95, 0.24)
-	text.Font = Enum.Font.GothamBlack
-	text.TextScaled = true
-	text.TextColor3 = Color3.new(1, 1, 1)
-	text.Text = label
-	text.ZIndex = 2
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Parent = text
-	local cap = Instance.new("UITextSizeConstraint") -- o farol é em px: longe, o texto grande tampava a tela
-	cap.MaxTextSize = look.TextMax
-	cap.Parent = text
-	text.Parent = board
 	board.Parent = core
-	-- pilar de luz até o céu + disco no chão: some junto com a orb (filhos dela)
-	local function neon(size: Vector3, at: Vector3, alpha: number, shape: Enum.PartType)
-		local p = Instance.new("Part")
-		p.Shape = shape
-		p.Material = Enum.Material.Neon
-		p.Color = color
-		p.Transparency = alpha
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-		p.Size = size
-		p.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2) -- cilindro em pé (eixo X)
-		p.Parent = core
-	end
-	local floor = core.Position.Y - core.Size.Y / 2
-	local column = Vector3.new(look.Pillar, look.PillarWidth, look.PillarWidth)
-	neon(column, Vector3.new(core.Position.X, floor + look.Pillar / 2, core.Position.Z), 0.6, Enum.PartType.Cylinder)
-	neon(
-		Vector3.new(0.6, look.Ring, look.Ring),
-		Vector3.new(core.Position.X, floor, core.Position.Z),
-		0.45,
-		Enum.PartType.Cylinder
-	)
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = 40
-	light.Brightness = 3
+	light.Brightness = 0.4
 	light.Parent = core
+end
+
+-- Nome da orb rara, uma vez só: número grande na cor dela, o resto branco, duração embaixo.
+local function rareLabel(core: BasePart, tier: OrbConfig.Tier, color: Color3)
+	local look = vis.Rare.Label
+	local k = if UserInputService.TouchEnabled then look.Touch else 1
+	local above = tier.Size * vis.ShellScale / 2
+	local board = Instance.new("BillboardGui")
+	board.Name = "RareLabel"
+	board.AlwaysOnTop = true
+	board.LightInfluence = 0
+	board.Size = UDim2.fromOffset(320 * k, (look.Mult + look.Seconds + 12) * k)
+	board.StudsOffset = Vector3.new(0, above * 1.2, above)
+	board.SizeOffset = Vector2.new(0, 0.5)
+	local body = Instance.new("Frame") -- encolhe de longe (UIScale), com o pé parado em cima da orb
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.AnchorPoint = Vector2.new(0.5, 1)
+	body.Position = UDim2.fromScale(0.5, 1)
+	body.Size = board.Size
+	body.Parent = board
+	Instance.new("UIScale").Parent = body
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.new(1, 0, 0, (look.Mult + 6) * k)
+	row.Parent = body
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, 9 * k)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = row
+	local mult = Style.heavy("Mult", `{tier.Mult}x`, look.Mult * k)
+	mult.TextColor3 = Color3.new(1, 1, 1)
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 201)),
+		ColorSequenceKeypoint.new(0.45, color:Lerp(Color3.new(1, 1, 1), 0.45)),
+		ColorSequenceKeypoint.new(1, color),
+	})
+	shade.Parent = mult
+	local word = Style.heavy("Word", if tier.Kind == "Build" then "DAMAGE" else "XP", look.Word * k)
+	word.TextColor3 = Color3.new(1, 1, 1)
+	for i, label in { mult, word } do
+		label.AutomaticSize = Enum.AutomaticSize.XY
+		label.Size = UDim2.new()
+		label.TextWrapped = false
+		label.LayoutOrder = i
+		label.Parent = row
+	end
+	local seconds = Style.heavy("Seconds", `{tier.Seconds} SECONDS`, look.Seconds * k)
+	seconds.TextColor3 = Color3.fromRGB(255, 225, 58)
+	seconds.Position = UDim2.fromOffset(0, (look.Mult + 6) * k)
+	seconds.Size = UDim2.new(1, 0, 0, (look.Seconds + 4) * k)
+	seconds.Parent = body
+	board.Parent = core
+end
+
+-- Longe da câmera o nome encolhe: as orbs raras aparecem do mapa todo e os nomes se cobriam.
+local function fitRareLabel(core: BasePart, distance: number)
+	local board = core:FindFirstChild("RareLabel")
+	local body = board and board:FindFirstChild("Body")
+	local scale = body and body:FindFirstChildOfClass("UIScale")
+	local seconds = body and body:FindFirstChild("Seconds") :: TextLabel?
+	if scale and seconds then
+		local look = vis.Rare.Label
+		scale.Scale = math.clamp(look.FullDist * drawnScale / distance, look.MinScale, 1)
+		seconds.Visible = scale.Scale >= look.SecondsFrom
+	end
 end
 
 local function add(id: number, x: number, y: number, z: number, t: number)
@@ -436,26 +425,28 @@ local function add(id: number, x: number, y: number, z: number, t: number)
 	if fx.Halo or tier.Kind then
 		addHalo(core, tier, motion.Halo)
 	end
-	if tier.Kind then
+	if tier.Kind and not tier.Paid then
 		buffBadge(core, tier)
 	end
+	local swirl: OrbSwirl.Swirl? = nil
 	if tier.Paid then
-		beacon(
-			core,
-			rgb(if tier.Kind == "Build" then tier.Color else vis.BuffBadge.PaidColor),
-			`{tier.Mult}x {if tier.Kind == "Build" then "DAMAGE" else "XP"}`
-		)
+		local color = rgb(if tier.Kind == "Build" then tier.Color else vis.Rare.XpColor)
+		beacon(core, color)
+		rareLabel(core, tier, color)
+		swirl = OrbSwirl.new(core, Vector3.new(x, y, z), color, diameter)
 	end
 	orbs[id] = {
 		Core = core,
 		Pieces = pieces,
 		RingsOn = false,
+		NextMove = 0,
 		Base = base,
 		Bob = bob,
 		BobSeconds = motion.BobSeconds,
 		Phase = math.random() * math.pi * 2,
 		Tier = t,
 		At = Vector3.new(x, y, z),
+		Swirl = swirl,
 	}
 end
 
@@ -506,13 +497,11 @@ local function remove(id: number, collected: boolean, withParticles: boolean?)
 	local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local tier = scaled(orb.Tier)
 	local pos = orb.Core.Position
-	local badge = orb.Core:FindFirstChild("BuffBadge")
-	if badge then
-		badge:Destroy()
-	end
-	local mark = orb.Core:FindFirstChild("Beacon")
-	if mark then
-		mark:Destroy()
+	for _, name in { "BuffBadge", "Beacon", "RareLabel", "Swirl" } do
+		local extra = orb.Core:FindFirstChild(name)
+		if extra then
+			extra:Destroy()
+		end
 	end
 	local halo = orb.Core:FindFirstChildOfClass("Attachment")
 	if halo then
@@ -536,11 +525,13 @@ local function remove(id: number, collected: boolean, withParticles: boolean?)
 		return
 	end
 	burst(pos, tier, withParticles ~= false)
-	local info = TweenInfo.new(vis.PopSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	-- puxada de longe pelo PULL: voa mais tempo, para dar para ver o arrasto
+	local seconds = math.clamp((root.Position - pos).Magnitude / vis.PullSpeed, vis.PopSeconds, vis.PullSeconds)
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	for _, p in flying do
 		TweenService:Create(p, info, { Position = root.Position, Size = Vector3.one * 0.2, Transparency = 1 }):Play()
 	end
-	task.delay(vis.PopSeconds, function()
+	task.delay(seconds, function()
 		for _, p in flying do
 			p:Destroy()
 		end
@@ -745,11 +736,25 @@ function OrbClient.init()
 			end
 			-- as de buff (poucas) se mexem em qualquer distância: com o tornado grande a câmera fica longe
 			local near = distance <= vis.AnimateDist or special
+			-- perto se mexe liso; quanto mais longe, menos vezes por segundo (ninguém nota e são ~48 orbs x 6 peças)
+			if t < orb.NextMove and near == orb.RingsOn then
+				continue
+			end
+			local every = vis.MoveEvery
+			orb.NextMove = t + (if distance <= vis.SmoothDist then every.Near elseif near then every.Mid else every.Far)
 			local badge = if special then orb.Core:FindFirstChild("BuffBadge") :: BillboardGui? else nil
 			if badge then
 				local tag = vis.BuffBadge
 				local k = math.clamp(tag.FullDist / distance, tag.MinScale, 1)
 				badge.Size = UDim2.fromOffset(tag.Width * k, tag.Height * k)
+			end
+			if orb.Swirl then
+				OrbSwirl.step(orb.Swirl, t)
+				fitRareLabel(orb.Core, distance)
+				local mark = orb.Core:FindFirstChild("Beacon") :: BillboardGui?
+				if mark then
+					mark.Enabled = distance > size * vis.Rare.GlowFrom
+				end
 			end
 			local clock = t + orb.Phase
 			local y = if near then math.sin(2 * math.pi * clock / orb.BobSeconds) * orb.Bob else 0

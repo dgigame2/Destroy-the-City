@@ -124,6 +124,7 @@ export type StageParts = {
 	Tabs: { GuiButton },
 	Close: GuiObject,
 	Pane: GuiObject,
+	Plain: boolean?, -- título sem caixa: nada de studs nem brilho nele
 }
 
 -- Devolve o que o Motion.panel chama ao abrir/fechar e a função que recebe as peças quando a janela está montada.
@@ -277,19 +278,27 @@ function ShopFx.stage()
 
 		-- cabeçalho: studs derivando, brilho diagonal e o ícone que balança
 		local header = parts.Header
-		hideStuds(header)
-		local tile = Instance.new("ImageLabel")
-		tile.Name = "Drift"
-		tile.BackgroundTransparency = 1
-		tile.Image = UiConfig.Icons.StudTile
-		tile.ScaleType = Enum.ScaleType.Tile
-		tile.TileSize = UDim2.fromOffset(H.Tile, H.Tile)
-		tile.Size = UDim2.new(1, H.Tile, 1, H.Tile)
-		tile.Parent = window(header, 2)
-		local loops = {
-			loop(tile, linear(H.Drift), { Position = UDim2.fromOffset(-H.Tile, -H.Tile) }, { Position = UDim2.new() }),
-			gloss(face(header, "Sheen", 1, 6, 0), C.Back.GlossClear, H.Sheen, H.SheenRest),
-		}
+		local loops: { Loop } = {}
+		if not parts.Plain then
+			hideStuds(header)
+			local tile = Instance.new("ImageLabel")
+			tile.Name = "Drift"
+			tile.BackgroundTransparency = 1
+			tile.Image = UiConfig.Icons.StudTile
+			tile.ScaleType = Enum.ScaleType.Tile
+			tile.TileSize = UDim2.fromOffset(H.Tile, H.Tile)
+			tile.Size = UDim2.new(1, H.Tile, 1, H.Tile)
+			tile.Parent = window(header, 2)
+			loops = {
+				loop(
+					tile,
+					linear(H.Drift),
+					{ Position = UDim2.fromOffset(-H.Tile, -H.Tile) },
+					{ Position = UDim2.new() }
+				),
+				gloss(face(header, "Sheen", 1, 6, 0), C.Back.GlossClear, H.Sheen, H.SheenRest),
+			}
+		end
 		local running, turn = false, 0
 		local function sync()
 			local active = root.Visible and not GuiService.ReducedMotionEnabled
@@ -555,8 +564,16 @@ function ShopFx.card(card: Frame, portrait: ImageLabel, spec: CardSpec): Card
 	local wellW, wellH = well.Size.X.Offset, well.Size.Y.Offset
 	local around = cover(well, "Glints", portrait.ZIndex - 1) -- atrás da arte
 	local front2 = cover(card, "Burst", 8)
-	local base = if well == card then UDim2.new() else well.Position
-	local art = Vector2.new(base.X.Offset + home.X.Offset, base.Y.Offset + home.Y.Offset)
+	local art = Vector2.new(home.X.Offset, home.Y.Offset) -- centro da arte no cartão, por quantos quadros houver no meio
+	local node: Instance? = well
+	while node and node ~= card and node:IsA("GuiObject") do
+		local anchor, size = node.AnchorPoint, node.Size
+		art += Vector2.new(
+			node.Position.X.Offset - anchor.X * size.X.Offset,
+			node.Position.Y.Offset - anchor.Y * size.Y.Offset
+		)
+		node = node.Parent
+	end
 	local scale = if small then C.Small.Bit else 1
 	-- o recorte do Roblox não é garantido para peças giradas: nenhuma nasce ou termina perto da borda
 	local function keep(at: Vector2, width: number, height: number): Vector2

@@ -79,7 +79,8 @@ local function processReceipt(receipt): Enum.ProductPurchaseDecision
 	elseif not PlayerData.hasReceipt(player, receipt.PurchaseId) then
 		-- entrega ANTES de marcar (sem espera entre os dois). Se a entrega der erro, nada é marcado e o Roblox tenta
 		-- de novo.
-		local ok, text = pcall(Grants.give, player, product.Grant, product.Icon, receipt.CurrencySpent)
+		local ok, text =
+			pcall(Grants.give, player, product.Grant, product.Icon, receipt.CurrencySpent, product.Key, "buy")
 		if not ok or text == "" then
 			-- erro ou prêmio que não existe (config errada): não confirma uma compra sem entregar
 			warn("[StoreService] purchase not delivered", receipt.ProductId, text)

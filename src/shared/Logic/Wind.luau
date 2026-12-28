@@ -20,7 +20,7 @@ export type Buff = {
 	Threshold: number?,
 	Cap: number?,
 	Cooldown: number?,
-	Falloff: number?,
+	MinDot: number?,
 }
 
 export type Object = {
@@ -29,6 +29,7 @@ export type Object = {
 	Source: string,
 	Drop: number?,
 	Template: string?, -- modelo da cidade quando difere do Id
+	Skill: string?, -- nome da skill (buff Active)
 	Unlock: number?, -- rebirths para o objeto novo cair/entrar na mérito; nil = sempre
 	Buffs: { Buff },
 }
@@ -50,6 +51,8 @@ export type Config = {
 	Crates: { Crate },
 	BuyMany: number,
 	UnlockRebirths: number,
+	Gift: { Id: string, Level: number },
+	SkillExtra: number,
 	GuaranteeAt: number,
 	StarCost: { number }, -- peças por estrela de Event/Exclusive e régua da migração v1->v2
 	StarCostByRarity: { [string]: { number } }, -- peças por estrela da coleção normal (por raridade)
@@ -97,6 +100,8 @@ export type Data = {
 -- Bônus somados dos objetos equipados (frações; 0.1 = +10%).
 export type Bonus = { Speed: number, Xp: number, Hp: number, Blast: number, Heal: number }
 
+local Pvp = if script then require(script.Parent.Pvp) else require("./Pvp")
+
 local Wind = {}
 
 -- Objetos no Vento abertos com estes rebirths?
@@ -113,6 +118,27 @@ function Wind.find(cfg: Config, id: string): Object?
 	for _, object in cfg.Objects do
 		if object.Id == id then
 			return object
+		end
+	end
+	return nil
+end
+
+-- Objeto que este jogador já pode equipar e usar: todos depois do rebirth; antes, só o presente.
+function Wind.usable(cfg: Config, id: string, rebirths: number): boolean
+	return Wind.unlocked(cfg, rebirths) or id == cfg.Gift.Id
+end
+
+-- Hora de dar o 1º objeto? Só antes do 1º rebirth e para quem ainda não tem um (a posse nunca some: vale 1 vez).
+function Wind.giftDue(cfg: Config, data: Data, level: number, rebirths: number): boolean
+	return not Wind.unlocked(cfg, rebirths) and level >= cfg.Gift.Level and data.Owned[cfg.Gift.Id] == nil
+end
+
+-- O buff Active (skill da tecla G) deste objeto, se ele tiver.
+function Wind.activeBuff(cfg: Config, id: string): Buff?
+	local object = Wind.find(cfg, id)
+	for _, buff in if object then object.Buffs else {} do
+		if buff.Kind == "Active" then
+			return buff
 		end
 	end
 	return nil
@@ -168,6 +194,16 @@ local function migrateStars(cfg: Config, data: Data)
 	end
 end
 
+-- O objeto equipado que tem skill (no máximo um); nil = nenhum.
+function Wind.skillObject(cfg: Config, data: Data): string?
+	for _, id in data.Equipped do
+		if data.Owned[id] and Wind.activeBuff(cfg, id) then
+			return id
+		end
+	end
+	return nil
+end
+
 -- Copia só o que é válido do save (objeto que saiu do jogo some; números fora da faixa voltam para a faixa).
 function Wind.sanitize(cfg: Config, saved: any): Data
 	local data = Wind.new(cfg)
@@ -210,7 +246,9 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 	if type(saved.Equipped) == "table" then
 		for _, id in saved.Equipped do
 			if type(id) == "string" and data.Owned[id] and not table.find(data.Equipped, id) then
-				if #data.Equipped < data.Slots then
+				-- save de antes da regra "um objeto com skill": fica o 1º, os outros só saem do slot
+				local second = Wind.activeBuff(cfg, id) ~= nil and Wind.skillObject(cfg, data) ~= nil
+				if #data.Equipped < data.Slots and not second then
 					table.insert(data.Equipped, id)
 				end
 			end
@@ -746,7 +784,8 @@ function Wind.forceStar(cfg: Config, data: Data, id: string): (boolean, string)
 end
 
 -- Equipa (ou tira, se já está equipado). Sem slot livre: tira o equipado mais antigo e põe o novo no lugar.
-function Wind.equip(data: Data, id: string): (boolean, string)
+-- Só um objeto com skill por vez: o novo entra no lugar do outro (devolve o id do que saiu).
+function Wind.equip(cfg: Config, data: Data, id: string): (boolean, string, string?)
 	if data.Owned[id] == nil then
 		return false, "Not owned"
 	end
@@ -754,6 +793,11 @@ function Wind.equip(data: Data, id: string): (boolean, string)
 	if at then
 		table.remove(data.Equipped, at)
 		return true, "Unequipped"
+	end
+	local old = if Wind.activeBuff(cfg, id) then Wind.skillObject(cfg, data) else nil
+	if old then
+		data.Equipped[table.find(data.Equipped, old) :: number] = id
+		return true, "Swapped", old
 	end
 	while #data.Equipped >= data.Slots and #data.Equipped > 0 do
 		table.remove(data.Equipped, 1)
@@ -800,7 +844,6 @@ function Wind.triggers(data: Data, cfg: Config): { { Id: string, Buff: Buff, Sta
 					or buff.Kind == "Skill"
 					or buff.Kind == "ScrapPerKill"
 					or buff.Kind == "ScrapIncome"
-					or buff.Kind == "Pressure"
 					or buff.Kind == "ClutchHeal"
 				then
 					table.insert(list, { Id = id, Buff = buff, Stars = owned.Stars })
@@ -884,44 +927,44 @@ function Wind.clutchHeal(
 	return math.min(maxHp * (buff.Cap or 0), (maxHp - hp) * Wind.value(buff.From or 0, buff.To or 0, stars, maxStars))
 end
 
-export type PressureTarget = { Id: number, X: number, Z: number }
-
--- A narrow forward strip, nearest first with a deterministic id tie-break.
-function Wind.pressureTargets(
-	items: { PressureTarget },
+-- Alvos da skill do objeto: `items` = construções que o nível quebra, da mais perto para a mais longe.
+function Wind.skillTargets(
+	cfg: Config,
+	buff: Buff,
+	stars: number,
+	items: { { Id: number, Box: { number } } },
 	x: number,
 	z: number,
 	dx: number,
 	dz: number,
-	range: number,
-	width: number,
-	limit: number
+	radius: number -- raio do tornado
 ): { number }
-	local length = math.sqrt(dx * dx + dz * dz)
-	if length <= 0 then
-		return {}
-	end
-	dx, dz = dx / length, dz / length
-	local rows = {}
+	local limit = math.round(Wind.value(buff.TargetsFrom or 1, buff.TargetsTo or 1, stars, cfg.MaxStars))
+	local range = Wind.skillRange(cfg, buff, radius)
+	local ids: { number } = {}
+	local cx, cz = 0, 0
 	for _, item in items do
-		local px, pz = item.X - x, item.Z - z
-		local forward = px * dx + pz * dz
-		local side = math.abs(px * dz - pz * dx)
-		if forward > 0 and forward <= range and side <= width then
-			table.insert(rows, { Id = item.Id, Distance = forward, Side = side })
+		local box = item.Box
+		local hit = Pvp.coneBox(x, z, dx, dz, range, buff.MinDot or 0.5, box)
+		if hit and buff.Radius and #ids > 0 then
+			local nx, nz = math.clamp(cx, box[1], box[3]) - cx, math.clamp(cz, box[2], box[4]) - cz
+			hit = nx * nx + nz * nz <= (radius * buff.Radius + cfg.SkillExtra) ^ 2
 		end
-	end
-	table.sort(rows, function(a, b)
-		if a.Distance ~= b.Distance then
-			return a.Distance < b.Distance
+		if hit then
+			if #ids == 0 then
+				cx, cz = (box[1] + box[3]) / 2, (box[2] + box[4]) / 2
+			end
+			table.insert(ids, item.Id)
+			if #ids >= limit then
+				break
+			end
 		end
-		return if a.Side ~= b.Side then a.Side < b.Side else a.Id < b.Id
-	end)
-	local ids = {}
-	for i = 1, math.min(limit, #rows) do
-		table.insert(ids, rows[i].Id)
 	end
 	return ids
+end
+
+function Wind.skillRange(cfg: Config, buff: Buff, radius: number): number
+	return radius * (buff.Range or 0) + cfg.SkillExtra
 end
 
 -- Missão diária das peças: conta destruições do dia; ao chegar em DailyKills, cada item que não cai

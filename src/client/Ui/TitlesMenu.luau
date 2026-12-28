@@ -17,7 +17,7 @@ local Options = require(script.Parent.Parent.Options)
 local TitlesMenu = {}
 local player = Players.LocalPlayer
 local look = IndexConfig.Cosmetics
-local YELLOW = Color3.fromRGB(255, 228, 90)
+local YELLOW = Color3.fromHex("#FFD36E")
 
 local function decode(name: string): { [string]: any }
 	local raw = player:GetAttribute(name)
@@ -71,7 +71,7 @@ function TitlesMenu.build(parent: Frame, active: () -> boolean): () -> ()
 		cards[i], names[i], marks[i] = card, name, mark
 	end
 	Menu.cardGrid(scroll, cards, look, look.TitleRows, look.TitleMaxH)
-	local action = Menu.button(parent, "purple", 0, 0, width, look.ActionH, 10, function()
+	local action = Menu.button(parent, "cyan", 0, 0, width, look.ActionH, 10, function()
 		local list = Titles.list(Monetization, decode("Perks"), decode("Passes"))
 		for _, title in list do
 			if title.Key == selected and title.Owned then
@@ -106,12 +106,12 @@ function TitlesMenu.build(parent: Frame, active: () -> boolean): () -> ()
 				elseif title.Owned then Color3.new(1, 1, 1)
 				else Color3.fromRGB(205, 212, 228)
 			marks[i].Image = if title.Owned then Monetization.Icons.NameTag else Monetization.Icons.Lock
-			Menu.repaint(cards[i], if title.Key == selected then "purple" else "windowIndexTile", 12)
+			Menu.repaint(cards[i], if title.Key == selected then "cyan" else "windowIndexTile", 12)
 		end
 		if current == nil then
 			current = list[1]
 			selected = list[1].Key
-			Menu.repaint(cards[1], "purple", 12)
+			Menu.repaint(cards[1], "cyan", 12)
 		end
 		local pick = current :: Titles.Title
 		local isChosen = pick.Owned and chosen == pick.Key

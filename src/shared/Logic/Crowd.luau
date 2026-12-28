@@ -149,29 +149,6 @@ function Crowd.inZone(zones: { { X: number, Z: number, R: number } }, x: number,
 	return nil, nil
 end
 
--- PULL: o ponto (x, z) está no alcance e no cone da frente (dir unitária, minDot = cosseno do meio-ângulo)?
--- Retorna a distância ao tornado ou nil.
-function Crowd.inPull(
-	cx: number,
-	cz: number,
-	dirX: number,
-	dirZ: number,
-	reach: number,
-	minDot: number,
-	x: number,
-	z: number
-): number?
-	local dx, dz = x - cx, z - cz
-	local d = math.sqrt(dx * dx + dz * dz)
-	if d > reach then
-		return nil
-	end
-	if d < 1e-3 or (dx * dirX + dz * dirZ) / d >= minDot then
-		return d
-	end
-	return nil
-end
-
 export type SwallowConfig = { Turns: number, Rise: number, EndScale: number, Tilt: number }
 
 -- Engolida pelo tornado, genérico (serve pra qualquer coisa puxada em espiral): `t` em [0,1].

@@ -11,29 +11,21 @@ return table.freeze({
 	RevealLevel = 4,
 	-- um passo por vez: desenho grande e uma ou duas palavras (26/12); o desenho sai do TutorialClient
 	Text = table.freeze({
-		Leave = "GO!",
-		Destroy = "SMASH IT!", -- sem ensinar a andar (WASD): pedido do usuário
-		Destroyed = "+XP!",
-		FindBuilding = "FIND A HOUSE!",
 		Fill = "SMASH TO EVOLVE!",
 		Evolve = "PRESS %s!",
 		EvolvePad = "PRESS %s!",
-		NextForm = "LVL %d: %s!", -- depois do EVOLVE: nível e nome da próxima forma
-		Recap = "SMASH WHAT GLOWS!",
-		Pull = "HOLD, RELEASE!",
-		PullKey = "HOLD %s, RELEASE!", -- controle, ou outra tecla escolhida no Settings
-		PullTouch = "HOLD, RELEASE!",
+		Pull = "HOLD",
+		PullKey = "HOLD %s", -- controle, ou outra tecla escolhida no Settings
+		Release = "RELEASE",
+		PullTouch = "HOLD",
 		SkillKey = "PRESS %s!",
 		SkillTouch = "TAP!",
-		SkillAim = "BREAKS WHAT YOU AIM AT", -- 2ª linha da dica de skill: mouse mira
-		SkillAhead = "BREAKS WHAT IS AHEAD", -- toque e controle: para onde a câmera olha
 		EvolveTouch = "TAP!",
 		RebirthTouch = "TAP!",
 		RebirthPad = "PRESS %s!",
-		CoreComplete = "GOOD JOB!",
+		CoreComplete = "BASICS COMPLETE",
 		RebirthGoal = "LVL %d: REBIRTH!", -- nível máximo sem rebirth (TornadoConfig.MaxLevels)
 		Rebirth = "PRESS %s!",
-		HintBuilding = "GO!",
 	}),
 	-- depois do 1º rebirth (client/City/RebirthGuide): %s = CLICK, TAP ou PRESS
 	After = table.freeze({
@@ -64,16 +56,17 @@ return table.freeze({
 		QuestReady = "QUEST DONE!",
 		Collect = "%s TO COLLECT",
 		Timeout = 20, -- segundos em cada passo antes de sair da frente
+		Again = table.freeze({ Equip = 40, EquipNow = 8, ObjectSkill = 20 }), -- estes voltam depois de tantos segundos, até equipar
 	}),
 	-- aviso curto no banner (1ª destruição, efeito da orb que acabou de pegar), em segundos
 	NoteSeconds = 2.5,
 	-- ataque de clique (PULL) tem nível mínimo; a dica de skill exige contato contínuo
-	PullLevel = 2,
+	PullLevel = 1, -- 27/12: o PULL vem antes da skill
+	PullReach = 2.5, -- a dica do PULL só começa com um alvo quebrável a até tantos raios (ele alcança isso)
+	HitSeconds = 1.5, -- construção perto levando dano há até tantos segundos = o jogador está quebrando algo
 	SkillContactSeconds = 1,
-	-- o jogador anda livre: a seta só aparece depois destes segundos sem encostar em nada que ele quebra
-	UntouchedSeconds = 1.5,
 	-- dica quando parado: segundos sem mover nem destruir, e até que nível ela aparece
-	StillSeconds = 8,
+	StillSeconds = 10,
 	HintMaxLevel = 3,
 	SkillMaxLevel = 4,
 	EvolveHints = 2, -- quantas vezes o tutorial manda clicar no EVOLVE; depois só o botão pulsa
@@ -99,17 +92,12 @@ return table.freeze({
 	TargetCue = table.freeze({
 		Radius = 320, -- = Near do tier High: além disso o modelo nem está montado
 		LowRadius = 140,
-		GuideRadius = 128, -- a seta procura aqui primeiro
+		GuideRadius = 128, -- a seta procura aqui primeiro; casa só conta até aqui
+		NotHouse = table.freeze({ Doghouse = true, Warehouse = true, Lighthouse = true }), -- têm "house" no nome
 		FarRadius = 512, -- nada em GuideRadius (ex.: dentro da SAFE ZONE): a seta procura até aqui
 		Every = 0.4,
-		FillAlpha = 0.55,
-		FillPulse = 0.08, -- o preenchimento respira este tanto para mais e para menos
-		PropRadius = 130, -- cerca, placa, arbusto, carro...: são muitos, só os de perto brilham
-		DoneRadius = 130, -- depois do tutorial: só as que estão perto, e mais leve
-		DoneFillAlpha = 0.68,
-		-- trilha até o local recomendado: Cone = cosseno da abertura na direção dele (0,8 = ~37° para cada lado);
-		-- fora do cone, 1 a cada Sparse construções e só até Near studs
-		Trail = table.freeze({ Cone = 0.8, Near = 80, Sparse = 4 }),
+		PropRadius = 130, -- cerca, placa, arbusto, carro...: são muitos, só os de perto ganham contorno
+		DoneRadius = 130, -- depois do tutorial: todas as que estão perto (27/12: sem pular nenhuma)
 	}),
 	-- local recomendado para o nível (Logic/FarmSpot): onde o jogador nasce e, depois do tutorial, brilho e seta até lá
 	Farm = table.freeze({
@@ -144,7 +132,7 @@ return table.freeze({
 		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- SETTINGS, REWARDS, SHOP e FREE SKIN
 		table.freeze({ Key = "Sprint", Level = 4, At = 0, Gui = "SprintHud" }), -- pedido 23/12: já no nível 4
 		table.freeze({ Key = "Index", Level = REBIRTH, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
-		table.freeze({ Key = "Objects", Level = REBIRTH, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- o local fica à vista
+		table.freeze({ Key = "Objects", Level = 5, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- 27/12: nível do objeto de graça (WindConfig.Gift); o local fica à vista
 		table.freeze({ Key = "Quests", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
 		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
@@ -154,11 +142,12 @@ return table.freeze({
 		DisplayOrder = 15, -- acima do HUD (<= 6), abaixo das janelas (Menus 20)
 		Dim = 0.8, -- transparência das faixas pretas (1 = sem escurecer)
 		Timeout = 10, -- segundos no mesmo alvo: depois o foco some (aviso e pulso continuam)
-		Pad = 10, -- folga em volta do alvo (px)
+		Pad = 4, -- folga em volta do alvo (px): maior cobria a linha da forma acima do EVOLVE
 		Arrow = 84, -- px de design (escala pelo viewport)
 		CaptionW = 420,
 		CaptionH = 54,
 		CaptionLine = 0.75, -- cada linha a mais aumenta a legenda nesta fração de CaptionH
+		CaptionIcon = 1.1, -- lado do ícone ao lado da legenda, em alturas dela
 		Gap = 6,
 		Bob = 12, -- px que a seta vai e volta
 		BobSpeed = 7,
@@ -195,6 +184,7 @@ return table.freeze({
 		Color = { 255, 226, 90 }, -- RGB; o cliente converte (Config roda no Lune, sem Color3)
 		ArrowColor = { 255, 205, 40 }, -- setas (chão, alvo, borda) e tracejado da área
 		ArrowSize = 108, -- px (BillboardGui, tamanho fixo na tela; a arte tem brilho em volta)
+		BuildingArrow = 64, -- px da seta em cima da construção (27/12: pequena, o contorno já marca o alvo)
 		RoofGap = 1.5, -- studs da ponta da seta acima do topo real da construção (altura do modelo)
 		OrbHeight = 7, -- studs da ponta da seta acima da orb
 		Bob = 1.5, -- studs que a seta sobe e desce

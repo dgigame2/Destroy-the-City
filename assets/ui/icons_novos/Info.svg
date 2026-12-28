@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Info Button</title>
+  <defs>
+    <clipPath id="badge-face"><circle cx="512" cy="512" r="415"/></clipPath>
+  </defs>
+  <circle cx="512" cy="512" r="460" fill="#0B1033"/>
+  <circle cx="512" cy="512" r="415" fill="#22B8F0"/>
+  <path d="M64 620 C170 800 350 836 512 836 C674 836 854 800 960 620 L960 960 H64Z" fill="#087DC7" clip-path="url(#badge-face)"/>
+  <path d="M211 260 Q249 213 302 192" fill="none" stroke="#FFFFFF" stroke-width="31" stroke-linecap="round"/>
+  <g fill="#FFFFFF" stroke="#0B1033" stroke-width="24" stroke-linejoin="round">
+    <circle cx="512" cy="298" r="77"/>
+    <rect x="433" y="424" width="158" height="369" rx="66"/>
+  </g>
+</svg>

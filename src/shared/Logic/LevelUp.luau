@@ -1,13 +1,12 @@
 --!strict
--- Tela "NEW LEVEL!" (pura): status que subiram (antes → depois) e onde ela cabe no centro da tela
--- sem cobrir o HUD nem os controles de toque.
+-- Tela NEW TORNADO (pura): o que subiu (antes → depois) no corpo, na skill e no PULL, e o tempo da animação de evolução.
 
 local Tornado = if script then require(script.Parent.Tornado) else require("./Tornado")
-local UiLayout = if script then require(script.Parent.UiLayout) else require("./UiLayout")
+local Skills = if script then require(script.Parent.Skills) else require("./Skills")
 
 local LevelUp = {}
 
-export type Row = { Name: string, Text: string }
+export type Row = { Name: string, From: number, To: number, Text: string }
 
 -- 7.6 / 30 / 1.2K / 3.4M (sem ".0" sobrando).
 function LevelUp.format(n: number): string
@@ -38,54 +37,96 @@ function LevelUp.rows(cfg: Tornado.Config, hp: (number) -> number, from: number,
 	for _, stat in stats do
 		local before, after = LevelUp.format(stat[2] :: number), LevelUp.format(stat[3] :: number)
 		if before ~= after then
-			table.insert(rows, { Name = stat[1] :: string, Text = `{before} → {after}` })
+			table.insert(rows, {
+				Name = stat[1] :: string,
+				From = stat[2] :: number,
+				To = stat[3] :: number,
+				Text = `{before} → {after}`,
+			})
 		end
 	end
 	return rows
 end
 
--- Maior escala (de maxScale até minScale) em que o bloco w x h, centralizado na horizontal, cabe em `bounds` sem
--- encostar (gap) em nenhum retângulo de `blocked`. Na vertical começa no meio e se afasta aos poucos (para cima e
--- para baixo). Retorna canto de cima à esquerda e escala; se nada couber, o centro de `bounds` em minScale.
-function LevelUp.place(
-	bounds: UiLayout.Rect,
-	blocked: { UiLayout.Rect },
-	w: number,
-	h: number,
-	maxScale: number,
-	minScale: number,
-	gap: number
-): (number, number, number)
-	local k = maxScale
-	while k >= minScale do
-		local cw, ch = w * k, h * k
-		local x = (bounds.X0 + bounds.X1 - cw) / 2
-		local middle = (bounds.Y0 + bounds.Y1 - ch) / 2
-		local top, bottom = bounds.Y0 + gap, bounds.Y1 - gap - ch
-		if x >= bounds.X0 + gap and top <= bottom then
-			local step = 0
-			while middle - step >= top or middle + step <= bottom do
-				for _, y in { middle - step, middle + step } do
-					if y >= top and y <= bottom then
-						local card = UiLayout.rect(x, y, cw, ch)
-						local free = true
-						for _, rect in blocked do
-							if UiLayout.intersects(card, rect, gap) then
-								free = false
-								break
-							end
-						end
-						if free then
-							return x, y, k
-						end
-					end
-				end
-				step += 4
-			end
-		end
-		k -= 0.02
+-- Ganhos de uma skill ou do PULL ao trocar de forma: só o que melhorou (a skill muda; o que ficou menor não aparece).
+export type Gain = { Name: string, Text: string }
+
+local function gain(list: { Gain }, name: string, before: number, after: number, unit: string, lower: boolean?)
+	local a, b = LevelUp.format(before), LevelUp.format(after)
+	local better = if lower then after < before else after > before
+	if better and a ~= b then
+		table.insert(list, { Name = name, Text = `{a}{unit} → {b}{unit}` })
 	end
-	return (bounds.X0 + bounds.X1 - w * minScale) / 2, (bounds.Y0 + bounds.Y1 - h * minScale) / 2, minScale
+end
+
+function LevelUp.skillGains(cfg: Tornado.Config, skills: { any }, from: number, to: number, rebirths: number): { Gain }
+	local _, old = Skills.forForm(skills, Tornado.form(cfg, from))
+	local _, new = Skills.forForm(skills, Tornado.form(cfg, to))
+	local function area(def: any, level: number): number
+		return (if def.Hit then def.Hit.Size else def.Size) * (1 + (def.Grow or 0)) * Tornado.radius(cfg, level)
+	end
+	local list: { Gain } = {}
+	local damageBefore = Skills.damage(old, Tornado.dps(cfg, from, rebirths))
+	gain(list, "DAMAGE", damageBefore, Skills.damage(new, Tornado.dps(cfg, to, rebirths)), "")
+	gain(list, "SIZE", area(old, from), area(new, to), "")
+	gain(list, "COOLDOWN", old.Cooldown, new.Cooldown, "s", true)
+	return list
+end
+
+function LevelUp.pullGains(
+	cfg: Tornado.Config,
+	burst: { CitySeconds: number, Reach: number, ReachExtra: number },
+	from: number,
+	to: number,
+	rebirths: number,
+	wide: number? -- PvpConfig.Pull.WideReach: o alcance na cidade
+): { Gain }
+	local list: { Gain } = {}
+	local function damage(level: number): number
+		return Tornado.dps(cfg, level, rebirths) * burst.CitySeconds
+	end
+	local function reach(level: number): number
+		return (Tornado.radius(cfg, level) * burst.Reach + burst.ReachExtra) * (wide or 1)
+	end
+	gain(list, "DAMAGE", damage(from), damage(to), "")
+	gain(list, "REACH", reach(from), reach(to), "")
+	return list
+end
+
+export type Evolve = { Old: number, New: number, Spin: number, Debris: number }
+
+-- Palco da tela NEW TORNADO no segundo t: tamanho da forma antiga e da nova (0 = fora do palco), giro (rad/s) e raio
+-- dos destroços. Charge = a antiga gira, puxa tudo e some; Grow = a nova nasce passando um pouco do tamanho; Settle = o
+-- giro desacelera.
+function LevelUp.evolve(
+	t: number,
+	c: {
+		Charge: number,
+		Collapse: number,
+		Grow: number,
+		Settle: number,
+		Idle: number,
+		Fast: number,
+	}
+): Evolve
+	if t < c.Charge then
+		local u = math.clamp(t / c.Charge, 0, 1)
+		local size = 0.72 + 0.14 * u
+		local left = c.Charge - t
+		if left < c.Collapse then
+			size *= math.max((left / c.Collapse) ^ 0.7, 0.05)
+		end
+		return { Old = size, New = 0, Spin = c.Idle + (c.Fast - c.Idle) * u * u, Debris = 1.9 - 1.75 * u * u }
+	end
+	local since = t - c.Charge
+	local u = math.clamp(since / c.Grow, 0, 1) - 1
+	local slow = math.clamp(since / c.Settle, 0, 1)
+	return {
+		Old = 0,
+		New = math.max(1 + 2.7 * u ^ 3 + 1.7 * u ^ 2, 0.05),
+		Spin = c.Fast + (c.Idle - c.Fast) * (1 - (1 - slow) ^ 2),
+		Debris = 0.15 + 0.95 * (1 - (1 - slow) ^ 3),
+	}
 end
 
 -- Maior forma já alcançada (índice em cfg.Forms), SALVA e só sobe. Save antigo (sem o campo) = forma atual do nível:

@@ -3,6 +3,7 @@
 -- (a hora em que pensa em sair). Só promete o que o jogo faz. Não captura toque.
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -21,7 +22,7 @@ function PauseMarquee.new(playerGui: Instance): ScreenGui
 	gui.DisplayOrder = Config.DisplayOrder
 	gui.Parent = playerGui
 
-	local strips: { { Frame: Frame, Row: Frame, Top: boolean, Text: string, Unit: number, Height: number } } = {}
+	local strips: { { Frame: Frame, Row: Frame, Top: boolean, Unit: number, Height: number } } = {}
 	for _, top in { true, false } do
 		local frame = Instance.new("Frame")
 		frame.Name = if top then "Top" else "Bottom"
@@ -38,29 +39,31 @@ function PauseMarquee.new(playerGui: Instance): ScreenGui
 			Frame = frame,
 			Row = row,
 			Top = top,
-			Text = if top then Config.TopText else Config.BottomText,
 			Unit = 0,
 			Height = 0,
 		})
 	end
 
 	local function build()
+		local look: any = if Players.LocalPlayer:GetAttribute("SprintOffer") == true then Config.Sprint else Config
 		local view = gui.AbsoluteSize
 		local height = math.clamp(math.floor(view.Y * Config.Height), Config.MinPx, Config.MaxPx)
 		for _, strip in strips do
-			local unit = height * Config.Unit
+			local unit = height * look.Unit
 			strip.Unit, strip.Height = unit, height
 			strip.Frame.Size = UDim2.new(1, 0, 0, height)
+			strip.Frame.BackgroundColor3 = Color3.fromRGB(look.Color[1], look.Color[2], look.Color[3])
 			strip.Row:ClearAllChildren()
 			strip.Row.Size = UDim2.fromOffset(unit, height)
 			for i = 0, math.ceil(view.X / unit) + 1 do
 				local icon = Instance.new("ImageLabel")
 				icon.BackgroundTransparency = 1
-				icon.Image = Config.Icon
+				icon.Image = look.Icon
 				icon.Size = UDim2.fromOffset(height * 0.8, height * 0.8)
 				icon.Position = UDim2.fromOffset(i * unit, height * 0.1)
 				icon.Parent = strip.Row
-				local label = Style.heavy("Text", strip.Text, 40)
+				local label = Style.heavy("Text", if strip.Top then look.TopText else look.BottomText, 40)
+				label.RichText = true
 				label.TextScaled = true
 				label.Position = UDim2.fromOffset(i * unit + height, height * 0.14)
 				label.Size = UDim2.fromOffset(unit - height * 1.4, height * 0.72)

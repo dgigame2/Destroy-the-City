@@ -204,6 +204,27 @@ return function(t)
 		end
 	end)
 
+	t.test("SPRINT grátis: só de 1:30 a 10 min, uma vez por conta, nunca para quem tem o passe", function()
+		local trial = cfg.SprintTrial
+		local data = Perks.new()
+		t.falsy(Perks.sprintOffered(cfg, data, trial.MinPlayed - 1, false))
+		t.truthy(Perks.sprintOffered(cfg, data, trial.MinPlayed, false))
+		t.truthy(Perks.sprintOffered(cfg, data, trial.MaxPlayed, false))
+		t.falsy(Perks.sprintOffered(cfg, data, trial.MaxPlayed + 1, false))
+		t.falsy(Perks.claimSprint(cfg, data, trial.MinPlayed, true))
+		t.falsy(Perks.claimSprint(cfg, data, trial.MaxPlayed + trial.Grace + 1, false))
+		t.near(Perks.compute(cfg, data, {}).Speed, Perks.compute(cfg, Perks.new(), {}).Speed)
+		t.truthy(Perks.claimSprint(cfg, data, trial.MaxPlayed + 1, false)) -- folga do clique
+		t.equal(data.SprintLeft, trial.Seconds)
+		t.near(Perks.compute(cfg, data, {}).Speed, Perks.compute(cfg, Perks.new(), { TurboWind = true }).Speed)
+		t.falsy(Perks.claimSprint(cfg, data, trial.MinPlayed, false))
+		data.SprintLeft = 42.7
+		local again = Perks.sanitize(cfg, data)
+		t.truthy(again.SprintTrial)
+		t.equal(again.SprintLeft, 42)
+		t.equal(Perks.sanitize(cfg, { SprintLeft = 500 }).SprintLeft, 0) -- sem o CLAIM não vale
+	end)
+
 	t.test("keybind: repetir tecla troca as duas", function()
 		local s = Settings.default()
 		t.truthy(Settings.bind(s, "Skill", "R"))

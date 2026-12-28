@@ -4,54 +4,41 @@
 -- OrbAlert(x, z, tipo) = nasceu uma orb rara (paga) do servidor.
 -- Sem setas no chão: a faixa (OrbStrip) aponta, e quem fica parado ganha a seta grande do TutorialClient em cima dela.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local OrbConfig = require(Shared.Config.OrbConfig)
 local Remotes = require(Shared.Remotes)
 
+local OrbClient = require(script.Parent.OrbClient)
 local OrbStrip = require(script.Parent.OrbStrip)
 
 local StormGuide = {}
 
-local player = Players.LocalPlayer
 local storm: Vector3? = nil
-local stormTarget: OrbStrip.Target? = nil
-local rareTarget: OrbStrip.Target? = nil
 
 -- Lugar da Storm Orb viva (nil = não há).
 function StormGuide.where(): Vector3?
 	return storm
 end
 
--- A rara recém-nascida passa na frente por PaidSeconds; depois volta a Storm, que fica até acabar.
-local function pick(): OrbStrip.Target?
-	if rareTarget and os.clock() - rareTarget.Since > OrbConfig.Strip.PaidSeconds then
-		rareTarget = nil
-	end
-	return rareTarget or stormTarget
+local function buff(tier: number): boolean
+	local info = OrbConfig.Tiers[tier]
+	return info.Kind ~= nil or info.Storm == true
+end
+
+-- A orb de buff mais perto, grátis ou paga: a faixa mostra o preço da paga.
+local function pick(x: number, z: number): OrbStrip.Target?
+	local at, _, tier = OrbClient.nearest(x, z, buff)
+	return if at and tier then { X = at.X, Z = at.Z, Tier = tier } else nil
 end
 
 function StormGuide.init()
 	Remotes.event(Remotes.Names.Events.OrbAlert).OnClientEvent:Connect(function(x: number?, z: number?, rare: number?)
-		if rare then
-			if x and z and OrbConfig.Tiers[rare] then
-				rareTarget = { X = x, Z = z, Tier = rare, Since = os.clock() }
-			end
-			return
+		if not rare then
+			storm = if x and z then Vector3.new(x, 0, z) else nil
 		end
-		storm = if x and z then Vector3.new(x, 0, z) else nil
-		stormTarget = if x and z then { X = x, Z = z, Tier = OrbConfig.Buff.StormTier, Since = os.clock() } else nil
 	end)
-	for _, kind in { "Xp", "Build" } do -- comprou (pela faixa ou encostando): a faixa daquela orb já cumpriu
-		player:GetAttributeChangedSignal(`Buff{kind}Until`):Connect(function()
-			local tier = rareTarget and OrbConfig.Tiers[rareTarget.Tier]
-			if tier and tier.Kind == kind and player:GetAttribute("Buff" .. kind) == tier.Mult then
-				rareTarget = nil
-			end
-		end)
-	end
 	OrbStrip.init(pick)
 end
 

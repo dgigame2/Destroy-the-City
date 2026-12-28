@@ -140,6 +140,26 @@ return function(t)
 		t.falsy(Tutorial.guides("off", 2, 3))
 	end)
 
+	t.test("isHouse: casas sim; galpão, casinha de cachorro e farol não", function()
+		local no = TutorialConfig.TargetCue.NotHouse
+		for _, name in { "House", "BigHouse", "Townhouse", "BeachHouse" } do
+			t.truthy(Tutorial.isHouse(name, no))
+		end
+		for _, name in { "Warehouse", "Doghouse", "Lighthouse", "Gazebo" } do
+			t.falsy(Tutorial.isHouse(name, no))
+		end
+	end)
+
+	t.test("guidePick: colado ganha; senão a 1ª casa; sem casa, o mais perto; vazio = nil", function()
+		local function item(house: boolean, dist: number)
+			return { House = house, Dist = dist }
+		end
+		t.equal(Tutorial.guidePick({}, 5), nil)
+		t.equal(Tutorial.guidePick({ item(false, 5), item(true, 20) }, 5), 1)
+		t.equal(Tutorial.guidePick({ item(false, 6), item(true, 20), item(true, 30) }, 5), 2)
+		t.equal(Tutorial.guidePick({ item(false, 6), item(false, 20) }, 5), 1)
+	end)
+
 	t.test("orbText: cada tipo de orb diz o efeito com os números do Config", function()
 		local want = {
 			Common = "XP ORB: FILLS YOUR BAR",
@@ -210,6 +230,30 @@ return function(t)
 		end
 	end)
 
+	t.test("focusArrow: cartão de caixa alinha legenda e seta no PC e no celular", function()
+		local cases = {
+			{ 1463, 764, 310, 210, 320, 390, 84, 420, 54 },
+			{ 705, 338, 80, 115, 300, 145, 46, 231, 30 },
+			{ 705, 338, 395, 115, 300, 145, 46, 231, 30 },
+		}
+		for _, c in cases do
+			local hole = Tutorial.focusHole(c[1], c[2], c[3], c[4], c[5], c[6], 4)
+			local ax, ay, rot, cx, cy = Tutorial.focusArrow(c[1], c[2], hole, c[7], c[8], c[9], 6, false, true)
+			t.equal(ax, cx)
+			t.truthy(ax >= hole.X and ax <= hole.X + hole.W)
+			t.truthy(if rot == 0 then ay < hole.Y and cy < ay else rot == 180 and ay > hole.Y + hole.H and cy > ay)
+			t.truthy(cx - c[8] / 2 >= 0 and cx + c[8] / 2 <= c[1])
+		end
+	end)
+
+	t.test("focusScroll: centraliza caixa com escala e limita nas pontas", function()
+		t.equal(Tutorial.focusScroll(0, 900, 300, 100, 600, 1200), 650)
+		t.equal(Tutorial.focusScroll(650, 250, 300, 100, 600, 1200), 650)
+		t.equal(Tutorial.focusScroll(0, 100, 300, 100, 600, 1200), 0)
+		t.equal(Tutorial.focusScroll(900, 650, 300, 100, 600, 1000), 1000)
+		t.equal(Tutorial.focusScroll(0, 200, 300, 100, 600, 0), 0)
+	end)
+
 	t.test("focusArrow: beside deixa a seta do lado do botão OK, dentro da tela", function()
 		local f = TutorialConfig.Focus
 		for _, c in { { 1463, 706, 566, 500, 330, 66 }, { 667, 375, 200, 300, 260, 50 } } do
@@ -250,19 +294,24 @@ return function(t)
 		t.equal(Tutorial.objectTip(true, false, false, false, true), "crate")
 	end)
 
-	t.test("unlocked: nada antes do resumo; Dust Devil só o menu e o SPRINT; o resto no 1º rebirth", function()
-		local sch = TutorialConfig.Reveal
-		local r = TutorialConfig.RevealLevel
-		t.equal(#Tutorial.unlocked(sch, -1, 99), 0)
-		t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
-		for _, level in { r, r + 1, 99 } do
-			local open = Tutorial.unlocked(sch, 99, level)
-			t.equal(#open, 2)
-			t.equal(open[1], "Menu")
-			t.equal(open[2], "Sprint")
+	t.test(
+		"unlocked: nada antes do resumo; Dust Devil só o menu e o SPRINT; OBJECTS no nível do presente; o resto no 1º rebirth",
+		function()
+			local sch = TutorialConfig.Reveal
+			local r = TutorialConfig.RevealLevel
+			t.equal(#Tutorial.unlocked(sch, -1, 99), 0)
+			t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
+			for _, level in { r, r + 1, 99 } do
+				local open = Tutorial.unlocked(sch, 99, level)
+				local gift = level >= WindConfig.Gift.Level
+				t.equal(#open, if gift then 3 else 2)
+				t.equal(open[3], if gift then "Objects" else nil)
+				t.equal(open[1], "Menu")
+				t.equal(open[2], "Sprint")
+			end
+			t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
 		end
-		t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
-	end)
+	)
 
 	t.test("forward: só o que aproxima do destino conta como caminho", function()
 		t.truthy(Tutorial.forward(0, 0, 50, 0, 500, 0))
@@ -285,10 +334,28 @@ return function(t)
 		end
 	end)
 
+	t.test("attackLesson: PULL primeiro, skill só depois dele", function()
+		local function lesson(pull, pullStarted, pullDone, skill, skillStarted)
+			return Tutorial.attackLesson({
+				Pull = pull,
+				PullStarted = pullStarted,
+				PullDone = pullDone,
+				Skill = skill,
+				SkillStarted = skillStarted,
+			})
+		end
+		t.equal(lesson(true, false, false, true, false), "pull") -- os dois prontos: PULL ganha
+		t.equal(lesson(false, false, false, true, false), nil) -- skill espera o PULL
+		t.equal(lesson(false, true, false, true, false), "pull") -- começou: não some se o alvo sair do alcance
+		t.equal(lesson(true, true, true, true, false), "skill")
+		t.equal(lesson(false, true, true, false, true), "skill")
+		t.equal(lesson(false, true, true, false, false), nil)
+	end)
+
 	t.test("shouldHint: só parado, nos primeiros níveis, sem menu; no tutorial só no fill", function()
 		local c = TutorialConfig
-		t.truthy(Tutorial.shouldHint(8, c.StillSeconds, 2, c.HintMaxLevel, false, "off"))
-		t.falsy(Tutorial.shouldHint(7.9, c.StillSeconds, 2, c.HintMaxLevel, false, "off"))
+		t.truthy(Tutorial.shouldHint(c.StillSeconds, c.StillSeconds, 2, c.HintMaxLevel, false, "off"))
+		t.falsy(Tutorial.shouldHint(c.StillSeconds - 0.1, c.StillSeconds, 2, c.HintMaxLevel, false, "off"))
 		t.falsy(Tutorial.shouldHint(20, c.StillSeconds, c.HintMaxLevel + 1, c.HintMaxLevel, false, "off"))
 		t.falsy(Tutorial.shouldHint(20, c.StillSeconds, 1, c.HintMaxLevel, true, "off"))
 		t.falsy(Tutorial.shouldHint(20, c.StillSeconds, 1, c.HintMaxLevel, false, "destroy"))
@@ -329,12 +396,17 @@ return function(t)
 	t.test("place: banner não cobre analógico nem pulo em 667x375 e 1920x1080", function()
 		local b = TutorialConfig.Banner
 		for _, v in { { 667, 375, 150 }, { 844, 390, 150 }, { 1920, 1080, 300 } } do
-			local cx, y, k = Tutorial.place(v[1], v[2], v[3], b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad)
+			local touch = v[1] < 1000
+			local cx, y, k =
+				Tutorial.place(v[1], v[2], v[3], b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, nil, touch)
 			t.truthy(cx ~= nil)
+			t.equal(cx, v[1] / 2)
 			local bw, bh = b.W * k, b.H * k
 			local r = UiLayout.rect((cx :: number) - bw / 2, y, bw, bh)
-			for _, z in UiLayout.touchZones(v[1], v[2], b.Pad) do
-				t.falsy(UiLayout.intersects(r, z, 0))
+			for i, z in UiLayout.touchZones(v[1], v[2], b.Pad) do
+				if not touch or i == 2 then -- no centro só o pulo importa (o texto não pega toque)
+					t.falsy(UiLayout.intersects(r, z, 0))
+				end
 			end
 			t.truthy(r.X0 >= 0 and r.X1 <= v[1])
 			t.truthy(b.TextSize * k >= 12)
@@ -350,13 +422,21 @@ return function(t)
 			UiLayout.rect(504, 6, 73, 73),
 			UiLayout.rect(590, 6, 73, 86),
 		}
-		local cx, y, k = Tutorial.place(667, 317, 6, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, boxes)
+		local cx, y, k = Tutorial.place(667, 317, 6, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, boxes, true)
 		t.truthy(cx ~= nil)
 		local r = UiLayout.rect((cx :: number) - b.W * k / 2, y, b.W * k, b.H * k)
 		for _, box in boxes do
 			t.falsy(UiLayout.intersects(r, box, 0))
 		end
 		t.truthy(b.TextSize * k >= 12)
+	end)
+
+	t.test("place: no toque o banner fica no centro, encolhendo; sem lugar no centro = nil", function()
+		local b = TutorialConfig.Banner
+		local left = { UiLayout.rect(0, 0, 250, 300) } -- caixa que invade o centro
+		local cx = Tutorial.place(667, 317, 6, b.W, b.H, b.MaxScale, b.MinScale, b.Gap, b.Pad, left, true)
+		t.truthy(cx == nil or cx == 667 / 2)
+		t.equal(Tutorial.place(667, 317, 6, b.W, b.H, b.MaxScale, b.MaxScale, b.Gap, b.Pad, left, true), nil)
 	end)
 
 	t.test("place: sem lugar = nil", function()

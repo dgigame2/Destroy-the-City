@@ -79,6 +79,9 @@ local function loadKills(player: Player)
 end
 
 local function flush(player: Player)
+	if player.UserId <= 0 then
+		return -- jogador de mentira do teste do Studio: o ranking é o mesmo do jogo no ar
+	end
 	local add = pendingKills[player]
 	if add and add > 0 then
 		pendingKills[player] = 0
@@ -275,14 +278,15 @@ end
 
 local function refresh(stat: string, store: OrderedDataStore, rows: { Row })
 	local ok, page = pcall(function()
-		return store:GetSortedAsync(false, CFG.Top + #CFG.Hidden):GetCurrentPage() -- sobra para as contas escondidas
+		return store:GetSortedAsync(false, CFG.Top + #CFG.Hidden + 8):GetCurrentPage() -- sobra para as escondidas e as do Studio
 	end)
 	if not ok then
 		return -- mantém o que já está na placa
 	end
 	local shown = {}
 	for _, entry in page do
-		if not table.find(CFG.Hidden, tonumber(entry.key) or 0) then
+		local id = tonumber(entry.key) or 0
+		if id > 0 and not table.find(CFG.Hidden, id) then -- id negativo = teste do Studio, sem nome no Roblox
 			table.insert(shown, entry)
 		end
 	end

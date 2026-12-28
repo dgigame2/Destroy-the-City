@@ -49,7 +49,7 @@ end
 
 function CityService.load(map: CityWorld.MapInfo, mapScale: number)
 	occupancyVersion += 1
-	layout = CityWorld.layout(map, mapScale)
+	layout = CityWorld.layout(map, mapScale, true) -- em partes: de uma vez, servidor lento estoura o tempo limite de script
 	infos = MatchCity.infos(layout.Placements, Templates :: any, ModelCatalog :: any, MatchConfig)
 	state = CityState.new(infos)
 	local g = SpatialGrid.new(MatchConfig.GridCell)

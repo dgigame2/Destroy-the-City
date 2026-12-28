@@ -15,10 +15,10 @@ return table.freeze({
 		Hp = "EB4646",
 		Shield = "3DA8DA", -- vida de quem está com escudo
 		Streak = "A83CEB",
-		Quest = "22B4F2",
-		QuestDone = "45C738",
+		Quest = "3FB6EE",
+		QuestDone = "5CC9B1",
 		Death = "FF8A1C",
 		FreeSkin = "FFB81F",
-		Reward = "FF9A1C", -- presentes por tempo (janela REWARDS, laranja como o botão dela)
+		Reward = "FFC247", -- presentes por tempo (janela REWARDS, dourado como o cabeçalho dela)
 	}),
 })

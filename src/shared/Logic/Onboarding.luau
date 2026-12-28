@@ -1,7 +1,7 @@
 --!strict
 local Onboarding = {}
 
-export type Progress = { FirstDestroy: boolean, EquippedObject: boolean, GearUpgrade: boolean }
+export type Progress = { FirstDestroy: boolean, EquippedObject: boolean, GearUpgrade: boolean, ObjectSkill: boolean }
 export type Step = "waiting" | "buy" | "scrap" | "find" | "equip" | "gear" | "moreGears" | "max" | "complete"
 
 function Onboarding.progress(raw: any, hasEquipped: boolean): Progress
@@ -10,6 +10,7 @@ function Onboarding.progress(raw: any, hasEquipped: boolean): Progress
 		FirstDestroy = saved.FirstDestroy == true,
 		EquippedObject = saved.EquippedObject == true or hasEquipped,
 		GearUpgrade = saved.GearUpgrade == true,
+		ObjectSkill = saved.ObjectSkill == true, -- já usou a skill de um objeto (G)
 	}
 end
 
@@ -30,8 +31,8 @@ function Onboarding.step(
 	gears: number,
 	neverBought: boolean? -- nunca comprou caixa com Scrap
 ): Step?
-	if rebirths < 1 then
-		return nil
+	if rebirths < 1 then -- só existe o objeto de presente (WindConfig.Gift): ensina a equipar
+		return if hasObject and not progress.EquippedObject then "equip" else nil
 	end
 	-- quem ganhou objeto de outro jeito (pacote, evento) também aprende a comprar a 1ª caixa, se já tem o Scrap
 	if neverBought and canBuy and scrapMissing <= 0 then

@@ -13,6 +13,7 @@ local MeshKit = require(Shared.Logic.MeshKit)
 local Builder = {}
 
 local CityVisualConfig = require(Shared.Config.CityVisualConfig)
+local CityNearConfig = require(Shared.Config.CityNearConfig)
 
 -- Model de SkillAssets com todas as malhas carregadas (ou nil).
 function Builder.prefab(key: string): Model?
@@ -249,9 +250,40 @@ local function blenderModel(name: string): { MeshPart }?
 	return if ok then found else nil
 end
 
--- Cria o Model de uma construção já posicionado. Cada papel de cor usa uma variação da semente,
+-- Versão leve do modelo (Config/CityNearConfig, gerada por assets/perto): cores fixas numa malha só. nil = sem ela.
+type NearPiece = { Mesh: MeshPart, Piece: CityNearConfig.Piece }
+local nearCache: { [string]: { NearPiece } | false } = {}
+function Builder.near(name: string): { NearPiece }?
+	local cached = nearCache[name]
+	if cached == nil then
+		local pieces = CityNearConfig[name]
+		local folder = ReplicatedStorage:FindFirstChild("CityNear")
+		local found: { NearPiece } = {}
+		if pieces and folder then
+			for _, piece in pieces do
+				local mesh = folder:FindFirstChild(piece.Mesh)
+				if mesh and mesh:IsA("MeshPart") then
+					table.insert(found, { Mesh = mesh, Piece = piece })
+				end
+			end
+		end
+		cached = if pieces and #found == #pieces then found else false
+		nearCache[name] = cached
+	end
+	return cached or nil
+end
+
+-- Nome do modelo no CityNearConfig e no MeshModelsConfig.
+function Builder.meshName(template: Template): string
+	return if Builder.cityVisual(template.Name) then template.Name else template.MeshName or template.Name
+end
+
+local NEAR_YAW = CFrame.Angles(0, math.pi, 0) -- GLB chega ao Roblox virado 180
+
+-- Cria o Model de uma construção já posicionado. split = true: peças separadas por cor (o desabamento usa), nunca a
+-- versão leve. Cada papel de cor usa uma variação da semente,
 -- assim paredes e telhados não mudam juntos.
-function Builder.build(template: Template, palette: Palette, variant: number, cframe: CFrame): Model
+function Builder.build(template: Template, palette: Palette, variant: number, cframe: CFrame, split: boolean?): Model
 	local model = Instance.new("Model")
 	model.Name = template.Name
 	local roleVariant: { [string]: number } = {}
@@ -268,6 +300,43 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 	local visualPrefab = Builder.cityVisual(template.Name)
 	local meshName = template.MeshName or template.Name
 	local squeeze = template.Squeeze or 1
+	local near = if split then nil else Builder.near(Builder.meshName(template))
+	if near then
+		-- mesma ordem do modelo de peças separadas: o sorteio das cores tem que dar igual
+		local pieces = if visualPrefab then nil else MeshModelsConfig.Models[meshName]
+		for _, item in pieces or template.Boxes :: { any } do
+			variantFor(item.Role)
+		end
+		local biggest = 0
+		for _, entry in near do
+			local piece, role = entry.Piece, entry.Piece.Role
+			local part = entry.Mesh:Clone()
+			part.Name = role or "Base"
+			part.Anchored = true
+			part.Size = Vector3.new(piece.Size[1] * squeeze, piece.Size[2], piece.Size[3] * squeeze)
+			part.CFrame = cframe
+				* CFrame.new(piece.Center[1] * squeeze, piece.Center[2], piece.Center[3] * squeeze)
+				* NEAR_YAW
+			part.Material = Enum.Material.SmoothPlastic
+			if role then
+				part.Color = Builder.color(palette, role, variantFor(role))
+				part.Material = SPECIAL_MATERIALS[role] or Enum.Material.SmoothPlastic
+				part.Reflectance = REFLECTIVE[role] or 0
+				part.Transparency = TRANSPARENT[role] or 0
+			end
+			part.CanCollide = role ~= "Window" and role ~= "Light"
+			local volume = part.Size.X * part.Size.Y * part.Size.Z
+			part.CastShadow = volume > 4
+			part.Parent = model
+			if volume > biggest then
+				biggest = volume
+				model.PrimaryPart = part
+			end
+		end
+		model:SetAttribute("Near", true)
+		setGroundPivot(model, cframe)
+		return model
+	end
 	local meshes = if visualPrefab then nil else blenderModel(meshName)
 	if meshes then
 		local biggest = 0
@@ -309,6 +378,42 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 		setGroundPivot(model, cframe)
 		return model
 	end
+	if visualPrefab then
+		-- com o visual pronto os blocos são invisíveis: uma caixa só faz o papel de todos (contorno, pivô e a cor
+		-- da parede que os destroços usam). Um por bloco eram milhares de peças a mais no mapa.
+		local role = template.Boxes[1].Role
+		for _, b in template.Boxes do
+			variantFor(b.Role)
+			if b.Role == "Wall" then
+				role = "Wall"
+			end
+		end
+		local min, max = hull(template)
+		local part = Instance.new("Part")
+		part.Name = role
+		part.Anchored = true
+		part.Size = max - min
+		part.CFrame = cframe * CFrame.new((min + max) / 2)
+		part.Color = Builder.color(palette, role, variantFor(role))
+		part.Transparency = 1
+		part.CastShadow = false
+		part.Parent = model
+		model.PrimaryPart = part
+		local visual = visualPrefab:Clone()
+		visual.Name = "CityVisual"
+		visual:PivotTo(cframe)
+		for _, d in visual:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanTouch = false
+				d.CanQuery = false
+			end
+		end
+		visual.Parent = model
+		setGroundPivot(model, cframe)
+		return model
+	end
 	for index, b in template.Boxes do
 		local part = Builder.kitPart(b, cframe)
 		part.Name = b.Role
@@ -320,29 +425,15 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 			part.Material = special
 		end
 		part.Reflectance = REFLECTIVE[b.Role] or 0
-		part.Transparency = if visualPrefab then 1 else TRANSPARENT[b.Role] or 0
+		part.Transparency = TRANSPARENT[b.Role] or 0
 		part.CanCollide = b.Role ~= "Window" and b.Role ~= "Light"
-		part.CastShadow = not visualPrefab and b.Size[1] * b.Size[2] * b.Size[3] > 4
+		part.CastShadow = b.Size[1] * b.Size[2] * b.Size[3] > 4
 		-- índice do bloco no modelo: servidor e cliente usam para saber quais blocos caem em cada estágio
 		part:SetAttribute("Box", index)
 		part.Parent = model
 		if index == 1 then
 			model.PrimaryPart = part
 		end
-	end
-	if visualPrefab then
-		local visual = visualPrefab:Clone()
-		visual.Name = "CityVisual"
-		visual:PivotTo(cframe)
-		for _, part in visual:GetDescendants() do
-			if part:IsA("BasePart") then
-				part.Anchored = true
-				part.CanCollide = false
-				part.CanTouch = false
-				part.CanQuery = false
-			end
-		end
-		visual.Parent = model
 	end
 	-- ponto de apoio = centro da base no chão
 	setGroundPivot(model, cframe)

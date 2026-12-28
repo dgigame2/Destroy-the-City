@@ -121,6 +121,7 @@ local SHORT = {
 	ButtonX = "X",
 	ButtonY = "Y",
 	ButtonR2 = "RT",
+	ButtonL2 = "LT",
 }
 
 function Options.gamepad(): boolean

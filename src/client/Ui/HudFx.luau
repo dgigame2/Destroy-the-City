@@ -74,6 +74,10 @@ function HudFx.sheen(target: GuiObject, radius: number, z: number?, manual: bool
 		end
 	end
 	shines[target] = shine
+	-- a função guarda o próprio alvo, então a tabela fraca nunca soltava os destruídos
+	target.Destroying:Once(function()
+		shines[target] = nil
+	end)
 	if manual then
 		return
 	end
@@ -233,6 +237,22 @@ function HudFx.rest(target: GuiObject): (Vector2, Vector2)
 	local scale = target:FindFirstChildOfClass("UIScale")
 	local size = target.AbsoluteSize / math.max(if scale then scale.Scale else 1, 0.01)
 	return target.AbsolutePosition + (target.AbsoluteSize - size) * target.AnchorPoint, size
+end
+
+-- Borda de baixo do painel de XP (com o EVOLVE, mesmo escondido: o lugar é fixo), em px de `gui`. Aviso nasce abaixo.
+function HudFx.belowXp(gui: LayerCollector): number
+	local hud = gui.Parent and gui.Parent:FindFirstChild("TornadoHud")
+	local bar = hud and hud:FindFirstChild("XpBar")
+	if not (bar and bar:IsA("GuiObject")) then
+		return 0
+	end
+	local bottom = bar.AbsolutePosition.Y + bar.AbsoluteSize.Y
+	local evolve = bar:FindFirstChild("Evolve")
+	if evolve and evolve:IsA("GuiObject") then
+		local at, size = HudFx.rest(evolve)
+		bottom = math.max(bottom, at.Y + size.Y)
+	end
+	return bottom - gui.AbsolutePosition.Y
 end
 
 return HudFx

@@ -14,6 +14,12 @@ type Config = {
 	Hysteresis: number,
 }
 
+type AutoConfig = Config & {
+	StartTier: string,
+	UpgradeMargin: number,
+	UpgradeSamples: number,
+}
+
 -- Tier automático: toque sem teclado = Low; FPS medido abaixo de LowFps = Low, abaixo de MediumFps = Medium;
 -- senão o padrão.
 -- `chosen` (escolha do jogador no menu) vence tudo.
@@ -69,9 +75,53 @@ function Quality.band(distance: number, current: Band?, near: number, mid: numbe
 	return if current == "Near" and d <= mid then "Mid" else plain
 end
 
+-- Degrau da versão simples de longe (faixa Far): 1 = malha média, 2 = malha mínima, 3 = PNG reto.
+-- `size` = altura / LodHeight, limitada: prédio alto segura a malha por mais tempo, casinha troca antes.
+function Quality.step(distance: number, current: number?, steps: { number }, h: number, size: number): number
+	local d = distance / size
+	local plain = if d <= steps[1] then 1 elseif d <= steps[2] then 2 else 3
+	if current == nil or plain <= current then
+		return plain
+	end
+	return if d <= steps[plain - 1] * (1 + h) then plain - 1 else plain
+end
+
 -- Peça é "detalhe" (some na faixa Mid)?
 function Quality.isDetail(sx: number, sy: number, sz: number, maxVolume: number): boolean
 	return sx * sy * sz <= maxVolume
+end
+
+-- O teclado virtual pode continuar disponível mesmo quando o jogador usa toque.
+function Quality.auto(touch: boolean, keyboard: boolean, prefersTouch: boolean, fps: number?, cfg: AutoConfig): string
+	if touch and (prefersTouch or not keyboard) then
+		return "Low"
+	end
+	if not fps then
+		return cfg.StartTier
+	end
+	return Quality.pick(false, keyboard, fps, nil, cfg)
+end
+
+-- Reduz na próxima janela ruim. Sobe um nível por vez, após várias janelas com folga.
+function Quality.adapt(current: string, target: string, fps: number, streak: number, cfg: AutoConfig): (string, number)
+	local from = table.find(cfg.Order, current) or 1
+	local to = table.find(cfg.Order, target) or 1
+	if to <= from then
+		return target, 0
+	end
+	local threshold = if current == "Low" then cfg.LowFps else cfg.MediumFps
+	if fps < threshold + cfg.UpgradeMargin then
+		return current, 0
+	end
+	if streak + 1 >= cfg.UpgradeSamples then
+		return cfg.Order[from + 1], 0
+	end
+	return current, streak + 1
+end
+
+-- O limite acompanha a altura. Deixa uma folga para não piscar na borda.
+function Quality.hideFar(distance: number, size: number, visible: boolean, limit: number, h: number): boolean
+	return distance > limit * size * (if visible then 1 + h else 1)
 end
 
 return Quality

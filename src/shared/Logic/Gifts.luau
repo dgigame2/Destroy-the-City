@@ -39,18 +39,15 @@ function Gifts.owned(perks: any, kind: string, id: string?, amount: number): boo
 end
 
 -- Motivo para NÃO abrir a compra (texto pronto para o jogador); nil = pode.
-function Gifts.refuse(
-	o: {
-		Known: boolean,
-		ProductId: number,
-		Self: boolean,
-		Here: boolean,
-		Ready: boolean,
-		Owned: boolean,
-		Restricted: boolean,
-		NeedsOwn: boolean, -- Starter Pack: só dá de presente quem já tem o seu
-	}
-): string?
+function Gifts.refuse(o: {
+	Known: boolean,
+	ProductId: number,
+	Self: boolean,
+	Here: boolean,
+	Ready: boolean,
+	Owned: boolean,
+	Restricted: boolean,
+}): string?
 	if not o.Known then
 		return "NOT AVAILABLE"
 	elseif o.Self then
@@ -59,8 +56,6 @@ function Gifts.refuse(
 		return "PLAYER LEFT"
 	elseif o.ProductId == 0 then
 		return "COMING SOON"
-	elseif o.NeedsOwn then
-		return "GET YOUR OWN FIRST"
 	elseif not o.Ready then
 		return "TRY AGAIN IN A MOMENT"
 	elseif o.Owned then

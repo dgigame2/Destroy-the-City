@@ -55,6 +55,11 @@ return table.freeze({
 		Rays = table.freeze({ "EDE2FF", "B98CFF" }),
 		Shadow = "12043A",
 	}),
+	FreeSkin = table.freeze({
+		Hero = table.freeze({ "1C5FB4", "7CC4FF", "124684" }),
+		Rays = table.freeze({ "F0F9FF", "9AD4FF" }),
+		Shadow = "0A1D42",
+	}),
 	Skip = table.freeze({
 		Medal = skip,
 		Shell = table.freeze({ "BEA7FF", "9B76F4", "6545BE", "302464" }),

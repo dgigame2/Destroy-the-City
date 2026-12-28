@@ -9,6 +9,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RewardsConfig = require(Shared.Config.RewardsConfig)
@@ -37,6 +38,11 @@ local function line(parent: Instance, y: number, h: number, color: Color3): Text
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.ZIndex = 3
+	-- o mínimo conta em px de tela (sem o UIScale) e cortava a frase; quem garante >= 12 px é o fit.Scale
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit.MinTextSize = 1
+	end
 	label.Parent = parent
 	return label
 end
@@ -106,7 +112,14 @@ function RegionBanner.init()
 		local evolve = tornadoHud and tornadoHud:FindFirstChild("Evolve", true)
 		local guide = playerGui:FindFirstChild("OrbStrip")
 		local strip = guide and guide:FindFirstChild("Strip")
-		if strip and strip:IsA("GuiObject") and strip.Visible then
+		local bar = evolve and evolve.Parent
+		-- celular deitado: a faixa fica ao lado da barra de XP, não embaixo; aí quem manda é o EVOLVE
+		local under = strip
+			and strip:IsA("GuiObject")
+			and bar
+			and bar:IsA("GuiObject")
+			and strip.AbsolutePosition.Y > bar.AbsolutePosition.Y + bar.AbsoluteSize.Y
+		if under and strip and strip:IsA("GuiObject") and strip.Visible then
 			return strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y + look.Gap
 		end
 		if evolve and evolve:IsA("GuiObject") then
@@ -231,12 +244,33 @@ function RegionBanner.init()
 		end, "region")
 	end
 
+	-- celular no tutorial: a faixa da região nascia em cima da dica
+	local function tipUp(): boolean
+		local tip = playerGui:FindFirstChild("TutorialBanner")
+		local frame = tip and tip:FindFirstChildOfClass("Frame")
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			and localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
+			and frame ~= nil
+			and frame.Visible
+	end
+
 	local held = false -- região escondida pela 1ª instrução: aparece depois do aviso da 1ª destruição
 	local function offer(region: any)
 		held = localPlayer:GetAttribute("TutorialDone") == false
 			and localPlayer:GetAttribute("TutorialFirstDestroy") ~= true
 		if region and not held then
-			announce(region)
+			if not tipUp() then
+				announce(region)
+				return
+			end
+			task.spawn(function() -- espera a dica sair; se trocou de região, a nova já cuida de si
+				while tipUp() do
+					task.wait(0.3)
+				end
+				if RegionClient.current() == region then
+					announce(region)
+				end
+			end)
 		end
 	end
 	localPlayer:GetAttributeChangedSignal("TutorialFirstDestroy"):Connect(function()

@@ -18,6 +18,7 @@ local Remotes = require(Shared.Remotes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
+local UiLayout = require(Shared.Logic.UiLayout)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
@@ -76,7 +77,17 @@ local function build()
 		-- faixa livre: abaixo do HUD do topo (25% da altura) e acima da barra de vida e da coroa (15%)
 		local top, bottom = area.Y * 0.25, area.Y * 0.15
 		local full = math.clamp(math.min((area.X - 16) / SIZE.X, (area.Y - top - bottom) / h), 0.3, 1)
-		fit.Scale = Style.compact(full, UiConfig.WindowFloor)
+		-- piso 0.67: a linha do texto (18) continua com 12 px
+		local free = area.Y - top - bottom + 16
+		fit.Scale = UiLayout.span(
+			Style.compact(full, UiConfig.WindowFloor),
+			SIZE.X,
+			h,
+			area.X,
+			free,
+			UiConfig.WindowSpan.Death,
+			0.67
+		)
 		holder.Position = UDim2.fromOffset(area.X / 2, (top + area.Y - bottom) / 2)
 		if tip then
 			tip.Visible = not short
@@ -263,16 +274,12 @@ local function onDied(killer: any, level: any, lost: any, killerLevel: any, kill
 	if type(killer) ~= "string" or type(level) ~= "number" or type(lost) ~= "number" then
 		return
 	end
-	local pct, could = Pvp.deathProgress(tcfg, level, lost)
+	local pct = Pvp.deathProgress(tcfg, level, lost)
 	local _, loss = Pvp.xpAfterDeath(pcfg, lost)
 	title.Text = if type(killerLevel) == "number"
 		then `DESTROYED BY {string.upper(killer)} (LV {killerLevel})`
 		else `DESTROYED BY {string.upper(killer)}`
-	line.Text = if loss > 0 and could
-		then `Lost {math.floor(loss)} XP. You had enough to EVOLVE — press R sooner!`
-		elseif loss > 0 then `Lost {math.floor(loss)} XP ({math.floor(pcfg.DeathXpLoss * 100)}% of your bar)`
-		elseif could then "You already had enough XP to EVOLVE! Press R sooner."
-		else `You were {pct}% of the way to LV {level + 1}!`
+	line.Text = `You lost {math.floor(loss)} XP`
 	if progress then
 		progress.Set(pct / 100, `{pct}%`)
 	end

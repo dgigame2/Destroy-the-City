@@ -40,7 +40,7 @@ function CityWorld.map(id: string): MapInfo?
 end
 
 -- Mesmo layout em servidor e clientes (determinístico).
--- shouldYield (cliente): cede o frame entre as fases da geração (mesmo resultado do servidor)
+-- shouldYield: cede o frame entre as fases da geração (o resultado sai igual)
 -- Aplica as edições do Studio (Config/MapEditsData) antes dos ids: servidor e cliente veem a mesma lista.
 -- raw (plugin City Preview): sem as edições, para comparar com o que o usuário mexeu.
 function CityWorld.layout(map: MapInfo, mapScale: number, shouldYield: boolean?, raw: boolean?): CityGen.Layout
@@ -430,11 +430,27 @@ local function yardTemplate(template: any, placement: CityGen.Placement): any?
 	return { Name = "ContainerYard", Tier = template.Tier, Footprint = footprint, Boxes = boxes }
 end
 
--- Uma construção (sem pai). Atributos: BuildingId, Tier, Template.
-function CityWorld.building(map: MapInfo, placement: CityGen.Placement, id: number): Model
+-- Espaço ocupado pelo pátio de contêineres (menor e maior canto, no espaço da construção); nil = não vira pátio.
+function CityWorld.yardBounds(placement: CityGen.Placement): (Vector3?, Vector3?)
+	local yard = yardTemplate(Templates[placement.Template], placement)
+	if yard == nil then
+		return nil, nil
+	end
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, box in yard.Boxes do
+		local center = Vector3.new(box.Pos[1], box.Pos[2], box.Pos[3])
+		local half = Vector3.new(box.Size[1], box.Size[2], box.Size[3]) / 2
+		low, high = low:Min(center - half), high:Max(center + half)
+	end
+	return low, high
+end
+
+-- Uma construção (sem pai). Atributos: BuildingId, Tier, Template. split = peças separadas (Builder.build).
+function CityWorld.building(map: MapInfo, placement: CityGen.Placement, id: number, split: boolean?): Model
 	local template = Templates[placement.Template]
 	local cframe = CFrame.new(placement.X, placement.Y, placement.Z) * CFrame.Angles(0, math.rad(placement.Rotation), 0)
-	local model = Builder.build(yardTemplate(template, placement) or template, map.Palette, placement.Variant, cframe)
+	local model =
+		Builder.build(yardTemplate(template, placement) or template, map.Palette, placement.Variant, cframe, split)
 	model.Name = template.Name
 	model:SetAttribute("BuildingId", id)
 	model:SetAttribute("Tier", template.Tier)

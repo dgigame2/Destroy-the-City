@@ -20,6 +20,14 @@ return table.freeze({
 		Speed = 1.6,
 		SlideSeconds = 0.3,
 		DisplayOrder = 20,
+		-- SPRINT grátis (atributo SprintOffer): estas trocam as de cima; nunca as duas juntas
+		Sprint = table.freeze({
+			TopText = 'WAIT! <font color="#FFE14A">FREE SPRINT</font>',
+			BottomText = 'CLOSE MENU TO <font color="#FFE14A">CLAIM</font>',
+			Icon = "rbxassetid://87919929212946", -- tênis (MonetizationConfig.Icons.TurboWind)
+			Color = { 28, 172, 240 },
+			Unit = 9,
+		}),
 	}),
 	-- texto de cada tipo de meta (Kind em RetentionConfig.Goals); %d = alvo
 	GoalText = table.freeze({

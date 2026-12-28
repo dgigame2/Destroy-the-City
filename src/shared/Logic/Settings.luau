@@ -23,17 +23,19 @@ export type Data = {
 local Settings = {}
 
 -- ordem em que aparecem na aba KEYBINDS
-Settings.Actions = table.freeze({ "Skill", "Blast", "Rebirth", "Objects", "Shop", "Index" })
+Settings.Actions = table.freeze({ "Skill", "Blast", "ObjectSkill", "Rebirth", "Objects", "Shop", "Index" })
 Settings.DefaultKeys = table.freeze({
 	Skill = "Q",
 	Blast = "MouseButton1",
+	ObjectSkill = "G",
 	Rebirth = "R",
 	Objects = "F",
 	Shop = "B",
 	Index = "J",
 })
--- controle: fixos, valem junto com a tecla escolhida (o Roblox não usa nenhum destes três)
-Settings.GamepadKeys = table.freeze({ Skill = "ButtonX", Blast = "ButtonR2", Rebirth = "ButtonY" })
+-- controle: fixos, valem junto com a tecla escolhida (o Roblox não usa nenhum destes)
+Settings.GamepadKeys =
+	table.freeze({ Skill = "ButtonX", Blast = "ButtonR2", ObjectSkill = "ButtonL2", Rebirth = "ButtonY" })
 Settings.Qualities = table.freeze({ "Auto", "Low", "Medium", "High" })
 
 local PERCENTS = { Effects = 100, Master = 80, Sfx = 90, Wind = 60, Music = 50, UiSize = 50 }

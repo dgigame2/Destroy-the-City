@@ -89,6 +89,30 @@ function Skills.duration(def: any): number
 	return def.Duration or 0
 end
 
+export type Area = { X0: number, Z0: number, X1: number, Z1: number, R: number }
+
+-- Área que a skill cobre no chão se for usada agora (tutorial): da 1ª à última zona. Line = faixa; as outras = círculo.
+function Skills.area(def: any, x: number, z: number, dirX: number, dirZ: number, radius: number): Area
+	local first = Skills.zones(def, 0, x, z, x, z, dirX, dirZ, radius)[1]
+	if def.Move == "Orbit" then
+		return { X0 = x, Z0 = z, X1 = x, Z1 = z, R = (def.Orbit + def.Size) * radius }
+	elseif def.Move ~= "Line" then
+		return { X0 = first.X, Z0 = first.Z, X1 = first.X, Z1 = first.Z, R = first.R }
+	end
+	local reach = (def.Travel + (if def.Hit then def.Hit.To else 0)) * radius
+	return { X0 = first.X, Z0 = first.Z, X1 = x + dirX * reach, Z1 = z + dirZ * reach, R = first.R }
+end
+
+-- Dano numa construção que fica na área até o fim, sem os bônus por destruição. dps = dano por segundo do tornado.
+-- Na Line a zona passa por cima: só conta o tempo em que ela cobre um ponto.
+function Skills.damage(def: any, dps: number): number
+	local seconds = Skills.duration(def)
+	if def.Move == "Line" then
+		seconds = math.min(seconds, 2 * (if def.Hit then def.Hit.Size else def.Size) / def.Speed)
+	end
+	return dps * ((def.CityRate or 0) * seconds + (if def.Burst then def.Burst.City else 0))
+end
+
 -- Zonas no tempo t (segundos desde o início). caster = posição atual do tornado; origin/dir = de quando usou;
 -- radius = raio do tornado de quem usou.
 function Skills.zones(

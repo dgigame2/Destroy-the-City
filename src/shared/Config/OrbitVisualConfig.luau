@@ -13,6 +13,7 @@ return table.freeze({
 		LowCacheCount = 2,
 		QueueCount = 6,
 		RetrySeconds = 12,
+		BuildBudget = 0.002, -- s por quadro montando a malha de um clipe
 		MaxMeshes = 12,
 		MaxTriangles = 9000,
 		LowTriangles = 9000,

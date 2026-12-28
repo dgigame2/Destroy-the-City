@@ -24,11 +24,11 @@ local NativeText = require(script.Parent.Parent.Ui.NativeText)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
+local Pulse = require(script.Parent.Parent.Ui.Pulse)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 local TopMenu = require(script.Parent.Parent.Ui.TopMenu)
 local WindowFx = require(script.Parent.Parent.Ui.WindowFx)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
-local Track = require(script.Parent.Parent.Track)
 local RebirthGuide = require(script.Parent.RebirthGuide)
 
 local look = UiConfig.QuestHud
@@ -89,7 +89,7 @@ type Row = {
 	Bar: ProgressBar.Bar,
 	Gleam: Frame,
 	Sweep: Tween,
-	Pulse: Tween,
+	Pulse: Pulse.Pulse,
 	PulseScale: UIScale,
 	Claim: TextLabel, -- o texto CLAIM (cinza enquanto o servidor não responde)
 	Write: (goal: RewardsData.Goal, done: boolean) -> (),
@@ -146,11 +146,7 @@ local function finishRow(
 		Bar = bar,
 		Gleam = gleam,
 		Sweep = shine(gleam),
-		Pulse = TweenService:Create(
-			pulseScale,
-			TweenInfo.new(look.PulseTime, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-			{ Scale = look.Pulse }
-		),
+		Pulse = Pulse.new(pulseScale, look.Pulse, look.PulseTime),
 		PulseScale = pulseScale,
 		Claim = claim,
 		Write = write,
@@ -209,7 +205,7 @@ local function bigRow(parent: Instance, i: number, w: number): Row
 	prize.ZIndex = 5
 	local coin = Menu.icon(content, COIN.Scrap, big.PrizeX + big.Coin / 2, mid, big.Coin)
 	local claimX = w - big.ClaimW - 14
-	local face = Menu.block(content, "ready", claimX, mid - big.ClaimH / 2, big.ClaimW, big.ClaimH, 14)
+	local face = Menu.block(content, "green", claimX, mid - big.ClaimH / 2, big.ClaimW, big.ClaimH, 14)
 	face.AnchorPoint = Vector2.new(0.5, 0.5)
 	face.Position = UDim2.fromOffset(claimX + big.ClaimW / 2, mid)
 	face.ZIndex = 5
@@ -242,6 +238,7 @@ function QuestHud.init()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "QuestHud"
+	gui.ClipToDeviceSafeArea = false -- celular: acompanha a barra de XP até a borda
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 1 -- abaixo da janela OBJECTS (WindClient, 2)
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
@@ -291,10 +288,9 @@ function QuestHud.init()
 		MenuFx.wire(hit, Hud.shortcut(hit, icon, text), text, order)
 		return hit
 	end
-	local hit = button("orange", look.HeaderIcon, "QUESTS", panelW - pair, 5, function()
+	local hit = button("quests", look.HeaderIcon, "QUESTS", panelW - pair, 5, function()
 		if not isOpen() then
 			localPlayer:SetAttribute("TutorialQuestsOpened", true)
-			Track.send("Guide", "Opened QUESTS")
 			listShown = if listShown == 0 then os.clock() else listShown -- abriu sozinho: a seta não pede de novo
 		end
 		if questWindow then
@@ -305,7 +301,7 @@ function QuestHud.init()
 		end
 	end)
 	hit.Name = "Toggle" -- KillFeed mede a largura livre por este nome
-	local topButton = button("blue", MonetizationConfig.Icons.Crown, "TOP", panelW - cell.Cell, 6, function()
+	local topButton = button("top", MonetizationConfig.Icons.Crown, "TOP", panelW - cell.Cell, 6, function()
 		MenuFx.later(topWindow.Open)
 	end)
 	topButton.Name = "Top"
@@ -530,6 +526,13 @@ function QuestHud.init()
 		fit.Scale = if menuScale then menuScale.Scale else Style.hudScale(gui)
 		local origin = gui.AbsolutePosition
 		local top = if touch then look.TouchTop else look.Top * Style.hudScale(gui)
+		if touch and gui.AbsoluteSize.X > gui.AbsoluteSize.Y then -- deitado: na altura da barra de XP
+			local hud = playerGui:FindFirstChild("TornadoHud")
+			local bar = hud and hud:FindFirstChild("XpBar")
+			if bar and bar:IsA("GuiObject") and bar.AbsoluteSize.X > 0 then
+				top = bar.AbsolutePosition.Y - origin.Y
+			end
+		end
 		local band = gui.AbsoluteSize.X - panel.Size.X.Offset * fit.Scale - 8
 		for _, path in
 			{ { "TornadoHud", "XpBar" }, { "MenuButtons", "Grid", "RewardsSlot" }, { "TornadoHud", "XpBar", "Evolve" } }

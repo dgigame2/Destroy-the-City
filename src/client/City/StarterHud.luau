@@ -1,15 +1,13 @@
 --!strict
 -- Atalho do Starter Pack embaixo das DAILY GOALS: icone e titulo estaveis, com preco ou previa.
 -- Embaixo dele, no mesmo estilo, o proximo degrau do FOREVER XP (2x, 3x, 5x...): comprou, mostra o seguinte.
--- A area de toque e a busca de espaco sao as mesmas durante o jogo.
+-- PC: faixas, num lugar livre achado por varredura. Celular: botoes quadrados embaixo de QUESTS e TOP.
 
 local MarketplaceService = game:GetService("MarketplaceService")
-local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
@@ -20,9 +18,9 @@ local Prices = require(Shared.Logic.Prices)
 local UiLayout = require(Shared.Logic.UiLayout)
 
 local Menu = require(script.Parent.Parent.Ui.Menu)
+local PurchaseFx = require(script.Parent.Parent.Ui.PurchaseFx)
 local Motion = require(script.Parent.Parent.Ui.Motion)
-local Hud = require(script.Parent.Parent.Ui.HudStyle)
-local MenuFx = require(script.Parent.Parent.Ui.MenuFx)
+local PackBanner = require(script.Parent.Parent.Ui.PackBanner)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local Style = require(script.Parent.Parent.Ui.Style)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
@@ -140,56 +138,21 @@ function StarterHud.init()
 	end
 
 	-- faixa deitada, no estilo da FREE SKIN: ícone grande saindo pela esquerda, nome à direita e preço no selo do canto
-	local BW, BH, PAD = 256, 96, 40 -- PAD = sobra para o ícone passar da borda
-	local ROW, GAP = 20 + BH, 32 -- 20 em cima: selo do preço; GAP: a contagem do STARTER fica nele
-	local holder = Menu.frame(gui, 0, 0, BW + PAD + 12, ROW + GAP) -- 12 à direita: selo do preço
+	-- celular: quadrados embaixo de QUESTS e TOP (escolha do usuário 26/12)
+	local touch = UserInputService.TouchEnabled
+	local newOffer = if touch then PackBanner.square else PackBanner.new
+	local BW, BH, PAD = PackBanner.BW, PackBanner.BH, PackBanner.PAD
+	local ROW, GAP = PackBanner.H, 32 -- GAP: a contagem do STARTER fica nele
+	local holder = Menu.frame(gui, 0, 0, PackBanner.W, ROW + GAP)
 	holder.Name = "StarterButton"
 	local scale = Instance.new("UIScale")
 	scale.Parent = holder
-	local function banner(name: string, theme: string, image: string, text: string, onSale: boolean, click: () -> ())
-		local row = Menu.frame(holder, 0, 0, BW + PAD + 12, ROW)
-		row.Name = name
-		-- o ícone e o selo passam da borda do botão: esta área, atrás dele, faz essas sobras clicarem também
-		local around = Instance.new("TextButton")
-		around.Name = "Around"
-		around.Text = ""
-		around.BackgroundTransparency = 1
-		around.Size = UDim2.fromScale(1, 1)
-		around.ZIndex = 1
-		around.Activated:Connect(click)
-		around.Parent = row
-		local button = Hud.button(row, theme, 0, 0, BH, UiConfig.LowPoly.Radius, click)
-		button.Name = "Banner"
-		button.ZIndex = 6
-		button.Size = UDim2.fromOffset(BW, BH)
-		button.Position = UDim2.fromOffset(PAD + BW / 2, 20 + BH / 2)
-		MenuFx.mark(button, image)
-		HudFx.sheen(button, UiConfig.LowPoly.Radius, 5)
-		local icon = Menu.icon(button, image, 22, BH / 2 - 4, 128)
-		icon.Rotation = -8
-		icon.ZIndex = 8
-		HudFx.enter(icon)
-		HudFx.idle(icon)
-		local tag = Style.heavy("Title", text, 28)
-		tag.TextWrapped = false
-		tag.LineHeight = 0.9
-		tag.Position = UDim2.fromOffset(90, 26)
-		tag.Size = UDim2.fromOffset(BW - 98, 60)
-		tag.ZIndex = 11
-		tag.Parent = button
-		local pill =
-			Hud.block(button, "Price", if onSale then "robux" else "offerBlocked", BW - 92, -18, 104, 42, -1, 12)
-		local price = Menu.label(pill, 52, 20, "", 26)
-		Menu.fitText(price, 90)
-		price.TextScaled = true
-		price.ZIndex = 13
-		return row, tag, price
-	end
-	local starterRow, _, starterPrice = banner(
+	local starter = newOffer(
+		holder,
 		"StarterPack",
 		"blue",
 		icons.StarterPack,
-		"STARTER\nPACK",
+		if touch then "STARTER" else "STARTER\nPACK",
 		available,
 		function()
 			if window.IsOpen() then
@@ -199,21 +162,23 @@ function StarterHud.init()
 			end
 		end
 	)
+	local starterRow, starterPrice = starter.Row, starter.Price
 	StarterCard.bindPrice(starterPrice, available, "")
 
 	-- próximo degrau do FOREVER XP que dá para comprar (nil = já tem todos ou sem produto)
 	local forever: any = nil
-	local foreverRow, foreverTag, foreverPrice = banner("ForeverXp", "orange", icons.Xp, "", true, function()
+	local foreverPack = newOffer(holder, "ForeverXp", "orange", icons.Xp, "", true, function()
 		if forever then
 			MarketplaceService:PromptProductPurchase(localPlayer, forever.ProductId)
 		end
 	end)
+	local foreverRow, foreverTag, foreverPrice = foreverPack.Row, foreverPack.Title, foreverPack.Price
 	local function syncForever()
 		local step = MonetizationConfig.Forever[(tonumber(perks().Forever) or 0) + 1]
 		local item = step and product(step.Key)
 		forever = if item and item.ProductId ~= 0 then item else nil
 		if step and forever then
-			foreverTag.Text = `{step.Mult}x XP\nFOREVER`
+			foreverTag.Text = if touch then `{step.Mult}x XP` else `{step.Mult}x XP\nFOREVER`
 			local quote = ReplicatedStorage:GetAttribute(Prices.attr(step.Key))
 			foreverPrice.Text = `{Style.Robux} {Prices.label(quote, forever.PriceLabel)}`
 		end
@@ -228,18 +193,26 @@ function StarterHud.init()
 	local function stack(both: boolean)
 		starterRow.Visible = starterOn
 		foreverRow.Visible = forever ~= nil and (both or not starterOn)
+		if touch then -- lado a lado, nas colunas de QUESTS e TOP; uma só fica na direita
+			local two = starterRow.Visible and foreverRow.Visible
+			foreverRow.Position = UDim2.fromOffset(if two then UiConfig.LowPoly.GridStep else 0, 0)
+			holder.Size =
+				UDim2.fromOffset(PackBanner.Square + (if two then UiConfig.LowPoly.GridStep else 0), PackBanner.SquareH)
+			return
+		end
 		foreverRow.Position = UDim2.fromOffset(0, if starterOn then ROW + GAP else 0)
 		local rows = (if starterRow.Visible then 1 else 0) + (if foreverRow.Visible then 1 else 0)
 		holder.Size = UDim2.fromOffset(holder.Size.X.Offset, math.max(rows, 1) * (ROW + GAP))
 	end
 
-	local SKIP_REF = look.W + 12 -- largura do selo redondo antigo: a escala continua a mesma do SKIP LVL
 	-- lugar: procura por varredura (não por conta fixa) o ponto livre mais perto de "embaixo das DAILY GOALS, encostado
-	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido), o SKIP LVL e, no
-	-- toque, o analógico e o pulo. Tenta a escala cheia e vai encolhendo até MinScale; sem vão, fica no ponto-alvo.
+	-- na direita". Evita tudo que o HUD mostra (UiConfig.LevelUp.Avoid), o EVOLVE (mesmo escondido) e o SKIP LVL.
+	-- Tenta a escala cheia e vai encolhendo até MinScale; sem vão, fica no ponto-alvo.
 	local function blocked(): { UiLayout.Rect }
 		local rects = {}
-		for _, name in UiConfig.LevelUp.Avoid do
+		local names = table.clone(UiConfig.LevelUp.Avoid) :: { string }
+		table.insert(names, "SprintHud")
+		for _, name in names do
 			local other = playerGui:FindFirstChild(name)
 			if other and other ~= gui and other:IsA("ScreenGui") and other.Enabled then
 				for _, child in other:GetChildren() do
@@ -256,17 +229,6 @@ function StarterHud.init()
 			local at, area = HudFx.rest(evolve)
 			table.insert(rects, UiLayout.rect(at.X, at.Y, area.X, area.Y))
 		end
-		if UserInputService.TouchEnabled then
-			local view = (Workspace.CurrentCamera :: Camera).ViewportSize
-			local inset = GuiService:GetGuiInset()
-			-- só o analógico (zona 1): o jogo não tem botão de pulo, o canto é do SKILL/PULL (que são obstáculos do PvpHud)
-			for _, zone in { UiLayout.touchZones(view.X, view.Y, UiConfig.TouchPad)[1] } do
-				table.insert(
-					rects,
-					{ X0 = zone.X0 - inset.X, Y0 = zone.Y0 - inset.Y, X1 = zone.X1 - inset.X, Y1 = zone.Y1 - inset.Y }
-				)
-			end
-		end
 		return rects
 	end
 
@@ -280,12 +242,9 @@ function StarterHud.init()
 		origin: Vector2
 	)
 		local best, bestScore = nil, math.huge
-		local touch = UserInputService.TouchEnabled
-		local step = if touch then look.Step / 2 else look.Step -- celular: vão apertado, passo fino
-		local gap = if touch then 4 else look.Gap
 		local spot = UiLayout.rect(0, 0, w, h)
-		for y = origin.Y, origin.Y + size.Y - h, step do
-			for x = origin.X, origin.X + size.X - w, step do
+		for y = math.min(origin.Y, target.Y), origin.Y + size.Y - h, look.Step do
+			for x = origin.X, origin.X + size.X - w, look.Step do
 				-- perf: a nota vem antes; só confere colisão onde o ponto ainda pode ganhar do melhor
 				local score = (Vector2.new(x, y) - target).Magnitude
 				if score >= bestScore then
@@ -294,7 +253,7 @@ function StarterHud.init()
 				spot.X0, spot.Y0, spot.X1, spot.Y1 = x, y, x + w, y + h
 				local free = true
 				for _, other in rects do
-					if UiLayout.intersects(spot, other, gap) then
+					if UiLayout.intersects(spot, other, look.Gap) then
 						free = false
 						break
 					end
@@ -312,7 +271,24 @@ function StarterHud.init()
 		return best
 	end
 
+	-- celular: colado embaixo de QUESTS e TOP, na mesma escala e com a mesma borda direita
+	local function placeSquares()
+		local quest = playerGui:FindFirstChild("QuestHud")
+		local panel = quest and quest:FindFirstChild("Panel")
+		if not (panel and panel:IsA("GuiObject")) or panel.AbsoluteSize.X <= 0 then
+			return
+		end
+		local at, area = panel.AbsolutePosition - gui.AbsolutePosition, panel.AbsoluteSize
+		scale.Scale = area.X / panel.Size.X.Offset
+		holder.AnchorPoint = Vector2.new(1, 0)
+		holder.Position = UDim2.fromOffset(at.X + area.X, at.Y + area.Y + look.TouchGap)
+	end
+
 	local function place()
+		if touch then
+			placeSquares()
+			return
+		end
 		local origin, size = gui.AbsolutePosition, gui.AbsoluteSize
 		local rects = blocked()
 		-- ponto-alvo: embaixo da coluna do BuffHud (última meta/ficha visível), encostado na direita
@@ -329,7 +305,7 @@ function StarterHud.init()
 			end
 			target = Vector2.new(column.AbsolutePosition.X + column.AbsoluteSize.X, bottom + look.Gap)
 		end
-		-- celular: encostado na direita, logo abaixo das metas (QUESTS), se elas estiverem na tela
+		-- encostado na direita, logo abaixo das metas (QUESTS), se elas estiverem na tela
 		local quest = playerGui:FindFirstChild("QuestHud")
 		quest = quest and quest:FindFirstChild("Panel")
 		if quest and quest:IsA("GuiObject") and quest.Visible then
@@ -337,9 +313,6 @@ function StarterHud.init()
 				origin.X + size.X - look.Gap,
 				math.max(target.Y, quest.AbsolutePosition.Y + quest.AbsoluteSize.Y + 4)
 			)
-		end
-		if UserInputService.TouchEnabled then
-			target = Vector2.new(target.X, math.max(origin.Y, target.Y - look.TouchRaise))
 		end
 		local c = look.Center -- caixa do meio da tela (onde fica o tornado), em fração da tela
 		local center = UiLayout.rect(
@@ -355,16 +328,13 @@ function StarterHud.init()
 		local floor = look.MinScale
 		-- o STARTER segue o SKIP, mas com o corte geral (20%), não o do SKIP (30%)
 		local skipBack = UiConfig.Shrink.General / UiConfig.Shrink.Shop
-		-- mesmo tamanho do botão SKIP LVL (celular e PC) (a caixa dele tem a mesma largura de desenho que a nossa)
+		-- PC: a escala vem do painel de XP (atributo publicado pelo SKIP LVL)
 		local skip = playerGui:FindFirstChild("TornadoHud")
 		skip = skip and skip:FindFirstChild("SkipEvolveBox")
 		if skip and skip:IsA("GuiObject") then
 			local reference = skip:GetAttribute("StarterReferenceScale")
-			if UserInputService.TouchEnabled and skip.AbsoluteSize.X > 0 then
-				ideal = skip.AbsoluteSize.X / SKIP_REF * skipBack
-				floor = ideal
-			elseif type(reference) == "number" then
-				ideal = reference * skip.Size.X.Offset / SKIP_REF * skipBack
+			if type(reference) == "number" then
+				ideal = reference * skipBack
 				floor = ideal
 			end
 		end
@@ -418,6 +388,13 @@ function StarterHud.init()
 	-- o HUD muda (metas, fichas, EVOLVE, SKIP): confere o conjunto a cada LOOK segundos. Ícone balançando (até SWAY px)
 	-- não conta como mudança: a varredura do lugar é cara.
 	task.spawn(function()
+		if touch then -- celular: só segue QUESTS e TOP, sem varredura
+			local panel = playerGui:WaitForChild("QuestHud"):WaitForChild("Panel")
+			panel:GetPropertyChangedSignal("AbsolutePosition"):Connect(mark)
+			panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(mark)
+			mark()
+			return
+		end
 		local last: { UiLayout.Rect } = {}
 		while gui.Parent do
 			if holder.Visible and gui.Enabled then -- janela aberta: a tela está escondida
@@ -448,15 +425,27 @@ function StarterHud.init()
 		local hidden = localPlayer:GetAttribute(RewardsConfig.TutorialFlag) == true
 		holder.Visible = not hidden and (starterOn or forever ~= nil) -- Visible, não Enabled: o Menu.focus liga/desliga a ScreenGui (senão o botão volta com a janela aberta)
 		mark()
-		if (hidden or not starterOn) and window.IsOpen() then
-			window.Close()
+		if window.IsOpen() then
+			if hidden or expired then
+				window.Close()
+			elseif owned() then
+				task.spawn(function() -- comprou: a animação toca nesta janela antes de fechar
+					task.wait(0.5)
+					while PurchaseFx.busy() do
+						task.wait(0.1)
+					end
+					if owned() then
+						window.Close()
+					end
+				end)
+			end
 		end
 	end
 	localPlayer:GetAttributeChangedSignal("Perks"):Connect(sync)
 	localPlayer:GetAttributeChangedSignal(RewardsConfig.TutorialFlag):Connect(sync)
 	sync()
 
-	-- 15 min na tela (só conta visível); nos últimos 30 s aparece a contagem embaixo do botão
+	-- 15 min na tela (só conta visível); nos últimos 30 s aparece a contagem embaixo do botão (celular: no lugar do nome)
 	local timer = Style.heavy("Title", "", 22)
 	timer.Name = "Timer"
 	timer.Size = UDim2.fromOffset(BW, 26)
@@ -474,8 +463,12 @@ function StarterHud.init()
 			end
 			last = now
 			local left = math.ceil(look.Seconds - shown)
-			timer.Visible = starterOn and left <= look.TimerSeconds
+			local ending = starterOn and left <= look.TimerSeconds
+			timer.Visible = ending and not touch
 			timer.Text = string.format("0:%02d", math.max(left, 0))
+			if touch and ending then
+				starter.Title.Text = timer.Text
+			end
 			if left <= 0 then
 				expired = true
 				sync()

@@ -16,6 +16,7 @@ local WindowFx = require(script.Parent.WindowFx)
 local Options = require(script.Parent.Parent.Options)
 local Track = require(script.Parent.Parent.Track)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
+local UiLayout = require(ReplicatedStorage.Shared.Logic.UiLayout)
 local IndexLayout = require(ReplicatedStorage:WaitForChild("Shared").Logic.IndexLayout)
 local UiPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.UiPalette)
 local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
@@ -44,6 +45,23 @@ export type Window = {
 local gui: ScreenGui? = nil
 local exclusive: { GuiObject } = {}
 
+-- Monte cada aba uma vez, só quando ela e sua janela forem visíveis.
+function Menu.firstView(window: Window, index: number, build: (ScrollingFrame) -> ())
+	local pane = window.Panes[index]
+	local rootWatch: RBXScriptConnection
+	local paneWatch: RBXScriptConnection
+	local function check()
+		if window.Root.Visible and pane.Visible and rootWatch.Connected then
+			rootWatch:Disconnect()
+			paneWatch:Disconnect()
+			build(pane)
+		end
+	end
+	rootWatch = window.Root:GetPropertyChangedSignal("Visible"):Connect(check)
+	paneWatch = pane:GetPropertyChangedSignal("Visible"):Connect(check)
+	check()
+end
+
 -- Uma janela por vez: quando esta aparece, as outras registradas somem.
 function Menu.exclusive(window: GuiObject)
 	table.insert(exclusive, window)
@@ -57,6 +75,16 @@ function Menu.exclusive(window: GuiObject)
 		end
 		Menu.focus()
 	end)
+end
+
+-- Janela aberta agora (nil = nenhuma).
+function Menu.current(): GuiObject?
+	for _, window in exclusive do
+		if window.Visible then
+			return window
+		end
+	end
+	return nil
 end
 
 local function screen(): ScreenGui
@@ -172,7 +200,7 @@ function Menu.scaleText(label: TextLabel, width: number, height: number)
 end
 
 function Menu.paragraph(parent: Instance, x: number, y: number, w: number, h: number, text: string, size: number)
-	local label = Menu.label(parent, x, y, text, size, "l", Color3.fromRGB(235, 247, 255))
+	local label = Menu.label(parent, x, y, text, size, "l", Color3.fromHex(UiPalette.Muted))
 	label.AutomaticSize = Enum.AutomaticSize.None
 	label.AnchorPoint = Vector2.zero
 	label.Size = UDim2.fromOffset(w, h)
@@ -299,14 +327,17 @@ local WINDOW_TONES: { [string]: string } = {
 	REWARDS = "windowRewards",
 	QUESTS = "windowSettings",
 	["TOP 10"] = "windowSettings",
-	["FREE SKIN"] = "windowFreeSkin",
 	["JOIN THE GROUP & LEAVE A LIKE!"] = "windowRewards",
 }
 
-export type Tab = { Name: string, Icon: string, Height: number, Width: number?, IconOnly: boolean?, Theme: string? } -- Width/IconOnly: só a SHOP (faixa de abas apertada); Theme: cor própria da aba (GIFTS, verde)
+export type Tab = { Name: string, Icon: string, Height: number, Width: number?, Theme: string? } -- Width: só a SHOP; Theme: botão próprio à direita, fora do trilho (GIFTS, verde)
 
 -- theme: cor do botão da janela no menu (cabeçalho e aba ativa)
+-- theme "shopHeader" (SHOP e FREE SKIN): moldura rente, título sem caixa e as abas num trilho só, com nome e sem ícone.
 -- shared = um painel só (o da 1ª aba): clicar numa aba chama window.OnTab(i) em vez de trocar de painel.
+Menu.ShopTop = 54 -- começo do painel na vitrine (SHOP e FREE SKIN)
+local SLIM = { X = 131, Close = 52 } -- começo do trilho das abas; borda direita até o começo do X
+
 function Menu.window(
 	title: string,
 	icon: string,
@@ -317,12 +348,11 @@ function Menu.window(
 	shared: boolean?
 ): Window
 	local accent = theme or "orange"
-	local grey = accent == "graphite" -- barra de rolagem sem azul
 	local shop = accent == "shopHeader"
 	local tone = WINDOW_TONES[title]
 	local body = tone or "shopShell"
 	local inactive = if tone then tone .. "Tile" else "shopPanel"
-	local active = if shop then "shopHeader" else accent
+	local active = accent
 	-- fundo é um botão: o clique na janela não vaza para o jogo (não solta rajada)
 	local root = Instance.new("TextButton")
 	root.Name = title
@@ -346,12 +376,28 @@ function Menu.window(
 	local back = Menu.block(root, body, 14, 14, w - 28, h - 28, 26, true)
 	back.ZIndex = 1
 	back.Size = UDim2.new(1, -28, 1, -28) -- acompanha a altura quando a janela encurta em tela baixa
+	local slim: { { Pill: Frame?, Caption: TextLabel } } = {} -- abas da vitrine
+	local tabRail: Frame? = nil
 	if shop then -- vitrine: moldura rente e uma linha só no topo (título, abas e X); a altura fica para a oferta
 		back.Position = UDim2.fromOffset(0, 0)
 		back.Size = UDim2.fromScale(1, 1)
-		local header = Menu.block(root, accent, 16, 14, 92, 50, 13, true) -- 92: sobra espaço para as 7 abas
-		headerFrame, headerIcon = header, Menu.icon(header, icon, 23, Menu.mid(50), 32)
-		Menu.label(header, 40, Menu.mid(50), title, 14, "l", Color3.fromHex(UiPalette.Text))
+		local header = Menu.frame(root, 20, 10, 105, 38)
+		headerFrame, headerIcon = header, Menu.icon(header, icon, 17, 18, 34)
+		Menu.label(header, 38, 18, title, if #title > 5 then 20 else 18, "l", Color3.fromHex(UiPalette.Text))
+		if #tabs > 1 then
+			local band = Menu.frame(root, SLIM.X, 10, 0, 38)
+			band.Name = "TabRail"
+			band.BackgroundTransparency = 0
+			band.BackgroundColor3 = Color3.fromHex(ShopPalette.TabRail)
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(0, 12)
+			round.Parent = band
+			local edge = Instance.new("UIStroke")
+			edge.Color = Color3.fromHex(ShopPalette.TabRailEdge)
+			edge.Thickness = 1.5
+			edge.Parent = band
+			tabRail = band
+		end
 	else
 		local header = Menu.block(root, accent, 32, 30, w - 126, 56, 16, true)
 		header.Size = UDim2.new(1, -126, 0, 56)
@@ -369,6 +415,15 @@ function Menu.window(
 			return
 		end
 		marked = index
+		for i, tab in slim do
+			if tab.Pill then
+				tab.Pill.Visible = i == index
+				tab.Caption.TextColor3 = Color3.fromHex(if i == index then UiPalette.Text else UiPalette.Muted)
+			end
+		end
+		if shop then
+			return
+		end
 		for i, button in buttons do
 			Menu.repaint(button, tabs[i].Theme or (if i == index then active else inactive), 13)
 		end
@@ -397,7 +452,75 @@ function Menu.window(
 			button.Visible = tabsVisible
 		end
 	end
+	local function addPane(tab: Tab)
+		local pane = Instance.new("ScrollingFrame")
+		pane.Name = tab.Name
+		pane.BackgroundTransparency = 1
+		pane.BorderSizePixel = 0
+		pane.Position = UDim2.fromOffset(184, 96)
+		pane.Size = UDim2.new(0, w - 208, 1, -124)
+		pane.CanvasSize = UDim2.fromOffset(0, tab.Height)
+		pane.ScrollingDirection = Enum.ScrollingDirection.Y
+		pane.ScrollBarThickness = 8
+		pane.ScrollBarImageColor3 = Color3.fromHex(if shop then ShopPalette.Action else UiPalette.Action)
+		pane.ZIndex = 2
+		pane.Parent = root
+		table.insert(panes, pane)
+	end
+	local function slimTab(i: number, tab: Tab)
+		local tabW = tab.Width or 60
+		if tab.Theme then -- não é uma seção: botão pintado, com ícone
+			local button = Menu.button(root, tab.Theme, 0, 10, tabW, 38, 10, function()
+				choose(i)
+			end)
+			Menu.icon(button, tab.Icon, 19, Menu.mid(38), 22)
+			local caption = Menu.label(button, 33, Menu.mid(38), tab.Name, 10, "l")
+			caption.TextXAlignment = Enum.TextXAlignment.Left
+			Menu.fitText(caption, tabW - 27)
+			table.insert(buttons, button)
+			table.insert(slim, { Caption = caption })
+			return
+		end
+		local button = Instance.new("TextButton")
+		button.Name = tab.Name
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.BackgroundTransparency = 1
+		button.AnchorPoint = Vector2.new(0.5, 0.5)
+		button.Size = UDim2.fromOffset(tabW, 46) -- a pílula tem 30: o resto é alvo de toque
+		button.ZIndex = 3
+		button.Parent = root
+		local pill = Menu.frame(button, 0, 8, tabW, 30)
+		pill.Name = "Pill"
+		pill.ZIndex = 1
+		pill.BackgroundTransparency = 0
+		pill.BackgroundColor3 = Color3.new(1, 1, 1)
+		pill.Visible = false
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, 9)
+		round.Parent = pill
+		local shade = Instance.new("UIGradient")
+		shade.Rotation = 90
+		shade.Color = ColorSequence.new(Color3.fromHex(ShopPalette.Header[1]), Color3.fromHex(ShopPalette.Header[2]))
+		shade.Parent = pill
+		local caption = Menu.label(button, tabW / 2, 23, tab.Name, 9.2, nil, Color3.fromHex(UiPalette.Muted))
+		Menu.fitText(caption, tabW + 4)
+		Motion.button(button)
+		ShopFx.button(button)
+		button.Activated:Connect(function()
+			choose(i)
+		end)
+		table.insert(buttons, button)
+		table.insert(slim, { Pill = pill, Caption = caption })
+	end
 	for i, tab in tabs do
+		if shop then
+			slimTab(i, tab)
+			if i == 1 or not shared then
+				addPane(tab)
+			end
+			continue
+		end
 		local button = Menu.button(
 			root,
 			tab.Theme or inactive,
@@ -422,24 +545,9 @@ function Menu.window(
 		Menu.fitText(caption, button.Size.X.Offset - caption.Position.X.Offset)
 		table.insert(buttons, button)
 		table.insert(tabArt, { Icon = tabIcon, Caption = caption })
-		if shared and i > 1 then
-			continue
+		if not (shared and i > 1) then
+			addPane(tab)
 		end
-		local pane = Instance.new("ScrollingFrame")
-		pane.Name = tab.Name
-		pane.BackgroundTransparency = 1
-		pane.BorderSizePixel = 0
-		pane.Position = UDim2.fromOffset(184, 96)
-		pane.Size = UDim2.new(0, w - 208, 1, -124)
-		pane.CanvasSize = UDim2.fromOffset(0, tab.Height)
-		pane.ScrollingDirection = Enum.ScrollingDirection.Y
-		pane.ScrollBarThickness = 8
-		pane.ScrollBarImageColor3 = Color3.fromHex(
-			if shop then ShopPalette.Action elseif grey then UiPalette.NeutralScrollbar else UiPalette.Action
-		)
-		pane.ZIndex = 2
-		pane.Parent = root
-		table.insert(panes, pane)
 	end
 	choose(1)
 
@@ -487,51 +595,28 @@ function Menu.window(
 		end
 	end
 	local function layoutShop()
-		local x = 114 -- 14 de folga em cima e 16 nos lados: a moldura ocupa 7
-		local function baseWidth(i: number): number
-			return tabs[i].Width or (if #tabs[i].Name > 8 then 100 else 85)
-		end
-		local free, shown = 0, 0
-		for i, button in buttons do
-			if button.Visible then
-				shown += 1
-			else
-				free += baseWidth(i) + 6
-			end
-		end
+		local x = SLIM.X + 4
 		for i, button in buttons do
 			if not button.Visible then
 				continue
 			end
-			local tabW = baseWidth(i) + free / shown
-			button.Size = UDim2.fromOffset(tabW, 50)
-			button.Position = UDim2.fromOffset(x + tabW / 2, 14 + 25)
-			x += tabW + 6
-			local art = tabArt[i]
-			if art.Icon then
-				art.Icon.Position = UDim2.fromOffset(tabW / 2, 15)
-				art.Icon.Size = UDim2.fromOffset(20, 20)
+			local tabW = button.Size.X.Offset
+			if tabs[i].Theme then
+				button.Position = UDim2.fromOffset(w - SLIM.Close - 8 - tabW / 2, 10 + 19)
+			else
+				button.Position = UDim2.fromOffset(x + tabW / 2, 10 + 19)
+				x += tabW + 2
 			end
-			art.Caption.AnchorPoint = Vector2.new(0.5, 0.5)
-			art.Caption.Position = UDim2.fromOffset(tabW / 2, 32)
-			art.Caption.TextXAlignment = Enum.TextXAlignment.Center
-			Menu.fitText(art.Caption, tabW + 4)
-			art.Caption.Size = UDim2.fromOffset(tabW - 8, 17)
-			if tabs[i].IconOnly then -- só o ícone quando a faixa está cheia; com poucas abas visíveis volta o texto
-				local roomy = shown <= 3
-				art.Caption.Visible = roomy
-				if art.Icon and not roomy then
-					art.Icon.Position = UDim2.fromOffset(tabW / 2, 25)
-					art.Icon.Size = UDim2.fromOffset(30, 30)
-				end
-			end
+		end
+		if tabRail then
+			tabRail.Size = UDim2.fromOffset(x + 2 - SLIM.X, 38)
 		end
 	end
 	if shop then
 		layoutShop()
 		-- só aqui: depois o ShopFx centraliza o painel, e repor a posição (ex.: ao sumir uma aba) o jogaria para fora
-		panes[1].Position = UDim2.fromOffset(14, 68)
-		panes[1].Size = UDim2.fromOffset(w - 32, h - 79)
+		panes[1].Position = UDim2.fromOffset(14, Menu.ShopTop)
+		panes[1].Size = UDim2.fromOffset(w - 32, h - Menu.ShopTop - 11)
 	end
 	window.ShowTab = function(index: number, visible: boolean)
 		local button = buttons[index]
@@ -554,9 +639,18 @@ function Menu.window(
 	local function fit()
 		local area = screen().AbsoluteSize
 		local ui = 0.8 + 0.4 * Options.get().UiSize / 100
+		local target = (UiConfig.WindowSpan :: any)[title]
+		local function fill(scale: number, width: number, height: number)
+			if target then
+				-- tela baixa (celular): o texto já está no mínimo, só cresce
+				local floor = if area.Y < UiConfig.CompactHeight then math.huge else UiConfig.WindowFloor
+				scale = UiLayout.span(scale, width, height, area.X, area.Y, target * ui, floor)
+			end
+			panel.Fit(scale)
+		end
 		if shop then -- desenho fixo: usa a tela toda no celular; no PC para em SHOP_SCALE_CAP
 			local full = math.max(math.min((area.X - 12) / w, (area.Y - 4) / h, SHOP_SCALE_CAP * ui), 0.3)
-			panel.Fit(Style.compact(full, UiConfig.WindowFloor))
+			fill(Style.compact(full, UiConfig.WindowFloor), w, h)
 			return
 		end
 		local k = math.min(1, 0.97 * ui)
@@ -583,7 +677,7 @@ function Menu.window(
 		if close then
 			close.Position = UDim2.new(1, -32 - 26, 0, 30 + 28)
 		end
-		panel.Fit(Style.compact(scale, UiConfig.WindowFloor))
+		fill(Style.compact(scale, UiConfig.WindowFloor), width, height)
 	end
 	screen():GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Options.onChanged(fit)
@@ -604,12 +698,12 @@ function Menu.window(
 	window.Close = panel.Hide
 	window.IsOpen = panel.IsOpen
 	local closeButton = if shop
-		then Menu.button(root, "red", w - 60, 14, 44, 50, 12, window.Close)
+		then Menu.button(root, "red", w - SLIM.Close, 10, 36, 38, 10, window.Close)
 		else Menu.button(root, "red", w - 84, 30, 52, 56, 14, window.Close)
 	closeButton.Name = "Close"
 	Motion.accent(
 		if shop
-			then Menu.label(closeButton, 22, Menu.mid(50), "X", 20)
+			then Menu.label(closeButton, 18, Menu.mid(38), "X", 15)
 			else Menu.label(closeButton, 26, Menu.mid(56), "X", 25)
 	)
 	close = closeButton
@@ -620,6 +714,7 @@ function Menu.window(
 		Tabs = buttons,
 		Close = closeButton,
 		Pane = panes[1],
+		Plain = shop,
 	}
 	if shop then
 		attach(parts)
@@ -638,13 +733,7 @@ local focused = false
 -- Foco: com alguma janela aberta o jogo fica desfocado e só ela aparece (as outras ScreenGuis desligam).
 -- A janela passa a morar na "Menus" (por cima, e não some junto com a tela de origem).
 function Menu.focus()
-	local open: GuiObject? = nil
-	for _, w in exclusive do
-		if w.Visible then
-			open = w
-			break
-		end
-	end
+	local open = Menu.current()
 	local menus = screen()
 	local effect = blur
 	if effect == nil then
