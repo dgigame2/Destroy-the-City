@@ -41,7 +41,17 @@ return function(t)
 	local c = UiConfig
 
 	t.test("HUD low poly: grade e carteira separadas no PC", function()
-		for _, size in { { 1684, 876 }, { 1374, 704 }, { 1024, 600 }, { 1920, 1022 } } do
+		for _, size in
+			{
+				{ 1684, 876 },
+				{ 1374, 704 },
+				{ 1024, 600 },
+				{ 1920, 1022 },
+				{ 1280, 1000 },
+				{ 2560, 1382 },
+				{ 3840, 2102 },
+			}
+		do
 			for _, factor in { 0.8, 1, 1.2 } do
 				local w, h = size[1], size[2]
 				local d = UiLayout.hudDock(w, h, (h + c.TopbarInset) / c.Hud.Ref * factor, false, c.LowPoly)
@@ -165,6 +175,16 @@ return function(t)
 		local hz = UiLayout.leftMenu(true, lp)
 		t.equal(hz.Shop.Y, hz.Rewards.Y) -- fileira única alinhada em cima (TornadoClient confere isso)
 		t.truthy(hz.Objects.X - (hz.Shop.X + hz.Shop.W) >= 8 + lp.ShopGap)
+	end)
+
+	t.test("monitor: +15% de 1080p para cima, 720p e celular iguais", function()
+		local screen = { From = 720, Full = 1000, Boost = 0.15 }
+		t.near(UiLayout.bigScreen(390, screen), 1)
+		t.near(UiLayout.bigScreen(720, screen), 1)
+		t.near(UiLayout.bigScreen(860, screen), 1.075)
+		t.near(UiLayout.bigScreen(1022, screen), 1.15)
+		t.near(UiLayout.bigScreen(2160, screen), 1.15)
+		t.near(UiLayout.bigScreen(2160, nil), 1)
 	end)
 
 	t.test("shrink: corta, para no piso e não mexe em quem já estava abaixo", function()

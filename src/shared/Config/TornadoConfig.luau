@@ -38,21 +38,22 @@ return table.freeze({
 		852,
 		2560,
 		2800,
-		4140,
+		4761,
 		-- 1 rebirth a mais por nível (15 a 24); a barra do nível 14+N é a do ciclo N
-		84200,
-		336000,
-		962000,
-		2560000,
-		7490000,
-		17300000,
-		40700000,
-		116000000,
-		258000000,
-		477000000,
+		96830,
+		386400,
+		1106300,
+		2944000,
+		8613500,
+		19895000,
+		46805000,
+		133400000,
+		296700000,
+		548550000,
 	}),
 
 	-- 21/12: barras ~x1,22 (1-14) e ~x1,7-2,3 (15-24) para os ciclos de rebirth durarem 6:00 + 1:45 cada (.lune/rebirthtime).
+	-- 26/12: barras 14-24 (a do nível do rebirth de cada ciclo) +15%.
 	-- Barras de REFERÊNCIA das orbs: o XP da orb é Share x esta barra (a de antes de 21/12), então subir Xp não
 	-- aumenta o XP de cada orb. Só o OrbService usa.
 	OrbBar = table.freeze({
