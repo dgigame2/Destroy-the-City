@@ -19,16 +19,17 @@ end
 
 export type Switch = { Root: Frame, Hit: TextButton, Set: (on: boolean, text: string, hot: boolean?) -> () }
 
-function PassSwitch.new(parent: Instance, title: string, z: number): Switch
+-- theme: cor da linha nos dois estados (oferta que precisa se destacar); nil = azul escuro/ciano
+function PassSwitch.new(parent: Instance, title: string, z: number, theme: string?): Switch
 	local a = cfg.Auto
 	local root = Instance.new("Frame")
 	root.Name = "AutoOpen"
 	root.BackgroundTransparency = 1
 	root.ZIndex = z
 	root.Parent = parent
-	local off = Style.block("Off", "windowObjectsTile", UDim2.fromScale(1, 1), z, 12, false)
+	local off = Style.block("Off", theme or "windowObjectsTile", UDim2.fromScale(1, 1), z, 12, false)
 	off.Parent = root
-	local on = Style.block("On", "cyan", UDim2.fromScale(1, 1), z, 12, false)
+	local on = Style.block("On", theme or "cyan", UDim2.fromScale(1, 1), z, 12, false)
 	on.Parent = root
 
 	local name = Style.heavy("Title", title, a.TextSize)

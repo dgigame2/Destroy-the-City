@@ -14,12 +14,12 @@ return table.freeze({
 	LowSeconds = 60,
 	-- celular: menor que SKILL/PULL (26/12); troca só estas medidas
 	Touch = table.freeze({
-		W = 122,
+		W = 104, -- a largura do PULL, que fica embaixo (28/12); ligado/desligado pela cor, sem interruptor
 		H = 44,
-		Gap = 5,
-		Trial = table.freeze({ W = 140, H = 54, Bar = 11, Text = 22 }),
+		Gap = 6,
+		Trial = table.freeze({ W = 104, H = 54, Bar = 11, Text = 20 }),
 		Icon = 28,
-		Switch = table.freeze({ W = 34, H = 18, Knob = 14 }),
+		Switch = table.freeze({ W = 0, H = 18, Knob = 14 }),
 		TextSize = 14,
 	}),
 	-- interruptor: verde ligado, escuro desligado; tênis apagado quando desligado

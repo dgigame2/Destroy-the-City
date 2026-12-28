@@ -295,7 +295,7 @@ return function(t)
 	end)
 
 	t.test(
-		"unlocked: nada antes do resumo; Dust Devil só o menu e o SPRINT; OBJECTS no nível do presente; o resto no 1º rebirth",
+		"unlocked: nada antes do resumo; Dust Devil só o menu e o SPRINT; OBJECTS e INDEX no nível do presente; o resto no 1º rebirth",
 		function()
 			local sch = TutorialConfig.Reveal
 			local r = TutorialConfig.RevealLevel
@@ -304,8 +304,9 @@ return function(t)
 			for _, level in { r, r + 1, 99 } do
 				local open = Tutorial.unlocked(sch, 99, level)
 				local gift = level >= WindConfig.Gift.Level
-				t.equal(#open, if gift then 3 else 2)
+				t.equal(#open, if gift then 4 else 2)
 				t.equal(open[3], if gift then "Objects" else nil)
+				t.equal(open[4], if gift then "Index" else nil)
 				t.equal(open[1], "Menu")
 				t.equal(open[2], "Sprint")
 			end

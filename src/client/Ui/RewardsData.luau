@@ -29,7 +29,7 @@ local NoticeQueue = require(script.Parent.NoticeQueue)
 local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
 
--- Short: "+100" (painel QUESTS); Currency: "Scrap" | "Gears" (ícone ao lado do Short)
+-- Short: "+100" (GoalStrip); Currency: "Scrap" | "Gears" (ícone ao lado do Short)
 export type Goal = Rewards.Goal & {
 	Index: number,
 	Text: string,
@@ -38,6 +38,8 @@ export type Goal = Rewards.Goal & {
 	Kind: string?,
 	Currency: string,
 }
+-- dia do login; Crate/Count/Scrap: arte da caixa, quantas e o Scrap junto (cartão grande do último dia)
+export type Card = { Icon: string, Short: string, Crate: string?, Count: number, Scrap: number }
 export type Snapshot = {
 	Ready: boolean, -- false = o servidor ainda não mandou nada (perfil carregando)
 	Login: {
@@ -45,10 +47,11 @@ export type Snapshot = {
 		Days: number,
 		Claimable: boolean,
 		CanClaim: boolean,
-		Cards: { { Icon: string, Short: string } },
+		Cards: { Card },
 	},
 	Gifts: { Rewards.Gift },
 	GiftShort: { string }, -- "200", "1.5x" ou "" (caixa: só a imagem)
+	GiftXp: { [number]: string }, -- "2x XP" quando o buff vem junto da caixa
 	GiftIcon: { [number]: string }, -- ícone do prêmio: arte da caixa, do buff de XP ou do Scrap
 	Next: Rewards.Gift?,
 	Goals: { Goal },
@@ -86,7 +89,7 @@ local function prizeIcon(prize: any): string?
 end
 
 -- Ícone e número curto do prêmio de um dia do login.
-local function loginDay(day: number, mult: number): (string, string)
+local function loginDay(day: number, mult: number): Card
 	local prize = Wind.loginPrize(WindConfig :: any, day, mult)
 	local art = MonetizationConfig.Icons
 	local icon = prizeIcon(prize) or art.Gift
@@ -95,7 +98,13 @@ local function loginDay(day: number, mult: number): (string, string)
 	elseif icon == art.ScrapSmall and prize.Scrap / mult >= RewardsConfig.BigScrap then
 		icon = art.ScrapBig
 	end
-	return icon, Rewards.short(prize)
+	return {
+		Icon = icon,
+		Short = Rewards.short(prize),
+		Crate = if prize.Crate then prizeIcon(prize) else nil,
+		Count = prize.Count,
+		Scrap = prize.Scrap,
+	}
 end
 
 function RewardsData.snapshot(): Snapshot
@@ -113,6 +122,7 @@ function RewardsData.snapshot(): Snapshot
 		Gifts = {},
 		GiftShort = {},
 		GiftIcon = {},
+		GiftXp = {},
 		Next = nil,
 		Goals = {},
 		Bonus = nil,
@@ -130,7 +140,13 @@ function RewardsData.snapshot(): Snapshot
 		unlock[i] = gift.Minutes * 60
 		claimed[i] = gift.Claimed == true
 		snapshot.GiftShort[i] = Rewards.short(gift)
+		if gift.Crate and gift.Buff then
+			snapshot.GiftXp[i] = `{gift.Buff.Mult}x XP`
+		end
 		local icon = prizeIcon(gift)
+		if icon == MonetizationConfig.Icons.ScrapSmall and gift.Scrap >= RewardsConfig.BigScrap then
+			icon = MonetizationConfig.Icons.ScrapBig
+		end
 		if icon then
 			snapshot.GiftIcon[i] = icon
 		end
@@ -166,8 +182,7 @@ function RewardsData.snapshot(): Snapshot
 		local mult = login.Mult or 1
 		local cards = {}
 		for d = 1, login.Max do
-			local icon, short = loginDay(d, mult)
-			cards[d] = { Icon = icon, Short = short }
+			cards[d] = loginDay(d, mult)
 		end
 		local hp = localPlayer:GetAttribute("Hp")
 		local alive = localPlayer:GetAttribute("InMatch") == true and type(hp) == "number" and hp > 0
@@ -183,7 +198,7 @@ function RewardsData.snapshot(): Snapshot
 	snapshot.PrizeCount = Rewards.prizeCount({
 		LoginClaimable = snapshot.Login.Claimable,
 		Gifts = snapshot.Gifts,
-		Goals = {}, -- quest pronta se pega no painel QUESTS, não na REWARDS
+		Goals = {}, -- a quest pronta se coleta sozinha (GoalStrip), não na REWARDS
 		BonusReady = snapshot.Bonus ~= nil and snapshot.Bonus.Ready,
 	})
 	snapshot.Prize = snapshot.PrizeCount > 0
@@ -515,7 +530,9 @@ function RewardsData.claim(kind: string, index: number?, onPaid: ((info: any) ->
 			if onPaid then
 				onPaid(info)
 			end
-			showGot(info)
+			if kind ~= "Goal" then -- a quest comemora na própria faixa (GoalStrip)
+				showGot(info)
+			end
 		else
 			Feedback.play("Denied", { NoNumber = true })
 		end

@@ -180,6 +180,7 @@ local function merge(entry: Data, saved: any): number
 	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
 	entry.Wind.Slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, entry.Rebirths, entry.Wind.Third)
+	Wind.open(WindConfig :: any, entry.Wind, entry.Level, entry.Rebirths) -- save de antes de OBJECTS abrir no nível 5
 	entry.Onboarding = Onboarding.progress(saved.Onboarding, #entry.Wind.Equipped > 0)
 	entry.Perks = Perks.sanitize(MonetizationConfig, saved.Perks)
 	entry.Settings = Settings.sanitize(saved.Settings)
@@ -210,6 +211,7 @@ function PlayerData.publishWind(player: Player)
 		return
 	end
 	local w = entry.Wind
+	player:SetAttribute("ObjectRank", Wind.rank(WindConfig :: any, w, entry.Rebirths)) -- antes de "Wind": quem ouve lê os dois
 	player:SetAttribute(
 		"Wind",
 		HttpService:JSONEncode({
@@ -218,6 +220,7 @@ function PlayerData.publishWind(player: Player)
 			Slots = w.Slots,
 			Third = w.Third,
 			Legacy = w.Legacy,
+			FreeCrates = w.FreeCrates,
 			PurchasedCrates = w.PurchasedCrates,
 			Kills = w.Kills,
 			Onboarding = entry.Onboarding,
@@ -272,7 +275,7 @@ end
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
 function PlayerData.markOnboarding(
 	player: Player,
-	step: "FirstDestroy" | "EquippedObject" | "GearUpgrade" | "ObjectSkill"
+	step: "FirstDestroy" | "EquippedObject" | "GearUpgrade" | "ObjectSkill" | "Index"
 ): boolean
 	local entry = editable(player)
 	if entry == nil or entry.Onboarding[step] then
@@ -283,6 +286,8 @@ function PlayerData.markOnboarding(
 		player:SetAttribute("TutorialFirstDestroy", true)
 	elseif step == "ObjectSkill" then
 		player:SetAttribute("ObjectSkillUsed", true)
+	elseif step == "Index" then
+		player:SetAttribute("IndexSeen", true)
 	end
 	return true
 end
@@ -305,6 +310,7 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("TutorialDone", entry.Tutorial)
 	player:SetAttribute("TutorialFirstDestroy", entry.Onboarding.FirstDestroy)
 	player:SetAttribute("ObjectSkillUsed", entry.Onboarding.ObjectSkill)
+	player:SetAttribute("IndexSeen", entry.Onboarding.Index)
 	PlayerData.publishWind(player)
 	PlayerData.publishPerks(player)
 	player:SetAttribute("Settings", HttpService:JSONEncode(entry.Settings))
@@ -513,7 +519,8 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 	end
 	entry.Level, entry.Xp, entry.Rebirths = level, xp, rebirths
 	local slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, rebirths, entry.Wind.Third)
-	if slots ~= entry.Wind.Slots then
+	local opened = Wind.open(WindConfig :: any, entry.Wind, level, rebirths)
+	if slots ~= entry.Wind.Slots or opened then
 		entry.Wind.Slots = slots
 		PlayerData.publishWind(player)
 	end
@@ -526,6 +533,7 @@ function PlayerData.setTornado(player: Player, level: number, xp: number, rebirt
 	end
 	player:SetAttribute("TornadoLevel", level)
 	player:SetAttribute("TornadoXp", xp)
+	player:SetAttribute("ObjectRank", Wind.rank(WindConfig :: any, entry.Wind, rebirths)) -- antes de "Rebirths"
 	player:SetAttribute("Rebirths", rebirths)
 end
 

@@ -68,6 +68,7 @@ export type Config = {
 	Login: { LoginPrize },
 	LoginMaxStreak: number,
 	GearsUnlock: number,
+	RebirthCrates: { number },
 	GearsPerRebirth: number,
 	GearsStep: number,
 	GearsDrop: number,
@@ -95,6 +96,8 @@ export type Data = {
 	Ver: number, -- versão da migração (cfg.SaveVersion)
 	PurchasedCrates: { [string]: boolean }, -- true = confirmed Scrap purchase; false = unknown legacy history
 	Legacy: boolean, -- perfil anterior às caixas por rebirth: segue comprando as caixas Legacy no R1
+	Open: boolean, -- OBJECTS já abriu (Wind.open): só sobe, morrer e perder nível não fecha
+	FreeCrates: { [string]: boolean }, -- caixas de graça ainda por abrir (nível 5 e cfg.RebirthCrates), 1 de cada
 }
 
 -- Bônus somados dos objetos equipados (frações; 0.1 = +10%).
@@ -103,6 +106,37 @@ export type Bonus = { Speed: number, Xp: number, Hp: number, Blast: number, Heal
 local Pvp = if script then require(script.Parent.Pvp) else require("./Pvp")
 
 local Wind = {}
+
+-- Abre OBJECTS no nível do presente (ou com rebirth) e dá a 1ª caixa de graça a quem ainda não fez rebirth (os outros
+-- já receberam os 500 Scrap antigos do rebirth 1). Só faz efeito uma vez por conta; devolve se abriu agora.
+function Wind.open(cfg: Config, data: Data, level: number, rebirths: number): boolean
+	if data.Open or (level < cfg.Gift.Level and rebirths < cfg.UnlockRebirths) then
+		return false
+	end
+	data.Open = true
+	if rebirths < cfg.UnlockRebirths then
+		data.FreeCrates[cfg.Crates[1].Id] = true
+	end
+	return true
+end
+
+-- Caixa que este rebirth dá de graça: a que ele abre, só nos rebirths de cfg.RebirthCrates.
+function Wind.rebirthCrate(cfg: Config, rebirths: number): Crate?
+	if table.find(cfg.RebirthCrates, rebirths) then
+		for _, crate in cfg.Crates do
+			if crate.Rebirth == rebirths then
+				return crate
+			end
+		end
+	end
+	return nil
+end
+
+-- Rebirths que valem para OBJETOS e CAIXAS: OBJECTS aberto antes do 1º rebirth conta como UnlockRebirths. É o número
+-- que as funções abaixo recebem em `rebirths` (o servidor publica no atributo "ObjectRank"); dano e XP usam os reais.
+function Wind.rank(cfg: Config, data: Data, rebirths: number): number
+	return if data.Open then math.max(rebirths, cfg.UnlockRebirths) else rebirths
+end
 
 -- Objetos no Vento abertos com estes rebirths?
 function Wind.unlocked(cfg: Config, rebirths: number): boolean
@@ -128,7 +162,7 @@ function Wind.usable(cfg: Config, id: string, rebirths: number): boolean
 	return Wind.unlocked(cfg, rebirths) or id == cfg.Gift.Id
 end
 
--- Hora de dar o 1º objeto? Só antes do 1º rebirth e para quem ainda não tem um (a posse nunca some: vale 1 vez).
+-- Hora de dar o 1º objeto direto (quem não pode abrir caixa)? Só antes do 1º rebirth e para quem ainda não tem um (a posse nunca some: vale 1 vez).
 function Wind.giftDue(cfg: Config, data: Data, level: number, rebirths: number): boolean
 	return not Wind.unlocked(cfg, rebirths) and level >= cfg.Gift.Level and data.Owned[cfg.Gift.Id] == nil
 end
@@ -166,6 +200,8 @@ function Wind.new(cfg: Config): Data
 		Ver = cfg.SaveVersion,
 		PurchasedCrates = {},
 		Legacy = false,
+		Open = false,
+		FreeCrates = {},
 	}
 end
 
@@ -271,6 +307,13 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 	-- migração versionada e idempotente: save sem Ver é de antes das caixas por rebirth (mantém o acesso); com Ver
 	-- o Legacy salvo vale (conta nova nunca ganha). Rodar de novo não muda nada.
 	data.Legacy = if saved.Ver == nil then true else saved.Legacy == true
+	data.Open = saved.Open == true
+	local free = if type(saved.FreeCrates) == "table" then saved.FreeCrates else {}
+	for _, crate in cfg.Crates do
+		if free[crate.Id] == true then
+			data.FreeCrates[crate.Id] = true
+		end
+	end
 	return data
 end
 
@@ -513,6 +556,11 @@ function Wind.canBuy(cfg: Config, data: Data, crate: Crate, rebirths: number): (
 	return false, `Unlocks at Rebirth {crate.Rebirth}`
 end
 
+-- Cada caixa de graça vale para UMA abertura daquela caixa.
+function Wind.isFreeCrate(data: Data, crateId: string, amount: number): boolean
+	return amount == 1 and data.FreeCrates ~= nil and data.FreeCrates[crateId] == true
+end
+
 -- Preflight usado na compra e na dica; a resposta final ainda vem do servidor.
 function Wind.cratePurchaseCost(
 	cfg: Config,
@@ -528,7 +576,7 @@ function Wind.cratePurchaseCost(
 	if amount ~= 1 and amount ~= cfg.BuyMany then
 		return nil, "Bad amount"
 	end
-	local cost = crate.Price * amount
+	local cost = if Wind.isFreeCrate(data, crate.Id, amount) then 0 else crate.Price * amount
 	if data.Scrap < cost then
 		return nil, "Not enough Scrap"
 	end
@@ -651,8 +699,15 @@ function Wind.openCrates(
 		return false, why
 	end
 	data.Scrap -= cost
+	if cost == 0 then
+		data.FreeCrates[crateId] = nil
+	end
 	local results = {}
-	for i = 1, amount do
+	if cost == 0 and crateId == cfg.Crates[1].Id and data.Owned[cfg.Gift.Id] == nil then
+		-- a caixa de graça do nível 5 sempre traz o objeto com skill
+		table.insert(results, { Id = cfg.Gift.Id, Result = Wind.addCopy(cfg, data, cfg.Gift.Id), Scrap = 0 })
+	end
+	for i = #results + 1, amount do
 		table.insert(results, drawFrom(cfg, data, crate, rolls[i] or 0, Wind.copyScrap(cfg, crate.Price)))
 	end
 	data.PurchasedCrates[crateId] = true -- manual and auto-open both bought it with Scrap

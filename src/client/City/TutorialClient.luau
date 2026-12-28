@@ -30,6 +30,7 @@ local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local OrbConfig = require(Shared.Config.OrbConfig)
 local SkillConfig = require(Shared.Config.SkillConfig)
+local WindConfig = require(Shared.Config.WindConfig)
 local Remotes = require(Shared.Remotes)
 local Options = require(script.Parent.Parent.Options)
 
@@ -198,6 +199,7 @@ local function run(player: Player, playerGui: Instance)
 	local hintSent = false
 	local rebirthReadyLeft: number? = nil
 	local pullLeft = C.SkillHintSeconds
+	local pullIdle, pullUses, remindLeft = 0, 0, 0 -- lembrete do PULL (C.PullRemind)
 	local skillLeft = C.SkillHintSeconds
 	local nextGoalLeft = C.MilestoneHintSeconds
 	local still = 0
@@ -667,7 +669,7 @@ local function run(player: Player, playerGui: Instance)
 		-- fwjelaa-ignore: findfirstchild-chain (guardado pelo `and`)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local playing = root ~= nil and player:GetAttribute("InMatch") == true and CityClient.hasEntered()
-		local busy = RebirthGuide.active or menuOpen(playerGui)
+		local busy = RebirthGuide.active or menuOpen(playerGui) or player:GetAttribute("LevelUpHold") == true
 		local layout = CityClient.layout()
 		local inSafe = root ~= nil
 			and layout ~= nil
@@ -686,7 +688,11 @@ local function run(player: Player, playerGui: Instance)
 			end
 			-- tela de evolução aberta: o Highlight fica nítido por cima do desfoque, então apaga
 			targets(pos.X, pos.Z, level, playing and not busy and player:GetAttribute("LevelUpHold") ~= true)
-			if not done and not (skillShown and pullShown) then
+			local remind = C.PullRemind
+			if
+				(not done and not (skillShown and pullShown))
+				or (rebirths == 0 and pullUses < remind.Uses and pullIdle >= remind.Every)
+			then
 				local at = CityClient.nearestTarget(pos.X, pos.Z, level)
 				local near = dist2d(at, pos.X, pos.Z)
 				local camera = Workspace.CurrentCamera
@@ -718,12 +724,18 @@ local function run(player: Player, playerGui: Instance)
 		if not revealed then
 			local since = if revealAt then t - revealAt - C.RecapSeconds else -1
 			local open = {}
-			for _, key in Tutorial.unlocked(C.Reveal, since, if rebirths > 0 or skipped then math.huge else level) do
+			-- OBJECTS já aberto (Starter Pack, ou perdeu nível) vale como o nível do presente
+			local rank = (player:GetAttribute("ObjectRank") :: number?) or 0
+			local reached = if rank > 0 then math.max(level, WindConfig.Gift.Level) else level
+			for _, key in Tutorial.unlocked(C.Reveal, since, if rebirths > 0 or skipped then math.huge else reached) do
 				open[key] = true
 			end
 			local missing = false
 			for _, item in C.Reveal do
-				if not open[item.Key] then
+				local wait: string? = (item :: any).Wait
+				if
+					not open[item.Key] or (wait and rebirths == 0 and not skipped and player:GetAttribute(wait) ~= true)
+				then
 					setShown(playerGui, item, false)
 				elseif not opened[item.Key] and not busy then
 					-- janela aberta: o Menu.focus desligou o HUD; a peça volta quando ela fechar
@@ -767,6 +779,27 @@ local function run(player: Player, playerGui: Instance)
 			})
 			else nil
 		local useSkill, usePull = attack == "skill", attack == "pull"
+		local reminding = false
+		-- lembrete: tempo em jogo sem usar o PULL, com alvo ao alcance e nada mais na tela
+		local uses = (player:GetAttribute("PullUses") :: number?) or 0
+		if uses ~= pullUses or rebirths > 0 or uses >= C.PullRemind.Uses then
+			pullUses, pullIdle, remindLeft = uses, 0, 0
+		elseif playing and not busy and not inSafe then
+			pullIdle += step
+			if remindLeft > 0 then
+				remindLeft -= step
+				reminding = attack == nil
+			elseif
+				pullIdle >= C.PullRemind.Every
+				and pullTarget
+				and attack == nil
+				and noteLeft <= 0
+				and orbTip == nil
+				and completeLeft <= 0
+			then
+				remindLeft, pullIdle = C.PullRemind.Seconds, 0
+			end
+		end
 		local nextGoal = done
 			and evolved
 			and (not skillEligible or skillLeft <= 0)
@@ -823,7 +856,11 @@ local function run(player: Player, playerGui: Instance)
 		if playing and not busy then
 			if useSkill then
 				pulseTarget = nil -- o anel do foco já marca o botão
-			elseif stage == "evolve" or rebirthHint or (canEvolve and level <= C.HintMaxLevel and not coaching) then
+			elseif
+				(stage == "evolve" and not Options.get().AutoEvolve)
+				or rebirthHint
+				or (canEvolve and level <= C.HintMaxLevel and not coaching)
+			then
 				pulseTarget = evolveButton
 			elseif firstXp and noteLeft > 0 then
 				pulseTarget = hud and hud:FindFirstChild("XpMeter", true)
@@ -965,7 +1002,11 @@ local function run(player: Player, playerGui: Instance)
 				local key = pvp and pvp:FindFirstChild("SpecialButton", true)
 				local plate = key and key.Parent -- PC: a placa SKILL inteira; toque: o próprio botão
 				focusKey, focusTarget = "skill", if plate and plate:IsA("GuiObject") then plate else key
-			elseif stage == "evolve" and (table.find(evolveTold, level) or #evolveTold < C.EvolveHints) then
+			elseif
+				stage == "evolve"
+				and not Options.get().AutoEvolve
+				and (table.find(evolveTold, level) or #evolveTold < C.EvolveHints)
+			then
 				if not table.find(evolveTold, level) then
 					table.insert(evolveTold, level)
 				end
@@ -986,8 +1027,10 @@ local function run(player: Player, playerGui: Instance)
 			elseif stage == "fill" and not usePull then
 				text, art = C.Text.Fill, ""
 			elseif usePull then
-				pullLeft = math.max(0, pullLeft - step)
-				pullShown = true
+				if attack == "pull" then
+					pullLeft = math.max(0, pullLeft - step)
+					pullShown = true
+				end
 				local pvp = playerGui:FindFirstChild("PvpHud")
 				local burst = pvp and pvp:FindFirstChild("BurstButton", true)
 				-- celular: botão PULL com foco; PC: clicar em qualquer lugar (não há botão)
@@ -1007,6 +1050,11 @@ local function run(player: Player, playerGui: Instance)
 				elseif burst and UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 					focusKey, focusTarget = "pull", burst
 				end
+			elseif reminding then
+				text = C.Text.PullRemind
+				art = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+					then UiConfig.Icons.TapHand
+					else UiConfig.Icons.AttackMouse
 			elseif nextGoal then
 				nextGoalLeft = math.max(0, nextGoalLeft - step)
 				text, art = string.format(C.Text.RebirthGoal, Tornado.maxLevel(cfg, rebirths)), UiConfig.Icons.Rebirth

@@ -19,12 +19,15 @@ function Coach.read(
 	policy: any,
 	inCrates: boolean,
 	level: number,
-	selected: string?
+	selected: string?,
+	early: boolean, -- antes do 1º rebirth: Onboarding.first
+	waited: string?
 ): (Step?, string?, string?, string?) -- passo, dica da janela, objeto da dica, aviso com a janela fechada
 	local owned = data.Owned or {}
 	local equipped = data.Equipped or {}
 	local progress = Onboarding.progress(data.Onboarding, #equipped > 0)
-	local missing = math.max(0, cfg.Crates[1].Price - scrap)
+	local free = data.FreeCrates ~= nil and data.FreeCrates[cfg.Crates[1].Id] == true
+	local missing = if free then 0 else math.max(0, cfg.Crates[1].Price - scrap)
 	local upgradeId, cost, equipNeeded = Wind.gearGuideTarget(cfg, owned, equipped, gears, selected)
 	local firstId
 	for id in owned do
@@ -32,20 +35,31 @@ function Coach.read(
 			firstId = if not firstId or id < firstId then id else firstId
 		end
 	end
-	local step = Onboarding.step(
-		rebirths,
-		progress,
-		firstId ~= nil,
-		if policy == nil then nil else policy == false,
-		missing,
-		cost,
-		gears,
-		type(data.PurchasedCrates) == "table" and next(data.PurchasedCrates) == nil
-	)
+	local gift = (cfg :: any).Gift.Id
+	if early and owned[gift] then
+		firstId = gift -- o presente do nível 5 tem skill (G), que é o passo seguinte
+	end
+	local canBuy: boolean? = nil
+	if policy ~= nil then
+		canBuy = policy == false
+	end
+	local step = if early
+		then Onboarding.first(progress, firstId ~= nil, canBuy, free, waited)
+		else Onboarding.step(
+			rebirths,
+			progress,
+			firstId ~= nil,
+			canBuy,
+			missing,
+			cost,
+			gears,
+			free or (type(data.PurchasedCrates) == "table" and next(data.PurchasedCrates) == nil)
+		)
 	if step == "buy" then
 		return step,
-			if inCrates
-				then "Tap BUY 1 on Neighborhood Crate. You get 1 object with a bonus."
+			if free
+				then "FREE crate! It always has an object with a SKILL."
+				elseif inCrates then "Tap BUY 1 on Neighborhood Crate. You get 1 object with a bonus."
 				else "You have the Scrap for a crate. Open CRATES.",
 			nil,
 			nil -- com a janela fechada quem chama é a seta do RebirthGuide
@@ -86,11 +100,7 @@ function Coach.read(
 			return step, hint, upgradeId, hint
 		end
 		return step,
-			TutorialLocalization.format(
-				"tutorial_objects_need_gears",
-				{ amount = missingGears },
-				`Gears add stars to objects. More stars = stronger. Get {missingGears} more from Gear Quests or a rebirth.`
-			),
+			nil, -- sem faixa dentro da janela (usuário, 28/12)
 			upgradeId,
 			TutorialLocalization.format(
 				"tutorial_objects_earn_gears",

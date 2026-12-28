@@ -853,14 +853,15 @@ local function destroyBuilding(id: number, animate: boolean, cause: { Owner: num
 		if targetGroup and model.Parent == targetGroup then
 			model.Parent = buildingsFolder -- o desabamento não brilha
 		end
-		-- No Low o mesmo prédio leve pode desabar inteiro, sem criar todas as peças no impacto.
+		-- Black Hole: só se o servidor confirmou que foi ele (CityCause) e eu conheço o buraco; senão cai normal
+		local hole = if animate and cause then BlackHoleTargets.get(cause.Owner, cause.Start) else nil
 		if
-			animate
+			hole
 			and info.Category == "Building"
 			and model:GetAttribute("Near")
 			and QualityTier.current().Name ~= "Low"
 		then
-			-- a versão leve é uma peça só: quem desaba são as peças separadas por cor, como sempre
+			-- a versão leve é uma peça só: o buraco parte as peças separadas por cor
 			local split = CityWorld.building(cityMap :: CityWorld.MapInfo, placement, id, true)
 			split.Parent = model.Parent
 			model:Destroy()
@@ -874,8 +875,8 @@ local function destroyBuilding(id: number, animate: boolean, cause: { Owner: num
 			animate,
 			info.Value > 0,
 			if animate then NoDebrisZones.at(placement.X, placement.Z) else nil, -- Maelstrom: sugado para o centro, sem destroços
-			-- Black Hole: só se o servidor confirmou que foi ele (CityCause) e eu conheço o buraco; senão cai normal
-			if animate and cause then BlackHoleTargets.get(cause.Owner, cause.Start) else nil
+			hole,
+			if animate and info.Value > 0 then CityWorld.tints(cityMap :: CityWorld.MapInfo, placement) else nil
 		)
 	end
 	if animate then

@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SkinConfig = require(Shared.Config.TornadoSkinConfig)
 local SpinModelConfig = require(Shared.Config.SpinModelConfig)
+local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local LevelUp = require(Shared.Logic.LevelUp)
 local SkinSizing = require(Shared.Logic.SkinSizing)
@@ -190,11 +191,12 @@ function EvolveStage.new(parent: Instance, side: number, z: number): Stage
 		end,
 		Play = function(still)
 			stop()
+			local fast = game:GetService("Players").LocalPlayer:GetAttribute("FastEvolve") == true
 			clock, angle = if still then look.Charge + look.Grow + look.Settle else 0, 0
 			draw()
 			if not still then
 				loop = RunService.RenderStepped:Connect(function(dt)
-					clock += dt
+					clock += dt / (if fast then TornadoConfig.Evolve.Fast.Scale else 1)
 					angle += LevelUp.evolve(clock, look).Spin * dt
 					draw()
 				end)

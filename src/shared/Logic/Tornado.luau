@@ -26,12 +26,18 @@ export type Config = {
 	MaxLevels: { number },
 	Xp: { number },
 	OrbBar: { number }?, -- barra de referência das orbs (sem ela, vale Xp)
-	Evolve: { Seconds: number, FormSeconds: number },
+	Evolve: { Seconds: number, FormSeconds: number, Fast: { Scale: number } },
 	Radius: { Base: number, Growth: number },
 	Dps: { Base: number, Growth: number },
 	WalkSpeed: { Base: number, Growth: number },
 	Friend: { XpPerFriend: number, MaxFriends: number },
-	Rebirth: { XpFactor: number, DamageBonus: number, WalkSpeedStep: number, WalkSpeedMax: number },
+	Rebirth: {
+		XpFactor: number,
+		DamageBonus: number,
+		WalkSpeedStep: number,
+		WalkSpeedMax: number,
+		ReturnLevels: { number },
+	},
 	Forms: { Form },
 	Infinite: {
 		MaxLevel: number,
@@ -82,6 +88,12 @@ function Tornado.rebirthsFor(cfg: Config, level: number): number
 		end
 	end
 	return Tornado.maxRebirths(cfg)
+end
+
+-- Nível em que se recomeça ao CHEGAR a este nº de rebirths.
+function Tornado.returnLevel(cfg: Config, rebirths: number): number
+	local levels = cfg.Rebirth.ReturnLevels
+	return levels[math.clamp(rebirths, 1, #levels)]
 end
 
 -- Quantos rebirths existem (depois disso o nível máximo não sobe mais).
@@ -284,9 +296,12 @@ function Tornado.biggest(entries: { { Id: number, Level: number, Rebirths: numbe
 	return if best and not tied then best.Id else nil
 end
 
--- Segundos da animação ao subir de um nível para outro.
-function Tornado.evolveSeconds(cfg: Config, from: number, to: number): number
-	return if Tornado.form(cfg, from) == Tornado.form(cfg, to) then cfg.Evolve.Seconds else cfg.Evolve.FormSeconds
+-- Segundos da animação ao subir de um nível para outro. fast = passe FAST EVOLVE (atributo FastEvolve).
+function Tornado.evolveSeconds(cfg: Config, from: number, to: number, fast: boolean?): number
+	local seconds = if Tornado.form(cfg, from) == Tornado.form(cfg, to)
+		then cfg.Evolve.Seconds
+		else cfg.Evolve.FormSeconds
+	return seconds * (if fast then cfg.Evolve.Fast.Scale else 1)
 end
 
 -- No nível máximo, com a barra cheia e ainda com rebirth sobrando.

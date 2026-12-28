@@ -73,11 +73,12 @@ local function onDestroyed(id: number, position: Vector3)
 	local first = not firstDone and localPlayer:GetAttribute("SessionDestroyed") == true
 	firstDone = firstDone or first
 	local kind = if first or height >= J.BigHeight then "Crash" else "Smash"
+	local pitch, force = Shake.bySize(height, J.BySize)
 	Feedback.play(kind, {
 		World = position,
 		NoNumber = true,
-		Pitch = Shake.streakPitch(streak, J.StreakStep, J.StreakCap),
-		Strength = strength() * (if first then J.FirstStrength else 1),
+		Pitch = pitch * Shake.streakPitch(streak, J.StreakStep, J.StreakCap),
+		Strength = strength() * force * (if first then J.FirstStrength else 1),
 	})
 end
 

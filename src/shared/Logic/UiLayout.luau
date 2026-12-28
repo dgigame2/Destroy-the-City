@@ -282,10 +282,10 @@ function UiLayout.crateCard(h: number, compact: boolean, cards: any, compactBuyH
 	local w = cards.Wide
 	local buyY = h - w.Bottom - w.BuyH
 	local chipY = buyY - w.Gap - w.ChipH
-	local oddsY = chipY - 2 - w.OddsH
+	local oddsY = chipY - w.OddsGap - w.OddsH
 	return {
 		HeroY = w.HeroY,
-		HeroH = math.min(w.HeroMaxH, oddsY - 2 - w.HeroY),
+		HeroH = math.min(w.HeroMaxH, oddsY - w.OddsGap - w.HeroY),
 		OddsY = oddsY,
 		ChipY = chipY,
 		BuyY = buyY,

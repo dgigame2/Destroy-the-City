@@ -283,12 +283,11 @@ local NEAR_YAW = CFrame.Angles(0, math.pi, 0) -- GLB chega ao Roblox virado 180
 -- Cria o Model de uma construção já posicionado. split = true: peças separadas por cor (o desabamento usa), nunca a
 -- versão leve. Cada papel de cor usa uma variação da semente,
 -- assim paredes e telhados não mudam juntos.
-function Builder.build(template: Template, palette: Palette, variant: number, cframe: CFrame, split: boolean?): Model
-	local model = Instance.new("Model")
-	model.Name = template.Name
+-- Sorteio de cor por papel: cada papel novo, na ordem em que aparece, anda 7 na paleta.
+local function variants(variant: number): (string) -> number
 	local roleVariant: { [string]: number } = {}
 	local salt = 0
-	local function variantFor(role: string): number
+	return function(role: string): number
 		local key = VARIANT_GROUP[role] or role
 		if roleVariant[key] == nil then
 			salt += 7
@@ -296,6 +295,57 @@ function Builder.build(template: Template, palette: Palette, variant: number, cf
 		end
 		return roleVariant[key]
 	end
+end
+
+-- Cores de uma construção sem montar as peças, pelas malhas do modelo: Wall = a parede (papel com "Wall" no nome, senão
+-- a maior), Roof = o telhado (papel "Roof..." no topo, senão a maior das outras), Glass = o vidro. nil = modelo sem lista de malhas.
+function Builder.tints(
+	template: Template,
+	palette: Palette,
+	variant: number
+): { Wall: Color3, Roof: Color3, Glass: Color3? }?
+	local pieces = MeshModelsConfig.Models[template.MeshName or template.Name]
+	if pieces == nil or Builder.cityVisual(template.Name) then
+		return nil
+	end
+	local variantFor = variants(variant)
+	local height = 0
+	for _, piece in pieces do
+		height = math.max(height, piece.Center[2] + piece.Size[2] / 2)
+	end
+	local best: { [string]: { Volume: number, Color: Color3 } } = {}
+	for _, piece in pieces do
+		local role, size = piece.Role, piece.Size
+		local slot = if string.find(role, "Glass")
+				or role == "Window"
+				or role == "PaleBlue"
+			then "Glass"
+			elseif string.find(role, "Wall") then "Wall"
+			else "Other"
+		local volume = size[1] * size[2] * size[3]
+		if slot == "Other" and string.find(role, "^Roof") and piece.Center[2] + size[2] / 2 >= height * 0.85 then
+			volume = math.huge -- telhado com malha própria
+		end
+		local color = Builder.color(palette, role, variantFor(role))
+		if role ~= "Leaves" and role ~= "Light" and (best[slot] == nil or volume > best[slot].Volume) then
+			best[slot] = { Volume = volume, Color = color }
+		end
+	end
+	local wall = best.Wall or best.Other
+	if wall == nil then
+		return nil
+	end
+	return {
+		Wall = wall.Color,
+		Roof = (best.Other or wall).Color,
+		Glass = if best.Glass then best.Glass.Color else nil,
+	}
+end
+
+function Builder.build(template: Template, palette: Palette, variant: number, cframe: CFrame, split: boolean?): Model
+	local model = Instance.new("Model")
+	model.Name = template.Name
+	local variantFor = variants(variant)
 	-- modelo do Blender: uma mesh por papel de cor, pintada com a paleta do mapa
 	local visualPrefab = Builder.cityVisual(template.Name)
 	local meshName = template.MeshName or template.Name

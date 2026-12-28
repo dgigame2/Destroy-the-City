@@ -1,8 +1,14 @@
 --!strict
 local Onboarding = {}
 
-export type Progress = { FirstDestroy: boolean, EquippedObject: boolean, GearUpgrade: boolean, ObjectSkill: boolean }
-export type Step = "waiting" | "buy" | "scrap" | "find" | "equip" | "gear" | "moreGears" | "max" | "complete"
+export type Progress = {
+	FirstDestroy: boolean,
+	EquippedObject: boolean,
+	GearUpgrade: boolean,
+	ObjectSkill: boolean,
+	Index: boolean,
+}
+export type Step = "skill" | "waiting" | "buy" | "scrap" | "find" | "equip" | "gear" | "moreGears" | "max" | "complete"
 
 function Onboarding.progress(raw: any, hasEquipped: boolean): Progress
 	local saved = if type(raw) == "table" then raw else {}
@@ -11,6 +17,7 @@ function Onboarding.progress(raw: any, hasEquipped: boolean): Progress
 		EquippedObject = saved.EquippedObject == true or hasEquipped,
 		GearUpgrade = saved.GearUpgrade == true,
 		ObjectSkill = saved.ObjectSkill == true, -- já usou a skill de um objeto (G)
+		Index = saved.Index == true, -- já abriu o INDEX
 	}
 end
 
@@ -18,7 +25,26 @@ function Onboarding.rebirthReward(previous: number, current: number, scrap: numb
 	if current ~= previous + 1 then
 		return 0, nil
 	end
-	return if current == 1 then scrap else 0, if current == 2 then gears else nil
+	return if current == 1 then scrap else 0, if current == 1 then gears else nil
+end
+
+-- Antes do 1º rebirth, um passo por vez: abrir a caixa de graça (sempre traz um objeto com skill) -> equipar -> usar a
+-- skill -> nil (vez do INDEX). `waited` = último passo cujo tempo acabou: passa para o próximo sem ter feito.
+function Onboarding.first(
+	progress: Progress,
+	hasObject: boolean,
+	canBuy: boolean?,
+	freeCrate: boolean,
+	waited: string?
+): Step?
+	if freeCrate and canBuy ~= false and waited == nil then
+		return if canBuy then "buy" else "waiting" -- a permissão ainda não chegou
+	elseif hasObject and not progress.EquippedObject and (waited == nil or waited == "buy") then
+		return "equip"
+	elseif progress.EquippedObject and not progress.ObjectSkill and waited ~= "skill" then
+		return "skill"
+	end
+	return if freeCrate and canBuy then "buy" else nil -- não abriu a tempo: continua disponível
 end
 
 function Onboarding.step(
@@ -31,14 +57,14 @@ function Onboarding.step(
 	gears: number,
 	neverBought: boolean? -- nunca comprou caixa com Scrap
 ): Step?
-	if rebirths < 1 then -- só existe o objeto de presente (WindConfig.Gift): ensina a equipar
-		return if hasObject and not progress.EquippedObject then "equip" else nil
+	if rebirths < 1 then -- antes do 1º rebirth quem manda é Onboarding.first
+		return nil
 	end
 	-- quem ganhou objeto de outro jeito (pacote, evento) também aprende a comprar a 1ª caixa, se já tem o Scrap
 	if neverBought and canBuy and scrapMissing <= 0 then
 		return "buy"
 	end
-	if not progress.EquippedObject or (rebirths >= 2 and not progress.GearUpgrade and not hasObject) then
+	if not progress.EquippedObject or (not progress.GearUpgrade and not hasObject) then
 		if hasObject then
 			return "equip"
 		elseif canBuy == nil then
@@ -47,9 +73,6 @@ function Onboarding.step(
 			return "find"
 		end
 		return if scrapMissing > 0 then "scrap" else "buy"
-	end
-	if rebirths < 2 then
-		return nil
 	end
 	if progress.GearUpgrade then
 		return "complete"

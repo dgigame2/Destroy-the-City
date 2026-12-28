@@ -6,6 +6,7 @@
 
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Tutorial = require(Shared.Logic.Tutorial)
@@ -195,8 +196,18 @@ function TutorialFocus.new(
 			local shrink = math.clamp(room / (size + capH), 0.25, 1)
 			size, capW, capH = size * shrink, capW * shrink, capH * shrink
 		end
+		-- botão do menu da esquerda no PC: seta e legenda à direita do menu, sem cobrir SHOP nem FREE SKIN
+		local beside, around = caption.Text == "", hole
+		if key and TutorialConfig.After.LeftMenu[key] and not UserInputService.TouchEnabled then
+			beside = true
+			local edge = t.Parent and (t.Parent :: Instance):FindFirstChild("RewardsSlot")
+			local farX = if edge and edge:IsA("GuiObject")
+				then edge.AbsolutePosition.X - origin.X + edge.AbsoluteSize.X
+				else hole.X + hole.W * 1.9
+			around = { X = hole.X, Y = hole.Y, W = math.max(hole.W, farX - hole.X), H = hole.H }
+		end
 		local ax, ay, rot, cx, cy =
-			Tutorial.focusArrow(view.X, view.Y, hole, size, capW, capH, F.Gap, caption.Text == "", centered)
+			Tutorial.focusArrow(view.X, view.Y, around, size, capW, capH, F.Gap, beside, centered)
 		arrowAt, arrowRot = Vector2.new(ax, ay), rot
 		arrow.Size = UDim2.fromOffset(size, size)
 		arrow.Rotation = rot
@@ -253,7 +264,9 @@ function TutorialFocus.new(
 		end
 		target = newTarget
 		caption.Text = text
-		caption.Visible = text ~= ""
+		-- celular: na janela pequena a legenda taparia o cartão, e a frase no alto da janela já diz o que fazer
+		local silent = UserInputService.TouchEnabled and TutorialConfig.After.TouchArrowOnly[newKey] == true
+		caption.Visible = text ~= "" and not silent
 		captionIcon.Image = icon or ""
 		captionIcon.Visible = captionIcon.Image ~= "" and caption.Visible
 		for _, f in shades do

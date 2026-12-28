@@ -23,6 +23,8 @@ local PvpConfig = require(Shared.Config.PvpConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
+local BotConfig = require(Shared.Config.BotConfig)
+local Tornadoes = require(Shared.Tornadoes)
 
 local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
@@ -60,12 +62,7 @@ local function now(): number
 end
 
 function PvpService.rootOf(player: Player): BasePart?
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		return root
-	end
-	return nil
+	return Tornadoes.root(player)
 end
 local rootOf = PvpService.rootOf
 
@@ -97,6 +94,13 @@ local function shielded(player: Player): boolean
 	end
 	return ((player:GetAttribute("ShieldUntil") :: number?) or 0) > now()
 end
+PvpService.shielded = shielded
+
+-- Já saiu do carregamento (BotService: bots só aparecem para quem está jogando).
+function PvpService.loaded(player: Player): boolean
+	local state = states[player]
+	return state ~= nil and state.Loaded
+end
 
 local function shield(player: Player, seconds: number)
 	local current = (player:GetAttribute("ShieldUntil") :: number?) or 0
@@ -124,7 +128,7 @@ end
 -- Aviso para quem tentou atacar (no máximo um a cada NoticeEvery).
 local function notice(attacker: Player, text: string)
 	local state = states[attacker]
-	if state and now() >= state.NextNotice then
+	if state and not Tornadoes.isBot(attacker) and now() >= state.NextNotice then
 		state.NextNotice = now() + pcfg.NoticeEvery
 		Remotes.event(Remotes.Names.Events.Notice):FireClient(attacker, text)
 	end
@@ -137,6 +141,9 @@ end
 
 -- Ponto único de dano e empurrão entre jogadores (damage e knock): safe zone, tutorial e diferença de nível.
 local function canFight(victim: Player, attacker: Player): boolean
+	if Tornadoes.isBot(victim) and Tornadoes.isBot(attacker) then
+		return false -- bots não brigam entre si
+	end
 	if inSafeZone(victim) or inSafeZone(attacker) then
 		return false
 	end
@@ -148,7 +155,7 @@ local function canFight(victim: Player, attacker: Player): boolean
 		end
 		return false
 	end
-	local fightUntil = (attacker:GetAttribute(Pvp.fightKey(victim.UserId)) :: number?) or 0
+	local fightUntil = (attacker:GetAttribute(Pvp.fightKey(Tornadoes.id(victim))) :: number?) or 0
 	local rebirthsA = (attacker:GetAttribute("Rebirths") :: number?) or 0
 	local rebirthsV = (victim:GetAttribute("Rebirths") :: number?) or 0
 	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now(), rebirthsA, rebirthsV) then
@@ -162,9 +169,14 @@ local function canFight(victim: Player, attacker: Player): boolean
 	return false
 end
 
+-- `attacker` (bot) pode lutar com `victim`? Tutorial, SAFE ZONE e diferença de nível.
+function PvpService.fair(victim: Player, attacker: Player): boolean
+	return canFight(victim, attacker)
+end
+
 local function endFight(a: Player, b: Player)
-	a:SetAttribute(Pvp.fightKey(b.UserId), nil)
-	b:SetAttribute(Pvp.fightKey(a.UserId), nil)
+	a:SetAttribute(Pvp.fightKey(Tornadoes.id(b)), nil)
+	b:SetAttribute(Pvp.fightKey(Tornadoes.id(a)), nil)
 end
 
 local function applyDeath(player: Player): (number?, number?)
@@ -182,6 +194,7 @@ local function applyDeath(player: Player): (number?, number?)
 	return nil, nil
 end
 
+-- Bot no meio (de um lado ou do outro): não conta no placar; derrubar um bot dá BotConfig.RewardShare do bônus.
 -- Derrota por outro jogador: perde DeathXpLoss do XP já acumulado na barra do nível (nunca cai de nível, forma nem
 -- rebirth). A morte é registrada no ReviveState (Revive Here / Revive & Evolve). A recompensa de quem derrubou passa
 -- por PvpReward.claim (id por derrota + intervalo da dupla); fora dela, nem bônus nem placar.
@@ -198,27 +211,31 @@ local function kill(victim: Player, killer: Player)
 		end
 		PlayerData.setTornado(victim, level, (Pvp.xpAfterDeath(pcfg, before)), entry.Rebirths)
 	end
-	defeats[victim.UserId] = (defeats[victim.UserId] or 0) + 1
+	local victimId, killerId = Tornadoes.id(victim), Tornadoes.id(killer)
+	defeats[victimId] = (defeats[victimId] or 0) + 1
 	local t = now()
 	local boost = 0
+	local bot = Tornadoes.isBot(victim)
 	if
-		PvpReward.claim(
-			ledger,
-			pcfg,
-			killer.UserId,
-			victim.UserId,
-			PvpReward.defeatId(victim.UserId, defeats[victim.UserId]),
-			t
-		)
+		not Tornadoes.isBot(killer)
+		and PvpReward.claim(ledger, pcfg, killerId, victimId, PvpReward.defeatId(victimId, defeats[victimId]), t)
 	then
-		boost = TornadoService.grantDestroyBoost(killer)
-		Leaderboards.addKill(killer)
+		boost = TornadoService.grantDestroyBoost(killer, if bot then BotConfig.RewardShare else 1)
+		if not bot then
+			Leaderboards.addKill(killer)
+		end
 	end
-	Remotes.event(Remotes.Names.Events.Died)
-		:FireClient(victim, killer.DisplayName, level, before, levelOf(killer), killer.UserId)
-	Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victim.DisplayName, boost)
-	Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killer.DisplayName, victim.DisplayName)
-	local humanoid = victim.Character and victim.Character:FindFirstChildOfClass("Humanoid")
+	local killerName, victimName = Tornadoes.name(killer), Tornadoes.name(victim)
+	if not bot then
+		Remotes.event(Remotes.Names.Events.Died)
+			:FireClient(victim, killerName, level, before, levelOf(killer), killerId)
+	end
+	if not Tornadoes.isBot(killer) then
+		Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victimName, boost)
+	end
+	Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killerName, victimName)
+	local character = Tornadoes.character(victim)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Health = 0 -- o MatchService renasce no ponto de nascimento
 	end
@@ -241,8 +258,8 @@ local function damage(victim: Player, attacker: Player, amount: number)
 		return
 	end
 	local fightUntil = now() + pcfg.FightSeconds
-	attacker:SetAttribute(Pvp.fightKey(victim.UserId), fightUntil)
-	victim:SetAttribute(Pvp.fightKey(attacker.UserId), fightUntil)
+	attacker:SetAttribute(Pvp.fightKey(Tornadoes.id(victim)), fightUntil)
+	victim:SetAttribute(Pvp.fightKey(Tornadoes.id(attacker)), fightUntil)
 	states[victim].LastHit = now()
 	local bonus = (attacker:GetAttribute("PerkDamage") :: number?) or 1 -- compras (PerkService)
 	local hp = (victim:GetAttribute("Hp") :: number) - amount * bonus
@@ -262,6 +279,12 @@ local function setCharging(player: Player, on: boolean)
 	end
 end
 
+-- Empurrão em bot: quem move é o BotService.
+local botKnock: ((Player, number, number, number) -> ())? = nil
+function PvpService.onBotKnock(callback: (Player, number, number, number) -> ())
+	botKnock = callback
+end
+
 -- Empurra/puxa a vítima: o cliente dela move o próprio tornado (dono da física). Escudo protege.
 -- Devolve true se o empurrão foi mandado.
 function PvpService.knock(victim: Player, attacker: Player, vx: number, vz: number, seconds: number): boolean
@@ -272,7 +295,11 @@ function PvpService.knock(victim: Player, attacker: Player, vx: number, vz: numb
 		and not evolving(attacker)
 		and canFight(victim, attacker)
 	then
-		Remotes.event(Remotes.Names.Events.Knock):FireClient(victim, vx, vz, seconds)
+		if not Tornadoes.isBot(victim) then
+			Remotes.event(Remotes.Names.Events.Knock):FireClient(victim, vx, vz, seconds)
+		elseif botKnock then
+			botKnock(victim, vx, vz, seconds)
+		end
 		return true
 	end
 	return false
@@ -291,7 +318,7 @@ local function pullPlayers(player: Player, pos: Vector3, charge: number, immune:
 	end
 	local t, level = now(), levelOf(player)
 	local radius = Tornado.radius(tcfg, level)
-	for _, other in Players:GetPlayers() do
+	for _, other in Tornadoes.list() do
 		local r = if other ~= player then rootOf(other) else nil
 		local otherState = states[other]
 		if r == nil or otherState == nil then
@@ -321,7 +348,7 @@ local function hitAround(player: Player, pos: Vector3, charge: number, hpShare: 
 	local level = levelOf(player)
 	local radius = Tornado.radius(tcfg, level)
 	local reach = Pvp.pullReach(pcfg, radius, charge, true)
-	for _, other in Players:GetPlayers() do
+	for _, other in Tornadoes.list() do
 		local r = if other ~= player then rootOf(other) else nil
 		if
 			r
@@ -338,6 +365,9 @@ local function hitAround(player: Player, pos: Vector3, charge: number, hpShare: 
 		then
 			damage(other, player, hpShare * Pvp.maxHp(pcfg, level))
 		end
+	end
+	if Tornadoes.isBot(player) then
+		return -- cidade e orbs são de quem joga
 	end
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 	local windBlast = (player:GetAttribute("WindBlast") :: number?) or 0
@@ -367,8 +397,8 @@ local function step(dt: number)
 		nextPrune = t + pcfg.PairCooldown
 		PvpReward.prune(ledger, t)
 	end
-	for _, player in Players:GetPlayers() do
-		local chargeAt = states[player].ChargeAt
+	for player, state in states do
+		local chargeAt = state.ChargeAt
 		if chargeAt and (not alive(player) or t - chargeAt > pcfg.Pull.MaxCharging) then
 			-- morreu, ou soltar nunca chegou: não puxa para sempre, e paga a recarga
 			setCharge(player, nil)
@@ -428,8 +458,10 @@ local function onBurst(player: Player, dx: any, dz: any)
 		return
 	end
 	state.NextBurst = t + pcfg.Burst.Cooldown
-	for _, listener in pullListeners do
-		task.spawn(listener, player)
+	if not Tornadoes.isBot(player) then
+		for _, listener in pullListeners do
+			task.spawn(listener, player)
+		end
 	end
 	local root = rootOf(player) :: BasePart
 	local x, z = Pvp.direction(dx, dz)
@@ -444,20 +476,51 @@ local function onBurst(player: Player, dx: any, dz: any)
 	local charge = Pvp.pullCharge(pcfg, if chargeAt then t - chargeAt else 0)
 	-- fase 1: puxa; fase 2: micro explosão
 	pullPlayers(player, root.Position, charge, pcfg.Pull.ImmuneSeconds)
-	Remotes.unreliable(Remotes.Names.Unreliable.BurstFx):FireAllClients(player.UserId, x, z, charge)
+	Remotes.unreliable(Remotes.Names.Unreliable.BurstFx):FireAllClients(Tornadoes.id(player), x, z, charge)
 	task.delay(pcfg.Pull.PullSeconds, explode, player, charge)
 end
 
-local function onPlayer(player: Player)
-	states[player] = {
+-- Toque de PULL de um bot: o mesmo caminho do jogador.
+PvpService.botPull = onBurst
+
+local function newState(loaded: boolean): State
+	return {
 		LastHit = -math.huge,
 		NextBurst = 0,
 		EvolveUntil = 0,
 		NextNotice = 0,
 		ChargeAt = nil,
 		PullImmuneUntil = 0,
-		Loaded = false,
+		Loaded = loaded,
 	}
+end
+
+function PvpService.addBot(bot: Player, shieldSeconds: number)
+	states[bot] = newState(true)
+	local hp = maxHpOf(bot, levelOf(bot))
+	bot:SetAttribute("MaxHp", hp)
+	bot:SetAttribute("Hp", hp)
+	shield(bot, shieldSeconds)
+end
+
+-- Bot subiu de nível farmando: vida máxima nova, mesma porcentagem de vida.
+function PvpService.levelBot(bot: Player, level: number)
+	local old = (bot:GetAttribute("MaxHp") :: number?) or 1
+	bot:SetAttribute("TornadoLevel", level)
+	local new = maxHpOf(bot, level)
+	bot:SetAttribute("MaxHp", new)
+	bot:SetAttribute("Hp", Pvp.rescale((bot:GetAttribute("Hp") :: number?) or new, old, new))
+end
+
+function PvpService.removeBot(bot: Player)
+	states[bot] = nil
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute(Pvp.fightKey(Tornadoes.id(bot)), nil)
+	end
+end
+
+local function onPlayer(player: Player)
+	states[player] = newState(false)
 	local lastLevel = levelOf(player)
 	local function onCharacter(character: Model)
 		local maxHp = maxHpOf(player, levelOf(player))
@@ -498,7 +561,7 @@ local function onPlayer(player: Player)
 		local level = levelOf(player)
 		refreshMax()
 		if level > lastLevel then
-			local seconds = Tornado.evolveSeconds(tcfg, lastLevel, level)
+			local seconds = Tornado.evolveSeconds(tcfg, lastLevel, level, player:GetAttribute("FastEvolve") == true)
 			states[player].EvolveUntil = now() + seconds
 			shield(player, pcfg.Shield.Evolve)
 		end

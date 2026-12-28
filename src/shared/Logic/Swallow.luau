@@ -37,6 +37,18 @@ function Swallow.seconds(height: number, cfg: { Seconds: number, BigSeconds: num
 	return if height >= cfg.BigHeight then cfg.BigSeconds else cfg.Seconds
 end
 
+-- Tremor antes de rachar (age em segundos): deslocamento X e Z em studs e inclinação em graus, crescendo até o fim.
+function Swallow.shake(
+	age: number,
+	height: number,
+	cfg: { Seconds: number, PerHeight: number, Max: number, Tilt: number, Rate: number }
+): (number, number, number)
+	local grow = math.clamp(age / cfg.Seconds, 0, 1)
+	local reach = math.min(height * cfg.PerHeight, cfg.Max) * grow
+	local wave = age * cfg.Rate * 2 * math.pi
+	return math.sin(wave) * reach, math.sin(wave * 1.3) * reach, math.sin(wave) * cfg.Tilt * grow
+end
+
 -- Destroçado: quando cada peça larga a construção. relY = 0 na base, 1 no topo (o telhado vai primeiro).
 function Swallow.delay(relY: number, noise: number, cfg: { Order: number, Spread: number }): number
 	return (1 - math.clamp(relY, 0, 1)) * cfg.Order + math.clamp(noise, 0, 1) * cfg.Spread
@@ -47,9 +59,9 @@ function Swallow.progress(t: number, delay: number): number
 	return math.clamp((t - delay) / (1 - delay), 0, 1)
 end
 
--- Tamanho da peça em degraus: inteira até a metade do caminho, depois encolhe até EndScale.
-function Swallow.shardScale(u: number, cfg: { EndScale: number, SizeSteps: number }): number
-	local shrink = math.ceil(math.max(u - 0.5, 0) * 2 * cfg.SizeSteps) / cfg.SizeSteps
+-- Tamanho da peça em degraus: inteira até ShrinkFrom do caminho, depois encolhe até EndScale.
+function Swallow.shardScale(u: number, cfg: { EndScale: number, ShrinkFrom: number, SizeSteps: number }): number
+	local shrink = math.ceil(math.max(u - cfg.ShrinkFrom, 0) / (1 - cfg.ShrinkFrom) * cfg.SizeSteps) / cfg.SizeSteps
 	return 1 + (cfg.EndScale - 1) * shrink
 end
 

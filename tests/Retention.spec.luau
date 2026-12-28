@@ -12,26 +12,45 @@ return function(t)
 		end
 		t.equal(cfg.Gifts[1].Minutes, 0) -- pronto assim que o tutorial termina
 		t.equal(cfg.Gifts[7].Minutes, 60)
-		t.equal(cfg.Gifts[7].Crate, "Airport")
 		t.equal(cfg.Gifts[8].Minutes, 90)
 	end)
 
-	t.test("presentes: 1.5x nos 10 min iniciais, moedas e caixa no meio, 2x só no fim", function()
+	t.test("presentes: XP, Scrap e caixa misturados; Scrap de 500 a 2000; nunca dois iguais seguidos", function()
 		local WindConfig = require("../src/shared/Config/WindConfig")
 		local crates = {}
 		for _, crate in WindConfig.Crates do
 			crates[crate.Id] = true
 		end
-		for i, gift in cfg.Gifts do
-			local mult = if gift.Buff then gift.Buff.Mult else nil
-			t.equal(mult, if i <= 4 then 1.5 elseif i >= 7 then 2 else nil)
+		local before = nil
+		for _, gift in cfg.Gifts do
+			local kind = if gift.Crate then "crate" elseif gift.Scrap > 0 then "scrap" else "xp"
+			t.truthy(kind ~= before)
+			before = kind
 			t.truthy(gift.Crate == nil or crates[gift.Crate] == true)
-			-- farm reentrando: moeda só nos do meio e pequena
-			t.equal(gift.Scrap, if i == 5 then 200 else 0)
-			t.equal(gift.Gears, if i == 6 then 5 else nil)
+			t.truthy(gift.Scrap == 0 or (gift.Scrap >= 500 and gift.Scrap <= 2000))
+			t.truthy(gift.Buff == nil or (gift.Buff.Mult >= 1.5 and gift.Buff.Mult <= 2))
 		end
-		t.equal(cfg.Gifts[6].Crate, "Neighborhood")
-		t.equal(cfg.Gifts[8].Crate, "Airport")
+	end)
+
+	t.test("presente bom vale uma vez por dia, mesmo reentrando; save lixo não quebra", function()
+		t.equal(Retention.oncePerDay(cfg.Gifts[1]), false) -- 1.5x pode de novo
+		for i = 2, #cfg.Gifts do
+			t.equal(Retention.oncePerDay(cfg.Gifts[i]), true)
+		end
+		local goals = Retention.newGoals()
+		t.equal(Retention.takenToday(goals, 2, 500), false)
+		Retention.markTaken(goals, 2, 500)
+		Retention.markTaken(goals, 4, 500)
+		local loaded = Retention.sanitize(cfg, goals)
+		t.equal(Retention.takenToday(loaded, 2, 500), true)
+		t.equal(Retention.takenToday(loaded, 3, 500), false)
+		t.equal(Retention.takenToday(loaded, 2, 501), false) -- outro dia
+		Retention.markTaken(loaded, 3, 501)
+		t.equal(Retention.takenToday(loaded, 2, 501), false)
+		t.equal(Retention.takenToday(loaded, 3, 501), true)
+		t.equal(Retention.sanitize(cfg, { Ids = {}, Taken = { Day = "x", Gifts = 3 } }).Taken, nil)
+		t.equal(#(Retention.sanitize(cfg, { Taken = { Day = 5, Gifts = { 99, "a", 2, 2 } } }).Taken :: any).Gifts, 1)
+		t.equal(Retention.takenToday(nil, 2, 500), false)
 	end)
 
 	t.test("presente só abre depois do tempo e só uma vez", function()
@@ -109,7 +128,7 @@ return function(t)
 
 	t.test("progresso só sobe, aceita fração e para no alvo; lixo é ignorado", function()
 		local g = {
-			Ids = { "Play5", "Destroy30", "Orbs10" },
+			Ids = { "Play5", "Houses30", "Orbs10" },
 			Progress = { 0, 0, 0 },
 			Claimed = { false, false, false },
 			Rolls = 0,
@@ -117,9 +136,9 @@ return function(t)
 		}
 		t.truthy(Retention.progress(cfg, g, "Minutes", 0.5))
 		t.equal(g.Progress[1], 0.5)
-		t.truthy(Retention.progress(cfg, g, "Destroy", 999))
+		t.truthy(Retention.progress(cfg, g, "Houses", 999))
 		t.equal(g.Progress[2], 30)
-		t.equal(Retention.progress(cfg, g, "Destroy", 1), false) -- já no alvo
+		t.equal(Retention.progress(cfg, g, "Houses", 1), false) -- já no alvo
 		t.equal(Retention.progress(cfg, g, "Orbs", -3), false)
 		t.equal(Retention.progress(cfg, g, "Orbs", 0 / 0), false)
 		t.equal(Retention.progress(cfg, g, "Nope", 1), false)
@@ -190,7 +209,7 @@ return function(t)
 	end)
 
 	t.test('prêmio para a UI: "+N"; moeda pela posição (par = Gears só com Gears abertos)', function()
-		local d30 = Retention.find(cfg, "Destroy30") :: any
+		local d30 = Retention.find(cfg, "Houses30") :: any
 		t.equal(Retention.prize(60), "+60")
 		local amount, currency = Retention.goalPrize(cfg, d30, d30.Target, 1, true)
 		t.equal(amount, 60)
@@ -209,7 +228,7 @@ return function(t)
 	end)
 
 	t.test("meta escala com o nível só nas quests de destruição; fixas iguais; teto", function()
-		local props = Retention.find(cfg, "Props60") :: any
+		local props = Retention.find(cfg, "Trees60") :: any
 		local last = 0
 		for level = 1, 5 do
 			local target = Retention.goalTarget(cfg, props, level)
@@ -222,21 +241,21 @@ return function(t)
 		local cap = math.floor(60 * cfg.GoalScale.Max + 0.5)
 		t.equal(Retention.goalTarget(cfg, props, 999), cap)
 		t.equal(Retention.goalTarget(cfg, props, math.huge), cap)
-		for _, id in { "Orbs10", "Skills5", "Evolve1", "Pull5", "XpBar1", "Buff1", "Play5" } do
+		for _, id in { "Skills5", "Evolve1", "Pull5", "XpBar1", "Buff1", "Play5" } do
 			local g = Retention.find(cfg, id) :: any
 			t.truthy(not g.Scales)
 			t.equal(Retention.goalTarget(cfg, g, 1), g.Target)
 			t.equal(Retention.goalTarget(cfg, g, 20), g.Target)
 		end
-		for _, id in { "Destroy30", "Destroy80", "Props60", "Props150" } do
+		for _, id in { "Houses30", "Houses15", "Trees60", "Trees30", "Orbs10", "Orbs30" } do
 			t.truthy((Retention.find(cfg, id) :: any).Scales)
 		end
-		t.equal(Retention.goalText(props, 72), "Smash 72 small objects")
-		t.equal(Retention.goalText(props, 60), "Smash 60 small objects")
+		t.equal(Retention.goalText(props, 72), "Smash 72 trees")
+		t.equal(Retention.goalText(props, 60), "Smash 60 trees")
 	end)
 
 	t.test("prêmio cresce com a meta, um pouco mais que proporcional; nunca abaixo da base", function()
-		local props = Retention.find(cfg, "Props60") :: any
+		local props = Retention.find(cfg, "Trees60") :: any
 		local last = 0
 		for level = 1, 5 do
 			local target = Retention.goalTarget(cfg, props, level)
@@ -248,8 +267,8 @@ return function(t)
 		t.truthy(Retention.goalReward(cfg, 2, 60, 120) > 4) -- Gears também (inteiro)
 		t.equal(Retention.goalReward(cfg, 50, 60, 60), 50)
 		t.equal(Retention.goalReward(cfg, 50, 60, 30), 50) -- nunca abaixo da base
-		local orbs = Retention.find(cfg, "Orbs10") :: any -- fixa: prêmio base em todo nível
-		t.equal(Retention.goalPrize(cfg, orbs, Retention.goalTarget(cfg, orbs, 20), 1, true), orbs.Scrap)
+		local skill = Retention.find(cfg, "Skills5") :: any -- fixa: prêmio base em todo nível
+		t.equal(Retention.goalPrize(cfg, skill, Retention.goalTarget(cfg, skill, 20), 1, true), skill.Scrap)
 	end)
 
 	t.test("meta fica gravada: fill/claim/reroll usam o nível da hora; sanitize mantém e limita", function()
@@ -262,22 +281,22 @@ return function(t)
 		end
 		-- progresso para na meta gravada (não na base)
 		local saved = Retention.sanitize(cfg, {
-			Ids = { "Props60", "Orbs10" },
+			Ids = { "Trees60", "Skills5" },
 			Progress = { 70, 3 },
 			Targets = { 72, 999 }, -- fixa com meta lixo volta para a base
 		})
 		t.equal((saved.Targets :: any)[1], 72)
 		t.equal(saved.Progress[1], 70)
-		t.equal((saved.Targets :: any)[2], 10)
-		t.truthy(Retention.progress(cfg, saved, "Props", 5))
+		t.equal((saved.Targets :: any)[2], 5)
+		t.truthy(Retention.progress(cfg, saved, "Trees", 5))
 		t.equal(saved.Progress[1], 72)
 		local _, target = Retention.claimGoal(cfg, saved, 1, cfg.GoalCount, 7, 1)
 		t.equal(target, 72)
 		-- save antigo sem Targets: meta base, e o claim não desalinha as listas
-		local old = Retention.sanitize(cfg, { Ids = { "Props60", "Orbs10" }, Progress = { 60, 0 } })
+		local old = Retention.sanitize(cfg, { Ids = { "Trees60", "Orbs10" }, Progress = { 60, 0 } })
 		t.equal((old.Targets :: any)[1], 60)
 		local manual =
-			{ Ids = { "Props60", "Orbs10" }, Progress = { 60, 0 }, Claimed = { false, false }, Rolls = 0, Rerolls = 0 }
+			{ Ids = { "Trees60", "Orbs10" }, Progress = { 60, 0 }, Claimed = { false, false }, Rolls = 0, Rerolls = 0 }
 		t.truthy((Retention.claimGoal(cfg, manual :: any, 1, 1, 7, 1)))
 		t.equal(#manual.Ids, 1)
 		t.equal((manual :: any).Targets[1], 10)
@@ -290,7 +309,7 @@ return function(t)
 		-- formato antigo: Day/Bonus, meta já pega (sai), id que saiu da Config (sai), progresso fora do alvo
 		local old = {
 			Day = 20000,
-			Ids = { "Destroy30", "Skills15", "Orbs10" },
+			Ids = { "Houses30", "Skills15", "Orbs10" },
 			Progress = { 999999, 3, -5 },
 			Claimed = { true, false, false },
 			Bonus = true,
@@ -313,10 +332,10 @@ return function(t)
 		t.equal(again.Ids[2], back.Ids[2])
 		t.equal(again.Progress[1], 2.5)
 		t.equal(again.Rolls, back.Rolls)
-		-- save com 2 do mesmo tipo (Destroy30 + Destroy80): a 2ª sai e o fill sorteia outro tipo
-		local twin = Retention.sanitize(cfg, { Ids = { "Destroy30", "Destroy80", "Orbs10" }, Progress = { 5, 9, 2 } })
+		-- save com 2 do mesmo tipo (Houses30 + Houses15): a 2ª sai e o fill sorteia outro tipo
+		local twin = Retention.sanitize(cfg, { Ids = { "Houses30", "Houses15", "Orbs10" }, Progress = { 5, 9, 2 } })
 		t.equal(#twin.Ids, 2)
-		t.equal(twin.Ids[1], "Destroy30")
+		t.equal(twin.Ids[1], "Houses30")
 		t.equal(twin.Progress[1], 5)
 		t.equal(twin.Ids[2], "Orbs10")
 		Retention.fill(cfg, twin, cfg.GoalCount, 7)
@@ -381,6 +400,64 @@ return function(t)
 		end
 		-- troca depois do CLAIM precisa de um tipo livre além dos ativos
 		t.truthy(cfg.GoalCount + cfg.ExtraGoalsMax < kinds)
+	end)
+
+	t.test("quests não pedem o que o nível ainda não quebra", function()
+		for seed = 1, 40 do
+			local g = Retention.newGoals()
+			Retention.fill(cfg, g, Retention.maxGoals(cfg), seed, 1)
+			for _, id in g.Ids do
+				t.truthy(((Retention.find(cfg, id) :: any).MinLevel or 0) <= 1)
+			end
+		end
+	end)
+
+	t.test("o que cada construção conta: modelo, categoria ou nada", function()
+		t.equal(Retention.killKind(cfg, "House", "Building"), "Houses")
+		t.equal(Retention.killKind(cfg, "Bus", "Vehicle"), "Cars")
+		t.equal(Retention.killKind(cfg, "Oak", "Tree"), "Trees")
+		t.equal(Retention.killKind(cfg, "Bank", "Building"), nil)
+		t.equal(Retention.killKind(cfg, nil, nil), nil)
+	end)
+
+	t.test("meta única: soma só o tipo dela, paga uma vez, troca e acaba no rebirth", function()
+		local g = Retention.newGoals()
+		local first = cfg.Chain.Goals[1]
+		t.equal(Retention.chain(cfg, g, 0), first)
+		t.equal(Retention.chain(cfg, g, 1), nil)
+		t.equal((Retention.chainAdd(cfg, g, 0, "Nada", 1)), false)
+		t.equal((Retention.chainAdd(cfg, g, 0, first.Kind, 0 / 0)), false)
+		local changed, paid = Retention.chainAdd(cfg, g, 0, first.Kind, 1)
+		t.truthy(changed and paid == nil)
+		t.equal(select(2, Retention.chain(cfg, g, 0)), 1)
+		changed, paid = Retention.chainAdd(cfg, g, 0, first.Kind, 999)
+		t.equal(paid, first)
+		local _, progress, step = Retention.chain(cfg, g, 0)
+		t.equal(progress, 0)
+		t.equal(step, 2)
+		-- "Level" recebe o nível de agora, não soma
+		for i, goal in cfg.Chain.Goals do
+			if goal.Kind == "Level" then
+				g.Chain = { Step = i, Progress = 0 }
+				t.equal(select(2, Retention.chainAdd(cfg, g, 0, "Level", goal.Target - 1)), nil)
+				t.equal(select(2, Retention.chainAdd(cfg, g, 0, "Level", goal.Target - 1)), nil)
+				t.equal(select(2, Retention.chainAdd(cfg, g, 0, "Level", goal.Target)), goal)
+			end
+		end
+		g.Chain = { Step = #cfg.Chain.Goals + 1, Progress = 0 }
+		t.equal(Retention.chain(cfg, g, 0), nil)
+		t.equal((Retention.chainAdd(cfg, g, 0, first.Kind, 5)), false)
+	end)
+
+	t.test("meta única no save: guarda, limita e aceita save antigo", function()
+		t.equal(Retention.sanitize(cfg, { Ids = {} }).Chain, nil)
+		local g = Retention.sanitize(cfg, { Ids = {}, Chain = { Step = 2, Progress = 4 } })
+		t.equal((g.Chain :: any).Step, 2)
+		t.equal((g.Chain :: any).Progress, 4)
+		g = Retention.sanitize(cfg, { Ids = {}, Chain = { Step = 999, Progress = 999 } })
+		t.equal((g.Chain :: any).Step, #cfg.Chain.Goals + 1)
+		g = Retention.sanitize(cfg, { Ids = {}, Chain = { Step = 1, Progress = 999 } })
+		t.equal((g.Chain :: any).Progress, cfg.Chain.Goals[1].Target - 1) -- nunca carrega já completa
 	end)
 
 	t.test("pegar todos (produto pago): ignora o tempo, só os que faltam, uma vez", function()

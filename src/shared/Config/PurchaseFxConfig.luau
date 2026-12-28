@@ -24,6 +24,7 @@ local PASS_COLORS = {
 	TurboWind = "Cyan",
 	VIP = "Gold",
 	AutoCrate = "Orange",
+	FastEvolve = "Cyan",
 }
 for _, pass in MonetizationConfig.Passes do
 	cards[pass.Key] = {

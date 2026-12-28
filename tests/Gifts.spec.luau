@@ -32,7 +32,8 @@ return function(t)
 			end
 		end
 		for _, pass in cfg.Passes do
-			t.truthy(products[Gifts.productKey(pass.Key)].ProductId ~= 0)
+			-- passe ainda não criado no site (PassId 0): o presente também espera
+			t.truthy(pass.PassId == 0 or products[Gifts.productKey(pass.Key)].ProductId ~= 0)
 		end
 	end)
 

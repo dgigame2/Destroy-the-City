@@ -4,6 +4,8 @@ local QualityConfig = require("../src/shared/Config/QualityConfig")
 local Wreck = require("../src/shared/Logic/Wreck")
 local WreckConfig = require("../src/shared/Config/WreckConfig")
 local Templates = require("../src/shared/Buildings/Templates")
+local Feedback = require("../src/shared/Config/FeedbackConfig")
+local Shake = require("../src/shared/Logic/Shake")
 
 return function(t)
 	local q = QualityConfig
@@ -196,4 +198,29 @@ return function(t)
 			t.truthy(roles.RubbleWhite and roles.RubbleBlue and roles.RubbleDark, "casco, cauda e queimado")
 		end
 	)
+
+	t.test("pedaços da parede: enchem o volume, dentro dele, sem passar do teto", function()
+		for _, count in { 1, 2, 6, 7, 10, 11 } do
+			for id = 1, 20 do
+				local list = Wreck.chunks(id, 12, 9, 8, count)
+				t.truthy(#list >= 1 and #list <= count)
+				local volume = 0
+				for _, c in list do
+					volume += c.W * c.H * c.D
+					t.truthy(math.abs(c.X) + c.W / 2 <= 6 + 1e-6 and math.abs(c.Z) + c.D / 2 <= 4 + 1e-6)
+					t.truthy(c.Y - c.H / 2 >= -1e-6 and c.Y + c.H / 2 <= 9 + 1e-6)
+				end
+				t.near(volume, 12 * 9 * 8)
+			end
+		end
+	end)
+
+	t.test("som e tremida pelo tamanho: pequeno agudo e leve, grande grave e forte", function()
+		local cfg = Feedback.Tornado.BySize :: any
+		local smallPitch, smallForce = Shake.bySize(1, cfg)
+		local bigPitch, bigForce = Shake.bySize(500, cfg)
+		t.near(smallPitch, cfg.Pitch[1])
+		t.near(bigPitch, cfg.Pitch[2])
+		t.truthy(smallPitch > bigPitch and smallForce < bigForce)
+	end)
 end

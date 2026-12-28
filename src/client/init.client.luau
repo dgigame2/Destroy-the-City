@@ -60,8 +60,8 @@ require(script.City.HorizonClient).init() -- névoa por tier + horizonte falso (
 require(script.City.RegionClient).init() -- detecta troca de região do mapa (só informa; banner é da UI)
 require(script.City.RegionBanner).init() -- banner animado com o nome da região
 require(script.City.KillFeed).init() -- "FULANO destroyed CICLANO" no topo centro
-require(script.City.QuestHud).init() -- painel QUESTS (canto de cima à direita)
-require(script.City.RebirthGuide).init() -- depois do 1º rebirth: OBJECTS, caixa, EQUIP e quests com seta
+require(script.City.QuestHud).init() -- botão TOP (canto de cima à direita)
+require(script.City.RebirthGuide).init() -- depois do 1º rebirth: OBJECTS, caixa e EQUIP com seta
 require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
 require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
 require(script.City.CrateStrip).init() -- faixa dos últimos objetos ganhos (caixas), acima do SPRINT

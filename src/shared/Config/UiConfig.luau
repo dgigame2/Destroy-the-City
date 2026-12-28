@@ -76,7 +76,6 @@ return table.freeze({
 		AttackMouse = 46,
 		AttackDisk = 56,
 		AttackDiskText = 18,
-		TouchBottom = 36,
 		Outline = 4.2,
 		Lift = 4,
 		Radius = 20,
@@ -87,7 +86,8 @@ return table.freeze({
 		-- Luz superior, cor, sombra, borda inferior.
 		Colors = table.freeze({
 			-- botões do menu: mesma base azul-marinho (top), cada um puxando de leve para a cor antiga dele
-			top = { "6FA3E0", "2F62A8", "17335C", "0A1730" }, -- TOP e SKIP LVL
+			top = { "6FA3E0", "2F62A8", "17335C", "0A1730" },
+			skip = { "FFD0F4", "FF5FD2", "E0189E", "8A0A66" }, -- SKIP LVL: rosa forte, longe do azul e do laranja vizinhos
 			objects = { "7CC8FF", "2A74CC", "164585", "0A1E3E" },
 			index = { "B49CFF", "5548B4", "30296E", "151236" },
 			settings = { "B4C2DA", "566A8C", "2F3E5A", "151D2E" },
@@ -118,8 +118,8 @@ return table.freeze({
 		Ref = 1136,
 		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
 		SkipMinLevel = 4, -- SKIP LVL só aparece a partir deste nível (26/12: antes disso o jogador ainda está aprendendo)
-		SkipTouch = 0.44, -- SKIP LVL no celular: escala da faixa (encolhe se faltar vão até QUESTS)
-		SkipPc = 1.35, -- PC: idem, x a escala do painel de XP
+		SkipTouch = 2.5, -- celular: largura da faixa do SKIP, em quadrados do canto direito
+		SkipPc = 1.55, -- PC: idem, x a escala do painel de XP
 		MaxScale = 2.2, -- 26/12: era 1.3, o HUD parava de crescer acima de ~1420 px de altura
 		TouchW = 760, -- celular: painel de XP mais estreito no desenho; na mesma largura de tela tudo fica maior (26/12)
 		XpScale = 1.2, -- celular: teto da escala; o que manda é o espaço até os botões do Roblox
@@ -143,10 +143,18 @@ return table.freeze({
 		H = 191,
 		Top = 16, -- px do mockup até o topo da TELA (faixa da barra do Roblox)
 		TouchEdge = 3, -- celular deitado: px entre a borda de cima da tela e a barra de XP
-		TouchKey = table.freeze({ W = 54, H = 47 }),
-		TouchKeyK = 1.12, -- PULL/SKILL no celular: um pouco maiores (~58 px num aparelho de 390)
-		TouchKeyGrow = 1.53, -- aplicado depois do mínimo de toque, senão o aumento some no celular (26/12)
-		TouchKeyEdge = table.freeze({ Right = 5, Gap = 8, Bottom = 22 }), -- rente ao canto (o nome fica dentro da tecla)
+		-- celular (28/12): bloco do polegar no canto de baixo. PULL grande no canto, SKILL ao lado, OBJECT em cima da SKILL e
+		-- SPRINT em cima do PULL (mesma largura dele). px de uma tela com o lado menor = Touch.Ref
+		TouchPad = table.freeze({
+			PullW = 104,
+			PullH = 88,
+			KeyW = 76,
+			KeyH = 64,
+			Gap = 8,
+			Right = 5,
+			Bottom = 22,
+			PortraitBottom = 130,
+		}),
 		-- EVOLVE/REBIRTH no celular: colado embaixo do painel; medidas de desenho: cresce junto com a barra de XP
 		EvolveTouch = table.freeze({ W = 340, H = 96 }),
 		TopMinScale = 0.36, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~12 px)
@@ -215,7 +223,7 @@ return table.freeze({
 		RowRed = "rbxassetid://108791477376582",
 		RowBlue = "rbxassetid://113494820052116",
 	}),
-	RebirthMenu = table.freeze({ W = 540, H = 560 }),
+	RebirthMenu = table.freeze({ W = 760, H = 560, Span = 0.52 }), -- Span: fração da largura da tela
 	-- arte dos pacotes de skin no SHOP (City ainda sem os modelos 3D das skins)
 	ShopMotion = table.freeze({
 		Enter = 0.36,
@@ -367,64 +375,17 @@ return table.freeze({
 		In = 0.25, -- entra deslizando da direita
 		Out = 0.15,
 	}),
-	-- QUESTS + TOP (26/12): dois botões iguais aos do menu. PC: uma barra por quest embaixo deles. Celular: QUESTS
-	-- abre uma janela. Medidas do HUD na régua do menu da esquerda (LowPoly.Cell = lado do botão).
+	-- Botão TOP (City/QuestHud) e os ícones das quests (GoalStrip). Medidas na régua do menu da esquerda (LowPoly.Cell).
 	QuestHud = table.freeze({
-		W = 330, -- largura da lista do PC
-		Row = 46,
-		Gap = 10,
-		Icon = 54,
-		Name = 19,
-		Coin = 28,
-		CoinPad = 12,
-		PrizeW = 54,
 		Top = 12, -- PC: distância do topo (px de design, x escala do HUD)
 		TouchTop = 1, -- celular: distância do topo da área segura (px)
 		Right = 10, -- px da borda direita (celular: 4)
 		TouchRight = 4,
-		HeaderIcon = "rbxassetid://79273321713601",
-		-- janela do celular (px de design da janela)
-		Window = table.freeze({
-			W = 760,
-			H = 440,
-			Row = 98,
-			Gap = 7,
-			Icon = 64,
-			Name = 18,
-			BarX = 96,
-			BarW = 330,
-			Bar = 34,
-			PrizeX = 500,
-			Coin = 38,
-			ClaimW = 134,
-			ClaimH = 60,
-		}),
-		FillTime = 0.24,
-		ShineTime = 0.74,
-		ShineDelay = 2.1,
-		PulseTime = 0.68,
-		Pulse = 1.075,
-		Burst = 8,
-		Rise = 46,
-		Flight = 0.53,
-		FlightStep = 0.07,
-		Chips = 3,
-		ChipSize = 21,
-		-- nome curto de cada quest na barra do PC
-		Short = table.freeze({
-			Destroy = "BREAK",
-			Props = "SMASH",
-			Orbs = "ORBS",
-			Skills = "SKILL",
-			Pull = "PULL",
-			Evolve = "EVOLVE",
-			XpBar = "XP BAR",
-			Buff = "BUFF ORB",
-			Minutes = "PLAY",
-		}),
 		Icons = table.freeze({
-			Destroy = "rbxassetid://106422234259024",
-			Props = "rbxassetid://105829126141987",
+			Houses = "rbxassetid://106422234259024",
+			Cars = "rbxassetid://71226636306956", -- o Car dos OBJECTS
+			Trees = "rbxassetid://105829126141987",
+			People = "rbxthumb://type=AvatarHeadShot&id=1&w=150&h=150", -- provisório: falta um ícone de pessoa no estilo dos outros
 			Orbs = "rbxassetid://140702803525657",
 			Skills = "rbxassetid://105275767293859",
 			Pull = "rbxassetid://122692977114736",
@@ -433,8 +394,60 @@ return table.freeze({
 			Buff = "rbxassetid://121307218047431",
 			Minutes = "rbxassetid://134978331169327",
 		}),
+		Prize = table.freeze({ 255, 211, 110 }),
+	}),
+	-- Efeito da quest coletada (City/QuestFx), px reais da tela
+	QuestFx = table.freeze({
+		Text = 30, -- o "+60" que sobe
+		Hold = 0.6, -- segundos parado antes de subir
+		Rise = 46,
+		Sparks = 12,
+		SparkSize = 9,
+		Chips = 7, -- moedas que voam até a carteira
+		ChipSize = 30,
+		Flight = 0.7,
+		FlightStep = 0.07,
 		Done = table.freeze({ 124, 232, 60 }),
 		Prize = table.freeze({ 255, 211, 110 }),
+	}),
+	-- AUTO EVOLVE / FAST EVOLVE do lado da barra de XP (City/EvolveSwitch), px de design
+	EvolveSwitch = table.freeze({
+		W = 196,
+		H = 44,
+		Gap = 6,
+		PriceW = 62,
+		-- FAST EVOLVE: ícone da forma saindo pela esquerda e o nome um pouco para a direita
+		FastIcon = "rbxassetid://75887777372960",
+		IconX = -4,
+		IconSize = 52,
+		TitleShift = 10,
+		Icon = "rbxassetid://124022387700621",
+		PcScale = 1.9, -- x a escala do painel de XP
+		-- janela do celular: os mesmos interruptores, maiores
+		Window = table.freeze({ W = 470, H = 376, Pad = 48, Top = 104, Step = 66 }),
+	}),
+	-- Meta única do topo (City/GoalStrip), na mesma peça da faixa da orb. px de design, x escala dela.
+	GoalStrip = table.freeze({
+		W = 460,
+		H = 58,
+		Icon = 68,
+		Text = 25,
+		Sub = 19,
+		Coin = 34,
+		Pad = 16,
+		PrizeW = 66,
+		FillTime = 0.24,
+		DoneSeconds = 2, -- verde, antes de a próxima meta entrar
+		ClaimEvery = 3, -- segundos entre os pedidos de coleta (as quests depois do rebirth)
+		Pop = 1.12,
+		Icons = table.freeze({
+			Houses = "rbxassetid://106422234259024",
+			Cars = "rbxassetid://71226636306956",
+			People = "rbxthumb://type=AvatarHeadShot&id=1&w=150&h=150", -- provisório: falta um ícone de pessoa no estilo dos outros
+			Pull = "rbxassetid://122692977114736",
+			Skills = "rbxassetid://105275767293859",
+			Level = "rbxassetid://124022387700621",
+		}),
 	}),
 	-- janela TOP 10 (Ui/TopMenu): PC = abas em cima; celular = abas do lado, cabe mais gente na lista
 	TopMenu = table.freeze({

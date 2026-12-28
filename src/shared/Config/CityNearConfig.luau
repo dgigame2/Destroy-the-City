@@ -113,7 +113,8 @@ local C: { [string]: { Piece } } = {
 	Car = {
 		{ Mesh = "N_Car_Base", Size = { 6.9, 4.6, 11 }, Center = { 0, 2.3, -0.1 } },
 		{ Role = "Body", Mesh = "N_Car_Body", Size = { 6.2, 4.9, 10 }, Center = { 0, 3.15, -0 } },
-		{ Role = "Glass", Mesh = "N_Car_Glass", Size = { 4, 1.8, 5 }, Center = { 0, 3.7, 1 } },
+		-- vidro 0,03 para cima e para a frente (era 3.7 e 1): o para-brisa caía no mesmo plano da lataria e piscava
+		{ Role = "Glass", Mesh = "N_Car_Glass", Size = { 4, 1.8, 5 }, Center = { 0, 3.73, 0.97 } },
 		{ Role = "Light", Mesh = "N_Car_Light", Size = { 4.1, 0.8, 0.2 }, Center = { 0, 1.65, -5.1 } },
 	},
 	CargoShip = {

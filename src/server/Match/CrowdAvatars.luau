@@ -1,6 +1,6 @@
 --!strict
 -- Avatares das pessoas da cidade, montados no SERVIDOR (no cliente a criação pode falhar no jogo publicado).
--- Para cada jogador: amigos do Roblox (até MaxFriendAvatars) + Bacon Hair R15, criados aqui e postos numa
+-- Para cada jogador: visuais genéricos (cfg.Looks) + amigos do Roblox (até MaxFriendAvatars), criados aqui e postos numa
 -- ScreenGui dentro do PlayerGui DELE. O PlayerGui só replica para o dono: cada um recebe só os próprios
 -- amigos, sem remote, e o cliente não escolhe userId de ninguém. Fim do trabalho: atributo Done = true.
 -- Se tudo falhar a pasta chega vazia e o cliente monta o Bacon Hair R6 sozinho (sem chamada Async).
@@ -15,8 +15,7 @@ local CrowdAvatars = {}
 
 local cfg = CrowdConfig
 
-local function baconDescription(): HumanoidDescription
-	local b = cfg.Bacon
+local function lookDescription(b: any): HumanoidDescription
 	local d = Instance.new("HumanoidDescription")
 	d.HairAccessory = b.Hair
 	d.Shirt = b.Shirt
@@ -89,6 +88,13 @@ local function build(player: Player)
 	end
 	gui.Parent = playerGui
 
+	for _, look in cfg.Looks do
+		local model = player.Parent and makeModel(lookDescription(look))
+		if model then
+			model.Name = "Look"
+			model.Parent = gui
+		end
+	end
 	local count = 0
 	for _, id in friendIds(player) do
 		if count >= cfg.MaxFriendAvatars or not player.Parent then
@@ -102,13 +108,6 @@ local function build(player: Player)
 			count += 1
 			model.Name = "Friend"
 			model.Parent = gui
-		end
-	end
-	if count == 0 and player.Parent then
-		local bacon = makeModel(baconDescription())
-		if bacon then
-			bacon.Name = "Bacon"
-			bacon.Parent = gui
 		end
 	end
 	gui:SetAttribute("Done", true)

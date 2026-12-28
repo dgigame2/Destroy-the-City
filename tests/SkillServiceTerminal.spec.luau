@@ -39,6 +39,7 @@ local function serverCast(form, config)
 		Logic = { Pvp = "pvp", Skills = "skills", Tornado = "tornado" },
 		Config = { SkillConfig = "config", TornadoConfig = "tconfig" },
 		Remotes = "remotes",
+		Tornadoes = "tornadoes",
 	}
 	local modules = {
 		pvp = {
@@ -56,6 +57,11 @@ local function serverCast(form, config)
 			end,
 			radius = function()
 				return 1
+			end,
+		},
+		tornadoes = {
+			list = function()
+				return {}
 			end,
 		},
 		config = config,

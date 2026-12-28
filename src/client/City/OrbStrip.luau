@@ -2,6 +2,7 @@
 -- Faixa que leva até a orb de buff mais perto (2x/3x XP, 2x dano, Storm): ícone, nome, seta que gira com a câmera e
 -- distância. Só mostra o caminho, não clica: a compra da paga aparece ao encostar nela. A paga leva o preço em Robux na
 -- borda de cima. Quando o EVOLVE entra, a faixa desliza para baixo dele; quando ele some, ela sobe.
+-- Em cima dela, na mesma peça (Strip), fica a meta do momento (GoalStrip): quem desvia da faixa desvia das duas.
 -- Quem escolhe a orb é o StormGuide. Medidas em OrbConfig.Strip.
 
 local GuiService = game:GetService("GuiService")
@@ -17,6 +18,7 @@ local OrbConfig = require(Shared.Config.OrbConfig)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Prices = require(Shared.Logic.Prices)
+local GoalStrip = require(script.Parent.GoalStrip)
 local Ui = script.Parent.Parent.Ui
 local Hud = require(Ui.HudStyle)
 local HudFx = require(Ui.HudFx)
@@ -48,8 +50,15 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	local strip = Menu.frame(gui, 0, 0, C.W, C.H)
-	strip.Name = "Strip"
+	local goalH = UiConfig.GoalStrip.H
+	local holder = Menu.frame(gui, 0, 0, UiConfig.GoalStrip.W, goalH)
+	holder.Name = "Strip"
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Visible = false
+	local showGoal = GoalStrip.new(holder)
+	local goalUp = false -- a meta está à vista: a orb fica embaixo dela
+	local strip = Menu.frame(holder, UiConfig.GoalStrip.W / 2, 0, C.W, C.H)
+	strip.Name = "Orb"
 	strip.AnchorPoint = Vector2.new(0.5, 0)
 	strip.BackgroundColor3 = Color3.fromHex(UiConfig.LowPoly.Ink)
 	strip.BackgroundTransparency = C.Alpha
@@ -58,7 +67,7 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 	round.CornerRadius = UDim.new(0.5, 0)
 	round.Parent = strip
 	local fit = Instance.new("UIScale")
-	fit.Parent = strip
+	fit.Parent = holder
 
 	local icon = Menu.icon(strip, "", C.IconX, C.H / 2, C.Icon)
 	icon.ZIndex = 5
@@ -114,19 +123,33 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 				local at, size = HudFx.rest(evolve) -- sem a batida do botão
 				top = math.max(top, at.Y + size.Y)
 			end
+			-- celular: a meta é larga e o SKIP LVL fica do lado; se encostar, ela desce para baixo dele
+			local box = hud and hud:FindFirstChild("SkipEvolveBox")
+			local skip = box and box:FindFirstChild("SkipEvolve")
+			if goalUp and skip and skip:IsA("GuiObject") and skip.Visible then
+				local right = gui.AbsolutePosition.X + x + UiConfig.GoalStrip.W / 2 * fit.Scale
+				local bottom = skip.AbsolutePosition.Y + skip.AbsoluteSize.Y
+				if right + UiConfig.Gap > skip.AbsolutePosition.X and top < bottom then
+					top = bottom
+				end
+			end
 			top -= gui.AbsolutePosition.Y
 		end
-		local drop = if pill.Visible then C.Price.Drop else 0
-		local spot = UDim2.fromOffset(math.round(x), math.round(top + (C.Gap + drop) * fit.Scale))
+		local drop = if strip.Visible and pill.Visible then C.Price.Drop else 0
+		local orbY = if goalUp then goalH + C.Gap + drop else 0
+		strip.Position = UDim2.fromOffset(UiConfig.GoalStrip.W / 2, orbY)
+		holder.Size = UDim2.fromOffset(UiConfig.GoalStrip.W, if strip.Visible then orbY + C.H else goalH)
+		local spot =
+			UDim2.fromOffset(math.round(x), math.round(top + (C.Gap + (if goalUp then 0 else drop)) * fit.Scale))
 		-- 1 px de folga: a batida do EVOLVE não faz a faixa tremer
 		if math.abs(spot.X.Offset - goal.X.Offset) <= 1 and math.abs(spot.Y.Offset - goal.Y.Offset) <= 1 then
 			return
 		end
 		goal = spot
-		if strip.Visible and not GuiService.ReducedMotionEnabled then
-			TweenService:Create(strip, TweenInfo.new(C.Slide, Enum.EasingStyle.Back), { Position = spot }):Play()
+		if holder.Visible and not GuiService.ReducedMotionEnabled then
+			TweenService:Create(holder, TweenInfo.new(C.Slide, Enum.EasingStyle.Back), { Position = spot }):Play()
 		else
-			strip.Position = spot
+			holder.Position = spot
 		end
 	end
 
@@ -149,7 +172,7 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 	task.spawn(function() -- o EVOLVE entrou ou saiu: desliza na hora, sem esperar a próxima volta
 		local bar = playerGui:WaitForChild("TornadoHud"):WaitForChild("XpBar")
 		bar:WaitForChild("Evolve"):GetPropertyChangedSignal("Visible"):Connect(function()
-			if strip.Visible then
+			if holder.Visible then
 				place()
 			end
 		end)
@@ -159,7 +182,7 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 			task.wait(C.Every)
 			local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			-- aviso ou tela de evolução: a faixa sai da frente
-			local free = localPlayer:GetAttribute("InMatch")
+			local free = localPlayer:GetAttribute("InMatch") == true
 				and not localPlayer:GetAttribute("TutorialActive")
 				and not localPlayer:GetAttribute("LevelUpHold")
 				and not NoticeQueue.busy()
@@ -171,9 +194,13 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 					draw(at.Tier)
 				end
 				price(OrbConfig.Tiers[at.Tier])
-				place()
 			end
 			strip.Visible = at ~= nil
+			goalUp = showGoal(free == true)
+			if at or goalUp then
+				place()
+			end
+			holder.Visible = at ~= nil or goalUp
 		end
 	end)
 end

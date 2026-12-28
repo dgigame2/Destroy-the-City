@@ -107,6 +107,31 @@ function Wreck.pieces(id: number, count: number, w: number, d: number, speed: nu
 	return list
 end
 
+export type Chunk = { Floor: number, X: number, Y: number, Z: number, W: number, H: number, D: number }
+
+-- Parede de w x h x d partida em até `count` blocos que enchem o volume: andares de 2 metades, o corte troca de lado a
+-- cada andar e cai fora do meio (semente = id). Y a partir da base; andar 1 = o de baixo.
+function Wreck.chunks(id: number, w: number, h: number, d: number, count: number): { Chunk }
+	local list: { Chunk } = {}
+	if count < 2 then
+		return { { Floor = 1, X = 0, Y = h / 2, Z = 0, W = w, H = h, D = d } }
+	end
+	local floors = math.floor(count / 2)
+	local tall = h / floors
+	for i = 1, floors do
+		local cut = 0.35 + 0.3 * Wreck.noise(id, 220 + i)
+		local y = (i - 0.5) * tall
+		if i % 2 == 1 then
+			table.insert(list, { Floor = i, X = w * (cut - 1) / 2, Y = y, Z = 0, W = w * cut, H = tall, D = d })
+			table.insert(list, { Floor = i, X = w * cut / 2, Y = y, Z = 0, W = w * (1 - cut), H = tall, D = d })
+		else
+			table.insert(list, { Floor = i, X = 0, Y = y, Z = d * (cut - 1) / 2, W = w, H = tall, D = d * cut })
+			table.insert(list, { Floor = i, X = 0, Y = y, Z = d * cut / 2, W = w, H = tall, D = d * (1 - cut) })
+		end
+	end
+	return list
+end
+
 -- Posição do pedaço em t segundos (arco balístico); para no chão (y = 0).
 function Wreck.piece(p: Piece, t: number, gravity: number, startY: number): (number, number, number, boolean)
 	local y = startY + p.Vy * t - 0.5 * gravity * t * t

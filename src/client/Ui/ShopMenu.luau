@@ -1011,6 +1011,7 @@ local function thousands(n: number): string
 end
 local function packs(pane: Instance, scroll: ScrollingFrame)
 	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+	local rank = (localPlayer:GetAttribute("ObjectRank") :: number?) or 0
 	local restricted = localPlayer:GetAttribute("PaidRandomRestricted") ~= false
 	for row, coin in if restricted then { "Gears" } else { "Scrap", "Gears" } do
 		local i = 0
@@ -1020,9 +1021,12 @@ local function packs(pane: Instance, scroll: ScrollingFrame)
 			end
 			i += 1
 			local lock: string? = nil
-			local need = if coin == "Scrap" then WindConfig.UnlockRebirths else WindConfig.GearsUnlock
-			if not giftActive and rebirths < need then -- presente: a trava de rebirth é de quem recebe (o servidor responde)
-				lock = `REBIRTH {need}`
+			if giftActive then -- presente: a trava é de quem recebe (o servidor responde)
+				lock = nil
+			elseif coin == "Scrap" and rank < WindConfig.UnlockRebirths then
+				lock = `LVL {WindConfig.Gift.Level}`
+			elseif coin == "Gears" and rebirths < WindConfig.GearsUnlock then
+				lock = `REBIRTH {WindConfig.GearsUnlock}`
 			end
 			local sale = lock == nil and productOnSale(product.Key)
 			local card = Menu.block(
@@ -1093,7 +1097,7 @@ local function eventOdds(id: string): { { string } }
 		AdminDrop.odds(
 			drop,
 			owned,
-			Wind.unlocked(WindConfig :: any, rebirths),
+			Wind.unlocked(WindConfig :: any, (localPlayer:GetAttribute("ObjectRank") :: number?) or 0),
 			Wind.gearsUnlocked(WindConfig :: any, rebirths)
 		)
 	do
@@ -1337,6 +1341,14 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			end
 		else
 			passes(page(2, "Passes"), scroll, ownedPasses)
+			local extra = 0 -- além dos 6 da primeira página (os ShopHidden ficam no fim da lista)
+			for k = 7, #MonetizationConfig.Passes do
+				extra += if MonetizationConfig.Passes[k].ShopHidden then 0 else 1
+			end
+			if extra > 0 then
+				local height = CARD_Y + math.ceil(extra / 3) * (PASS_H + 6)
+				passes(page(2, "Passes7", height), scroll, ownedPasses, false, 7)
+			end
 		end
 		for _, bundle in MonetizationConfig.Bundles do
 			bundlePage(page(3, bundle.Key), scroll, perks, manageSkin, bundle)
@@ -1579,7 +1591,7 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 		end
 		return have
 	end
-	for _, attribute in { "Rebirths", "PaidRandomRestricted" } do -- trava dos pacotes de moeda e dos eventos com sorteio
+	for _, attribute in { "Rebirths", "ObjectRank", "PaidRandomRestricted" } do -- trava dos pacotes de moeda e dos eventos com sorteio
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(function()
 			if window.IsOpen() then
 				refresh()

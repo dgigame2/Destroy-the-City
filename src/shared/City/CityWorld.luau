@@ -458,4 +458,9 @@ function CityWorld.building(map: MapInfo, placement: CityGen.Placement, id: numb
 	return model
 end
 
+-- Cores desta construção (os pedaços dela, quando cai).
+function CityWorld.tints(map: MapInfo, placement: CityGen.Placement): { Wall: Color3, Roof: Color3, Glass: Color3? }?
+	return Builder.tints(Templates[placement.Template], map.Palette, placement.Variant)
+end
+
 return CityWorld

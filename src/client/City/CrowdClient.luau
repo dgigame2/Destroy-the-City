@@ -31,6 +31,7 @@ local CityClient = require(script.Parent.CityClient)
 local SurfaceFallback = require(script.Parent.SurfaceFallback)
 local QualityTier = require(script.Parent.QualityTier)
 local QualityConfig = require(Shared.Config.QualityConfig)
+local Tornadoes = require(Shared.Tornadoes)
 local Options = require(script.Parent.Parent.Options)
 
 local CrowdClient = {}
@@ -262,8 +263,9 @@ local function lighten(templates: { Model })
 	end
 end
 
-local function loadTemplates(): { Model }
-	local templates = {}
+-- genéricos (Looks) e amigos do jogador, em listas separadas
+local function loadTemplates(): ({ Model }, { Model })
+	local templates: { Model }, friends: { Model } = {}, {}
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local gui = playerGui:WaitForChild("CrowdAvatars", cfg.AvatarWait)
 	local deadline = os.clock() + cfg.AvatarWait
@@ -273,14 +275,15 @@ local function loadTemplates(): { Model }
 	if gui then
 		for _, m in gui:GetChildren() do
 			if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and m:FindFirstChild("HumanoidRootPart") then
-				table.insert(templates, m)
+				table.insert(if m.Name == "Friend" then friends else templates, m)
 			end
 		end
 	end
 	if #templates == 0 then
 		table.insert(templates, r6Bacon())
 	end
-	for _, m in templates do
+	local all = table.move(friends, 1, #friends, #templates + 1, table.clone(templates))
+	for _, m in all do
 		local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -293,8 +296,8 @@ local function loadTemplates(): { Model }
 			end
 		end
 	end
-	lighten(templates)
-	return templates
+	lighten(all)
+	return templates, friends
 end
 
 ---------------------------------------------------------------- pessoas
@@ -486,10 +489,8 @@ end
 local function tornadoes(): { { Pos: Vector3, Radius: number, Pull: number, Height: number, Root: BasePart } }
 	local pcfg = PvpConfig :: Pvp.Config
 	local list = {}
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		-- fwjelaa-ignore: findfirstchild-chain (checado no if abaixo)
-		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	for _, player in Tornadoes.list() do
+		local root = Tornadoes.root(player)
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
 			local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 			local radius = Tornado.radius(TornadoConfig, level)
@@ -1018,10 +1019,9 @@ end
 -- PULL solto de qualquer jogador (mesmo evento do PullFx): quem está no círculo é puxado e engolido.
 -- Enquanto segura, quem puxa é o laço das pessoas (tornadoes().Pull).
 local function onPull(userId: any, _: any, _: any, charge: any)
-	local player = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
-	local character = player and player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if player == nil or folder == nil or not (root and root:IsA("BasePart")) then
+	local player = if type(userId) == "number" then Tornadoes.fromId(userId) else nil
+	local root = player and Tornadoes.root(player)
+	if player == nil or folder == nil or root == nil then
 		return
 	end
 	local pcfg = PvpConfig :: Pvp.Config
@@ -1051,7 +1051,7 @@ function CrowdClient.init()
 			task.wait(0.5)
 		end
 		grid = CityClient.layout().Grid
-		local templates = loadTemplates()
+		local templates, friends = loadTemplates()
 		if #templates == 0 then
 			warn("[CrowdClient] nenhum avatar carregou: sem pessoas")
 			return
@@ -1077,7 +1077,7 @@ function CrowdClient.init()
 			end
 			for _ = 1, QualityConfig.CrowdBatch do
 				if #people < target then
-					local p = spawnPerson(templates[#people % #templates + 1])
+					local p = spawnPerson(Crowd.template(templates, friends, #people))
 					if p then
 						table.insert(people, p)
 					end

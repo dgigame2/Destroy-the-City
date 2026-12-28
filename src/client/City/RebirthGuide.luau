@@ -1,7 +1,7 @@
 --!strict
--- Passo a passo depois do 1º rebirth, um botão por vez com FOCO (TutorialFocus): OBJECTS -> CRATES -> comprar ->
--- ver o objeto -> EQUIP -> fechar -> skill do objeto (G) -> (QuestsDelay s jogando) -> QUESTS -> coletar. Cada tela diz o próprio passo: WindClient preenche `objects` PvpClient `skill` e
--- QuestHud `quests`; aqui só se decide qual vem antes e com que verbo (clique, toque ou controle).
+-- Passo a passo dos sistemas, um botão por vez com FOCO (TutorialFocus). No nível 5: caixa de graça -> EQUIP do
+-- objeto que saiu -> skill dele (G) -> INDEX (a ordem e o tempo de cada um: Onboarding.first e WindClient). Cada
+-- tela diz o próprio passo: WindClient preenche `objects`, PvpClient `skill` e MenuController `index`; aqui só se decide qual vem antes e com que verbo (clique, toque ou controle).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,9 +17,12 @@ type Step = () -> (string?, GuiObject?, string?) -- 3º: texto pronto (tecla do 
 local RebirthGuide = {
 	objects = nil :: Step?,
 	skill = nil :: Step?, -- 1ª vez usando a skill do objeto (PvpClient)
-	quests = nil :: Step?,
+	index = nil :: Step?, -- 1ª vez no INDEX (MenuController)
 	crateName = nil :: string?,
+	openObjects = nil :: (() -> ())?, -- abre a janela OBJECTS (WindClient); usado pela tecla OBJECT vazia do celular
+	skillOn = false, -- o passo na tela é o da skill do objeto
 	active = false, -- a seta está na tela: o tutorial do mundo espera
+	lastStep = os.clock(), -- último passo de objeto na tela (RewardsController espera a sequência do nível 5 acabar)
 }
 
 function RebirthGuide.init()
@@ -28,9 +31,8 @@ function RebirthGuide.init()
 	local focus =
 		TutorialFocus.new(playerGui, "RebirthGuide", 25, TutorialConfig.After.Timeout, nil, TutorialConfig.After.Again)
 	local crateFocus = TutorialFocus.new(playerGui, "NewCrateGuide", 25, TutorialConfig.After.Timeout, true)
-	local objectsAt = os.clock() -- último passo de objeto (ou rebirth): as quests esperam a pessoa jogar um pouco
-	player:GetAttributeChangedSignal("Rebirths"):Connect(function()
-		objectsAt = os.clock()
+	player:GetAttributeChangedSignal("ObjectRank"):Connect(function()
+		RebirthGuide.lastStep = os.clock() -- objetos abriram: o 1º passo ainda vem
 	end)
 	task.spawn(function()
 		while true do
@@ -41,15 +43,17 @@ function RebirthGuide.init()
 				if RebirthGuide.objects then
 					key, target = RebirthGuide.objects()
 				end
+				if key == nil and RebirthGuide.index then -- antes da skill: ela volta sempre que há alvo e nunca daria a vez
+					key, target = RebirthGuide.index()
+				end
 				if key == nil and RebirthGuide.skill then
 					key, target, ready = RebirthGuide.skill()
 				end
 				if key then
-					objectsAt = os.clock()
-				elseif RebirthGuide.quests and os.clock() - objectsAt >= TutorialConfig.After.QuestsDelay then
-					key, target = RebirthGuide.quests()
+					RebirthGuide.lastStep = os.clock()
 				end
 			end
+			RebirthGuide.skillOn = key == "ObjectSkill" -- a mira no chão só acompanha este passo (PvpClient)
 			local input = UserInputService.PreferredInput
 			local verb = if input == Enum.PreferredInput.Touch
 				then "TAP"

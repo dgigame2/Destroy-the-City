@@ -67,7 +67,7 @@ return table.freeze({
 		SpinTurns = 1.5, -- voltas do objeto em torno de si
 		Rise = 1.6, -- sobe Rise x raio do tornado
 		EndScale = 0.06,
-		Direction = 1, -- 1 = anti-horário visto de cima, -1 = horário
+		Direction = -1, -- -1 = o sentido em que os tornados giram (anti-horário visto de cima), 1 = o contrário
 		MaxDistance = 3, -- longe mais que MaxDistance x raio do tornado (ex.: golpe de skill): desaba normal
 		-- celular: teto por partes animando juntas (ScaleTo+PivotTo por frame custa ~0,3 ms num modelo de 61
 		-- partes no PC); somado ao teto Collapses do Tier
@@ -76,18 +76,31 @@ return table.freeze({
 	}),
 
 	-- destroçado (25/12): a construção engolida pelo tornado racha e cada peça DELA entra no funil sozinha, do telhado
-	-- para a base. Nenhuma peça nova é criada e tudo se move num BulkMoveTo só (medido 25/12: 156 peças = 0,6 ms por quadro, igual ao engolir inteiro).
-	-- Usa os mesmos tetos do Swallow. Objetos pequenos (menos de MinParts peças) continuam entrando inteiros.
+	-- para a base. 28/12: telhado, parede (Wreck.chunks) e base viram blocos com as cores da construção;
+	-- blocos vêm da reserva e tudo se move num BulkMoveTo só. Usa os mesmos tetos do Swallow.
 	Torn = table.freeze({
-		Seconds = 1.3,
-		MinParts = 4,
-		Order = 0.4, -- atraso da base em relação ao telhado (fração do tempo)
-		Spread = 0.15, -- atraso sorteado por peça
-		Open = 0.12, -- as peças se afastam isto do centro ao rachar
+		-- antes de rachar, a construção inteira treme no lugar, cada vez mais forte (pedido de 28/12)
+		Shake = table.freeze({
+			Seconds = 0.3,
+			PerHeight = 0.02, -- studs de balanço por stud de altura...
+			Max = 0.7, -- ...até isto
+			Tilt = 1.5, -- graus
+			Rate = 14, -- idas e voltas por segundo
+		}),
+		Seconds = 1.5,
+		Pieces = table.freeze({ Low = 4, Medium = 8, High = 12 }), -- por construção, com telhado e base
+		WallTop = 0.55, -- casas: a parede vai até isto da altura; daí para cima, telhado de duas águas
+		Wall = 0.88, -- parede um pouco para dentro do telhado e da base
+		BaseHeight = 0.08, -- espessura da base (fração da altura)...
+		BaseMax = 2, -- ...até isto (studs)
+		Order = 0.5, -- atraso da base em relação ao telhado (fração do tempo)
+		Spread = 0.1, -- atraso sorteado por peça
+		Open = 0.16, -- as peças se afastam isto do centro ao rachar
 		OpenAt = 0.12, -- fração do tempo até terminar de rachar
-		Spin = 9, -- radianos que cada peça gira até sumir
-		EndScale = 0.25,
-		SizeSteps = 4, -- encolhe em degraus (Size por quadro é caro)
+		Spin = 5, -- radianos que cada peça gira até sumir
+		EndScale = 0.06,
+		ShrinkFrom = 0.25, -- fração do caminho em que começa a encolher
+		SizeSteps = 8, -- encolhe em degraus (Size por quadro é caro)
 	}),
 
 	-- desabamento (client/City/WreckPresenter): afunda Sink x altura e inclina até MaxTilt, sem física

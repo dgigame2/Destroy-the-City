@@ -790,7 +790,8 @@ return table.freeze({
 			HeroY = 34,
 			HeroW = 144,
 			HeroMaxH = 128, -- encolhe quando a dica do tutorial tira altura do cartão
-			OddsH = 20,
+			OddsH = 18, -- botão CHANCES
+			OddsGap = 6, -- acima e abaixo dele
 			ChipW = 84,
 			ChipH = 88,
 			ChipStep = 94,
@@ -799,18 +800,18 @@ return table.freeze({
 			Gap = 10, -- vão entre as chances e o BUY
 		}),
 		Compact = table.freeze({
-			NameY = 3,
-			NameH = 24,
+			NameY = 2,
+			NameH = 23,
 			HeroX = 6,
 			HeroY = 30,
 			HeroW = 103,
 			HeroH = 101,
-			OddsY = 27,
-			OddsH = 18,
+			OddsY = 29,
+			OddsH = 16,
 			ChipX = 112,
-			ChipY = 47,
+			ChipY = 50,
 			ChipW = 68,
-			ChipH = 76,
+			ChipH = 71,
 			ChipStep = 72,
 			Bottom = 4,
 		}),
@@ -840,8 +841,10 @@ return table.freeze({
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
 	UnlockRebirths = 1,
-	-- 27/12: 1º objeto de graça neste nível, antes do 1º rebirth. Até o rebirth só ele equipa e funciona (Wind.usable).
-	Gift = table.freeze({ Id = "Hydrant", Level = 5 }),
+	-- Neste nível, antes do 1º rebirth, abrem OBJECTS e a caixa NEIGHBORHOOD, com a 1ª caixa de graça (Wind.open). Ela
+	-- sempre traz Id, o objeto dela que tem skill (G): ensina a caixa e a skill juntas. Quem não pode abrir caixa recebe
+	-- o objeto direto. UnlockRebirths ficou só para quem chega com rebirth.
+	Gift = table.freeze({ Id = "Car", Level = 5 }),
 	SkillExtra = 12, -- studs somados ao alcance da skill do objeto (tornado pequeno)
 	GuaranteeAt = 25, -- 1ª cópia garantida nesta destruição do objeto (28/11: era 10, drops caíram pela metade)
 	-- Caminho por mérito (etapa 04): objeto "Crate" (só caixa) liberado pelo rebirth vira 1ª cópia sem sorte e sem compra
@@ -884,8 +887,9 @@ return table.freeze({
 	-- Ganha a partir do rebirth GearsUnlock: base (GearsPerRebirth no 1º, +GearsStep a cada rebirth seguinte: 5, 15, 25...)
 	-- x (XP no rebirth ÷ barra do nível máximo, mínimo 1, teto GearsBarsCap) + chance GearsDrop por construção
 	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
-	RebirthCrates = 0, -- Object Crates grátis a cada rebirth (era 1 em 04/12; usuário tirou em 13/12; volte a 1 para reativar)
-	GearsUnlock = 2,
+	-- Rebirths que dão de graça UMA caixa nova (a que eles abrem). 28/12: só os sem outro destaque; {} desliga.
+	RebirthCrates = table.freeze({ 2, 4, 6, 8, 9 }),
+	GearsUnlock = 1, -- 28/12: era 2
 	GearsPerRebirth = 5,
 	GearsStep = 10,
 	GearsDrop = 0.002,
@@ -915,11 +919,11 @@ return table.freeze({
 	-- dobra só ele); Crate = caixa grátis (Id de Crates), Count caixas.
 	Login = table.freeze({
 		table.freeze({ Buff = table.freeze({ Mult = 1.5, Seconds = 300 }) }),
-		table.freeze({ Buff = table.freeze({ Mult = 2, Seconds = 300 }) }),
-		table.freeze({ Buff = table.freeze({ Mult = 2, Seconds = 600 }) }),
 		table.freeze({ Scrap = 500 }),
-		table.freeze({ Crate = "Airport" }),
+		table.freeze({ Buff = table.freeze({ Mult = 2, Seconds = 600 }) }),
+		table.freeze({ Crate = "Neighborhood" }),
 		table.freeze({ Scrap = 1500 }),
+		table.freeze({ Crate = "Airport" }),
 		table.freeze({ Crate = "Airport", Count = 2, Scrap = 2000 }),
 	}),
 	LoginMaxStreak = 7,

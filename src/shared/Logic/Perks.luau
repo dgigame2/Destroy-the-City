@@ -163,12 +163,6 @@ function Perks.claimFreeSkin(data: Data, key: unknown): (boolean, string)
 	return true, "claimed"
 end
 
--- Rebirths depois de entregar o Starter Pack: quem tem 0 vai para 1 (abre OBJECTS, que o slot extra do pack precisa);
--- quem já tem 1+ fica como está. Nunca reduz, então comprar de novo não muda nada.
-function Perks.starterRebirth(rebirths: number): number
-	return math.max(rebirths, 1)
-end
-
 -- Gasta `dt` segundos de tempo de jogo do boost (dt limitado: um engasgo do servidor não come o boost todo).
 function Perks.tickBoost(left: number, dt: number): number
 	return math.max(0, left - math.clamp(dt, 0, 60))

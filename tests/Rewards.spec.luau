@@ -41,9 +41,9 @@ return function(t)
 			return Rewards.short(Wind.loginPrize(WindConfig :: any, d, mult) :: any)
 		end
 		t.equal(day(1, 1), "1.5x")
-		t.equal(day(4, 1), "500")
-		t.equal(day(4, 2), "1000") -- VIP
-		t.equal(day(5, 1), "")
+		t.equal(day(2, 1), "500")
+		t.equal(day(2, 2), "1000") -- VIP
+		t.equal(day(4, 1), "")
 		t.equal(day(7, 1), "") -- caixas + Scrap
 		t.equal(Rewards.short({ Scrap = 0, Buff = { Mult = 1.5 } }), "1.5x")
 		t.equal(Rewards.short({ Scrap = 0 }), "")

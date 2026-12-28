@@ -214,7 +214,7 @@ function SettingsMenu.build(): Menu.Window
 	local window = Menu.window("SETTINGS", icons.Gear, {
 		{ Name = "GRAPHICS", Icon = icons.SettingsGraphics, Height = 392 },
 		{ Name = "AUDIO", Icon = icons.SettingsAudio, Height = 392 },
-		{ Name = "GAMEPLAY", Icon = icons.SettingsGameplay, Height = 316 },
+		{ Name = "GAMEPLAY", Icon = icons.SettingsGameplay, Height = 392 },
 		{ Name = "KEYBINDS", Icon = icons.Mouse, Height = 552 },
 	}, 760, 524, "cyan")
 	Menu.firstView(window, 1, function(graphics)
@@ -237,6 +237,7 @@ function SettingsMenu.build(): Menu.Window
 		-- name tags e avisos
 		toggle(row(gameplay, 3, "NAME TAGS", "Bought tags over tornadoes"), "NameTags")
 		toggle(row(gameplay, 4, "NOTIFICATIONS", "Drops, stars and gears"), "Notices")
+		toggle(row(gameplay, 5, "AUTO EVOLVE", "Evolve when the XP bar is full"), "AutoEvolve")
 	end)
 	Menu.firstView(window, 4, keybinds)
 	return window

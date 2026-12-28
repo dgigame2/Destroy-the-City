@@ -17,6 +17,7 @@ export type Data = {
 	Numbers: boolean,
 	NameTags: boolean,
 	Notices: boolean,
+	AutoEvolve: boolean, -- barra cheia: evolui sozinho (TornadoClient)
 	Title: string, -- título (name tag) escolhido: chave de Logic/Titles; "" = o automático (o de maior prioridade)
 }
 
@@ -47,6 +48,7 @@ local TOGGLES = {
 	Numbers = true,
 	NameTags = true,
 	Notices = true,
+	AutoEvolve = true,
 }
 -- teclas que o jogo/Roblox já usam: não podem ser escolhidas
 local RESERVED = { Escape = true, Unknown = true, W = true, A = true, S = true, D = true, Slash = true, Tab = true }

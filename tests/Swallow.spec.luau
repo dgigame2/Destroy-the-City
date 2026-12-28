@@ -41,12 +41,24 @@ return function(t)
 		t.near(Swallow.progress(last, last), 0)
 		t.near(Swallow.progress(1, last), 1)
 		t.near(Swallow.progress(1, 0), 1)
-		t.near(Swallow.shardScale(0.5, torn), 1)
+		t.near(Swallow.shardScale(torn.ShrinkFrom, torn), 1)
 		t.near(Swallow.shardScale(1, torn), torn.EndScale)
 	end)
 
 	t.test("objeto alto engole mais rápido", function()
 		t.equal(Swallow.seconds(cfg.BigHeight, cfg), cfg.BigSeconds)
 		t.equal(Swallow.seconds(5, cfg), cfg.Seconds)
+	end)
+	t.test("tremor: começa parado, nunca passa do limite e dura pouco", function()
+		local shake = WreckConfig.Torn.Shake
+		local x0, z0, tilt0 = Swallow.shake(0, 80, shake)
+		t.near(x0, 0)
+		t.near(z0, 0)
+		t.near(tilt0, 0)
+		for i = 0, 30 do
+			local x, z, tilt = Swallow.shake(shake.Seconds * i / 30, 500, shake)
+			t.truthy(math.abs(x) <= shake.Max and math.abs(z) <= shake.Max and math.abs(tilt) <= shake.Tilt)
+		end
+		t.truthy(shake.Seconds <= 0.4)
 	end)
 end

@@ -99,6 +99,7 @@ function SprintButton.init()
 	track.AnchorPoint = Vector2.new(1, 0.5)
 	track.Position = UDim2.new(1, -8, 0, mid)
 	track.Size = UDim2.fromOffset(switchW, cfg.Switch.H)
+	track.Visible = switchW > 0
 	track.ZIndex = 3
 	track.Parent = root
 	local trackCorner = Instance.new("UICorner")
@@ -169,7 +170,7 @@ function SprintButton.init()
 		return if type(left) == "number" and left > 0 then left else nil
 	end
 	local wasTrial = false
-	local columnW = 0 -- PC: largura desenhada de SKILL/PULL; o botão fica da mesma largura, para alinhar os dois lados
+	local columnW = 0 -- largura desenhada do PULL (PC: a da coluna SKILL/PULL); o botão fica igual, para alinhar os dois lados
 	local redraw = false
 	local function widthOf(base: number): number
 		return math.max(base, columnW)
@@ -246,7 +247,7 @@ function SprintButton.init()
 				if item and item:IsA("GuiObject") and item.Visible then
 					top = item.AbsolutePosition.Y - gui.AbsolutePosition.Y
 					edge = gui.AbsolutePosition.X + gui.AbsoluteSize.X - (item.AbsolutePosition.X + item.AbsoluteSize.X)
-					local column = if name == "Keys" then math.round(item.AbsoluteSize.X) else 0
+					local column = math.round(item.AbsoluteSize.X)
 					if column ~= columnW then
 						columnW = column
 						redraw = true

@@ -1,5 +1,5 @@
 --!strict
--- Tela de carregamento: mapa visto de cima desfocado e em movimento, título, barra e CLICK TO SKIP.
+-- Tela de carregamento: cidade nítida, tornado à direita puxando casas e vacas, título à esquerda, barra e CLICK TO SKIP.
 -- Fica no ReplicatedFirst (aparece antes do resto do jogo chegar), por isso não usa nada de Shared.
 -- Conversa com o City/CityClient por atributos do jogador: LoadProgress (0..1) e CanSkip vêm de lá; aqui sai
 -- SkipLoading; Entered = o jogador já pode andar, a tela some.
@@ -11,18 +11,23 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
--- arte: tools/loading (logo.py e textures.py)
+-- arte: assets/ui/loading (cenas em assets/thumbnails/review_2812/cenas.py) e tools/loading (logo.py e textures.py)
 local IMAGES = {
-	Map = "rbxassetid://133875595785178",
+	City = "rbxassetid://97286626413415",
+	Tornado = "rbxassetid://129783196996727",
+	House = "rbxassetid://132840710732588",
+	House2 = "rbxassetid://81099477409390",
+	Cow = "rbxassetid://132910275067144",
 	Logo = "rbxassetid://140399071084628",
-	Cloud = "rbxassetid://123690606953432",
 	Stripes = "rbxassetid://76019632258569",
 }
-local MAP_ASPECT = 1463 / 764
+local CITY_ASPECT = 1920 / 1080
+local TORNADO_ASPECT = 893 / 881
 local LOGO_ASPECT = 1457 / 632
 local NAVY, BLUE = Color3.fromRGB(12, 18, 48), Color3.fromRGB(38, 74, 168)
 local YELLOW, ORANGE = Color3.fromRGB(255, 226, 72), Color3.fromRGB(255, 128, 20)
-local LOOP = 16 -- segundos de uma volta do passeio pelo mapa
+local LOOP = 16 -- segundos de uma volta das linhas de vento
+local FALL = 9 -- segundos que uma casa leva girando em volta do tornado até ser engolida
 local GIVE_UP = 90 -- o jogo não respondeu: sai da frente de qualquer jeito
 local FADE = 0.4
 -- começo das etapas do CityClient sem progresso no meio: a barra anda devagar até perto da próxima enquanto espera
@@ -60,24 +65,34 @@ local gui = make("ScreenGui", {
 local root = make("TextButton", {
 	Name = "Root",
 	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = Color3.fromRGB(74, 128, 92), -- até a foto do mapa chegar
+	BackgroundColor3 = Color3.fromRGB(62, 142, 240), -- até a foto da cidade chegar
 	BorderSizePixel = 0,
 	AutoButtonColor = false,
 	Text = "",
 	ClipsDescendants = true,
 }, gui)
 
-local map = image("Map", IMAGES.Map, 1, root)
-map.AnchorPoint = Vector2.new(0.5, 0.5)
+local city = image("City", IMAGES.City, 1, root)
+city.AnchorPoint = Vector2.new(0.5, 0.5)
+local tornado = image("Tornado", IMAGES.Tornado, 5, root)
+tornado.AnchorPoint = Vector2.new(0.5, 0.5)
 
-type Cloud = { Label: ImageLabel, Start: number, Y: number, W: number }
-local clouds: { Cloud } = {}
-for i, c in { { 0.62, 0.02, 0.45 }, { 0.46, 0.4, 0.62 }, { 0.76, 0.86, 0.55 }, { 0.38, 0.2, 0.6 } } do
-	local label = image("Cloud", IMAGES.Cloud, 2, root)
-	label.AnchorPoint = Vector2.new(0, 0.5)
-	label.ImageTransparency = c[3]
-	label.Size = UDim2.fromScale(c[1], c[1])
-	table.insert(clouds, { Label = label, Start = i * 0.27, Y = c[2], W = c[1] })
+-- o que o tornado puxa: tamanho em px com a tela de 720 de altura; Start = em que ponto da volta começa
+type Piece = { Label: ImageLabel, Size: number, Start: number, Aspect: number }
+local pieces: { Piece } = {}
+for _, p in
+	{
+		{ "House", 150, 0, 388 / 400 },
+		{ "House2", 150, 0.34, 400 / 378 },
+		{ "Cow", 112, 0.67, 360 / 264 },
+		{ "House", 96, 0.17, 388 / 400 },
+		{ "House2", 92, 0.52, 400 / 378 },
+		{ "Cow", 76, 0.85, 360 / 264 },
+	} :: { { any } }
+do
+	local label = image(p[1], (IMAGES :: any)[p[1]], 4, root)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	table.insert(pieces, { Label = label, Size = p[2], Start = p[3], Aspect = p[4] })
 end
 
 type Wind = { Frame: Frame, Start: number, Y: number, W: number, Laps: number }
@@ -92,7 +107,7 @@ for _ = 1, 9 do
 		BorderSizePixel = 0,
 		Rotation = random:NextNumber(-3, 3),
 		Size = UDim2.new(width, 0, 0.004, 1),
-		ZIndex = 3,
+		ZIndex = 7,
 	}, root)
 	make("UIGradient", {
 		Transparency = NumberSequence.new({
@@ -117,7 +132,7 @@ local function shade(rotation: number, first: number, last: number)
 		BackgroundColor3 = NAVY,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
-		ZIndex = 4,
+		ZIndex = 8,
 	}, root)
 	make("UIGradient", {
 		Rotation = rotation,
@@ -129,10 +144,10 @@ local function shade(rotation: number, first: number, last: number)
 		}),
 	}, frame)
 end
-shade(90, 0.7, 0.35)
-shade(0, 0.65, 0.65)
+shade(90, 1, 0.35)
+shade(0, 0.7, 1)
 
-local logo = image("Logo", IMAGES.Logo, 6, root)
+local logo = image("Logo", IMAGES.Logo, 10, root)
 logo.AnchorPoint = Vector2.new(0.5, 0.5)
 logo.ScaleType = Enum.ScaleType.Fit
 
@@ -157,7 +172,7 @@ local bar = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = Color3.fromRGB(14, 22, 58),
 	BorderSizePixel = 0,
-	ZIndex = 6,
+	ZIndex = 10,
 }, root)
 round(bar)
 local barInner = make("UIStroke", { Color = BLUE }, bar)
@@ -166,13 +181,13 @@ local barBack = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = NAVY,
 	BorderSizePixel = 0,
-	ZIndex = 5,
+	ZIndex = 9,
 }, root)
 round(barBack)
 local fill = make("CanvasGroup", { -- CanvasGroup: o canto redondo recorta as listras
 	Name = "Fill",
 	BackgroundTransparency = 1,
-	ZIndex = 7,
+	ZIndex = 11,
 }, bar)
 round(fill)
 local paint = make("Frame", {
@@ -180,13 +195,13 @@ local paint = make("Frame", {
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	BorderSizePixel = 0,
 	Size = UDim2.fromScale(1, 1),
-	ZIndex = 7,
+	ZIndex = 11,
 }, fill)
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new(YELLOW, ORANGE) }, paint)
-local stripes = image("Stripes", IMAGES.Stripes, 8, fill)
+local stripes = image("Stripes", IMAGES.Stripes, 12, fill)
 stripes.ScaleType = Enum.ScaleType.Tile
 
-local caption = text("Caption", 6, root)
+local caption = text("Caption", 10, root)
 local captionStroke = make("UIStroke", { Color = NAVY }, caption)
 
 local skip = make("Frame", {
@@ -195,12 +210,12 @@ local skip = make("Frame", {
 	BackgroundColor3 = Color3.fromRGB(20, 32, 84),
 	BorderSizePixel = 0,
 	Visible = false,
-	ZIndex = 6,
+	ZIndex = 10,
 }, root)
 round(skip)
 local skipStroke = make("UIStroke", { Color = Color3.new(1, 1, 1) }, skip)
 local skipScale = make("UIScale", {}, skip)
-local skipText = text("Label", 7, skip)
+local skipText = text("Label", 11, skip)
 skipText.Position = UDim2.fromScale(0.5, 0.5)
 skipText.Size = UDim2.fromScale(1, 1)
 skipText.TextColor3 = YELLOW
@@ -212,8 +227,8 @@ local function layout()
 		return
 	end
 	local u = size.Y / 720 -- medidas da arte: tela de 720 de altura
-	local logoHeight = math.min(size.Y * 0.56, size.X * 0.92 / LOGO_ASPECT)
-	logo.Size = UDim2.fromOffset(logoHeight * LOGO_ASPECT, logoHeight)
+	local logoWidth = math.min(size.X * 0.46, size.Y * 0.98)
+	logo.Size = UDim2.fromOffset(logoWidth, logoWidth / LOGO_ASPECT)
 	barHeight = math.round(34 * u)
 	local width = math.round(math.min(size.X * 0.5, 640 * u))
 	local pad = math.max(2, math.round(4 * u))
@@ -251,7 +266,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 layout()
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 task.spawn(function()
-	ContentProvider:PreloadAsync({ logo, map })
+	ContentProvider:PreloadAsync({ logo, city, tornado })
 end)
 
 local started = os.clock()
@@ -260,25 +275,47 @@ local warned = false
 local function draw(dt: number)
 	local size = root.AbsoluteSize
 	local t = os.clock() - started
-	local k = t / LOOP * 2 * math.pi
-	-- a foto cobre a tela com sobra; a sobra é o quanto ela passeia
-	local zoom = 1.34 + 0.07 * math.sin(k)
-	local width = math.max(size.X, size.Y * MAP_ASPECT) * zoom
-	local height = width / MAP_ASPECT
-	map.Size = UDim2.fromOffset(width, height)
-	map.Position = UDim2.new(
-		0.5,
-		-(width - size.X) / 2 * 0.9 * math.sin(k),
-		0.5,
-		-(height - size.Y) / 2 * (0.55 * math.cos(k) + 0.3)
+	local u = size.Y / 720
+	-- a cidade cobre a tela com uma sobra pequena e passeia de lado
+	local width = math.max(size.X, size.Y * CITY_ASPECT) * 1.06
+	city.Size = UDim2.fromOffset(width, width / CITY_ASPECT)
+	city.Position = UDim2.new(0.5, math.sin(t * 0.4) * size.X * 0.012, 0.5, 0)
+
+	-- tornado balança em volta do pé (a imagem gira pelo meio: o meio anda para o pé ficar parado)
+	local height = size.Y * 0.8
+	local wide = height * TORNADO_ASPECT
+	local x = size.X / 2 + math.min(size.X * 0.27, size.Y * 0.5)
+	local sway = math.rad(2.2) * math.sin(t * 1.7)
+	tornado.Size = UDim2.fromOffset(wide * (1 + 0.012 * math.sin(t * 5)), height)
+	tornado.Rotation = math.deg(sway)
+	tornado.Position = UDim2.fromOffset(
+		x + math.sin(sway) * height * 0.46,
+		size.Y * 0.04 + height * 0.5 + (1 - math.cos(sway)) * height * 0.46
 	)
-	for _, c in clouds do
-		c.Label.Position = UDim2.fromScale((c.Start + t / LOOP) % 1 * (1 + c.W) - c.W, c.Y)
+
+	for _, p in pieces do
+		local q = (t / FALL + p.Start) % 1
+		local rise = math.min(1, q / 0.85) -- sobe girando; no fim (eaten) cai na boca encolhendo
+		local eaten = math.max(0, (q - 0.85) / 0.15)
+		local angle = q * math.pi * 6 + p.Start * 9
+		local radius = wide * (0.36 + 0.2 * math.min(1, q * 2)) * (1 - eaten)
+		local depth = math.sin(angle)
+		local side = p.Size * u * (1 + 0.22 * depth) * math.min(1, 0.3 + q * 6) * (1 - 0.85 * eaten)
+		p.Label.Size = UDim2.fromOffset(side, side / p.Aspect)
+		p.Label.Position = UDim2.fromOffset(
+			x + math.cos(angle) * radius,
+			size.Y * (0.74 - 0.56 * rise + 0.09 * eaten) + depth * radius * 0.2
+		)
+		p.Label.Rotation = (t * (if p.Start > 0.5 then 50 else -50) + p.Start * 360) % 360
+		p.Label.ZIndex = if depth > 0 and eaten == 0 then 6 else 4 -- na frente ou atrás do tornado
+		if root.Active then -- já saindo: quem manda na transparência é o fade
+			p.Label.ImageTransparency = 1 - math.min(1, q * 14)
+		end
 	end
 	for _, w in winds do
 		w.Frame.Position = UDim2.fromScale((w.Start + w.Laps * t / LOOP) % 1 * (1 + w.W) - w.W, w.Y)
 	end
-	logo.Position = UDim2.new(0.5, 0, 0.41, size.Y / 120 * math.sin(t * 1.3))
+	logo.Position = UDim2.new(0.04, logo.Size.X.Offset / 2, 0.35, size.Y / 120 * math.sin(t * 1.3))
 
 	local real = (player:GetAttribute("LoadProgress") :: number?) or 0
 	if real == 0 and t > 20 and not warned then

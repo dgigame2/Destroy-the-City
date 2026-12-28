@@ -12,12 +12,19 @@ local Style = require(script.Parent.Style)
 
 local BW, BH, PAD, TOP = 256, 96, 40, 20 -- PAD = sobra para o ícone passar da borda; TOP = selo do preço
 
-local CELL = UiConfig.LowPoly.Cell -- quadrado: mesmo lado dos botões QUESTS e TOP
+local CELL = UiConfig.LowPoly.Cell -- quadrado: mesmo lado do botão TOP
 local SQUARE_TOP = 12 -- sobra em cima do quadrado para o selo do preço
 
 local PackBanner = { BW = BW, BH = BH, PAD = PAD, W = BW + PAD + 12, H = TOP + BH } -- 12 à direita: selo do preço
 
-export type Banner = { Row: Frame, Title: TextLabel, Price: TextLabel, Pill: GuiObject, Icon: ImageLabel }
+export type Banner = {
+	Row: Frame,
+	Title: TextLabel,
+	Price: TextLabel,
+	Pill: GuiObject,
+	Icon: ImageLabel,
+	Button: TextButton,
+}
 
 function PackBanner.new(
 	parent: Instance,
@@ -63,13 +70,13 @@ function PackBanner.new(
 	Menu.fitText(price, 90)
 	price.TextScaled = true
 	price.ZIndex = 13
-	return { Row = row, Title = tag, Price = price, Pill = pill, Icon = icon }
+	return { Row = row, Title = tag, Price = price, Pill = pill, Icon = icon, Button = button }
 end
 
 PackBanner.Square = CELL
 PackBanner.SquareH = SQUARE_TOP + CELL
 
--- Botão quadrado no estilo de QUESTS e TOP: ícone, nome curto embaixo e preço no selo de cima.
+-- Botão quadrado no estilo do TOP: ícone, nome curto embaixo e preço no selo de cima.
 function PackBanner.square(
 	parent: Instance,
 	name: string,
@@ -95,7 +102,7 @@ function PackBanner.square(
 	local price = Menu.label(pill, 42, 15, "", 20)
 	Menu.fitText(price, 80)
 	price.ZIndex = 13
-	return { Row = row, Title = tag, Price = price, Pill = pill, Icon = icon }
+	return { Row = row, Title = tag, Price = price, Pill = pill, Icon = icon, Button = button }
 end
 
 return PackBanner

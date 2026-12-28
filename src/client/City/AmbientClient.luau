@@ -10,6 +10,7 @@ local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AmbientConfig = require(Shared.Config.AmbientConfig)
+local Tornadoes = require(Shared.Tornadoes)
 
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
@@ -99,10 +100,8 @@ local function othersPool()
 		end
 		local max = (o.MaxPlaying :: any)[QualityTier.current().Name] or o.MaxPlaying.Low
 		local near = {}
-		for _, p in Players:GetPlayers() do
-			local root = if p ~= localPlayer and p.Character
-				then p.Character:FindFirstChild("HumanoidRootPart")
-				else nil
+		for _, p in Tornadoes.list() do
+			local root = if p ~= localPlayer then Tornadoes.root(p) else nil
 			if root and root:IsA("BasePart") then
 				table.insert(
 					near,

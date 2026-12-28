@@ -19,6 +19,7 @@ local Remotes = require(Shared.Remotes)
 local Feedback = require(script.Parent.Parent.Feedback)
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
+local Tornadoes = require(Shared.Tornadoes)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
@@ -232,8 +233,8 @@ end
 
 local function markRevenge(userId: number)
 	clearRevenge()
-	local target = Players:GetPlayerByUserId(userId)
-	local root = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local target = Tornadoes.fromId(userId)
+	local root = target and Tornadoes.root(target)
 	if target == nil or root == nil then
 		return
 	end
@@ -263,8 +264,8 @@ local function markRevenge(userId: number)
 			clearRevenge()
 		end
 	end)
-	target.CharacterRemoving:Once(function()
-		if revenge == mine then
+	root.AncestryChanged:Connect(function() -- vale para jogador e bot
+		if revenge == mine and not root:IsDescendantOf(game) then
 			clearRevenge()
 		end
 	end)

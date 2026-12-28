@@ -31,9 +31,9 @@ local Wind = require(Shared.Logic.Wind)
 local WindConfig = require(Shared.Config.WindConfig)
 local TutorialConfig = require(Shared.Config.TutorialConfig)
 local SkillConfig = require(Shared.Config.SkillConfig)
+local Tornadoes = require(Shared.Tornadoes)
 
 local PullFx = require(script.Parent.PullFx)
-local BigNotice = require(script.Parent.BigNotice)
 local CityClient = require(script.Parent.CityClient)
 local QualityTier = require(script.Parent.QualityTier)
 local RebirthGuide = require(script.Parent.RebirthGuide)
@@ -170,6 +170,7 @@ function releasePull(direction: Vector3)
 	if localPlayer:GetAttribute("TutorialPullUsed") ~= true then
 		localPlayer:SetAttribute("TutorialPullUsed", true) -- local: o TutorialClient para de ensinar o PULL
 	end
+	localPlayer:SetAttribute("PullUses", ((localPlayer:GetAttribute("PullUses") :: number?) or 0) + 1)
 	-- sempre avisa o servidor (mesmo na recarga): ele solta a carga e a lentidão
 	if myRoot() then
 		local now = os.clock()
@@ -259,7 +260,7 @@ local objectButton: GuiObject? = nil
 
 -- objeto equipado com skill e o buff dela (nil = nenhum)
 local function skillObject(): (any, Wind.Buff?)
-	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
+	local rebirths = (localPlayer:GetAttribute("ObjectRank") :: number?) or 0
 	for id in string.gmatch((localPlayer:GetAttribute("WindEquipped") :: string?) or "", "[^,]+") do
 		local buff = Wind.activeBuff(wcfg, id)
 		if buff and Wind.usable(wcfg, id, rebirths) then
@@ -275,7 +276,6 @@ local function useObject()
 		return
 	end
 	askingObject = true
-	local first = localPlayer:GetAttribute("ObjectSkillUsed") ~= true
 	local ok, used, extra = pcall(function()
 		return Remotes.func(Remotes.Names.Functions.WindSkill):InvokeServer(dir.X, dir.Z)
 	end)
@@ -284,14 +284,6 @@ local function useObject()
 		return
 	elseif used == true and type(extra) == "number" then
 		objectCooldown, nextObject = extra, os.clock() + extra
-		if first and not Wind.unlocked(wcfg, (localPlayer:GetAttribute("Rebirths") :: number?) or 0) then
-			BigNotice.show(
-				UiConfig.Icons.Rebirth,
-				"MORE OBJECTS",
-				`AT REBIRTH {wcfg.UnlockRebirths}`,
-				UiConfig.Toast.Color :: any
-			)
-		end
 	elseif type(extra) == "string" then
 		InterfaceController.toast(extra, nil, true)
 	end
@@ -333,7 +325,7 @@ function RebirthGuide.skill(): (string?, GuiObject?, string?)
 end
 
 local function drawLesson()
-	local now, root = lesson, myRoot()
+	local now, root = if RebirthGuide.skillOn then lesson else nil, myRoot()
 	if now == nil or root == nil then
 		if lessonLine then
 			SkillRangeOutline.destroy(lessonLine)
@@ -424,6 +416,33 @@ local function cooldownCover(key: GuiObject, center: UDim2, size: UDim2, layer: 
 	end
 end
 
+-- Selo amarelo HOLD do PULL (PC e celular): o clique curto também funciona, mas segurar puxa mais.
+local function holdTag(parent: GuiObject, w: number, h: number): Frame
+	local tag = Instance.new("Frame")
+	tag.Name = "HoldTag"
+	tag.BackgroundColor3 = Color3.fromRGB(255, 225, 49)
+	tag.Size = UDim2.fromOffset(w, h)
+	tag.ZIndex = 9
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = tag
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.fromRGB(8, 8, 22)
+	edge.Thickness = 2
+	edge.Parent = tag
+	local text = Style.heavy("Text", "HOLD", h - 5)
+	text.TextColor3 = Color3.fromRGB(8, 8, 22)
+	local outline = text:FindFirstChildOfClass("UIStroke")
+	if outline then
+		outline.Enabled = false -- texto escuro no amarelo: sem contorno lê melhor
+	end
+	text.Size = UDim2.fromScale(1, 1)
+	text.ZIndex = 10
+	text.Parent = tag
+	tag.Parent = parent
+	return tag
+end
+
 local function buildHud(): () -> ()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "PvpHud"
@@ -469,7 +488,7 @@ local function buildHud(): () -> ()
 	keysHolder.Visible = not touch
 	keysHolder.Parent = gui
 	keysScale.Parent = keysHolder
-	local touchButtons: { { GuiObject } } = {} -- botão de toque, tamanho e distância do canto (px na tela de referência)
+	local touchButtons: { [string]: GuiObject } = {} -- "Pull", "Skill" e "Object" (bloco do polegar, hud.TouchPad)
 	local function fitHud()
 		local s = Style.hudScale(gui)
 		keysScale.Scale = Style.compact(math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.276 / 260))
@@ -484,28 +503,32 @@ local function buildHud(): () -> ()
 		local vpWidth = (Workspace.CurrentCamera :: Camera).ViewportSize.X
 		local crownScale = Style.compact(if touch then 0.8 else 1, UiConfig.MinText / 18) -- 18 = texto do líder
 		leaderScale.Scale = crownScale
-		local crownX = if touch then vpWidth * 0.406 + UiConfig.Gap + 130 * crownScale else vpWidth / 2
+		local pad = hud.TouchPad
+		local crownX = if touch
+			then math.min(
+				vpWidth * 0.406 + UiConfig.Gap + 130 * crownScale,
+				gui.AbsoluteSize.X
+					- (pad.Right + pad.PullW + pad.Gap + pad.KeyW) * hud.Touch.Max
+					- UiConfig.Gap
+					- 130 * crownScale
+			)
+			else vpWidth / 2
 		leader.Position = UDim2.new(0, crownX, 1, -16 - 84 * hpScale.Scale)
 		-- botões de toque: mesma proporção em todo aparelho (medidas em px de uma tela com o lado menor = Ref)
 		local vp = (Workspace.CurrentCamera :: Camera).ViewportSize
 		local t = math.clamp(math.min(vp.X, vp.Y) / hud.Touch.Ref, hud.Touch.Min, hud.Touch.Max)
-		for _, entry in touchButtons do
-			local button, size, corner = entry[1], entry[2] :: any, entry[3] :: any
-			local grow = Style.compact(t * hud.TouchKeyK, UiConfig.MinHudTouch / math.min(size.X, size.Y))
-				/ t
-				* hud.TouchKeyGrow
-			button.Size = UDim2.fromOffset(size.X * t * grow, size.Y * t * grow)
-			local portrait = vp.X < vp.Y
-			-- celular deitado: rente ao canto de baixo à direita (PULL no canto, SKILL ao lado); o nome fica dentro
-			local slot = (corner.X - 112) / 84
-			local edge = hud.TouchKeyEdge
-			local right = if portrait then 18 * t else (edge.Right + slot * (size.X * grow + edge.Gap)) * t
-			local bottom = if portrait then 130 * t + (corner.X - 112) * t else edge.Bottom * t
-			button.Position = UDim2.new(1, -right, 1, -bottom)
+		local bottom = if vp.X < vp.Y then pad.PortraitBottom else pad.Bottom
+		for name, button in touchButtons do
+			local pull = name == "Pull"
+			local right = pad.Right + (if pull then 0 else pad.PullW + pad.Gap)
+			local up = bottom + (if name == "Object" then pad.KeyH + pad.Gap else 0)
+			button.Size =
+				UDim2.fromOffset((if pull then pad.PullW else pad.KeyW) * t, (if pull then pad.PullH else pad.KeyH) * t)
+			button.Position = UDim2.new(1, -right * t, 1, -up * t)
 			for _, child in button:GetChildren() do
 				if child:IsA("TextLabel") and string.sub(child.Name, -4) == "Name" then -- nome dentro da tecla
-					child.TextSize = Style.compact(15 * t, UiConfig.MinText)
-					child.Size = UDim2.fromOffset(90 * t, 24 * t)
+					child.TextSize = (if pull then 20 else 13) * t
+					child.Size = UDim2.fromOffset((if pull then pad.PullW else pad.KeyW) * t, 24 * t)
 				end
 			end
 		end
@@ -586,17 +609,17 @@ local function buildHud(): () -> ()
 		Style.paint(blast, "cyan", 15)
 		blast.AnchorPoint = Vector2.new(1, 1)
 		blast.Parent = gui
-		table.insert(
-			touchButtons,
-			{ blast, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(112, UiConfig.LowPoly.TouchBottom) } :: any
-		)
-		local icon = Style.art("Icon", hudArt.BlastIcon, UDim2.fromScale(0.62, 0.72), 8)
+		touchButtons.Pull = blast
+		local icon = Style.art("Icon", hudArt.BlastIcon, UDim2.fromScale(0.56, 0.56), 8)
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.45)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Parent = blast
 		HudFx.sheen(blast, 15, 7)
 		HudFx.idle(icon)
-		local name = Style.heavy("BlastName", "PULL", 15)
+		local hold = holdTag(blast, 64, 22)
+		hold.AnchorPoint = Vector2.new(0.5, 0)
+		hold.Position = UDim2.new(0.5, 0, 0, 5)
+		local name = Style.heavy("BlastName", "PULL", 20)
 		name.AnchorPoint = Vector2.new(0.5, 1) -- dentro da tecla, como OBJECTS e INDEX
 		name.Position = UDim2.new(0.5, 0, 1, -1)
 		name.ZIndex = 9 -- por cima do ícone (8) e do disco da recarga
@@ -615,7 +638,7 @@ local function buildHud(): () -> ()
 		end)
 	end
 	-- PC: plaquinhas SKILL e ATTACK com a tecla roxa; toque: só o botão da skill, perto do pulo
-	local keySize = if touch then UDim2.fromOffset(hud.TouchKey.W, hud.TouchKey.H) else UDim2.fromOffset(68, 58)
+	local keySize = UDim2.fromOffset(68, 58) -- no toque o fitHud troca (hud.TouchPad)
 	-- y a partir da placa SKILL; preso embaixo: a coluna cresce para cima quando entra a placa do objeto
 	local function plate(name: string, y: number, theme: string, art: string, skill: boolean): Frame
 		local block = Style.block(name .. "Plate", theme, UDim2.fromOffset(260, 70), 4, 22)
@@ -649,19 +672,16 @@ local function buildHud(): () -> ()
 		HudFx.idle(icon)
 		return block
 	end
-	-- tecla de skill (Q e G): botão, letra e recarga. PC: dentro da placa `parent`; toque: solta, na coluna `corner`
+	-- tecla de skill (Q e G): botão, letra e recarga. PC: dentro da placa `parent`; toque: solta, no lugar `slot` do bloco
 	local lp = UiConfig.LowPoly
-	local function skillKey(name: string, theme: string, corner: number, parent: Instance, use: () -> ())
+	local function skillKey(name: string, theme: string, slot: string, parent: Instance, use: () -> ())
 		local key, letter = Style.artButton(name, "", "", keySize, if touch then 32 else 27)
 		letter.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 		key.AnchorPoint = if touch then Vector2.new(1, 1) else Vector2.new(0.5, 0.5)
 		key.Position = if touch then UDim2.new(1, -130, 1, -112) else UDim2.fromOffset(41, 33)
 		key.Parent = parent
 		if touch then
-			table.insert(
-				touchButtons,
-				{ key, Vector2.new(hud.TouchKey.W, hud.TouchKey.H), Vector2.new(corner, lp.TouchBottom) } :: any
-			)
+			touchButtons[slot] = key
 			Style.paint(key, theme, 15)
 			fitHud()
 		else
@@ -725,7 +745,7 @@ local function buildHud(): () -> ()
 	local qHit, qText, qDraw = skillKey(
 		"SpecialButton",
 		"purple",
-		196,
+		"Skill",
 		if touch then gui else plate("SKILL", 0, "purple", hudArt.SkillIcon, true),
 		function()
 			special(true)
@@ -733,7 +753,13 @@ local function buildHud(): () -> ()
 	)
 	-- skill do objeto equipado (G): só existe na tela com um objeto desses equipado
 	local objectPlate = if touch then nil else plate("OBJECT", -lp.KeyGap, "orange", "", true)
-	local gHit, gText, gDraw = skillKey("ObjectSkillButton", "orange", 280, objectPlate or gui, useObject)
+	local gHit, gText, gDraw = skillKey("ObjectSkillButton", "orange", "Object", objectPlate or gui, function()
+		if touch and skillObject() == nil and RebirthGuide.openObjects then
+			RebirthGuide.openObjects() -- tecla vazia (EQUIP)
+		else
+			useObject()
+		end
+	end)
 	local objectIcon = if objectPlate
 		then objectPlate:FindFirstChild("Icon") :: ImageLabel
 		else touchFace(gHit, "", "OBJECT")
@@ -754,7 +780,14 @@ local function buildHud(): () -> ()
 		end)
 		click.AnchorPoint = Vector2.new(0.5, 0.5)
 		click.Position = UDim2.fromOffset(41, 33)
-		click.Parent = plate("PULL", lp.KeyGap, "cyan", hudArt.BlastIcon, false)
+		local pullPlate = plate("PULL", lp.KeyGap, "cyan", hudArt.BlastIcon, false)
+		click.Parent = pullPlate
+		-- duas linhas: HOLD (selo amarelo) em cima e PULL embaixo
+		local hold = holdTag(pullPlate, 88, 24)
+		hold.AnchorPoint = Vector2.new(0.5, 0)
+		hold.Position = UDim2.fromOffset(132, 5)
+		local pullName = pullPlate:FindFirstChild("PULLName") :: GuiObject
+		pullName.Position = UDim2.fromOffset(132, 45)
 		local icon = mouseIcon(click)
 		local attackCover =
 			cooldownCover(click, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(lp.AttackDisk, lp.AttackDisk), 8)
@@ -794,7 +827,16 @@ local function buildHud(): () -> ()
 			qText.Position = UDim2.new(0.5, 0, 0.5, if qText.Text == "Q" then -1 else 0)
 		end
 		local object = skillObject()
-		objectBox.Visible = object ~= nil
+		-- celular: sem objeto com skill a tecla fica como EQUIP (depois que OBJECTS abre), para não sobrar um buraco no bloco
+		local empty = touch and object == nil and ((localPlayer:GetAttribute("ObjectRank") :: number?) or 0) > 0
+		objectBox.Visible = object ~= nil or empty
+		if touch then
+			(gHit:FindFirstChild("SkillName") :: TextLabel).Text = if empty then "EQUIP" else "OBJECT"
+		end
+		if empty then
+			objectIcon.Image = WindConfig.Art.ButtonChest
+			gText.Text = ""
+		end
 		keysHolder.Size = UDim2.fromOffset(260, KEYS_H + (if object then lp.KeyGap else 0))
 		if object then
 			objectIcon.Image = object.Icon
@@ -817,7 +859,7 @@ local function tagFor(player: Player): Tag
 		return tag
 	end
 	local gui = Instance.new("BillboardGui")
-	gui.Name = "PvpTag_" .. player.UserId
+	gui.Name = "PvpTag_" .. Tornadoes.id(player)
 	gui.Size = UDim2.fromOffset(110, 34)
 	gui.SizeOffset = Vector2.new(0, 0.55) -- a base encosta no topo do tornado
 	gui.AlwaysOnTop = false
@@ -872,14 +914,13 @@ local function updateTags()
 			end
 		end
 	end
-	for _, player in Players:GetPlayers() do
+	for _, player in Tornadoes.list() do
 		if player == localPlayer then
 			continue
 		end
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local root = Tornadoes.root(player)
 		local tag = tagFor(player)
-		if root == nil or not root:IsA("BasePart") then
+		if root == nil then
 			tag.Gui.Enabled = false
 			continue
 		end
@@ -898,15 +939,15 @@ local function updateTags()
 			),
 			0
 		)
-		local fightUntil = (localPlayer:GetAttribute(Pvp.fightKey(player.UserId)) :: number?) or 0
+		local fightUntil = (localPlayer:GetAttribute(Pvp.fightKey(Tornadoes.id(player))) :: number?) or 0
 		local mine = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 		local rebirthsMine = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 		local rebirthsTheirs = (player:GetAttribute("Rebirths") :: number?) or 0
 		local open =
 			Pvp.canFight(pcfg, mine, level, fightUntil - Workspace:GetServerTimeNow(), rebirthsMine, rebirthsTheirs)
-		tag.Crown.Visible = king == player.UserId
+		tag.Crown.Visible = king == Tornadoes.id(player)
 		tag.Lock.Visible = not open
-		tag.Label.Text = `LV {level}`
+		tag.Label.Text = if Tornadoes.isBot(player) then `BOT LV {level}` else `LV {level}`
 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR
 		local shielded = ((player:GetAttribute("ShieldUntil") :: number?) or 0) > Workspace:GetServerTimeNow()
 		tag.Bar.Set(ratioOf(player), nil, if shielded then SHIELD_HP_COLOR else HP_COLOR)
@@ -938,11 +979,10 @@ end
 
 local function updateBubbles()
 	local serverNow = Workspace:GetServerTimeNow()
-	for _, player in Players:GetPlayers() do
+	for _, player in Tornadoes.list() do
 		local left = ((player:GetAttribute("ShieldUntil") :: number?) or 0) - serverNow
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if left <= 0 or root == nil or not root:IsA("BasePart") then
+		local root = Tornadoes.root(player)
+		if left <= 0 or root == nil then
 			if bubbles[player] then
 				bubbles[player].Parent = nil
 			end
@@ -1058,7 +1098,7 @@ function PvpClient.init()
 	end)
 	RunService.RenderStepped:Connect(updateBubbles)
 	RunService.RenderStepped:Connect(drawLesson)
-	Players.PlayerRemoving:Connect(function(player)
+	local function forget(player: Player)
 		if bubbles[player] then
 			bubbles[player]:Destroy()
 			bubbles[player] = nil
@@ -1068,7 +1108,9 @@ function PvpClient.init()
 			tag.Gui:Destroy()
 			tags[player] = nil
 		end
-	end)
+	end
+	Players.PlayerRemoving:Connect(forget)
+	Tornadoes.watchBots(nil, forget)
 	task.spawn(function()
 		local refresh = buildHud()
 		while true do

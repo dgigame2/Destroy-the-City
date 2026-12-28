@@ -22,6 +22,7 @@ local PvpConfig = require(Shared.Config.PvpConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
+local Tornadoes = require(Shared.Tornadoes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
@@ -139,9 +140,7 @@ local function radiusOf(player: Player): number
 end
 
 local function rootOf(player: Player): BasePart?
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
+	return Tornadoes.root(player)
 end
 
 local function ground(root: BasePart): number
@@ -171,7 +170,7 @@ local function onFx(userId: any, dx: any, dz: any, charge: any)
 	if not own and not Options.get().OtherFx then
 		return
 	end
-	local player = Players:GetPlayerByUserId(userId)
+	local player = Tornadoes.fromId(userId)
 	local root = player and rootOf(player)
 	local x, z = Pvp.direction(dx, dz)
 	if player == nil or root == nil or x == nil or z == nil then
@@ -266,7 +265,7 @@ end
 
 -- Tem outro tornado perto o bastante para a linha de alcance em jogadores importar?
 local function rivalNear(at: Vector3, reach: number): boolean
-	for _, other in Players:GetPlayers() do
+	for _, other in Tornadoes.list() do
 		local root = if other ~= Players.LocalPlayer then rootOf(other) else nil
 		if root and (root.Position - at).Magnitude <= reach * 1.5 then
 			return true

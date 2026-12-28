@@ -10,6 +10,21 @@ local function cross()
 end
 
 return function(t)
+	t.test("visuais: amigos no máximo metade, genéricos variados, sem amigos só genéricos", function()
+		local looks, friends = { "a", "b", "c" }, { "F1", "F2" }
+		local count, seen = 0, {}
+		for i = 0, 19 do
+			local who = Crowd.template(looks, friends, i)
+			seen[who] = true
+			count += if table.find(friends, who) then 1 else 0
+			t.truthy(count <= (i + 1) / 2)
+		end
+		for _, who in { "a", "b", "c", "F1", "F2" } do
+			t.truthy(seen[who])
+		end
+		t.equal(Crowd.template(looks, {}, 1), "b")
+	end)
+
 	t.test("passeio: segue reto quando dá e o roll deixa", function()
 		local dx, dz = Crowd.wander(cross(), KINDS, 1, 1, 1, 0, 0.75, 0.1, 0)
 		t.equal(dx, 1)

@@ -238,4 +238,14 @@ function Crowd.fallDirection(x: number, z: number, centerX: number, centerZ: num
 	return dx / length, dz / length
 end
 
+-- Visual da pessoa nº `index` (de 0 em diante): uma sim, uma não é amigo; os genéricos vêm primeiro, então amigos
+-- nunca passam da metade. Sem amigos, só genéricos.
+function Crowd.template<T>(looks: { T }, friends: { T }, index: number): T
+	local half = index // 2
+	if index % 2 == 1 and #friends > 0 then
+		return friends[half % #friends + 1]
+	end
+	return looks[(if #friends > 0 then half else index) % #looks + 1]
+end
+
 return Crowd

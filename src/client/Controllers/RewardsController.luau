@@ -21,6 +21,7 @@ local PauseMarquee = require(script.Parent.Parent.Ui.PauseMarquee)
 local Style = require(script.Parent.Parent.Ui.Style)
 local RewardsData = require(script.Parent.Parent.Ui.RewardsData)
 local RewardsMenu = require(script.Parent.Parent.Ui.RewardsMenu)
+local RebirthGuide = require(script.Parent.Parent.City.RebirthGuide)
 
 local RewardsController = {}
 
@@ -125,7 +126,20 @@ function RewardsController.init()
 		end
 		learning = false
 		task.wait(TutorialConfig.CompleteSeconds)
-		while localPlayer:GetAttribute("LevelUpHold") == true or not gui.Enabled or GuiService.MenuIsOpen do
+		-- e os passos do nível 5 (equipar, skill, caixa, INDEX) também: um de cada vez. Limite para nunca ficar sem abrir
+		local limit = os.clock() + TutorialConfig.After.RewardsWait
+		while
+			localPlayer:GetAttribute("LevelUpHold") == true
+			or not gui.Enabled
+			or GuiService.MenuIsOpen
+			or (
+				os.clock() < limit
+				and (
+					(localPlayer:GetAttribute("ObjectRank") or 0) == 0 -- ainda no nível 4: os passos nem começaram
+					or os.clock() - RebirthGuide.lastStep < TutorialConfig.After.RewardsQuiet
+				)
+			)
+		do
 			task.wait(0.25)
 		end
 		if not window.IsOpen() then

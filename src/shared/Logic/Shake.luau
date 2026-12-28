@@ -45,4 +45,13 @@ function Shake.streakPitch(count: number, step: number, cap: number): number
 	return 1 + math.clamp(count - 1, 0, cap) * step
 end
 
+-- Quanto menor a construção, mais agudo e leve; quanto maior, mais grave e forte. Devolve tom e força da tremida.
+function Shake.bySize(
+	height: number,
+	cfg: { Small: number, Big: number, Pitch: { number }, Strength: { number } }
+): (number, number)
+	local k = math.clamp((height - cfg.Small) / (cfg.Big - cfg.Small), 0, 1)
+	return cfg.Pitch[1] + (cfg.Pitch[2] - cfg.Pitch[1]) * k, cfg.Strength[1] + (cfg.Strength[2] - cfg.Strength[1]) * k
+end
+
 return Shake

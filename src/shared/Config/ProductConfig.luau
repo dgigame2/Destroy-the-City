@@ -358,6 +358,7 @@ for _, gift in
 		{ "QuickSkill", 3751060257, "349", "QUICK SKILL" },
 		{ "TurboWind", 3751060294, "199", "SPRINT" },
 		{ "VIP", 3751060323, "399", "VIP" },
+		{ "FastEvolve", 0, "99", "FAST EVOLVE" }, -- criar junto com o passe
 		{ "AutoCrate", 3751060343, "199", "AUTO OPEN" },
 		{ "Starter", 3751060366 },
 		{ "BundleCandy", 3753258521 },

@@ -250,6 +250,60 @@ return function(t)
 		t.equal(table.concat(Wind.skillTargets(cfg, area, 1, items, 0, 0, 1, 0, 10), ","), "2,3,4") -- o 5 está longe do 1º
 	end)
 
+	t.test("OBJECTS abre no nível 5 (ou com rebirth), uma vez, e não fecha ao perder nível", function()
+		local data = Wind.new(cfg)
+		local level = cfg.Gift.Level
+		t.falsy(Wind.open(cfg, data, level - 1, 0))
+		t.equal(Wind.rank(cfg, data, 0), 0)
+		t.truthy(Wind.open(cfg, data, level, 0))
+		t.truthy(data.FreeCrates.Neighborhood)
+		t.falsy(Wind.open(cfg, data, level, 0))
+		data = Wind.sanitize(cfg, data) -- salva e entra de novo
+		t.truthy(data.FreeCrates.Neighborhood)
+		t.truthy(Wind.unlocked(cfg, Wind.rank(cfg, data, 0)))
+		t.falsy(Wind.canBuy(cfg, data, cfg.Crates[2], Wind.rank(cfg, data, 0)))
+		t.equal(Wind.rank(cfg, data, 3), 3)
+		local old = Wind.new(cfg) -- já tinha rebirth: recebeu os 500 Scrap na época
+		t.truthy(Wind.open(cfg, old, 1, 2))
+		t.equal(next(old.FreeCrates), nil)
+	end)
+
+	t.test("1ª caixa de graça: uma só, sem Scrap, e só na NEIGHBORHOOD", function()
+		local data = Wind.new(cfg)
+		Wind.open(cfg, data, cfg.Gift.Level, 0)
+		local id = cfg.Crates[1].Id
+		t.falsy(Wind.openCrates(cfg, data, id, cfg.BuyMany, { 0, 0, 0 }, 1))
+		t.falsy(Wind.isFreeCrate(data, cfg.Crates[2].Id, 1))
+		t.truthy(data.FreeCrates[id])
+		local ok, results = Wind.openCrates(cfg, data, id, 1, { 0 }, 1)
+		t.truthy(ok)
+		t.equal(#results, 1)
+		t.equal(data.Scrap, 0)
+		data = Wind.sanitize(cfg, data)
+		t.falsy(data.FreeCrates[id])
+		t.falsy(Wind.open(cfg, data, cfg.Gift.Level, 0))
+		t.falsy(Wind.openCrates(cfg, data, id, 1, { 0 }, 1))
+	end)
+
+	t.test("caixa de graça do rebirth: a que ele abre, uma vez, sem gastar a do nível 5", function()
+		t.equal(Wind.rebirthCrate(cfg, 1), nil)
+		t.equal(Wind.rebirthCrate(cfg, 3), nil)
+		local data = Wind.new(cfg)
+		Wind.open(cfg, data, cfg.Gift.Level, 0)
+		for _, rebirths in cfg.RebirthCrates do
+			local crate = Wind.rebirthCrate(cfg, rebirths) :: any
+			t.equal(crate.Rebirth, rebirths)
+			data.FreeCrates[crate.Id] = true
+		end
+		local free = Wind.rebirthCrate(cfg, 2) :: any
+		t.falsy(Wind.openCrates(cfg, data, free.Id, 1, { 0 }, 1)) -- ainda não abriu esta caixa
+		t.truthy(Wind.openCrates(cfg, data, free.Id, 1, { 0 }, 2))
+		t.falsy(Wind.openCrates(cfg, data, free.Id, 1, { 0 }, 2))
+		t.truthy(data.FreeCrates[cfg.Crates[1].Id])
+		data.FreeCrates.Fake = true
+		t.equal(Wind.sanitize(cfg, data).FreeCrates.Fake, nil)
+	end)
+
 	t.test("objeto de presente: só no nível, antes do rebirth e uma vez", function()
 		local data = Wind.new(cfg)
 		local gift = cfg.Gift
@@ -345,7 +399,7 @@ return function(t)
 	t.test("login: prêmio por dia; VIP dobra só o Scrap; caixa grátis não cobra", function()
 		t.equal(Wind.loginPrize(cfg, 1).Buff.Mult, 1.5)
 		t.equal(Wind.loginPrize(cfg, 3, 2).Buff.Seconds, 600) -- VIP não estende buff
-		t.equal(Wind.loginPrize(cfg, 5, 2).Count, 1)
+		t.equal(Wind.loginPrize(cfg, 6, 2).Count, 1)
 		t.equal(Wind.loginPrize(cfg, 7, 2).Scrap, 4000)
 		t.equal(Wind.loginPrize(cfg, 7, 2).Count, 2)
 		t.equal(Wind.loginPrize(cfg, 99).Scrap, 2000)
@@ -358,16 +412,16 @@ return function(t)
 	end)
 
 	t.test("Gears: só do rebirth 2, sobe 1★ direto e mantém as peças", function()
-		t.equal(Wind.gearsForRebirth(cfg, 1), 0)
-		t.equal(Wind.gearsForRebirth(cfg, 2), cfg.GearsPerRebirth)
-		t.equal(Wind.gearsForRebirth(cfg, 2, 1.5), math.floor(cfg.GearsPerRebirth * 1.5)) -- 1,5 barra = 1,5x
-		t.equal(Wind.gearsForRebirth(cfg, 2, 3), cfg.GearsPerRebirth * cfg.GearsBarsCap) -- teto: 3 barras pagam como 2
-		t.equal(Wind.gearsForRebirth(cfg, 4, 99), 25 * cfg.GearsBarsCap)
-		t.equal(Wind.gearsForRebirth(cfg, 2, 0.5), cfg.GearsPerRebirth) -- nunca menos que a barra cheia
-		t.equal(Wind.gearsForRebirth(cfg, 3), 15) -- base cresce por rebirth
-		t.equal(Wind.gearsForRebirth(cfg, 4), 25)
-		t.equal(Wind.gearsForRebirth(cfg, 4, 2), 50) -- XP extra multiplica a base
-		t.equal(Wind.gearsForRebirth(cfg, 1, 10), 0)
+		t.equal(Wind.gearsForRebirth(cfg, 0), 0)
+		t.equal(Wind.gearsForRebirth(cfg, 1), cfg.GearsPerRebirth)
+		t.equal(Wind.gearsForRebirth(cfg, 1, 1.5), math.floor(cfg.GearsPerRebirth * 1.5)) -- 1,5 barra = 1,5x
+		t.equal(Wind.gearsForRebirth(cfg, 1, 3), cfg.GearsPerRebirth * cfg.GearsBarsCap) -- teto: 3 barras pagam como 2
+		t.equal(Wind.gearsForRebirth(cfg, 3, 99), 25 * cfg.GearsBarsCap)
+		t.equal(Wind.gearsForRebirth(cfg, 1, 0.5), cfg.GearsPerRebirth) -- nunca menos que a barra cheia
+		t.equal(Wind.gearsForRebirth(cfg, 2), 15) -- base cresce por rebirth
+		t.equal(Wind.gearsForRebirth(cfg, 3), 25)
+		t.equal(Wind.gearsForRebirth(cfg, 3, 2), 50) -- XP extra multiplica a base
+		t.equal(Wind.gearsForRebirth(cfg, 0, 10), 0)
 		local data = Wind.new(cfg)
 		t.equal((Wind.forceStar(cfg, data, "Car")), false)
 		Wind.addCopy(cfg, data, "Car")

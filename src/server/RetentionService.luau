@@ -30,6 +30,7 @@ local TornadoService = require(script.Parent.Match.TornadoService)
 local SkillService = require(script.Parent.Match.SkillService)
 local OrbService = require(script.Parent.Match.OrbService)
 local WindService = require(script.Parent.Match.WindService)
+local CityService = require(script.Parent.Match.CityService)
 local Wind = require(Shared.Logic.Wind)
 local PaidRandom = require(script.Parent.PaidRandom)
 local Grants = require(script.Parent.Grants)
@@ -122,6 +123,7 @@ function RetentionService.state(player: Player): any
 		SaveEvery = cfg.SaveEvery,
 	}
 	for i, gift in cfg.Gifts do
+		local claimed = r.Gifts[i] == true or Retention.takenToday(goals, i, today())
 		out.Gifts[i] = {
 			Minutes = gift.Minutes,
 			XpBar = gift.XpBar,
@@ -129,8 +131,8 @@ function RetentionService.state(player: Player): any
 			Crate = gift.Crate,
 			Scrap = gift.Scrap,
 			Gears = gift.Gears,
-			Claimed = r.Gifts[i] == true,
-			Ready = r.Gifts[i] ~= true and r.Played >= gift.Minutes * 60,
+			Claimed = claimed,
+			Ready = not claimed and r.Played >= gift.Minutes * 60,
 		}
 	end
 	if goals and entry then
@@ -152,6 +154,21 @@ function RetentionService.state(player: Player): any
 				XpBar = g.XpBar,
 				Scrap = if currency == "Scrap" then amount else 0,
 				Gears = if currency == "Gears" then amount else 0,
+			}
+		end
+	end
+	if goals and entry then
+		local goal, progress, step = Retention.chain(cfg, goals, entry.Rebirths)
+		if goal and player:GetAttribute("TutorialDone") == true then
+			local buff = Retention.chainBuff(cfg, entry.Level)
+			out.Chain = {
+				Step = step,
+				Kind = goal.Kind,
+				Text = goal.Text,
+				Target = goal.Target,
+				Progress = if goal.Kind == "Level" then math.min(entry.Level, goal.Target) else math.floor(progress),
+				Seconds = if buff then cfg.Chain.Buff.Seconds else nil, -- XP em dobro por tanto tempo
+				Scrap = if buff then nil else goal.Scrap,
 			}
 		end
 	end
@@ -234,15 +251,26 @@ end
 -- Marca como pego SÓ se o perfil aceita o prêmio (ver grant): checa antes, marca e entrega sem yield.
 local function claimGift(player: Player, index: any): (boolean, any)
 	local r = rt(player)
-	if PlayerData.get(player) == nil then
+	local entry = PlayerData.get(player)
+	if entry == nil then
 		return false, "not loaded"
+	end
+	if Retention.takenToday(entry.Goals, index, today()) then
+		return false, "taken today"
 	end
 	local gift = Retention.claimGift(cfg, r.Played, r.Gifts, index)
 	if gift == nil then
 		return false, "not ready"
 	end
+	local once = Retention.oncePerDay(gift)
+	if once then
+		Retention.markTaken(entry.Goals, index, today())
+	end
 	local _, xp = grant(player, gift.XpBar, gift.Scrap)
 	local got = giveExtras(player, gift, false)
+	if once and gift.Crate == nil then -- com caixa o giveExtras já salva
+		task.spawn(PlayerData.save, player)
+	end
 	local ok, info = reply(player, true, xp, gift.XpBar, gift.Scrap)
 	info.Buff, info.Crate, info.Got, info.Gears = gift.Buff, gift.Crate, got, gift.Gears
 	return ok, info
@@ -424,11 +452,36 @@ function RetentionService.rerollGoal(player: Player, index: number): boolean
 	return true
 end
 
-local function addProgress(player: Player, kind: string, amount: number)
-	local goals = goalsOf(player)
-	if goals and Retention.progress(cfg, goals, kind, amount) then
+-- Meta única até o 1º rebirth: completou, paga na hora e a próxima entra (a faixa do cliente mostra).
+local function addChain(player: Player, goals: Retention.Goals, kind: string, amount: number)
+	local entry = PlayerData.get(player)
+	if entry == nil or player:GetAttribute("TutorialDone") ~= true then
+		return
+	end
+	local changed, paid = Retention.chainAdd(cfg, goals, entry.Rebirths, kind, amount)
+	if changed then
 		rt(player).Dirty = true
 	end
+	if paid == nil then
+		return
+	end
+	if Retention.chainBuff(cfg, entry.Level) then
+		OrbService.grantReward(player, cfg.Chain.Buff.Mult, cfg.Chain.Buff.Seconds)
+	else
+		grant(player, 0, paid.Scrap)
+	end
+	addChain(player, goals, "Level", entry.Level) -- a próxima pode ser um nível que ele já tem
+end
+
+local function addProgress(player: Player, kind: string, amount: number)
+	local goals = goalsOf(player)
+	if goals == nil then
+		return
+	end
+	if Retention.progress(cfg, goals, kind, amount) then
+		rt(player).Dirty = true
+	end
+	addChain(player, goals, kind, amount)
 end
 
 local function onPlayer(player: Player)
@@ -451,6 +504,10 @@ local function onPlayer(player: Player)
 		local now = player:GetAttribute("TornadoLevel") :: number?
 		if level and now and now > level then
 			addProgress(player, "Evolve", 1)
+		end
+		local goals = if now then goalsOf(player) else nil
+		if goals and now then
+			addChain(player, goals, "Level", now)
 		end
 		level, xp = now, player:GetAttribute("TornadoXp") :: number?
 	end)
@@ -480,8 +537,14 @@ end
 
 function RetentionService.start()
 	Remotes.func(Remotes.Names.Functions.Retention).OnServerInvoke = onInvoke
-	TornadoService.onKill(function(player, _, info)
-		addProgress(player, if info.Class >= 1 then "Destroy" else "Props", 1)
+	TornadoService.onKill(function(player, id, info)
+		local kind = Retention.killKind(cfg, CityService.templateOf(id), info.Category)
+		if kind then
+			addProgress(player, kind, 1)
+		end
+	end)
+	TornadoService.onEat(function(player, count)
+		addProgress(player, "People", count)
 	end)
 	SkillService.onUse(function(player)
 		addProgress(player, "Skills", 1)

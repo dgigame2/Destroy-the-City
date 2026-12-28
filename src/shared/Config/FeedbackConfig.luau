@@ -77,6 +77,8 @@ local function debris(
 	return sound(`rbxassetid://{id}`, volume, pitch, 0.08, minGap, eq, start, length)
 end
 
+local BIG = { 3, 0, -3 } -- construção grande: um pouco mais de grave que a mesma peça numa casa
+
 local kinds: { [string]: Kind } = {
 	-- qualquer botão (número = "+1" pequeno no botão: confirma o toque)
 	Click = {
@@ -152,14 +154,14 @@ local kinds: { [string]: Kind } = {
 	},
 	-- construção grande desabou perto de você: estrondo (também varia)
 	Crash = {
-		Sound = sound("rbxassetid://9126240449", 0.41, 0.9, 0.08, 0.9, nil, 0.34, 1.6), -- madeira rachando
+		-- 28/12 (usuário): os MESMOS sons das casas (Smash), só mais fortes, graves e compridos. Reprovados: explosão e
+		-- gravações realistas de coisa pesada caindo
+		Sound = sound("rbxassetid://9118691819", 0.34, 0.9, 0.08, 0.3, BIG, 0, 1.1), -- pedras soltas
 		Variants = {
-			sound("rbxassetid://9120957493", 0.2, 0.85, 0.08, 0.9, { 0, 0, -6 }, 0.07, 1.6), -- telhado
-			sound(BOOM, 0.37, 0.7, 0.08, 0.9, { -4, 4, 0 }, 0, 1.6), -- explosão antiga
-			sound("rbxassetid://9119042093", 0.65, 1, 0.08, 0.9, { -4, 6, 0 }, 0.12, 1.6), -- rocha
-			sound("rbxassetid://9120957469", 0.12, 0.9, 0.08, 0.9, { 0, 0, -10 }, 0.85, 1.6), -- telhado 2
-			sound("rbxassetid://9120957463", 0.08, 0.85, 0.08, 0.9, { 0, 0, -6 }, 0.28, 1.6), -- telhado 3
-			sound("rbxassetid://9120963881", 0.38, 0.9, 0.08, 0.9, nil, 0.5, 1.6), -- tábuas rachando
+			sound("rbxassetid://9114199750", 0.27, 0.9, 0.08, 0.3, BIG, 0, 1.1), -- reboco
+			sound("rbxassetid://9113481220", 1, 0.9, 0.08, 0.3, BIG, 0.28, 1.1), -- madeira
+			sound("rbxassetid://9117859890", 0.34, 0.85, 0.08, 0.3, { 3, 0, -10 }, 0.28, 1.1), -- cerâmica
+			sound("rbxassetid://9114686041", 0.4, 0.9, 0.08, 0.3, BIG, 0.45, 1.1), -- madeira se desfazendo
 		},
 		Shake = { Camera = 0.45, Seconds = 0.35 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
@@ -256,6 +258,8 @@ return table.freeze({
 		HearReach = 3, -- só toca o que quebrou a até 3x o seu raio (+ Margin): a destruição dos outros longe fica muda
 		HearMargin = 20, -- studs
 		BigHeight = 24, -- construção com essa altura (studs) ou mais = estrondo (Crash) em vez de pop
+		-- tom e tremida pela altura do que quebrou: Small ou menos = primeiro valor, Big ou mais = segundo
+		BySize = { Small = 4, Big = 70, Pitch = { 1.2, 0.84 }, Strength = { 0.7, 2 } },
 		FirstStrength = 1.6, -- primeira destruição da sessão: estrondo (Crash) com a tremida x isto
 		StreakWindow = 0.8, -- segundos entre quebras para a sequência continuar
 		StreakStep = 0.015, -- o tom sobe 1,5% por quebra seguida (mais que isso fica estridente)...

@@ -31,8 +31,10 @@ return table.freeze({
 	}),
 	-- texto de cada tipo de meta (Kind em RetentionConfig.Goals); %d = alvo
 	GoalText = table.freeze({
-		Destroy = "Destroy %d buildings",
-		Props = "Smash %d small objects",
+		Houses = "Smash %d houses",
+		Cars = "Smash %d cars",
+		Trees = "Smash %d trees",
+		People = "Eat %d people",
 		Orbs = "Collect %d wind orbs",
 		Skills = "Use your skill %d times",
 	}),

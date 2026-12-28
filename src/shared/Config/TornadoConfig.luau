@@ -25,10 +25,10 @@ return table.freeze({
 	-- Calibrado no Garden Village Normal com lune run xprate; o ganho de XP do rebirth acelera a volta.
 	Xp = table.freeze({
 		-- sem rebirth (1 a 14)
-		49,
-		54,
-		78,
-		158,
+		26, -- 1 a 4: ~1:30 até o nível 5 (28/12; eram 49, 54, 78 e 158, e quem joga de verdade leva ~3x o simulador)
+		29,
+		36,
+		62,
 		207,
 		304,
 		414,
@@ -57,10 +57,10 @@ return table.freeze({
 	-- Barras de REFERÊNCIA das orbs: o XP da orb é Share x esta barra (a de antes de 21/12), então subir Xp não
 	-- aumenta o XP de cada orb. Só o OrbService usa.
 	OrbBar = table.freeze({
-		40,
-		44,
-		64,
-		130,
+		21, -- 1 a 4 acompanham o corte das barras de 28/12
+		24,
+		30,
+		51,
 		170,
 		250,
 		340,
@@ -88,6 +88,9 @@ return table.freeze({
 	Evolve = table.freeze({
 		Seconds = 0.6,
 		FormSeconds = 1.2,
+		AutoSeconds = 1.5, -- barra cheia até evoluir sozinho (Settings: AUTO EVOLVE; botão e tecla R valem antes)
+		-- passe FAST EVOLVE: sem espera, animação x Scale, brilho próprio
+		Fast = table.freeze({ Scale = 0.5, Glow = table.freeze({ 90, 240, 255 }) }),
 		ChangeAt = 0.75, -- fração da animação em que a forma nova aparece
 		SpinBoost = 3,
 		WindStart = 2, -- o vento vem de fora (múltiplos do raio) e fecha no tornado
@@ -190,12 +193,18 @@ return table.freeze({
 		CenterColor = table.freeze({ 223, 247, 255 }),
 	}),
 
-	-- Rebirth: volta ao nível 1; cada um multiplica o XP por XpFactor (1,6x, 2,6x, 4,1x... 110x no 10º), dá +10% de dano
+	-- Rebirth: volta ao nível ReturnLevels[rebirths] (28/12; antes 1; o último vale para os seguintes); cada um multiplica o XP por XpFactor (1,6x, 2,6x, 4,1x... 110x no 10º), dá +10% de dano
 	-- e sobe o nível máximo em 1. 04/12: x1,6 (antes x3, que passava de 59000x em 10 rebirths): refazer os níveis
 	-- antigos leva 1/1,6 do tempo a cada rebirth. Velocidade permanente: +WalkSpeedStep por rebirth, até +WalkSpeedMax
-	-- (nos 4 primeiros). O rebirth não dá mais Object Crate (WindConfig.RebirthCrates = 0).
+	-- (nos 4 primeiros). Caixas grátis: WindConfig.RebirthCrates.
 	Friend = table.freeze({ XpPerFriend = 0.1, MaxFriends = 5 }), -- +10% de XP por amigo no servidor, até +50%
-	Rebirth = table.freeze({ XpFactor = 1.6, DamageBonus = 0.1, WalkSpeedStep = 0.5, WalkSpeedMax = 2 }),
+	Rebirth = table.freeze({
+		XpFactor = 1.6,
+		DamageBonus = 0.1,
+		WalkSpeedStep = 0.5,
+		WalkSpeedMax = 2,
+		ReturnLevels = table.freeze({ 4, 4, 8, 8, 12, 12, 15 }),
+	}),
 
 	-- Medidas da forma visual em múltiplos do raio. Spin em voltas/s, Twist em radianos.
 	-- Height/Base/Top/Bend/Crown são do NÍVEL (porte). Shape = modelo cuja largura vista a forma mantém (24/12).

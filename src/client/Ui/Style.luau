@@ -222,6 +222,7 @@ local THEMES: { [string]: { string } } = {
 	windowRewards = WindowPalette.Rewards,
 	windowRewardsTile = WindowPalette.RewardsTile,
 	windowRewardsDay = WindowPalette.RewardsDay,
+	windowRewardsDone = WindowPalette.RewardsDone,
 	windowRewardsBig = WindowPalette.RewardsBig,
 	-- janela TOP 10: ciano de navegação, ouro, prata e bronze
 	topBlue = { "72D5FF", "2B9FDC", "DCF6FF", "1C7FB8", "0B3A58" },

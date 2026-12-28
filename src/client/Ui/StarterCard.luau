@@ -6,7 +6,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Prices = require(Shared.Logic.Prices)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local Style = require(script.Parent.Style)
-local Perks = require(Shared.Logic.Perks)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ShopPalette = require(Shared.Config.ShopPalette)
 local OfferPalette = require(Shared.Config.OfferPalette)
@@ -62,11 +61,11 @@ end
 
 local function benefits(): { Benefit }
 	local pack = MonetizationConfig.Starter
-	local rebirths = (Players.LocalPlayer:GetAttribute("Rebirths") :: number?) or 0
+	local rank = (Players.LocalPlayer:GetAttribute("ObjectRank") :: number?) or 0
 	local plural = if pack.Slots == 1 then "" else "S"
 	local slots = `+{pack.Slots} OBJECT SLOT{plural}`
-	local slot: Benefit = if Perks.starterRebirth(rebirths) > rebirths
-		then { Icon = icons.SlotPlus, Value = "REBIRTH 1", Detail = slots }
+	local slot: Benefit = if rank < 1 -- OBJECTS ainda fechado: o pack abre
+		then { Icon = icons.SlotPlus, Value = "OBJECTS", Detail = slots }
 		else { Icon = icons.SlotPlus, Value = `+{pack.Slots} SLOT{plural}`, Detail = "OBJECTS" }
 	local rest: { Benefit } = {
 		{ Icon = icons.Gear, Value = formatted(pack.Gears), Detail = "GEARS" },

@@ -4,6 +4,14 @@ local cfg = require("../src/shared/Config/TornadoConfig")
 local BASE, TOP = cfg.MaxLevels[1], cfg.MaxLevels[#cfg.MaxLevels]
 
 return function(t)
+	t.test("rebirth: volta em 4, 4, 8, 8, 12, 12 e depois 15, sempre abaixo do teto novo", function()
+		local want = { 4, 4, 8, 8, 12, 12, 15, 15, 15, 15 }
+		for rebirths, level in want do
+			t.equal(Tornado.returnLevel(cfg, rebirths), level)
+			t.truthy(level < Tornado.tierLevel(cfg, rebirths))
+		end
+	end)
+
 	t.test("tamanho de pessoas/orbs: cresce de leve com o raio e muda aos poucos", function()
 		local w = cfg.WorldScale
 		t.near(Tornado.worldScale(cfg, cfg.Radius.Base), w.Min)
@@ -38,6 +46,7 @@ return function(t)
 		t.truthy((left :: number) > 0)
 		t.equal(Tornado.evolveSeconds(cfg, 1, 2), cfg.Evolve.Seconds)
 		t.equal(Tornado.evolveSeconds(cfg, 2, 4), cfg.Evolve.FormSeconds)
+		t.near(Tornado.evolveSeconds(cfg, 2, 4, true), cfg.Evolve.FormSeconds * cfg.Evolve.Fast.Scale)
 		t.equal(Tornado.evolve(cfg, 1, need - 1, 0), nil) -- barra não cheia
 	end)
 

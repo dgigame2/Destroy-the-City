@@ -281,14 +281,11 @@ local function rebirths(pane: ScrollingFrame)
 			Menu.label(box, 56, Menu.mid(42), `+{gears}`, 13)
 		end
 		local unlocks = {}
-		if r == WindConfig.UnlockRebirths then
-			table.insert(unlocks, "OBJECTS")
-		end
 		if r == WindConfig.GearsUnlock then
 			table.insert(unlocks, "GEARS")
 		end
-		for _, crate in WindConfig.Crates do
-			if crate.Rebirth == r then
+		for i, crate in WindConfig.Crates do
+			if i > 1 and crate.Rebirth == r then -- a 1ª abre no nível 5 (WindConfig.Gift)
 				table.insert(unlocks, string.upper(crate.Id) .. " CRATE")
 			end
 		end

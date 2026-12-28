@@ -90,6 +90,12 @@ function TornadoService.onKill(callback: KillListener)
 	table.insert(killListeners, callback)
 end
 
+-- Quem quer saber de pessoas engolidas (quests): só as que o servidor aceitou.
+local eatListeners: { (player: Player, count: number) -> () } = {}
+function TornadoService.onEat(callback: (player: Player, count: number) -> ())
+	table.insert(eatListeners, callback)
+end
+
 -- Soma o XP como veio. O bônus de rebirth é só da destruição (hitCity): o XP por matar já é parte da barra da vítima.
 function TornadoService.give(player: Player, gain: number)
 	local entry = PlayerData.get(player)
@@ -103,8 +109,8 @@ function TornadoService.give(player: Player, gain: number)
 	PlayerData.setTornado(player, entry.Level, xp, entry.Rebirths)
 end
 
--- Bônus de XP de destruição por derrubar um tornado. Devolve os segundos concedidos (0 = não deu: já ativo ou no teto).
-function TornadoService.grantDestroyBoost(player: Player): number
+-- Bônus de XP de destruição por derrubar um tornado (`share` < 1 = bot: dura menos). Devolve os segundos concedidos (0 = não deu: já ativo ou no teto).
+function TornadoService.grantDestroyBoost(player: Player, share: number): number
 	local entry = PlayerData.get(player)
 	if entry == nil then
 		return 0
@@ -116,8 +122,8 @@ function TornadoService.grantDestroyBoost(player: Player): number
 	if untilAt == nil then
 		return 0
 	end
-	player:SetAttribute("DestroyBoostUntil", untilAt)
-	return PvpConfig.DestroyBoost.Seconds
+	player:SetAttribute("DestroyBoostUntil", now + (untilAt - now) * share)
+	return (untilAt - now) * share
 end
 
 -- EVOLVE: sobe os níveis pagos (o cliente só pede; o servidor confere). Segue andando na velocidade antiga até o fim da animação.
@@ -131,7 +137,7 @@ local function evolve(player: Player): boolean
 	if level == nil or xp == nil then
 		return false
 	end
-	local seconds = Tornado.evolveSeconds(cfg, from, level)
+	local seconds = Tornado.evolveSeconds(cfg, from, level, player:GetAttribute("FastEvolve") == true)
 	evolvingUntil[player] = os.clock() + seconds
 	PlayerData.setTornado(player, level, xp, entry.Rebirths)
 	applySpeed(player)
@@ -163,7 +169,7 @@ local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	end
 	local target = plan.Target :: number
 	local from = entry.Level
-	local seconds = Tornado.evolveSeconds(cfg, from, target)
+	local seconds = Tornado.evolveSeconds(cfg, from, target, player:GetAttribute("FastEvolve") == true)
 	evolvingUntil[player] = os.clock() + seconds
 	PlayerData.setTornado(player, target, entry.Xp, entry.Rebirths)
 	applySpeed(player)
@@ -171,7 +177,7 @@ local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	return if reward then `Level {target}` else cfg.Forms[Tornado.form(cfg, target)].Name
 end
 
--- Volta ao nível 1 com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
+-- Volta ao nível de Tornado.returnLevel com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
 local function rebirth(player: Player): boolean
 	local entry = PlayerData.get(player)
 	local hp = player:GetAttribute("Hp") :: number?
@@ -191,18 +197,19 @@ local function rebirth(player: Player): boolean
 		entry.Rebirths,
 		rebirths,
 		OnboardingConfig.FirstRebirthScrap,
-		OnboardingConfig.SecondRebirthGears
+		OnboardingConfig.FirstRebirthGears
 	)
 	local double = (player:GetAttribute("PerkGears") :: number?) or 1
+	local crate = Wind.rebirthCrate(WindConfig :: any, rebirths)
+	if crate then
+		w.FreeCrates[crate.Id] = true
+	end
 	w.Scrap += scrap
 	w.Gears += gears or Wind.gearsForRebirth(WindConfig :: any, rebirths, bars) * double
 	-- Balance and rebirth change together in the same profile before any save can yield.
 	-- Saldo antes do Rebirths: a dica do cliente nasce no Rebirths e nunca pode ver o Scrap/Gears antigos.
 	PlayerData.publishWind(player)
-	PlayerData.setTornado(player, 1, 0, rebirths)
-	for _ = 1, WindConfig.RebirthCrates do
-		Grants.give(player, { Kind = "Crate" }, nil) -- 1 Object Crate por rebirth (o mesmo do Robux, chances iguais)
-	end
+	PlayerData.setTornado(player, Tornado.returnLevel(cfg, rebirths), 0, rebirths)
 	applySpeed(player)
 	MatchService.toSpawn(player) -- recomeça do ponto de nascimento
 	task.spawn(PlayerData.save, player) -- rebirth é marco importante: salva já
@@ -309,6 +316,27 @@ function TornadoService.hitCity(
 	end
 	giveAll(gains)
 	return count
+end
+
+-- Bot farmando: `seconds` do dano de contato. Jogador que já tinha batido recebe o XP cheio; se só o bot bateu, o XP é
+-- dele (devolvido aqui; quem guarda é o BotService).
+function TornadoService.wreck(x: number, z: number, level: number, rebirths: number, seconds: number): number
+	local own = 0
+	local form = Tornado.form(cfg, level)
+	local damage = Tornado.dps(cfg, level, rebirths) * seconds
+	local gains: { [Player]: number } = {}
+	for _, id in CityService.query(x, z, Tornado.radius(cfg, level), cfg.MaxTargets) do
+		local info = CityService.info(id) :: MatchCity.Info
+		local _, killed, shares =
+			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel))
+		if killed and shares then
+			pay(gains, id, info, shares)
+		elseif killed then -- só o bot bateu: o XP é dele
+			own += info.Xp
+		end
+	end
+	giveAll(gains)
+	return own * Tornado.xpBonus(cfg, rebirths)
 end
 
 -- 1º dano da sessão (só métrica: server/Analytics).
@@ -445,6 +473,9 @@ function TornadoService.start()
 		eaten[player] = { Tokens = tokens, At = now }
 		if granted > 0 and not attackerSafe(player) then
 			TornadoService.give(player, granted * CrowdConfig.Xp.Per)
+			for _, listener in eatListeners do
+				task.spawn(listener, player, granted)
+			end
 		end
 	end)
 	Loop.every("TornadoService", cfg.Tick, step)

@@ -20,7 +20,7 @@ return table.freeze({
 	KeepAccessories = table.freeze({ Hair = true, Hat = true }), -- estes ficam de longe (roupa 3D também)
 	-- dentro da tela só pode aparecer a partir desta distância (perto: só fora do campo de visão)
 	SpawnVisibleDist = 110, -- 24/12: era 220 (quase todo respawn era recusado e a cidade ficava vazia)
-	-- avatares diferentes (amigos do jogador); sem amigos = Bacon Hair
+	-- amigos do jogador com avatar próprio: no máximo metade das pessoas (Crowd.template); o resto usa os visuais de Looks
 	MaxFriendAvatars = 16,
 	-- células onde dá pra andar (CityGen grid.Kind)
 	WalkKinds = table.freeze({ Walk = true, Plaza = true, Road = true }),
@@ -109,6 +109,35 @@ return table.freeze({
 		R6HairOffset = table.freeze({ 0, 0.55, 0.15 }), -- do centro da cabeça
 		R6ShirtTemplate = "rbxassetid://144076357",
 		R6PantsTemplate = "rbxassetid://144076759",
+	}),
+	-- visuais genéricos (itens do Roblox: cabelo, camisa, calça, cor da pele). Servidor monta R15 pelos ids
+	Looks = table.freeze({
+		table.freeze({
+			Hair = "62234425",
+			Shirt = 144076358,
+			Pants = 144076760,
+			Skin = table.freeze({ 234, 184, 146 }),
+		}), -- Bacon
+		table.freeze({ Hair = "63690008", Shirt = 382538059, Pants = 382537569, Skin = table.freeze({ 124, 92, 70 }) }),
+		table.freeze({
+			Hair = "376524487",
+			Shirt = 398635081,
+			Pants = 398633812,
+			Skin = table.freeze({ 255, 204, 153 }),
+		}),
+		table.freeze({
+			Hair = "376527350",
+			Shirt = 382537702,
+			Pants = 144076512,
+			Skin = table.freeze({ 204, 142, 105 }),
+		}),
+		table.freeze({
+			Hair = "376526888",
+			Shirt = 382537085,
+			Pants = 382537806,
+			Skin = table.freeze({ 234, 184, 146 }),
+		}),
+		table.freeze({ Hair = "451221329", Shirt = 398633584, Pants = 398635338, Skin = table.freeze({ 86, 66, 54 }) }),
 	}),
 	-- balão de fala
 	Bubble = table.freeze({

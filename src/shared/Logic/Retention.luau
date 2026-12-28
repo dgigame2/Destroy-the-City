@@ -24,7 +24,9 @@ export type Goal = {
 	XpBar: number,
 	Scrap: number,
 	Scales: boolean?,
+	MinLevel: number?, -- nível em que o tornado já quebra o alvo
 }
+export type ChainGoal = { Kind: string, Target: number, Text: string, Scrap: number }
 export type Config = {
 	Gifts: { Gift },
 	GoalCount: number,
@@ -33,6 +35,8 @@ export type Config = {
 	GoalRewardExponent: number,
 	GoalGears: number,
 	Goals: { Goal },
+	Kills: { ByTemplate: { [string]: string }, ByCategory: { [string]: string } },
+	Chain: { BuffLevel: number, Buff: { Mult: number, Seconds: number }, Goals: { ChainGoal } },
 	Stay: { XpBar: number, Cooldown: number, MinPlayed: number },
 	Offline: { PerHour: number, PerRebirth: number, MinSeconds: number, MaxSeconds: number },
 }
@@ -48,6 +52,8 @@ export type Goals = {
 	Targets: { number }?,
 	Rolls: number,
 	Rerolls: number,
+	Taken: { Day: number, Gifts: { number } }?, -- presentes por tempo já pegos no dia UTC (Retention.oncePerDay)
+	Chain: { Step: number, Progress: number }?, -- meta única até o 1º rebirth (nil = ainda na primeira)
 }
 
 -- ───── Presentes por tempo de jogo ─────
@@ -74,6 +80,25 @@ function Retention.claimGift(cfg: Config, played: number, claimed: { [number]: b
 	end
 	claimed[index] = true
 	return gift
+end
+
+-- Vale uma vez por dia (o tempo zera ao reentrar): tudo menos o XP mais fraco (abaixo de 2x).
+function Retention.oncePerDay(gift: Gift): boolean
+	return gift.Scrap > 0 or gift.Crate ~= nil or gift.Gears ~= nil or (gift.Buff ~= nil and gift.Buff.Mult >= 2)
+end
+
+function Retention.takenToday(goals: Goals?, index: number, today: number): boolean
+	local taken = if goals then goals.Taken else nil
+	return taken ~= nil and taken.Day == today and table.find(taken.Gifts, index) ~= nil
+end
+
+function Retention.markTaken(goals: Goals, index: number, today: number)
+	local taken = goals.Taken
+	if taken == nil or taken.Day ~= today then
+		taken = { Day = today, Gifts = {} }
+		goals.Taken = taken
+	end
+	table.insert((taken :: any).Gifts, index)
 end
 
 -- Produto pago "pegar todos": marca como pegos TODOS os presentes que faltam, ignorando o tempo. Devolve os prêmios.
@@ -154,7 +179,7 @@ end
 
 -- Sorteio sem repetir id nem Kind (NUNCA duas quests do mesmo tipo ativas). `avoid` = ids a evitar.
 -- nil = nenhum tipo livre (não acontece: há mais tipos que GoalCount + ExtraGoalsMax; o teste da Config garante).
-local function pick(cfg: Config, rng: Rng.Rng, taken: { string }, avoid: { [string]: boolean }): string?
+local function pick(cfg: Config, rng: Rng.Rng, taken: { string }, avoid: { [string]: boolean }, level: any): string?
 	local pool: { Goal } = {}
 	local usedKind: { [string]: boolean } = {}
 	for _, id in taken do
@@ -164,7 +189,8 @@ local function pick(cfg: Config, rng: Rng.Rng, taken: { string }, avoid: { [stri
 		end
 	end
 	for _, g in cfg.Goals do
-		if not table.find(taken, g.Id) and not avoid[g.Id] and not usedKind[g.Kind] then
+		local low = type(level) == "number" and level < (g.MinLevel or 0) -- ainda não quebra isso
+		if not low and not table.find(taken, g.Id) and not avoid[g.Id] and not usedKind[g.Kind] then
 			table.insert(pool, g)
 		end
 	end
@@ -200,7 +226,7 @@ function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number, l
 	local targets = targetsOf(cfg, goals)
 	local changed = false
 	while #goals.Ids < want do
-		local id = pick(cfg, nextRng(goals, seed), goals.Ids, {})
+		local id = pick(cfg, nextRng(goals, seed), goals.Ids, {}, level)
 		if id == nil then
 			break
 		end
@@ -239,7 +265,7 @@ local function replace(cfg: Config, goals: Goals, index: number, seed: number, l
 			table.insert(others, id)
 		end
 	end
-	local id = pick(cfg, nextRng(goals, seed), others, { [current] = true })
+	local id = pick(cfg, nextRng(goals, seed), others, { [current] = true }, level)
 	if id == nil then
 		return false
 	end
@@ -329,11 +355,60 @@ function Retention.goalText(g: Goal, target: number): string
 	return (string.gsub(g.Text, tostring(g.Target), tostring(target), 1))
 end
 
+-- O que uma construção derrubada conta nas quests (nil = nada).
+function Retention.killKind(cfg: Config, template: string?, category: string?): string?
+	return cfg.Kills.ByTemplate[template or ""] or cfg.Kills.ByCategory[category or ""]
+end
+
+-- ───── Meta única até o 1º rebirth ─────
+
+-- A meta de agora e o progresso dela; nil = todas feitas ou já renasceu.
+function Retention.chain(cfg: Config, goals: Goals, rebirths: number): (ChainGoal?, number, number)
+	local at = goals.Chain or { Step = 1, Progress = 0 }
+	return if rebirths > 0 then nil else cfg.Chain.Goals[at.Step], at.Progress, at.Step
+end
+
+-- Soma na meta atual ("Level": `amount` é o nível de agora, não uma soma). Completou: passa à próxima e devolve a paga.
+function Retention.chainAdd(
+	cfg: Config,
+	goals: Goals,
+	rebirths: number,
+	kind: string,
+	amount: number
+): (boolean, ChainGoal?)
+	local goal, progress, step = Retention.chain(cfg, goals, rebirths)
+	if goal == nil or goal.Kind ~= kind or amount ~= amount or amount <= 0 then
+		return false, nil
+	end
+	local now = math.min(goal.Target, if kind == "Level" then amount else progress + amount)
+	if now >= goal.Target then
+		goals.Chain = { Step = step + 1, Progress = 0 }
+		return true, goal
+	end
+	goals.Chain = { Step = step, Progress = now }
+	return now ~= progress, nil
+end
+
+-- Prêmio da meta: XP em dobro por uns segundos no começo (true); depois, Scrap.
+function Retention.chainBuff(cfg: Config, level: number): boolean
+	return level < cfg.Chain.BuffLevel
+end
+
 -- Limpa o que veio do save (lixo, tipos errados, ids que saíram da Config, quests já pegas do formato antigo
 -- "metas do dia" e quest de tipo repetido: essas saem e o fill sorteia outras). Day/Bonus antigos são ignorados.
 -- Progresso fica entre 0 e Target (pode ter fração).
 function Retention.sanitize(cfg: Config, saved: any): Goals
 	local out = empty()
+	local taken = if type(saved) == "table" then saved.Taken else nil
+	if type(taken) == "table" and type(taken.Day) == "number" and type(taken.Gifts) == "table" then
+		local list = {}
+		for i in cfg.Gifts do
+			if table.find(taken.Gifts, i) then
+				table.insert(list, i)
+			end
+		end
+		out.Taken = { Day = taken.Day, Gifts = list }
+	end
 	if type(saved) ~= "table" or type(saved.Ids) ~= "table" then
 		return out
 	end
@@ -357,6 +432,18 @@ function Retention.sanitize(cfg: Config, saved: any): Goals
 			table.insert(out.Claimed, false)
 			local targets = out.Targets :: { number }
 			targets[#out.Ids] = target
+		end
+	end
+	local chain = saved.Chain
+	if type(chain) == "table" then
+		local step, p = tonumber(chain.Step), tonumber(chain.Progress)
+		if step and step == step then
+			step = math.clamp(math.floor(step), 1, #cfg.Chain.Goals + 1)
+			local goal = cfg.Chain.Goals[step]
+			out.Chain = {
+				Step = step,
+				Progress = if goal and p and p == p then math.clamp(p, 0, goal.Target - 1) else 0,
+			}
 		end
 	end
 	local rolls, r = tonumber(saved.Rolls), tonumber(saved.Rerolls)

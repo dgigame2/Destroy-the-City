@@ -62,6 +62,7 @@ local function refresh(player: Player)
 	player:SetAttribute("PerkBuffTime", r.BuffTime)
 	player:SetAttribute("PerkGoals", r.Goals)
 	player:SetAttribute("PerkLogin", r.Login)
+	player:SetAttribute("FastEvolve", if owned.FastEvolve then true else nil)
 	-- título escolhido no INDEX > COSMETICS (só vale se o jogador o tem); sem escolha, o de maior prioridade (= r.Tag)
 	local chosen = if entry.Settings then (entry.Settings :: any).Title else nil
 	player:SetAttribute("NameTag", Titles.resolve(Titles.list(MonetizationConfig, effective, owned), chosen))

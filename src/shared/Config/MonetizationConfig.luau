@@ -216,6 +216,15 @@ local passes: { Pass } = {
 		Theme = "offerGold",
 	},
 	{
+		Key = "FastEvolve", -- TornadoConfig.Evolve.Fast; PassId 0 = SOON até o passe existir no site
+		PassId = 0,
+		Price = "99",
+		Name = "FAST EVOLVE",
+		Icon = "rbxassetid://75887777372960", -- UiConfig.FormIcons.Tornado
+		Text = "Evolve instantly with a special glow",
+		Theme = "offerCyan",
+	},
+	{
 		Key = "AutoCrate", -- botão AUTO OPEN na janela de caixas (WindService abre no servidor)
 		PassId = 2128824155,
 		Price = "199",

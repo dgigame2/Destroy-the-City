@@ -1,5 +1,5 @@
 --!strict
--- Janela REWARDS numa tela só (exemplo aprovado: docs/exemplos/rewards-e-grupo.html): login de 7 dias em cima, presentes
+-- Janela REWARDS numa tela só (exemplo aprovado: docs/exemplos/daily-novo.html): login de 7 dias em cima, presentes
 -- por tempo de jogo embaixo. Fala por imagem: ícone, número curto e tempo; cor forte só no que dá para pegar agora.
 -- O prêmio completo (minutos do buff, Gears junto da caixa) sai no aviso YOU GOT do RewardsData ao pegar.
 -- Medidas em px do mockup da janela.
@@ -24,10 +24,11 @@ local LIGHT = Color3.fromHex("#F5F8FF")
 local YELLOW = Color3.fromHex("#FFD36E")
 local CHECK = Color3.fromHex("#82DFCC")
 
-local W, H = 780, 444
+local W, H = 780, 492
 local LEFT, GAP = 32, 8
-local DAY_W, DAY_H, DAY_Y = 95, 104, 94
-local GIFT_W, GIFT_H, GIFT_Y = 173, 98, 206
+local DAY_W, DAY_H, DAY_Y = 90, 118, 118
+local BIG_W = 128 -- último dia: prêmio inteiro no cartão
+local GIFT_W, GIFT_H, GIFT_Y = 173, 92, 268
 local COLS = 4
 
 local RewardsMenu = {}
@@ -164,34 +165,51 @@ function RewardsMenu.build(): Built
 			else Menu.block(body, theme or "windowRewardsTile", x, y, w, h, 14)
 	end
 
+	local function title(y: number, value: string)
+		Menu.label(body, LEFT + 4, y, value, 17, "l", YELLOW)
+	end
+
 	local function drawDays(login: any)
+		title(103, "DAILY")
 		for d = 1, login.Days do
 			local x, key, prize = LEFT + (d - 1) * (DAY_W + GAP), `Day{d}`, login.Cards[d]
+			local last = d == login.Days
+			local w = if last then BIG_W else DAY_W
 			local today = d == login.Day and login.CanClaim
+			local done = d < login.Day or (d == login.Day and not login.Claimable)
 			local tile = tileAt(
 				x,
 				DAY_Y,
-				DAY_W,
+				w,
 				DAY_H,
 				if today
 					then function()
 						RewardsData.claim("Login", nil, function()
-							celebrate(key, x, DAY_Y, DAY_W, DAY_H, prize.Icon, prize.Short)
+							celebrate(key, x, DAY_Y, w, DAY_H, prize.Icon, prize.Short)
 						end)
 					end
 					else nil,
-				if d == login.Days then "windowRewardsBig" else "windowRewardsDay"
+				if done then "windowRewardsDone" elseif last then "windowRewardsBig" else "windowRewardsDay"
 			)
-			local mid = DAY_W / 2
-			text(tile, mid, 18, DAY_W - 22, if today then "CLAIM" else `DAY {d}`, 14, LIGHT)
+			local mid = w / 2
+			text(tile, mid, 18, w - 18, if today then "CLAIM" else `DAY {d}`, 15, LIGHT)
 			local art: ImageLabel? = nil
-			if d < login.Day or (d == login.Day and not login.Claimable) then
-				claimed(tile, key, prize.Icon, mid, 60, 48, 40)
+			if done then
+				claimed(tile, key, prize.Icon, mid, 66, 54, 44)
+			elseif last and prize.Crate then
+				art = Menu.icon(tile, prize.Crate, 42, 60, 62)
+				text(tile, 94, 60, 46, `x{prize.Count}`, 21)
+				Menu.icon(tile, MonetizationConfig.Icons.ScrapSmall, 34, 97, 26)
+				text(tile, 82, 97, 64, tostring(prize.Scrap), 17)
+			elseif string.sub(prize.Short, -1) == "x" then -- buff: "2x" e "XP" embaixo
+				art = Menu.icon(tile, prize.Icon, mid, 50, 40)
+				text(tile, mid, 79, w - 18, prize.Short, 17)
+				text(tile, mid, 99, w - 18, "XP", 15)
 			elseif prize.Short ~= "" then
-				art = Menu.icon(tile, prize.Icon, mid, 49, 42)
-				text(tile, mid, 82, DAY_W - 26, prize.Short, 15)
+				art = Menu.icon(tile, prize.Icon, mid, 56, 48)
+				text(tile, mid, 95, w - 18, prize.Short, 17)
 			else
-				art = Menu.icon(tile, prize.Icon, mid, 61, 58)
+				art = Menu.icon(tile, prize.Icon, mid, 68, 64)
 			end
 			WindowFx.card(tile, d, if today then art else nil)
 			if today and art then
@@ -201,6 +219,7 @@ function RewardsMenu.build(): Built
 	end
 
 	local function drawGifts(s: RewardsData.Snapshot)
+		title(253, "PLAY TIME")
 		for i, gift in s.Gifts do
 			local x = LEFT + (i - 1) % COLS * (GIFT_W + GAP)
 			local y = GIFT_Y + (i - 1) // COLS * (GIFT_H + GAP)
@@ -217,21 +236,26 @@ function RewardsMenu.build(): Built
 							celebrate(key, x, y, GIFT_W, GIFT_H, icon, short)
 						end)
 					end
-					else nil
+					else nil,
+				if gift.State == "claimed" then "windowRewardsDone" else nil
 			)
 			local art: ImageLabel? = nil
 			if gift.State == "claimed" then
-				claimed(tile, key, icon, GIFT_W / 2, Menu.mid(GIFT_H), 58, 46)
+				claimed(tile, key, icon, GIFT_W / 2, Menu.mid(GIFT_H), 54, 46)
+			elseif s.GiftXp[i] then -- caixa e buff juntos
+				art = Menu.icon(tile, icon, 34, 31, 46)
+				Menu.icon(tile, UiConfig.BuffHud.Icons.Xp, 78, 31, 34)
+				text(tile, 130, 31, 64, s.GiftXp[i], 15)
 			elseif short ~= "" then
-				art = Menu.icon(tile, icon, 54, 35, 46)
-				text(tile, 121, 35, 70, short, 20)
+				art = Menu.icon(tile, icon, 36, 31, 42)
+				text(tile, 110, 31, 100, if string.sub(short, -1) == "x" then `{short} XP` else short, 18)
 			else
-				art = Menu.icon(tile, icon, GIFT_W / 2, 35, 50)
+				art = Menu.icon(tile, icon, GIFT_W / 2, 31, 50)
 			end
 			if ready then
-				text(tile, GIFT_W / 2, 75, GIFT_W - 30, "CLAIM", 18, LIGHT)
+				text(tile, GIFT_W / 2, 69, GIFT_W - 30, "CLAIM", 18, LIGHT)
 			elseif gift.State == "locked" then
-				local bar = ProgressBar.new(tile, 11, 62, GIFT_W - 22, 25, ProgressBar.color("Reward"))
+				local bar = ProgressBar.new(tile, 11, 56, GIFT_W - 22, 25, ProgressBar.color("Reward"))
 				bar.Set(1 - gift.Left / gift.Seconds, Rewards.clock(gift.Left))
 				bars[i] = bar
 			end

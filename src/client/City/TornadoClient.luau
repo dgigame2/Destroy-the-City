@@ -50,6 +50,7 @@ local LevelUpFx = require(script.Parent.LevelUpFx)
 local LevelUpFxConfig = require(Shared.Config.LevelUpFxConfig)
 local LevelUp = require(Shared.Logic.LevelUp)
 local LevelUpScreen = require(script.Parent.LevelUpScreen)
+local EvolveSwitch = require(script.Parent.EvolveSwitch)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Options = require(script.Parent.Parent.Options)
 
@@ -61,6 +62,7 @@ local VisualModels = require(script.Parent.VisualModels)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
 local ViewCone = require(Shared.Logic.ViewCone)
 local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
+local Tornadoes = require(Shared.Tornadoes)
 
 local TornadoClient = {}
 
@@ -134,6 +136,7 @@ type Visual = {
 	EvolveFx: LevelUpFx.Fx?, -- só durante a contração
 	EvolveRatio: number, -- altura antiga / nova
 	EvolveBig: boolean, -- virou outra forma
+	Fast: boolean, -- tem o passe FAST EVOLVE
 	Loading: boolean, -- save ainda não chegou: o 1º nível não é subida
 	Orbits: { Orbit },
 	Dust: ParticleEmitter,
@@ -294,6 +297,7 @@ local function newVisual(own: boolean): Visual
 		EvolveFx = nil,
 		EvolveRatio = 1,
 		EvolveBig = false,
+		Fast = false,
 		Loading = true,
 		Orbits = orbits,
 		Dust = dust,
@@ -642,13 +646,13 @@ end
 local function startEvolve(v: Visual, level: number, skin: unknown)
 	local form = cfg.Forms[Tornado.form(cfg, level)]
 	v.EvolveBig = form ~= v.Form
-	v.EvolveChange = Tornado.evolveSeconds(cfg, v.Level, level) * evolveFx.ChangeAt
+	v.EvolveChange = Tornado.evolveSeconds(cfg, v.Level, level, v.Fast) * evolveFx.ChangeAt
 	v.EvolveAge, v.EvolveSeconds = 0, v.EvolveChange + LevelUpFxConfig.Grow
 	gust(v, true, v.EvolveChange)
 	if v.Own and v.EvolveBig then
 		warmForm(v, form, level, skin, v.EvolveSeconds)
 	end
-	local color = LevelUpFxConfig.Forms[form.Name].Color
+	local color = if v.Fast then evolveFx.Fast.Glow else LevelUpFxConfig.Forms[form.Name].Color
 	flash(v, Color3.fromRGB(color[1], color[2], color[3]), 1, LevelUpFxConfig.Glow, v.EvolveChange)
 	v.EvolveFx = LevelUpFx.start(
 		v.Root,
@@ -778,8 +782,7 @@ end
 
 local function update(dt: number)
 	for player, v in visuals do
-		-- fwjelaa-ignore: findfirstchild-chain (resultado guardado e conferido abaixo)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local root = Tornadoes.root(player)
 		if player.Parent == nil then
 			v.Root:Destroy()
 			visuals[player] = nil
@@ -793,6 +796,7 @@ local function update(dt: number)
 		local saved = player:GetAttribute("TornadoLevel") :: number?
 		local level = saved or 1
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		v.Fast = player:GetAttribute("FastEvolve") == true
 		updateLevel(v, level, rebirths, dt, player:GetAttribute(TornadoSkinConfig.Attribute))
 		v.Loading = saved == nil
 		-- meia largura desenhada (formas gordas passam do raio do jogo); o PullFx lê para não ficar miúdo
@@ -834,7 +838,15 @@ local function update(dt: number)
 				local speed = velocity / math.max(Tornado.walkSpeed(cfg, level, rebirths), 1)
 				TornadoVfx.update(v.Vfx, v.Model, base, v.Angle, dt, speed.X, speed.Z, v.CameraClose)
 				if v.Ground then
-					GroundFx.update(v.Ground, v.Root.CFrame, dt, speed.X, speed.Z, v.CameraClose, player.Character)
+					GroundFx.update(
+						v.Ground,
+						v.Root.CFrame,
+						dt,
+						speed.X,
+						speed.Z,
+						v.CameraClose,
+						Tornadoes.character(player)
+					)
 				end
 			else
 				v.Model:PivotTo(base * CFrame.Angles(0, v.Angle, 0))
@@ -1215,48 +1227,76 @@ local function buildHud()
 	local skipBox = Instance.new("Frame")
 	skipBox.Name = "SkipEvolveBox"
 	skipBox.BackgroundTransparency = 1
+	local small = UserInputService.TouchEnabled -- celular: a mesma faixa do PC, embaixo das ofertas (28/12)
 	skipBox.Size = UDim2.fromOffset(PackBanner.W, PackBanner.H)
 	skipBox.Parent = gui
 	local skipScale = Instance.new("UIScale")
 	skipScale.Parent = skipBox
+	local switch = EvolveSwitch.new(gui)
+	-- celular: AUTO ao lado do TOP e o SKIP embaixo das ofertas (ou no lugar delas, se já foram compradas)
+	local function placeColumn()
+		local screen = (gui.Parent :: Instance):FindFirstChild("QuestHud")
+		local quests = screen and screen:FindFirstChild("Panel")
+		if not (quests and quests:IsA("GuiObject")) or quests.AbsoluteSize.X <= 0 then
+			return
+		end
+		local at, area = quests.AbsolutePosition - gui.AbsolutePosition, quests.AbsoluteSize
+		local k = area.X / quests.Size.X.Offset
+		local grid = UiConfig.LowPoly
+		-- antes do 1º rebirth não há TOP: o AUTO encosta na borda
+		local x = if quests.Visible then at.X - grid.GridStep * k else at.X + area.X - grid.Cell * k
+		switch.Scale.Scale = k
+		switch.Root.Position = UDim2.fromOffset(x, at.Y)
+		local starter = (gui.Parent :: Instance):FindFirstChild("StarterHud")
+		local offers = starter and starter:FindFirstChild("StarterButton")
+		-- antes do 1º rebirth a tela das ofertas fica desligada (TutorialConfig.Reveal): o SKIP sobe, sem linha vazia
+		local shown = starter and starter:IsA("ScreenGui") and starter.Enabled
+		local rows = if shown and offers and offers:IsA("GuiObject") and offers.Visible then PackBanner.SquareH else 0
+		local skipK = hud.SkipTouch * grid.Cell * k / PackBanner.W
+		skipScale.Scale = skipK
+		skipBox.Position = UDim2.fromOffset(
+			at.X + area.X - PackBanner.W * skipK,
+			at.Y + area.Y + rows * k + 3 * UiConfig.StarterHud.TouchGap
+		)
+	end
 	local function placeSkip()
-		local touch = UserInputService.TouchEnabled
+		if small then
+			placeColumn()
+			return
+		end
 		local origin, area = gui.AbsolutePosition, gui.AbsoluteSize
 		local barAt, barSize = holder.AbsolutePosition - origin, holder.AbsoluteSize
 		if area.X <= 0 or barSize.X <= 0 then
 			return
 		end
 		local screens = gui.Parent
-		if not touch then -- o STARTER PACK usa esta escala: painel de XP, limitada pelo vão entre a carteira e a barra
-			local wallet = screens and screens:FindFirstChild("WindObjects")
-			wallet = wallet and wallet:FindFirstChild("Currencies")
-			local left = if wallet and wallet:IsA("GuiObject")
-				then wallet.AbsolutePosition.X + wallet.AbsoluteSize.X - origin.X
-				else 0
-			local reference = math.max(
-				0.1,
-				math.min(barSize.X / XW * uncut * 1.5 * UiConfig.Shrink.Shop, (barAt.X - left - 2 * UiConfig.Gap) / 152)
-			)
-			if skipBox:GetAttribute("StarterReferenceScale") ~= reference then
-				skipBox:SetAttribute("StarterReferenceScale", reference)
-			end
+		-- o STARTER PACK usa esta escala: painel de XP, limitada pelo vão entre a carteira e a barra
+		local wallet = screens and screens:FindFirstChild("WindObjects")
+		wallet = wallet and wallet:FindFirstChild("Currencies")
+		local walletEnd = if wallet and wallet:IsA("GuiObject")
+			then wallet.AbsolutePosition.X + wallet.AbsoluteSize.X - origin.X
+			else 0
+		local room = barAt.X - walletEnd - 2 * UiConfig.Gap
+		local reference = math.max(0.1, math.min(barSize.X / XW * uncut * 1.5 * UiConfig.Shrink.Shop, room / 152))
+		if skipBox:GetAttribute("StarterReferenceScale") ~= reference then
+			skipBox:SetAttribute("StarterReferenceScale", reference)
 		end
-		-- vão: do EVOLVE (celular) ou da barra (PC) até QUESTS/TOP
+		-- AUTO/FAST EVOLVE: no mesmo vão, encostados na barra
+		local fit =
+			math.max(0.1, math.min(barSize.X / XW * uncut * UiConfig.EvolveSwitch.PcScale, room / switch.Size.X))
+		switch.Scale.Scale = fit
+		switch.Root.Position = UDim2.fromOffset(barAt.X - UiConfig.Gap - switch.Size.X * fit, barAt.Y + 4)
+		-- SKIP: vão da barra até o TOP
 		local gap = UiConfig.Gap
 		local left = barAt.X + barSize.X + gap
 		local top = barAt.Y
-		if touch then
-			local at, size = HudFx.rest(actionHit)
-			left = at.X - origin.X + size.X + gap
-			top = barAt.Y + barSize.Y + 2
-		end
 		local right = area.X - gap
 		local quests = screens and screens:FindFirstChild("QuestHud")
 		quests = quests and quests:FindFirstChild("Panel")
 		if quests and quests:IsA("GuiObject") and quests.AbsoluteSize.X > 0 then
 			right = quests.AbsolutePosition.X - origin.X - gap
 		end
-		local want = if touch then hud.SkipTouch else barSize.X / XW * uncut * hud.SkipPc
+		local want = barSize.X / XW * uncut * hud.SkipPc
 		local k = math.max(0.1, math.min(want, (right - left) / PackBanner.W))
 		skipScale.Scale = k
 		skipBox.Position = UDim2.fromOffset(left, top)
@@ -1264,17 +1304,18 @@ local function buildHud()
 	for _, property in { "AbsolutePosition", "AbsoluteSize" } do
 		holder:GetPropertyChangedSignal(property):Connect(placeSkip)
 	end
-	actionHit:GetPropertyChangedSignal("Size"):Connect(placeSkip)
 	Style.onResize(gui, placeSkip)
-	task.spawn(function() -- QUESTS e a carteira são de outros scripts: espera aparecerem e segue o tamanho deles
+	task.spawn(function() -- o TOP e a carteira são de outros scripts: espera aparecerem e segue o tamanho deles
 		local screens = localPlayer:WaitForChild("PlayerGui")
-		for screen, child in { QuestHud = "Panel", WindObjects = "Currencies" } do
+		for screen, child in { QuestHud = "Panel", WindObjects = "Currencies", StarterHud = "StarterButton" } do
 			task.spawn(function()
 				local found = screens:WaitForChild(screen, 30)
 				local target = found and found:WaitForChild(child, 30)
 				if target and target:IsA("GuiObject") then
+					found:GetPropertyChangedSignal("Enabled"):Connect(placeSkip)
 					target:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeSkip)
 					target:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeSkip)
+					target:GetPropertyChangedSignal("Visible"):Connect(placeSkip)
 					placeSkip()
 				end
 			end)
@@ -1282,7 +1323,7 @@ local function buildHud()
 	end)
 	placeSkip()
 	local defaultSkipIcon = UiConfig.FormIcons.Tornado
-	local skip = PackBanner.new(skipBox, "SkipEvolve", "top", defaultSkipIcon, "SKIP\nLVL", false, function()
+	local skip = PackBanner.new(skipBox, "SkipEvolve", "skip", defaultSkipIcon, "SKIP\nLVL", false, function()
 		if skipProduct and skipProduct.ProductId ~= 0 then
 			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
 		else
@@ -1290,6 +1331,7 @@ local function buildHud()
 		end
 	end)
 	skip.Title.TextSize = 38 -- palavras curtas: cabem maiores que as dos packs
+	HudFx.beat(skip.Button, skip.Title)
 	local skipHit, skipIcon, skipPrice = skip.Row, skip.Icon, skip.Price
 	skipHit.Visible = false
 	local priceTint = skip.Pill:FindFirstChildWhichIsA("UIGradient", true) :: UIGradient
@@ -1397,22 +1439,22 @@ local function buildHud()
 	closeText.ZIndex = 23
 	closeHit.Parent = window
 	-- o prêmio em destaque (ícone grande e nome) e os ganhos numa linha de fichas, quase sem texto
-	local hero = Style.art("Hero", "", UDim2.fromOffset(170, 170), 22)
+	local hero = Style.art("Hero", "", UDim2.fromOffset(156, 156), 22)
 	hero.AnchorPoint = Vector2.new(0.5, 0)
-	hero.Position = UDim2.new(0.5, 0, 0, 80)
+	hero.Position = UDim2.new(0.5, 0, 0, 76)
 	hero.ScaleType = Enum.ScaleType.Fit
 	hero.Parent = window
-	local prize = Style.heavy("Prize", "", 30)
+	local prize = Style.heavy("Prize", "", 34)
 	prize.TextColor3 = Color3.fromRGB(255, 228, 90)
-	prize.Position = UDim2.fromOffset(18, 254)
-	prize.Size = UDim2.fromOffset(W - 36, 36)
+	prize.Position = UDim2.fromOffset(18, 232)
+	prize.Size = UDim2.fromOffset(W - 36, 40)
 	prize.ZIndex = 22
 	prize.Parent = window
 	local strip = Instance.new("Frame")
 	strip.Name = "Gains"
 	strip.BackgroundTransparency = 1
-	strip.Position = UDim2.fromOffset(14, 298)
-	strip.Size = UDim2.fromOffset(W - 28, 128)
+	strip.Position = UDim2.fromOffset(14, 280)
+	strip.Size = UDim2.fromOffset(W - 28, 154)
 	strip.ZIndex = 21
 	strip.Parent = window
 	local order = Instance.new("UIListLayout")
@@ -1421,31 +1463,38 @@ local function buildHud()
 	order.SortOrder = Enum.SortOrder.LayoutOrder
 	order.Padding = UDim.new(0, 6)
 	order.Parent = strip
-	local function chip(index: number, theme: string, image: string)
-		local frame = Style.block("Gain" .. index, theme, UDim2.fromOffset(98, 128), 21, 14) -- 98: cabem as 5 fichas na linha
+	local function chip(index: number, theme: string, image: string, caption: string)
+		local frame = Style.block("Gain" .. index, theme, UDim2.fromOffset(116, 154), 21, 14) -- 116: cabem as 6 fichas na linha
 		frame.LayoutOrder = index
 		frame.Parent = strip
 		local icon = Style.art("Icon", image, UDim2.fromOffset(72, 72), 22)
 		icon.AnchorPoint = Vector2.new(0.5, 0)
-		icon.Position = UDim2.new(0.5, 0, 0, 8)
+		icon.Position = UDim2.new(0.5, 0, 0, 6)
 		icon.Parent = frame
-		local value = Style.heavy("Value", "", 28)
-		value.Position = UDim2.fromOffset(3, 82)
-		value.Size = UDim2.new(1, -6, 0, 38)
+		local value = Style.heavy("Value", "", 34)
+		value.Position = UDim2.fromOffset(5, 78)
+		value.Size = UDim2.new(1, -10, 0, 38)
 		value.TextScaled = true
 		value.ZIndex = 23
 		value.Parent = frame
-		return { Frame = frame, Value = value }
+		local what = Style.heavy("What", caption, 20)
+		what.Position = UDim2.fromOffset(5, 117)
+		what.Size = UDim2.new(1, -10, 0, 24)
+		what.TextScaled = true
+		what.ZIndex = 23
+		what.Parent = frame
+		return { Frame = frame, Value = value, Icon = icon }
 	end
-	local xpChip = chip(1, "cyan", UiConfig.Icons.XpBoost)
-	local damageChip = chip(2, "red", UiConfig.HudArt.SkillIcon)
-	local levelChip = chip(3, "green", UiConfig.Icons.Star)
-	local gearChip = chip(4, "gray", WindConfig.Art.GearIcon)
-	local scrapChip = chip(5, "orange", WindConfig.Art.ScrapIcon)
-	local reset = Style.heavy("Reset", "BACK TO LEVEL 1", 20)
-	reset.TextColor3 = Color3.fromRGB(200, 200, 215)
-	reset.Position = UDim2.fromOffset(18, 438)
-	reset.Size = UDim2.fromOffset(W - 36, 24)
+	local xpChip = chip(1, "cyan", UiConfig.Icons.XpBoost, "XP")
+	local damageChip = chip(2, "red", UiConfig.HudArt.SkillIcon, "DAMAGE")
+	local levelChip = chip(3, "green", UiConfig.Icons.Star, "MAX LVL")
+	local gearChip = chip(4, "gray", WindConfig.Art.GearIcon, "GEARS")
+	local crateChip = chip(5, "orange", "", "CRATE") -- a caixa que este rebirth abre
+	local slotChip = chip(6, "cyan", MonetizationConfig.Icons.SlotPlus, "SLOT")
+	local reset = Style.heavy("Reset", "", 24)
+	reset.TextColor3 = Color3.new(1, 1, 1)
+	reset.Position = UDim2.fromOffset(18, 440)
+	reset.Size = UDim2.fromOffset(W - 36, 28)
 	reset.ZIndex = 21
 	reset.Parent = window
 	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(380, 72), 36)
@@ -1473,7 +1522,7 @@ local function buildHud()
 			rebirths,
 			rebirths + 1,
 			OnboardingConfig.FirstRebirthScrap,
-			OnboardingConfig.SecondRebirthGears
+			OnboardingConfig.FirstRebirthGears
 		)
 		local multiplier = (localPlayer:GetAttribute("PerkGears") :: number?) or 1
 		return coachingGears
@@ -1490,30 +1539,33 @@ local function buildHud()
 			end
 		end
 		local gain = gearsGain()
-		local opensObjects = r + 1 == WindConfig.UnlockRebirths
 		hero.Image = (if unlocked then UiConfig.FormIcons[unlocked] else nil) or UiConfig.Icons.Rebirth
 		local names = {}
 		if unlocked then
 			table.insert(names, string.upper(unlocked))
 		end
-		if opensObjects then
-			table.insert(names, "MORE OBJECTS") -- o 1º já veio no nível 5
-		end
 		prize.Text = if #names > 0 then `NEW: {table.concat(names, " + ")}!` else `REBIRTH {r + 1}`
 		xpChip.Value.Text = `{Tornado.xpBonusText(cfg, r + 1)}x`
 		damageChip.Value.Text = string.format("%.1fx", 1 + cfg.Rebirth.DamageBonus * (r + 1))
-		levelChip.Value.Text = if r + 1 >= Tornado.maxRebirths(cfg) then "NO LIMIT" else `LV {toMax}`
+		levelChip.Value.Text = if r + 1 >= Tornado.maxRebirths(cfg) then "NO LIMIT" else tostring(toMax)
 		gearChip.Value.Text = `+{gain}`
 		gearChip.Frame.Visible = gain > 0
-		-- o Scrap que o servidor vai dar neste rebirth (mesma conta)
-		local scrap =
-			Onboarding.rebirthReward(r, r + 1, OnboardingConfig.FirstRebirthScrap, OnboardingConfig.SecondRebirthGears)
-		scrapChip.Value.Text = `+{scrap}`
-		scrapChip.Frame.Visible = scrap > 0
+		local crate: Wind.Crate? = nil
+		for i, item in WindConfig.Crates do
+			if i > 1 and item.Rebirth == r + 1 then -- a 1ª abre no nível 5
+				crate = item :: any
+			end
+		end
+		crateChip.Icon.Image = if crate then crate.Icon else ""
+		crateChip.Value.Text = if Wind.rebirthCrate(WindConfig :: any, r + 1) then "1 FREE" else "NEW"
+		crateChip.Frame.Visible = crate ~= nil
+		slotChip.Value.Text = "+1"
+		slotChip.Frame.Visible = r + 1 == WindConfig.SecondSlotRebirth
+		reset.Text = `YOU START AT LVL {Tornado.returnLevel(cfg, r + 1)}`
 		local altura = H
 		local area = gui.AbsoluteSize
 		local full = math.min(1, (area.X - 16) / W, (area.Y - 16) / altura)
-		panel.Fit(Style.compact(full, UiConfig.WindowFloor))
+		panel.Fit(math.min(full, math.max(area.X * menu.Span / W, UiConfig.WindowFloor)))
 		window.Size = UDim2.fromOffset(W, altura)
 	end
 
@@ -1550,6 +1602,13 @@ local function buildHud()
 		ask(Remotes.Names.Functions.Rebirth)
 	end)
 
+	-- Janela OBJECTS/CRATES aberta (fica fora do Menu): a evolução espera
+	local function windowOpen(): boolean
+		local objectsGui = localPlayer.PlayerGui:FindFirstChild("WindObjects")
+		local objects = objectsGui and objectsGui:FindFirstChild("Objects")
+		return objects ~= nil and objects:IsA("GuiObject") and objects.Visible
+	end
+
 	-- Botão logo abaixo da barra: EVOLVE (sobe os níveis pagos) ou, no máximo, REBIRTH! (abre a janela). Tecla R.
 	local function act()
 		local level, xp, rebirths = progress()
@@ -1571,6 +1630,35 @@ local function buildHud()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and Options.matches("Rebirth", input) then
 			task.spawn(act)
+		end
+	end)
+
+	-- AUTO EVOLVE (Settings): barra cheia por AutoSeconds com a tela livre = o mesmo pedido do botão. O rebirth nunca é sozinho.
+	task.spawn(function()
+		local full = 0
+		while gui.Parent do
+			local step = task.wait(0.1)
+			local level, xp, rebirths = progress()
+			local fast = localPlayer:GetAttribute("FastEvolve") == true
+			if
+				not Options.get().AutoEvolve
+				or not Tornado.canEvolve(cfg, level, xp, rebirths)
+				or ((localPlayer:GetAttribute("Hp") :: number?) or 1) <= 0
+			then
+				full = 0
+			elseif
+				localPlayer:GetAttribute("LevelUpHold") ~= true
+				and Menu.current() == nil
+				and not GuiService.MenuIsOpen
+				and not window.Visible
+				and not windowOpen()
+			then
+				full += step
+				if (fast or full >= evolveFx.AutoSeconds) and not asking then
+					full = 0
+					ask(Remotes.Names.Functions.Evolve)
+				end
+			end
 		end
 	end)
 
@@ -1703,6 +1791,9 @@ function TornadoClient.init()
 		watch(player)
 	end
 	Players.PlayerAdded:Connect(watch)
+	Tornadoes.watchBots(function(bot)
+		onCharacter(bot, bot :: any)
+	end)
 	local function redraw()
 		for player, v in visuals do
 			if v.Level > 0 then

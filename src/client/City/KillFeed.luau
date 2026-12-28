@@ -63,12 +63,17 @@ function KillFeed.init()
 			top = math.max(top, strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y + 6)
 		end
 		column.Position = UDim2.new(0.5, 0, 0, top)
-		-- largura máxima: nunca chega na seta do QUESTS (nem no resto da direita); o texto passa de "..." quando não cabe
+		-- largura máxima: nunca chega no botão TOP (nem no resto da direita); o texto passa de "..." quando não cabe
 		local arrow = playerGui:FindFirstChild("QuestHud")
-		local toggle = arrow and arrow:FindFirstChild("Toggle", true)
+		local toggle = arrow and arrow:FindFirstChild("Top", true)
 		local limit = gui.AbsoluteSize.X
 		if toggle and toggle:IsA("GuiObject") and toggle.Visible then
 			limit = toggle.AbsolutePosition.X - gui.AbsolutePosition.X
+		end
+		local auto = hud and hud:FindFirstChild("EvolveSwitch") -- celular: à esquerda do TOP
+		if auto and auto:IsA("GuiObject") and auto.Visible then
+			local x = auto.AbsolutePosition.X - gui.AbsolutePosition.X
+			limit = if x > gui.AbsoluteSize.X / 2 then math.min(limit, x) else limit
 		end
 		maxWidth = math.max(math.min(2 * (limit - gui.AbsoluteSize.X / 2) - look.Margin * 2, look.MaxW), look.MinW)
 		for _, constraint in column:GetDescendants() do

@@ -412,6 +412,10 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 	local colorBefore, colorAfter = WHITE, WHITE
 	local imageBefore, imageAfter = "", ""
 
+	-- passe FAST EVOLVE: a entrada inteira na metade do tempo
+	local function pace(): number
+		return if Players.LocalPlayer:GetAttribute("FastEvolve") then TornadoConfig.Evolve.Fast.Scale else 1
+	end
 	local function tween(
 		object: Instance,
 		seconds: number,
@@ -419,14 +423,20 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 		goal: { [string]: any },
 		style: Enum.EasingStyle?
 	)
-		local info =
-			TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, math.max(at, 0))
+		local info = TweenInfo.new(
+			seconds * pace(),
+			style or Enum.EasingStyle.Quad,
+			Enum.EasingDirection.Out,
+			0,
+			false,
+			math.max(at, 0) * pace()
+		)
 		local item = TweenService:Create(object, info, goal)
 		item:Play()
 		table.insert(playing, item)
 	end
 	local function later(at: number, run: () -> ())
-		table.insert(timers, task.delay(at, run))
+		table.insert(timers, task.delay(at * pace(), run))
 	end
 	local function stopIntro()
 		for _, item in playing do
@@ -714,7 +724,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 			else
 				playIntro()
 			end
-			task.delay((if still then 0 else look.Stage.Charge + intro.Skip) + look.Hold, close, mine)
+			task.delay((if still then 0 else look.Stage.Charge + intro.Skip) * pace() + look.Hold, close, mine)
 		end)
 	end
 end

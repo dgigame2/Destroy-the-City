@@ -18,6 +18,7 @@ return table.freeze({
 		PullKey = "HOLD %s", -- controle, ou outra tecla escolhida no Settings
 		Release = "RELEASE",
 		PullTouch = "HOLD",
+		PullRemind = "YOU CAN HOLD TO PULL", -- lembrete (28/12): só o texto, sem seta nem foco
 		SkillKey = "PRESS %s!",
 		SkillTouch = "TAP!",
 		EvolveTouch = "TAP!",
@@ -33,6 +34,7 @@ return table.freeze({
 		Equip = "%s TO EQUIP",
 		Crates = "%s CRATES",
 		Buy = "%s: FIRST CRATE!",
+		Index = "%s INDEX",
 		See = "", -- só a seta: o botão já diz o que faz e o prêmio fica à vista
 		Inventory = "%s INVENTORY",
 		EquipNow = "%s EQUIP!",
@@ -49,12 +51,10 @@ return table.freeze({
 		NewCrateBuy = "%s BUY 1!",
 		NewCrateSeconds = 8, -- per navigation step, at most three steps
 		NewCrateCooldown = 30, -- avoid another crate hint immediately after dismissing one
-		QuestsDelay = 40, -- segundos jogando, depois do objeto, antes de a seta falar de quests
-		Quests = "%s QUESTS",
-		QuestList = "WIN PRIZES!",
-		QuestListSeconds = 5,
-		QuestReady = "QUEST DONE!",
-		Collect = "%s TO COLLECT",
+		TouchArrowOnly = table.freeze({ EquipNow = true, EquipForUpgrade = true, Buy = true }), -- celular: só seta e contorno
+		LeftMenu = table.freeze({ Index = true, Objects = true, Equip = true, Gears = true, NewCrate = true }), -- alvos no menu da esquerda
+		RewardsQuiet = 6, -- segundos sem passo na tela para a janela REWARDS abrir sozinha depois do tutorial
+		RewardsWait = 240, -- e no máximo isto
 		Timeout = 20, -- segundos em cada passo antes de sair da frente
 		Again = table.freeze({ Equip = 40, EquipNow = 8, ObjectSkill = 20 }), -- estes voltam depois de tantos segundos, até equipar
 	}),
@@ -62,6 +62,8 @@ return table.freeze({
 	NoteSeconds = 2.5,
 	-- ataque de clique (PULL) tem nível mínimo; a dica de skill exige contato contínuo
 	PullLevel = 1, -- 27/12: o PULL vem antes da skill
+	-- sem usar o PULL por Every segundos: um texto aparece por Seconds, até Uses usos nesta sessão (só antes do 1º rebirth)
+	PullRemind = table.freeze({ Every = 45, Seconds = 7, Uses = 3 }),
 	PullReach = 2.5, -- a dica do PULL só começa com um alvo quebrável a até tantos raios (ele alcança isso)
 	HitSeconds = 1.5, -- construção perto levando dano há até tantos segundos = o jogador está quebrando algo
 	SkillContactSeconds = 1,
@@ -131,9 +133,10 @@ return table.freeze({
 	Reveal = table.freeze({
 		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- SETTINGS, REWARDS, SHOP e FREE SKIN
 		table.freeze({ Key = "Sprint", Level = 4, At = 0, Gui = "SprintHud" }), -- pedido 23/12: já no nível 4
-		table.freeze({ Key = "Index", Level = REBIRTH, At = 0, Gui = "MenuButtons", Child = "INDEX" }),
 		table.freeze({ Key = "Objects", Level = 5, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- 27/12: nível do objeto de graça (WindConfig.Gift); o local fica à vista
-		table.freeze({ Key = "Quests", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
+		-- Wait = atributo do jogador que também precisa valer (até o 1º rebirth): INDEX só depois do passo dos objetos
+		table.freeze({ Key = "Index", Level = 5, At = 0, Gui = "MenuButtons", Child = "INDEX", Wait = "IndexOpen" }),
+		table.freeze({ Key = "Top", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
 		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth
 	}),
@@ -172,6 +175,7 @@ return table.freeze({
 			table.freeze({ Gui = "MenuButtons", Child = "SHOP" }),
 			table.freeze({ Gui = "MenuButtons", Child = "FreeSkin" }),
 			table.freeze({ Gui = "TornadoHud", Child = "SkipEvolveBox" }),
+			table.freeze({ Gui = "TornadoHud", Child = "EvolveSwitch" }),
 			table.freeze({ Gui = "StarterHud", Child = "StarterButton" }),
 			table.freeze({ Gui = "QuestHud", Child = "Panel" }),
 			table.freeze({ Gui = "WindObjects", Child = "Region" }),

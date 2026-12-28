@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Gifts = require(Shared.Logic.Gifts)
 local RateLimit = require(Shared.Logic.RateLimit)
+local Wind = require(Shared.Logic.Wind)
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local WindConfig = require(Shared.Config.WindConfig)
@@ -69,9 +70,9 @@ local function check(player: Player, target: Player, key: string, pass: any, ite
 	local owned = perks ~= nil and Gifts.owned(perks, kind, item.Grant.Id, item.Grant.Amount)
 	if kind == "Scrap" then -- Scrap compra caixa sorteada: vale a regra de quem paga e de quem recebe
 		return owned,
-			rebirths(target) < WindConfig.UnlockRebirths or PaidRandom.restricted(target) or PaidRandom.restricted(
-				player
-			)
+			not Wind.unlocked(WindConfig :: any, (target:GetAttribute("ObjectRank") :: number?) or 0)
+				or PaidRandom.restricted(target)
+				or PaidRandom.restricted(player)
 	end
 	return owned, kind == "Gears" and rebirths(target) < WindConfig.GearsUnlock
 end

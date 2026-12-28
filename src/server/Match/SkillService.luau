@@ -17,6 +17,7 @@ local SkillConfig = require(Shared.Config.SkillConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
+local Tornadoes = require(Shared.Tornadoes)
 
 local OrbService = require(script.Parent.OrbService)
 local PvpService = require(script.Parent.PvpService)
@@ -63,7 +64,7 @@ end
 -- Tornados (menos quem usou) dentro do círculo.
 local function victims(a: Active, x: number, z: number, r: number): { { Player: Player, X: number, Z: number } }
 	local list = {}
-	for _, other in Players:GetPlayers() do
+	for _, other in Tornadoes.list() do
 		if other ~= a.Player and PvpService.alive(other) then
 			local p = (PvpService.rootOf(other) :: BasePart).Position
 			if Vector2.new(p.X - x, p.Z - z).Magnitude <= r then

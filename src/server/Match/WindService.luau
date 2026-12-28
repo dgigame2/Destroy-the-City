@@ -88,9 +88,13 @@ local function nameOf(id: string): string
 	return if object then object.Name else id
 end
 
--- Objetos abertos para este jogador (WindConfig.UnlockRebirths)?
+-- Objetos abertos para este jogador (nível 5 ou rebirth: Wind.open)?
+local function rankOf(player: Player): number -- Wind.rank, publicado pelo PlayerData
+	return (player:GetAttribute("ObjectRank") :: number?) or 0
+end
+
 local function unlocked(player: Player): boolean
-	return Wind.unlocked(cfg, (player:GetAttribute("Rebirths") :: number?) or 0)
+	return Wind.unlocked(cfg, rankOf(player))
 end
 
 -- Recalcula os atributos dos buffs fixos (chamado quando a coleção/equipados ou os rebirths mudam).
@@ -256,7 +260,7 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 	end
 	local template = CityService.templateOf(id)
 	if template then
-		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local rebirths = rankOf(player)
 		local result, got = Wind.onKill(cfg, w, template, rng:NextNumber() / perk(player, "PerkDrop"), rebirths)
 		if result and got then
 			announce(player, got, result)
@@ -264,7 +268,7 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 		end
 	end
 	do -- mérito: caminho sem sorte nem compra para os objetos só de caixa (vale para quem a política bloqueia)
-		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
+		local rebirths = rankOf(player)
 		local meritId, result = Wind.merit(cfg, w, info.Class, rebirths)
 		if meritId and result then
 			announce(player, meritId, result)
@@ -409,7 +413,7 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 		return false, "Try again"
 	end
 	if not unlocked(player) then
-		return false, `Unlocks at Rebirth {cfg.UnlockRebirths}`
+		return false, `Unlocks at level {cfg.Gift.Level}`
 	end
 	if PaidRandom.cratesBlocked(player) then
 		return false, WindConfig.CrateBlocked -- política do Roblox: conta restrita com Scrap de Robux
@@ -418,7 +422,7 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	for i = 1, cfg.BuyMany do
 		rolls[i] = math.random()
 	end
-	local ok, result = Wind.openCrates(cfg, w, id, count, rolls, (player:GetAttribute("Rebirths") :: number?) or 0)
+	local ok, result = Wind.openCrates(cfg, w, id, count, rolls, rankOf(player))
 	if ok then
 		PlayerData.publishWind(player)
 		task.spawn(PlayerData.save, player)
@@ -435,17 +439,13 @@ local function setAutoCrate(player: Player, id: string?)
 	player:SetAttribute("AutoCrate", id)
 end
 
-local function rebirthsOf(player: Player): number
-	return (player:GetAttribute("Rebirths") :: number?) or 0
-end
-
 -- Um lote por vez (1 ou BuyMany) de cada jogador com o AUTO ligado; sem Scrap para o lote, espera juntar. Sem save aqui: o autosave (30 s) grava Scrap e objeto juntos.
 local function autoOpen(player: Player, id: string)
 	local w = PlayerData.wind(player)
 	if w == nil then
 		return
 	end
-	local rebirths = rebirthsOf(player)
+	local rebirths = rankOf(player)
 	local state = if PerkService.hasPass(player, "AutoCrate") then Wind.autoCrateState(cfg, w, id, rebirths) else "stop"
 	if state == "open" then
 		local rolls = {}
@@ -493,7 +493,7 @@ local function autoCrate(player: Player, id: unknown, amount: unknown): (boolean
 	if PaidRandom.cratesBlocked(player) then
 		return false, WindConfig.CrateBlocked
 	end
-	local state = Wind.autoCrateState(cfg, w, id, rebirthsOf(player))
+	local state = Wind.autoCrateState(cfg, w, id, rankOf(player))
 	if state == "stop" then
 		return false, "Crate locked"
 	end
@@ -508,8 +508,8 @@ local function equip(player: Player, id: unknown): (boolean, string)
 	if w == nil or type(id) ~= "string" or not allowed(player) then
 		return false, "Try again"
 	end
-	if not Wind.usable(cfg, id, rebirthsOf(player)) then
-		return false, "Unlocks at Rebirth 1"
+	if not Wind.usable(cfg, id, rankOf(player)) then
+		return false, `Unlocks at level {cfg.Gift.Level}`
 	end
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 	local previousIncome = Wind.activeIncome(w, cfg, level)
@@ -544,7 +544,7 @@ local function useSkill(player: Player, dx: unknown, dz: unknown): (boolean, (nu
 	local buff = id and Wind.activeBuff(cfg, id)
 	local r = rt(player)
 	local now = os.clock()
-	if id == nil or buff == nil or not Wind.usable(cfg, id, rebirthsOf(player)) or now < r.NextSkill then
+	if id == nil or buff == nil or not Wind.usable(cfg, id, rankOf(player)) or now < r.NextSkill then
 		return false, nil
 	end
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
@@ -584,13 +584,19 @@ local function useSkill(player: Player, dx: unknown, dz: unknown): (boolean, (nu
 		radius * (buff.Radius or 1),
 		targets
 	)
-	PlayerData.markOnboarding(player, "ObjectSkill")
+	if PlayerData.markOnboarding(player, "ObjectSkill") then
+		PlayerData.publishWind(player) -- o passo a passo do nível 5 segue para o INDEX
+	end
 	return true, cooldown
 end
 
--- 1º objeto de graça (WindConfig.Gift), jogando e antes do 1º rebirth. Nível e rebirths do save, não dos atributos.
+-- Quem não pode abrir caixa (política do Roblox) recebe o objeto com skill direto, jogando e antes do 1º rebirth. Nível e rebirths do save, não dos atributos.
+local GIFT_DELAY = 2.5
 local function gift(player: Player)
 	local w, entry = PlayerData.wind(player), PlayerData.get(player)
+	if not PaidRandom.cratesBlocked(player) then
+		return
+	end
 	if w and entry and aliveInMatch(player) and Wind.giftDue(cfg, w, entry.Level, entry.Rebirths) then
 		announce(player, cfg.Gift.Id, (Wind.addCopy(cfg, w, cfg.Gift.Id)))
 		PlayerData.publishWind(player)
@@ -710,7 +716,7 @@ local function onPlayer(player: Player)
 		applyBonus(player)
 	end)
 	player:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
-		task.defer(gift, player) -- depois que o PlayerData terminar de gravar o nível
+		task.delay(GIFT_DELAY, gift, player) -- depois do "LEVEL UP!": os dois avisos saem no mesmo lugar
 	end)
 	player:GetAttributeChangedSignal("InMatch"):Connect(function()
 		gift(player)
@@ -732,6 +738,12 @@ local function onPlayer(player: Player)
 end
 
 function WindService.start()
+	-- abriu o INDEX uma vez: a seta do começo do jogo não volta (só esconde uma dica, então basta o aviso do cliente)
+	Remotes.event(Remotes.Names.Events.Track).OnServerEvent:Connect(function(player, name: unknown, detail: unknown)
+		if name == "Menu" and detail == "INDEX" then
+			PlayerData.markOnboarding(player, "Index")
+		end
+	end)
 	Remotes.func(Remotes.Names.Functions.WindCrate).OnServerInvoke = crate
 	Remotes.func(Remotes.Names.Functions.AutoCrate).OnServerInvoke = autoCrate
 	Remotes.func(Remotes.Names.Functions.WindEquip).OnServerInvoke = equip

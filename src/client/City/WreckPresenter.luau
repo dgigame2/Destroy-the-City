@@ -9,7 +9,6 @@
 -- Um único Heartbeat anima desabamentos e pedaços; nada é criado durante a animação além do que vem do pool.
 
 local GuiService = game:GetService("GuiService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -33,6 +32,7 @@ local WhirlpoolConfig = require(Shared.Config.WhirlpoolFxConfig)
 local ElementFxConfig = require(Shared.Config.ElementFxConfig)
 local Templates = require(Shared.Buildings.Templates)
 local Builder = require(Shared.City.Builder)
+local Tornadoes = require(Shared.Tornadoes)
 
 local LodManager = require(script.Parent.LodManager)
 local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
@@ -87,8 +87,8 @@ type Shard = {
 	Size: Vector3,
 	Scale: number,
 }
+export type Tints = { Wall: Color3, Roof: Color3, Glass: Color3? }
 type Tearing = {
-	Model: Model,
 	Root: BasePart,
 	Start: Vector3, -- centro do tornado quando começou
 	Center: Vector3,
@@ -192,6 +192,8 @@ local collapses: { Collapse } = {}
 local flying: { Flying } = {}
 local swallows: { Swallowing } = {}
 local tears: { Tearing } = {}
+-- construções tremendo no lugar; no fim, Tear troca o modelo pelos pedaços (Parts = vagas já guardadas em swallowParts)
+local shakes: { { Model: Model, Start: CFrame, Height: number, Age: number, Parts: number, Tear: () -> number } } = {}
 local holes: { HoleSuck } = {}
 local holeShards: { HoleShard } = {}
 local swallowParts = 0
@@ -367,10 +369,8 @@ end
 -- Tornado vivo mais perto (no plano) de `at`, se estiver a até MaxDistance x raio dele (ou no alcance de um PULL recente).
 local function nearestTornado(at: Vector3): (BasePart?, number)
 	local best, bestRadius, bestRatio = nil, 0, math.huge
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		-- fwjelaa-ignore: findfirstchild-chain (checado no if abaixo)
-		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	for _, player in Tornadoes.list() do
+		local root = Tornadoes.root(player)
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
 			local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
 			local ratio = Vector2.new(root.Position.X - at.X, root.Position.Z - at.Z).Magnitude / radius
@@ -396,35 +396,98 @@ local function countParts(model: Model): number
 	return n
 end
 
--- A construção racha e as próprias peças dela viram os destroços (nada é criado).
-local function startTear(model: Model, root: BasePart, radius: number)
-	local center = root.Position
-	local cf, size = model:GetBoundingBox()
-	local middle, bottom = cf.Position, cf.Position.Y - size.Y / 2
-	local shards: { Shard } = {}
+-- A construção racha em blocos da reserva com as cores dela: parede, telhado (duas águas nas casas) e base. O modelo
+-- some no mesmo instante, atrás da poeira. Devolve quantas peças entraram.
+local function startTear(
+	id: number,
+	model: Model,
+	placement: Placement,
+	root: BasePart,
+	radius: number,
+	tints: Tints?
+): number
+	local main: BasePart? = nil
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
-			local from = part.Position
-			local opened = from + (from - middle) * T.Open
-			local dx, dz = opened.X - center.X, opened.Z - center.Z
-			table.insert(shards, {
-				Part = part,
-				From = from,
-				Opened = opened,
-				R0 = math.sqrt(dx * dx + dz * dz),
-				A0 = math.atan2(dz, dx),
-				Delay = Swallow.delay((from.Y - bottom) / math.max(size.Y, 0.1), math.random(), T),
-				Rotation = part.CFrame.Rotation,
-				Spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * T.Spin,
-				Size = part.Size,
-				Scale = 1,
-			})
+			local size = part.Size
+			if main == nil or size.X * size.Y * size.Z > main.Size.X * main.Size.Y * main.Size.Z then
+				main = part
+			end
 		end
 	end
-	table.insert(
-		tears,
-		{ Model = model, Root = root, Start = center, Center = center, Radius = radius, Age = 0, Shards = shards }
-	)
+	if main == nil then
+		return 0
+	end
+	local size = main.Size
+	local frame = main.CFrame * CFrame.new(0, -size.Y / 2, 0) -- base da construção
+	local colors: Tints = tints or { Wall = main.Color, Roof = main.Color }
+	model:Destroy()
+
+	local center = root.Position
+	local middle = frame.Position + Vector3.yAxis * size.Y / 2
+	local shards: { Shard } = {}
+	local function block(blockSize: Vector3, offset: CFrame, color: Color3)
+		local part = takePiece()
+		part.Size = blockSize
+		part.CFrame = frame * offset
+		part.Color = color
+		part.Transparency = 0
+		part.Parent = folder()
+		local from = part.Position
+		local opened = from + (from - middle) * T.Open
+		local dx, dz = opened.X - center.X, opened.Z - center.Z
+		table.insert(shards, {
+			Part = part,
+			From = from,
+			Opened = opened,
+			R0 = math.sqrt(dx * dx + dz * dz),
+			A0 = math.atan2(dz, dx),
+			Delay = Swallow.delay(offset.Position.Y / size.Y, math.random(), T),
+			Rotation = part.CFrame.Rotation,
+			Spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * T.Spin,
+			Size = blockSize,
+			Scale = 1,
+		})
+	end
+
+	local slab = math.min(size.Y * T.BaseHeight, T.BaseMax)
+	local count = (T.Pieces :: any)[QualityTier.current().Name] - 1 -- a base
+	local wallTop: number
+	if Wreck.family(placement.Template, WreckConfig) == WreckConfig.DefaultFamily then
+		-- casa: duas águas, cumeeira no lado mais comprido
+		wallTop = size.Y * T.WallTop
+		count -= 2
+		local rise = size.Y - wallTop
+		local half = math.min(size.X, size.Z) / 2
+		local slope = math.atan2(rise, half)
+		local turn = if size.X >= size.Z then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
+		for _, side in { -1, 1 } do
+			block(
+				Vector3.new(math.sqrt(half * half + rise * rise), slab, math.max(size.X, size.Z)),
+				CFrame.new(0, wallTop + rise / 2, 0)
+					* turn
+					* CFrame.new(side * half / 2, 0, 0)
+					* CFrame.Angles(0, 0, -side * slope),
+				colors.Roof
+			)
+		end
+	else
+		wallTop = size.Y - slab
+		count -= 1
+		block(Vector3.new(size.X, slab, size.Z), CFrame.new(0, size.Y - slab / 2, 0), colors.Roof)
+	end
+	for _, c in Wreck.chunks(id, size.X * T.Wall, wallTop - slab, size.Z * T.Wall, count) do
+		-- prédio: um andar sim, um não na cor do vidro
+		local glass = colors.Glass ~= nil and c.Floor % 2 == 0
+		block(
+			Vector3.new(c.W, c.H, c.D),
+			CFrame.new(c.X, slab + c.Y, c.Z),
+			if glass then colors.Glass :: Color3 else colors.Wall
+		)
+	end
+	block(Vector3.new(size.X, slab, size.Z), CFrame.new(0, slab / 2, 0), CONCRETE)
+	table.insert(tears, { Root = root, Start = center, Center = center, Radius = radius, Age = 0, Shards = shards })
+	return #shards
 end
 
 -- Todas as peças de todas as construções destroçadas andam num BulkMoveTo só.
@@ -437,8 +500,10 @@ local function stepTears(dt: number)
 		local tear = tears[i]
 		tear.Age += dt
 		local t = tear.Age / T.Seconds
-		if t >= 1 or tear.Model.Parent == nil then
-			tear.Model:Destroy()
+		if t >= 1 then
+			for _, shard in tear.Shards do
+				givePiece(shard.Part)
+			end
 			swallowParts -= #tear.Shards
 			tears[i] = tears[#tears]
 			tears[#tears] = nil
@@ -475,16 +540,16 @@ end
 
 -- Tenta começar a engolir; false = sem tornado perto ou acima dos tetos (quem chamou usa o desabamento).
 -- suck = centro e raio do redemoinho do Maelstrom: engole para esse ponto fixo (no sentido do giro dele) em vez de ir ao tornado.
--- tear = construção (não objeto solto): entra em pedaços.
 local function startSwallow(
 	model: Model,
 	placement: Placement,
 	height: number,
 	limit: number,
 	suck: Suck?,
-	tear: boolean
+	tear: number?, -- id da construção que entra em pedaços
+	tints: Tints?
 ): boolean
-	if #swallows + #tears + #collapses >= limit then
+	if #swallows + #shakes + #tears + #collapses >= limit then
 		return false
 	end
 	local root: BasePart? = nil
@@ -498,18 +563,31 @@ local function startSwallow(
 			return false
 		end
 	end
-	local parts = countParts(model)
+	local parts = if tear and root then (T.Pieces :: any)[QualityTier.current().Name] else countParts(model)
 	if swallowParts + parts > QualityTier.current().SwallowParts then
 		return false
 	end
 	local pivot = model:GetPivot()
 	local center = if root then root.Position else Vector3.new((suck :: Suck).X, placement.Y, (suck :: Suck).Z)
 	local dx, dz = pivot.Position.X - center.X, pivot.Position.Z - center.Z
-	swallowParts += parts
-	if tear and root and parts >= T.MinParts then
-		startTear(model, root, radius)
+	if tear and root then
+		if model:FindFirstChildWhichIsA("BasePart", true) == nil then
+			return false
+		end
+		swallowParts += parts
+		table.insert(shakes, {
+			Model = model,
+			Start = pivot,
+			Height = height,
+			Age = 0,
+			Parts = parts,
+			Tear = function()
+				return startTear(tear, model, placement, root, radius, tints)
+			end,
+		})
 		return true
 	end
+	swallowParts += parts
 	table.insert(swallows, {
 		Model = model,
 		Root = root,
@@ -856,6 +934,22 @@ local function step(dt: number)
 	if #holes > 0 or #holeShards > 0 then
 		stepHoles(dt)
 	end
+	for i = #shakes, 1, -1 do
+		local s = shakes[i]
+		s.Age += dt
+		if s.Age < T.Shake.Seconds and s.Model.Parent ~= nil then
+			local x, z, tilt = Swallow.shake(s.Age, s.Height, T.Shake)
+			s.Model:PivotTo(CFrame.new(x, 0, z) * s.Start * CFrame.Angles(0, 0, math.rad(tilt)))
+		else
+			shakes[i] = shakes[#shakes]
+			shakes[#shakes] = nil
+			swallowParts -= s.Parts
+			if s.Model.Parent ~= nil then
+				s.Model:PivotTo(s.Start)
+				swallowParts += s.Tear()
+			end
+		end
+	end
 	if #tears > 0 then
 		stepTears(dt)
 	end
@@ -959,10 +1053,11 @@ function WreckPresenter.destroy(
 	animate: boolean,
 	leavesWreck: boolean,
 	suck: Suck?, -- caiu na zona do Maelstrom: sugado para o centro dela, sem pilha de blocos nem peças voando
-	hole: BlackHoleTargets.Entry? -- derrubada por um Black Hole (confirmado pelo servidor): vai até o núcleo dele
+	hole: BlackHoleTargets.Entry?, -- derrubada por um Black Hole (confirmado pelo servidor): vai até o núcleo dele
+	tints: Tints? -- cores dos pedaços (a malha leve é uma peça só, com textura)
 )
 	local noDebris = suck ~= nil or hole ~= nil
-	local color = wallColor(model)
+	local color = if tints then tints.Wall else wallColor(model)
 	local pile, pick = nil, nil
 	if leavesWreck and not noDebris then
 		pile, pick = buildWreck(id, placement, color)
@@ -991,7 +1086,8 @@ function WreckPresenter.destroy(
 			height,
 			tier.Collapses,
 			suck,
-			leavesWreck and not GuiService.ReducedMotionEnabled
+			if leavesWreck and not GuiService.ReducedMotionEnabled then id else nil,
+			tints
 		)
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
@@ -1096,6 +1192,7 @@ function WreckPresenter.stats(): { [string]: number }
 	return {
 		Collapses = #collapses,
 		Swallows = #swallows,
+		Shakes = #shakes,
 		Tears = #tears,
 		Holes = #holes,
 		HoleShards = #holeShards,
@@ -1113,6 +1210,7 @@ function WreckPresenter.init()
 			or #flying > 0
 			or #drags > 0
 			or #swallows > 0
+			or #shakes > 0
 			or #tears > 0
 			or #holes > 0
 			or #holeShards > 0

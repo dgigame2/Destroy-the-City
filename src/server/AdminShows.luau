@@ -121,7 +121,7 @@ local function award(player: Player, id: string)
 		end,
 		drop,
 		w.Owned[id] ~= nil,
-		Wind.unlocked(WindConfig :: any, rebirths),
+		Wind.unlocked(WindConfig :: any, (player:GetAttribute("ObjectRank") :: number?) or 0),
 		Wind.gearsUnlocked(WindConfig :: any, rebirths)
 	)
 	local text = ""
