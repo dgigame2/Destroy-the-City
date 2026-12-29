@@ -216,8 +216,8 @@ local passes: { Pass } = {
 		Theme = "offerGold",
 	},
 	{
-		Key = "FastEvolve", -- TornadoConfig.Evolve.Fast; PassId 0 = SOON até o passe existir no site
-		PassId = 0,
+		Key = "FastEvolve", -- TornadoConfig.Evolve.Fast
+		PassId = 2134946352,
 		Price = "99",
 		Name = "FAST EVOLVE",
 		Icon = "rbxassetid://75887777372960", -- UiConfig.FormIcons.Tornado

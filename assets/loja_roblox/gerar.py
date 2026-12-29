@@ -20,6 +20,7 @@ PASSES = {
     "Sprint": ("icons_novos/TurboWind", (120, 236, 236), (0, 128, 168), "", 0.74),
     "VIP": ("icons_novos/crown", (198, 122, 255), (92, 26, 190), "VIP", 0.60),
     "AutoOpen": ("icons_novos/chest", (255, 132, 170), (200, 30, 92), "AUTO", 0.60),
+    "FastEvolve": ("icons_tornado/tornado", (255, 214, 92), (222, 112, 0), "FAST", 0.62),
     "CandySwirl": ("hud/SkinCandySwirl", (255, 160, 214), (206, 40, 128), "", 0.76),
     "GalaxyDragon": ("hud/SkinGalaxyDragon", (168, 112, 255), (40, 16, 108), "", 0.76),
 }
