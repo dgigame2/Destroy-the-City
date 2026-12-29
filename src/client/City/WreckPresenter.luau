@@ -176,6 +176,14 @@ local SUCK_CFG: Swallow.Config = {
 	Direction = if WhirlpoolConfig.SpinSpeed < 0 then -1 else 1,
 }
 local T = WreckConfig.Torn
+local TEAR_CFG: Swallow.Config = {
+	Turns = S.Turns,
+	SpinTurns = S.SpinTurns,
+	Rise = S.Rise,
+	EndScale = S.EndScale,
+	Direction = S.Direction,
+	Ease = T.Ease,
+}
 local P = WreckConfig.Pieces
 local D = PvpConfig.PullDebris
 
@@ -193,7 +201,8 @@ local flying: { Flying } = {}
 local swallows: { Swallowing } = {}
 local tears: { Tearing } = {}
 -- construções tremendo no lugar; no fim, Tear troca o modelo pelos pedaços (Parts = vagas já guardadas em swallowParts)
-local shakes: { { Model: Model, Start: CFrame, Height: number, Age: number, Parts: number, Tear: () -> number } } = {}
+local shakes: { { Model: Model, Root: BasePart, Start: CFrame, Height: number, Age: number, Parts: number, Tear: () -> number } } =
+	{}
 local holes: { HoleSuck } = {}
 local holeShards: { HoleShard } = {}
 local swallowParts = 0
@@ -424,7 +433,8 @@ local function startTear(
 	model:Destroy()
 
 	local center = root.Position
-	local middle = frame.Position + Vector3.yAxis * size.Y / 2
+	local middle = main.Position
+	emitDust(middle, math.clamp(size.Y, 4, 18)) -- esconde a troca do modelo pelos blocos
 	local shards: { Shard } = {}
 	local function block(blockSize: Vector3, offset: CFrame, color: Color3)
 		local part = takePiece()
@@ -453,17 +463,17 @@ local function startTear(
 	local slab = math.min(size.Y * T.BaseHeight, T.BaseMax)
 	local count = (T.Pieces :: any)[QualityTier.current().Name] - 1 -- a base
 	local wallTop: number
-	if Wreck.family(placement.Template, WreckConfig) == WreckConfig.DefaultFamily then
-		-- casa: duas águas, cumeeira no lado mais comprido
+	local ridge = (T.Gables :: any)[placement.Template]
+	if ridge then -- casa: duas águas
 		wallTop = size.Y * T.WallTop
 		count -= 2
 		local rise = size.Y - wallTop
-		local half = math.min(size.X, size.Z) / 2
+		local half = (if ridge == "X" then size.Z else size.X) / 2
 		local slope = math.atan2(rise, half)
-		local turn = if size.X >= size.Z then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
+		local turn = if ridge == "X" then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity
 		for _, side in { -1, 1 } do
 			block(
-				Vector3.new(math.sqrt(half * half + rise * rise), slab, math.max(size.X, size.Z)),
+				Vector3.new(math.sqrt(half * half + rise * rise), slab, if ridge == "X" then size.X else size.Z),
 				CFrame.new(0, wallTop + rise / 2, 0)
 					* turn
 					* CFrame.new(side * half / 2, 0, 0)
@@ -514,7 +524,7 @@ local function stepTears(dt: number)
 			local crack = 1 - math.min(t / T.OpenAt, 1)
 			for _, shard in tear.Shards do
 				local u = Swallow.progress(t, shard.Delay)
-				local dist, angle, rise = Swallow.at(u, shard.R0, shard.A0, tear.Radius, S)
+				local dist, angle, rise = Swallow.at(u, shard.R0, shard.A0, tear.Radius, TEAR_CFG)
 				-- a peça só passa a seguir o tornado depois que larga a construção
 				local center = tear.Start:Lerp(tear.Center, math.min(u * 3, 1))
 				local at = Vector3.new(
@@ -577,6 +587,7 @@ local function startSwallow(
 		swallowParts += parts
 		table.insert(shakes, {
 			Model = model,
+			Root = root,
 			Start = pivot,
 			Height = height,
 			Age = 0,
@@ -937,15 +948,25 @@ local function step(dt: number)
 	for i = #shakes, 1, -1 do
 		local s = shakes[i]
 		s.Age += dt
-		if s.Age < T.Shake.Seconds and s.Model.Parent ~= nil then
-			local x, z, tilt = Swallow.shake(s.Age, s.Height, T.Shake)
-			s.Model:PivotTo(CFrame.new(x, 0, z) * s.Start * CFrame.Angles(0, 0, math.rad(tilt)))
+		if s.Age < T.Shake.Seconds + T.Lift.Seconds and s.Model.Parent ~= nil then
+			local x, z, tilt = Swallow.shake(math.min(s.Age, T.Shake.Seconds), s.Height, T.Shake)
+			local rise, reach, lean = Swallow.lift(s.Age - T.Shake.Seconds, s.Height, T.Lift)
+			local to = (s.Root.Position - s.Start.Position) * Vector3.new(1, 0, 1)
+			local ux, uz = Wreck.fallAxis(to.X, to.Z)
+			local fall = if ux and uz
+				then CFrame.fromAxisAngle(Vector3.new(ux, 0, uz), math.rad(lean))
+				else CFrame.identity
+			s.Model:PivotTo(
+				CFrame.new(s.Start.Position + to * reach + Vector3.new(x, rise, z))
+					* fall
+					* s.Start.Rotation
+					* CFrame.Angles(0, 0, math.rad(tilt))
+			)
 		else
 			shakes[i] = shakes[#shakes]
 			shakes[#shakes] = nil
 			swallowParts -= s.Parts
 			if s.Model.Parent ~= nil then
-				s.Model:PivotTo(s.Start)
 				swallowParts += s.Tear()
 			end
 		end

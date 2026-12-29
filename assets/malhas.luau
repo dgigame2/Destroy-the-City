@@ -7,6 +7,50 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 -- cidade (ReplicatedStorage.Assets): modelos Plane, FoodCart, FruitStand, StopSign, SpeedSign, BumpSign, ControlTower, Hangar, GasStation, Lamp, Doghouse, Fence, Gate, Cottage, Bungalow, CornerStore, House, Townhouse, GableHouse (Villa), Mansion (BigHouse), Grocery/Bakery/FlowerShop (Shop e Cafe), Church, Office, Apartment, FactoryHall, WaterTower, Warehouse, CoolingTower, OilTank, Crane, RedTower, Stadium. Sem a casa verde antiga (BigHouse.glb): sem uso desde 26/11
 local CITY = {
 	M_VortexSwirl = 139852818547297, -- redemoinho da Vortex Slam (assets/blender/build_swirl.py, asset 140144959187218)
+	-- destroços das explosões dos Objetos (assets/blender/ObjectFx/Destrocos.glb, Model 103378791860494)
+	M_DX_Chapa = 137871819185534,
+	M_DX_Torta = 89499131628290,
+	M_DX_Viga = 80764860945783,
+	M_DX_Porca = 81826443137043,
+	M_DX_Pedra = 73731253583883,
+	M_DX_Tabua = 72580289317050,
+	M_DX_Bomba = 97115217574527, -- bomba do Plane (Bomba.glb, Model 103153212198766)
+	-- bonecos dos Objetos (assets/blender/ObjectFx/jogo; Models 127043599590966, 82338380113890 e 88756492789848)
+	M_DX_ATM_corpo = 103946324824503,
+	M_DX_Alvo = 106593239625457,
+	M_DX_BabyDragon_corpo = 129659587152269, -- com ossos: Model 100557246208888 (assets/blender/DragaoRoxo/jogo/Dragao.glb)
+	M_DX_BankVault_corpo = 89629916180611,
+	M_DX_BankVault_porta = 121808181842802,
+	M_DX_BankVault_volante = 98415044765035,
+	M_DX_Carga = 139020403086003,
+	M_DX_CargoShip_corpo = 84074423133684,
+	M_DX_Cow_corpo = 137370542726422,
+	M_DX_Crane_corpo = 116609047228547,
+	M_DX_Disco1 = 85348099730069,
+	M_DX_Disco2 = 72056912937910,
+	M_DX_Disco3 = 136030348567842,
+	M_DX_Excavator_braco = 108871900342440,
+	M_DX_Excavator_corpo = 138894504006390,
+	M_DX_Excavator_giro = 94413742797053,
+	M_DX_Excavator_lanca = 111990249197942,
+	M_DX_Excavator_pa = 129785782249907,
+	M_DX_Foguetinho = 112530787976569,
+	M_DX_Helicopter_cauda = 93212755128603,
+	M_DX_Helicopter_corpo = 78951936636650,
+	M_DX_Helicopter_rotor = 135278902500817,
+	M_DX_Jet_corpo = 101357558373649,
+	M_DX_Meteor_corpo = 109845050494322,
+	M_DX_MiniBlackHole_corpo = 88366539635406,
+	M_DX_Onda = 104797192924259,
+	M_DX_Racha = 88582051723531,
+	M_DX_Rocket_corpo = 126021169095843,
+	M_DX_Satellite_corpo = 125856670726060,
+	M_DX_Shark_corpo = 90958825508718,
+	M_DX_Skyscraper_corpo = 137231472685802,
+	M_DX_Submarine_corpo = 102723738196492,
+	M_DX_Submarine_helice = 113353169995107,
+	M_DX_Torpedo = 118602028170527,
+	M_DX_Train_corpo = 70396003535889,
 	M_VortexWave = 124204408384998, -- onda da Vortex Slam (assets/blender/build_gust.py, asset 82052782008346)
 	M_TidalWave = 139273606151551, -- onda do Tidal Surge v3, espuma em creme e crista enrolada (assets/blender/build_wave.py, asset 132662478955423; textura = TIDAL_WAVE_PALETTE)
 	M_CloudV4 = 105223149652364, -- nuvem do raio nível 12 (assets/blender/Cloud_v4.glb = Model 71048835767816; textura Cloud_v4_Palette = Image 112726398568713, em LightningFxConfig.Cloud.Texture)
@@ -1220,6 +1264,12 @@ end
 for name, id in CITY do
 	if not folder:FindFirstChild(name) then
 		local part = load(id)
+		local rigged = ({ M_DX_Shark_corpo = 88756492789848, M_DX_BabyDragon_corpo = 100557246208888 })[name]
+		if rigged then
+			-- os ossos só vêm no Model importado
+			local ok, model = pcall(game:GetService("InsertService").LoadAsset, game:GetService("InsertService"), rigged)
+			part = ok and model:FindFirstChildWhichIsA("MeshPart", true) or nil
+		end
 		if part then
 			part.Name = name
 			part.Anchored = true
@@ -1235,6 +1285,12 @@ for name, id in CITY do
 				part.TextureID = "rbxassetid://112726398568713"
 			elseif string.sub(name, 1, 5) == "M_Ash" and name ~= "M_AshCloud" then
 				part.TextureID = "rbxassetid://118706569075614"
+			elseif name == "M_DX_Bomba" then
+				part.TextureID = "rbxassetid://114484627264260" -- Bomba_Cores.png
+			elseif name == "M_DX_BabyDragon_corpo" then
+				part.TextureID = "rbxassetid://72443197313085" -- DragaoRoxo_Paleta.png
+			elseif string.find(name, "^M_DX_%a+_") or name == "M_DX_Torpedo" or name == "M_DX_Foguetinho" then
+				part.TextureID = "rbxassetid://105848406574846" -- Paleta.png dos bonecos
 			end
 			part.Parent = folder
 			made += 1

@@ -2,8 +2,9 @@
 -- Bots de tornado: completam BotConfig.Rivals tornados além do jogador; cada jogador real que entra tira um.
 -- O servidor manda em tudo: a raiz de cada bot é uma peça solta com dono de rede do servidor (o Roblox interpola no
 -- cliente) movida por LinearVelocity. Vida, dano e morte são os do PvpService; o desenho é o mesmo dos jogadores
--- (TornadoClient, pela lista Shared/Tornadoes). Farmam como um jogador: vão de construção
--- em construção, usam o PULL, ganham XP e sobem de nível (até Bots.cap). Não têm save e não usam skill nem objeto.
+-- (TornadoClient, pela lista Shared/Tornadoes). Andam como um jogador: vão de construção em
+-- construção pela cidade inteira, espalhados (cfg.Apart), às vezes um vai atrás de um jogador (cfg.Hunt), revidam em quem
+-- bate neles. O farm não dá XP: o nível acompanha o do jogador (Bots.follow). Nunca teleportam. Não têm save e não usam skill nem objeto.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,13 +41,18 @@ type Bot = {
 	Root: BasePart,
 	Motor: LinearVelocity,
 	Mind: Bots.Mind,
+	Owner: Player, -- jogador de quem ele acompanha o nível
 	Prey: Player?, -- quem ele está perseguindo agora
+	Dir: Vector3, -- direção x velocidade do último Tick: a curva é suave
+	PauseUntil: number,
+	NextGrow: number,
 	Goal: Vector3?,
 	Target: number?, -- construção que ele está derrubando (Goal = onde ela fica)
 	Skip: number?, -- a que ele largou por demorar
 	Since: number, -- quando escolheu o Goal
 	NextPull: number, -- próximo PULL do farm
-	Xp: number,
+	Hunting: boolean, -- o Goal é um jogador
+	NextHunt: number,
 	NextAttack: number,
 	Push: Vector3,
 	PushUntil: number,
@@ -55,25 +61,79 @@ type Bot = {
 local bots: { [number]: Bot } = {}
 local respawnAt: { [number]: number } = {}
 local folder: Folder
-local calmUntil: { [Player]: number } = {} -- acabou de ser perseguido: descanso (cfg.Grace)
+local calmUntil: { [Player]: number } = {} -- acabou de ser perseguido: descanso (cfg.Hunt.Grace)
 local lastMove: { [Player]: { Pos: Vector3, At: number } } = {}
+local names: { [number]: string } = {} -- por vaga: quem morre volta com o mesmo nome
 
 local function open(x: number, z: number): number?
 	return if CityService.inSafeZone(x, z) then nil else CityService.groundAt(x, z)
 end
 
--- Ponto livre a uma distância do jogador (nil = não achou desta vez).
-local function spotNear(center: Vector3): Vector3?
-	for _ = 1, cfg.Spawn.Tries do
-		local a = math.random() * math.pi * 2
-		local d = cfg.Spawn.Min + math.random() * (cfg.Spawn.Max - cfg.Spawn.Min)
-		local x, z = center.X + math.cos(a) * d, center.Z + math.sin(a) * d
-		local y = open(x, z)
-		if y then
-			return Vector3.new(x, y + TornadoConfig.RootToGround, z)
+local function playerNear(x: number, z: number, reach: number): boolean
+	for _, player in Players:GetPlayers() do
+		local root = PvpService.rootOf(player)
+		if root and (root.Position.X - x) ^ 2 + (root.Position.Z - z) ^ 2 < reach * reach then
+			return true
 		end
 	end
-	return nil
+	return false
+end
+
+local function nearestBot(x: number, z: number, except: Bot?): number
+	local best = math.huge
+	for _, other in bots do
+		if other ~= except then
+			local p = other.Root.Position
+			best = math.min(best, math.sqrt((p.X - x) ^ 2 + (p.Z - z) ^ 2))
+		end
+	end
+	return best
+end
+
+-- Construção sorteada no mapa inteiro que este nível quebra, longe dos outros bots (Bots.spread) e fora da vista dos
+-- jogadores. `from` = de onde o bot vai andando (nil = nascendo). nil = não achou desta vez.
+local function farSpot(level: number, from: Vector3?, bot: Bot?): Vector3?
+	local layout, state = CityService.layout(), CityService.state()
+	if layout == nil or state == nil then
+		return nil
+	end
+	local form = Tornado.form(tcfg, level)
+	local best, bestScore = nil, -math.huge
+	for _ = 1, cfg.Spawn.Tries do
+		local id = math.random(#layout.Placements)
+		local p, info, template = layout.Placements[id], CityService.info(id), CityService.templateOf(id)
+		if p.Removed or state.Dead[id] or info == nil or template == nil then
+			continue
+		end
+		if not FarmSpot.breakable(MatchConfig.Resistance, TutorialConfig.Spawn, info, template, level, form) then
+			continue
+		end
+		local y = open(p.X, p.Z)
+		if y and not playerNear(p.X, p.Z, cfg.Spawn.Min) then
+			local travel = if from then math.sqrt((from.X - p.X) ^ 2 + (from.Z - p.Z) ^ 2) else 0
+			local score = Bots.spread(cfg, nearestBot(p.X, p.Z, bot), travel)
+			if score > bestScore then
+				best, bestScore = Vector3.new(p.X, y + TornadoConfig.RootToGround, p.Z), score
+			end
+		end
+	end
+	return best
+end
+
+local function pickName(slot: number): string
+	local name = names[slot]
+	while name == nil do
+		local pick = cfg.Names[math.random(#cfg.Names)]
+		if not table.find(names, pick) then
+			name = pick
+			names[slot] = pick
+		end
+	end
+	return name :: string
+end
+
+local function huntPause(): number
+	return cfg.Hunt.Every.Min + math.random() * (cfg.Hunt.Every.Max - cfg.Hunt.Every.Min)
 end
 
 local function remove(slot: number)
@@ -85,10 +145,10 @@ local function remove(slot: number)
 	end
 end
 
-local function spawn(slot: number, owner: Player, at: Vector3, mind: Bots.Mind?)
+local function spawn(slot: number, owner: Player, at: Vector3, level: number)
 	local role = cfg.Roles[slot] :: Bots.Role
 	local model = Instance.new("Model")
-	model.Name = cfg.Names[slot]
+	model.Name = pickName(slot)
 	local root = Instance.new("Part")
 	root.Name = "HumanoidRootPart"
 	root.Size = Vector3.new(2, 2, 1)
@@ -110,7 +170,7 @@ local function spawn(slot: number, owner: Player, at: Vector3, mind: Bots.Mind?)
 	model.PrimaryPart = root
 	model:SetAttribute("BotId", slot) -- pequeno e positivo: nunca é o UserId de quem joga
 	model:SetAttribute("Rebirths", (owner:GetAttribute("Rebirths") :: number?) or 0)
-	model:SetAttribute("TornadoLevel", Bots.level(cfg, role, PvpService.levelOf(owner), math.random()))
+	model:SetAttribute("TornadoLevel", level)
 	model:SetAttribute("TutorialDone", true)
 	model:SetAttribute("InMatch", true)
 	PvpService.addBot(model :: any, cfg.Shield)
@@ -122,60 +182,68 @@ local function spawn(slot: number, owner: Player, at: Vector3, mind: Bots.Mind?)
 		Model = model,
 		Root = root,
 		Motor = motor,
-		Mind = mind or { Mode = "Wander", Since = 0, RestUntil = 0 } :: Bots.Mind,
+		Mind = { Mode = "Wander", Since = 0, RestUntil = 0 } :: Bots.Mind,
+		Owner = owner,
 		Prey = nil,
+		Dir = Vector3.zero,
+		PauseUntil = 0,
+		NextGrow = 0,
 		Goal = nil,
 		Target = nil,
 		Skip = nil,
 		Since = 0,
 		NextPull = 0,
-		Xp = 0,
+		Hunting = false,
+		NextHunt = os.clock() + huntPause(),
 		NextAttack = 0,
 		Push = Vector3.zero,
 		PushUntil = 0,
 	}
 end
 
--- Jogadores vivos com há quanto tempo estão parados.
-local function watchPlayers(now: number): { [Player]: number }
-	local still = {}
-	for _, player in Players:GetPlayers() do
-		local root = if PvpService.alive(player) then PvpService.rootOf(player) else nil
-		if root then
-			local seen = lastMove[player]
-			if seen == nil or (root.Position - seen.Pos).Magnitude > cfg.IdleStuds then
-				seen = { Pos = root.Position, At = now }
-				lastMove[player] = seen
-			end
-			still[player] = now - (seen :: any).At
-		end
+-- Segundos sem andar nem usar o PULL.
+local function stillFor(player: Player, position: Vector3): number
+	local now, seen = os.clock(), lastMove[player]
+	if seen == nil or (position - seen.Pos).Magnitude > cfg.Hunt.IdleStuds then
+		seen = { Pos = position, At = now }
+		lastMove[player] = seen
 	end
-	return still
+	return now - (seen :: any).At
 end
 
--- Um bot de cada vez: outro já está perseguindo este jogador?
+-- Um caçador de cada vez: outro bot já está atrás deste jogador?
 local function hunted(player: Player, by: Bot): boolean
 	for _, other in bots do
-		if other ~= by and other.Prey == player then
+		if other ~= by and (other.Hunting or other.Prey == player) then
 			return true
 		end
 	end
 	return false
 end
 
--- Alvo: fraco foge do jogador mais perto; os outros só olham para quem pode ser atacado (Logic/Bots e a trava do PvP).
-local function targetOf(bot: Bot, still: { [Player]: number }): (Player?, number?)
+-- Alvo: fraco foge do jogador mais perto; os outros atacam quem bateu neles há pouco (a briga do PvpService) ou quem
+-- pode ser caçado (Bots.canHunt), um bot por jogador.
+local function targetOf(bot: Bot): (Player?, number?)
 	local best, bestDist = nil, math.huge
-	for player, seconds in still do
+	for _, player in Players:GetPlayers() do
+		local root = if PvpService.alive(player) then PvpService.rootOf(player) else nil
+		if root == nil then
+			continue
+		end
+		local still = stillFor(player, root.Position)
+		local fightUntil = (bot.Model:GetAttribute(Pvp.fightKey(player.UserId)) :: number?) or 0
 		local allowed = bot.Role == "Weak"
 			or (
-				Bots.canTarget(cfg, PvpService.levelOf(player), PvpService.shielded(player), seconds)
-				and (bot.Prey == player or os.clock() >= (calmUntil[player] or 0))
-				and not hunted(player, bot)
+				not PvpService.shielded(player)
+				and (fightUntil > Workspace:GetServerTimeNow() or bot.Prey == player or (Bots.canHunt(
+					cfg,
+					PvpService.levelOf(player),
+					still
+				) and os.clock() >= (calmUntil[player] or 0) and not hunted(player, bot)))
 				and PvpService.fair(player, bot.Model :: any)
 			)
 		if allowed then
-			local d = ((PvpService.rootOf(player) :: BasePart).Position - bot.Root.Position) * Vector3.new(1, 0, 1)
+			local d = ((root :: BasePart).Position - bot.Root.Position) * Vector3.new(1, 0, 1)
 			if d.Magnitude < bestDist then
 				best, bestDist = player, d.Magnitude
 			end
@@ -199,18 +267,8 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 1e-3 then f.Unit else Vector3.zero
 end
 
-local function playerNear(x: number, z: number, reach: number): boolean
-	for _, player in Players:GetPlayers() do
-		local root = PvpService.rootOf(player)
-		if root and (root.Position.X - x) ^ 2 + (root.Position.Z - z) ^ 2 < reach * reach then
-			return true
-		end
-	end
-	return false
-end
-
--- Construção mais perto que este nível quebra, longe de jogadores e que nenhum outro bot escolheu.
-local function farmTarget(bot: Bot, pos: Vector3, level: number, home: Vector3): (number?, Vector3?)
+-- Construção mais perto que este nível quebra, longe de jogadores e dos outros bots.
+local function farmTarget(bot: Bot, pos: Vector3, level: number): (number?, Vector3?)
 	local layout = CityService.layout()
 	if layout == nil then
 		return nil, nil
@@ -225,15 +283,10 @@ local function farmTarget(bot: Bot, pos: Vector3, level: number, home: Vector3):
 			continue
 		end
 		local p = layout.Placements[id]
-		local taken = false
-		for _, other in bots do
-			taken = taken or (other ~= bot and other.Target == id)
-		end
 		if
-			not taken
-			and not CityService.inSafeZone(p.X, p.Z)
-			and (p.X - home.X) ^ 2 + (p.Z - home.Z) ^ 2 < (cfg.Leash * 0.8) ^ 2
+			not CityService.inSafeZone(p.X, p.Z)
 			and not playerNear(p.X, p.Z, cfg.Farm.Avoid)
+			and nearestBot(p.X, p.Z, bot) >= cfg.Apart
 		then
 			return id, Vector3.new(p.X, pos.Y, p.Z)
 		end
@@ -242,26 +295,44 @@ local function farmTarget(bot: Bot, pos: Vector3, level: number, home: Vector3):
 end
 
 -- Direção e velocidade (fração da do jogador) de quem está farmando.
+-- `prey` = posição de um jogador que ele pode caçar.
 local function farm(
 	bot: Bot,
 	pos: Vector3,
 	level: number,
 	radius: number,
-	home: Vector3?,
-	now: number
+	now: number,
+	prey: Vector3?
 ): (Vector3, number)
+	local function rest()
+		bot.PauseUntil = now + cfg.Pause.Min + math.random() * (cfg.Pause.Max - cfg.Pause.Min)
+	end
 	local state = CityService.state()
 	local id = bot.Target
 	if id and ((state and state.Dead[id]) or now - bot.Since > cfg.Farm.GiveUp) then
 		bot.Skip = id
 		bot.Target, bot.Goal, id = nil, nil, nil
-	elseif id == nil and bot.Goal and ((bot.Goal - pos).Magnitude < 15 or now - bot.Since > cfg.Farm.GiveUp) then
-		bot.Goal = nil
+		rest()
+	elseif
+		id == nil
+		and bot.Goal
+		and (((bot.Goal - pos) * Vector3.new(1, 0, 1)).Magnitude < 15 or now - bot.Since > cfg.Travel)
+	then
+		bot.Goal, bot.Hunting = nil, false
+		rest()
 	end
-	if bot.Goal == nil and home then
-		bot.Target, bot.Goal = farmTarget(bot, pos, level, home)
-		if bot.Goal == nil then -- nada para quebrar por perto: anda até outro ponto
-			bot.Goal = spotNear(home)
+	if now < bot.PauseUntil then
+		return Vector3.zero, 0
+	end
+	if bot.Goal == nil then
+		if prey and now >= bot.NextHunt then
+			bot.NextHunt = now + huntPause()
+			bot.Goal, bot.Hunting = prey, true -- chega andando; quando enxerga o jogador, persegue
+		else
+			bot.Target, bot.Goal = farmTarget(bot, pos, level)
+		end
+		if bot.Goal == nil then -- nada por perto, ou outro bot farma aqui: vai para outra parte do mapa
+			bot.Goal = farSpot(level, pos, bot)
 		end
 		bot.Since = now
 	end
@@ -276,35 +347,32 @@ local function farm(
 	return flat(to), cfg.Speed.Wander
 end
 
-local function drive(bot: Bot, owner: Player, still: { [Player]: number }, now: number, dt: number)
-	local model: Player = bot.Model :: any
+local function drive(bot: Bot, now: number, dt: number)
+	local owner, model: Player = bot.Owner, bot.Model :: any
 	local pos = bot.Root.Position
-	local ownerRoot = PvpService.rootOf(owner)
 	local level = PvpService.levelOf(model)
 	local ownerLevel = PvpService.levelOf(owner)
 	local radius = Tornado.radius(tcfg, level)
 	local sight = Bots.sight(cfg, radius)
-	local target, distance = targetOf(bot, still)
+	local target, distance = targetOf(bot)
 	local mode = Bots.think(cfg, bot.Role, bot.Mind, now, distance, sight)
 	local prey = if mode == "Chase" then target else nil
 	if bot.Prey and bot.Prey ~= prey then
-		calmUntil[bot.Prey] = now + cfg.Grace
+		calmUntil[bot.Prey] = now + cfg.Hunt.Grace
 	end
 	bot.Prey = prey
 
-	if ownerRoot then
-		local away = (ownerRoot.Position - pos).Magnitude
-		-- o jogador mudou de nível ou deu rebirth: sem ninguém por perto, o bot acompanha
-		local wanted = Bots.level(cfg, bot.Role, ownerLevel, 0)
+	-- o jogador mudou de nível ou deu rebirth: o bot acompanha no lugar onde está, sem sumir nem renascer
+	if mode == "Wander" and now >= bot.NextGrow then
+		bot.NextGrow = now + cfg.GrowEvery
 		local rebirths = (owner:GetAttribute("Rebirths") :: number?) or 0
-		local stale = math.abs(level - wanted) > 1 or rebirths ~= model:GetAttribute("Rebirths")
-		if away > cfg.Leash or (stale and mode == "Wander" and away > sight) then
-			local spot = spotNear(ownerRoot.Position)
-			if spot then
-				remove(bot.Slot)
-				spawn(bot.Slot, owner, spot, bot.Mind) -- o descanso depois de uma perseguição continua valendo
-			end
-			return
+		if rebirths ~= model:GetAttribute("Rebirths") then
+			model:SetAttribute("Rebirths", rebirths)
+		end
+		local followed = Bots.follow(level, Bots.level(cfg, bot.Role, ownerLevel, 0))
+		if followed ~= level then
+			PvpService.levelBot(model, followed)
+			level, radius = followed, Tornado.radius(tcfg, followed)
 		end
 	end
 
@@ -330,13 +398,14 @@ local function drive(bot: Bot, owner: Player, still: { [Player]: number }, now: 
 		end
 	else
 		local share
-		dir, share = farm(bot, pos, level, radius, if ownerRoot then ownerRoot.Position else nil, now)
+		local hunt = bot.Role ~= "Weak" and now >= bot.Mind.RestUntil and distance and distance <= cfg.Hunt.Range
+		dir, share = farm(bot, pos, level, radius, now, if hunt and targetRoot then targetRoot.Position else nil)
 		speed = walk * share
 		if
 			bot.Target
 			and now >= bot.NextPull
 			and ((bot.Goal :: Vector3) - pos).Magnitude < radius * 2
-			and not playerNear(pos.X, pos.Z, sight)
+			and not playerNear(pos.X, pos.Z, Pvp.pullReach(pcfg, radius, 0, false) + Tornado.radius(tcfg, ownerLevel))
 		then
 			bot.NextPull = now + cfg.Farm.Pull
 			strike = pcfg.Burst.CitySeconds
@@ -345,23 +414,16 @@ local function drive(bot: Bot, owner: Player, still: { [Player]: number }, now: 
 	end
 	local clear = steer(pos, dir, 10 + radius)
 	if dir ~= Vector3.zero and clear == Vector3.zero then
-		bot.Goal, bot.Target = nil, nil
+		bot.Goal, bot.Target, bot.Hunting = nil, nil, false
 	end
 	dir = clear
 	local push = if now < bot.PushUntil then bot.Push else Vector3.zero
 	local floor = (CityService.groundAt(pos.X, pos.Z) or pos.Y - TornadoConfig.RootToGround)
 		+ TornadoConfig.RootToGround
-	bot.Motor.VectorVelocity = dir * speed + push + Vector3.new(0, math.clamp((floor - pos.Y) * 6, -40, 40), 0)
+	bot.Dir = bot.Dir:Lerp(dir * speed, cfg.Turn)
+	bot.Motor.VectorVelocity = bot.Dir + push + Vector3.new(0, math.clamp((floor - pos.Y) * 6, -40, 40), 0)
 	local rebirths = (model:GetAttribute("Rebirths") :: number?) or 0
-	bot.Xp += TornadoService.wreck(pos.X, pos.Z, level, rebirths, cfg.Farm.Rate * dt + strike)
-	local cap = math.max(level, Bots.cap(cfg, bot.Role, ownerLevel))
-	local grown, rest = Bots.grow(level, bot.Xp, cap, function(at)
-		return Tornado.xpToNext(tcfg, at)
-	end)
-	bot.Xp = rest
-	if grown ~= level then
-		PvpService.levelBot(model, grown)
-	end
+	TornadoService.wreck(pos.X, pos.Z, level, rebirths, cfg.Farm.Rate * dt + strike)
 end
 
 local function step(dt: number)
@@ -373,34 +435,26 @@ local function step(dt: number)
 		end
 	end
 	local want = Bots.count(cfg, #Players:GetPlayers())
-	if #ready == 0 then
-		if #Players:GetPlayers() == 0 then
-			want = 0
-		else -- todos mortos ou carregando: os bots param onde estão
-			for _, bot in bots do
-				bot.Motor.VectorVelocity = Vector3.zero
-			end
-			return
-		end
-	end
-	local still = watchPlayers(now)
 	for slot = 1, #cfg.Roles do
 		local bot = bots[slot]
 		if slot > want then
 			remove(slot)
 			continue
 		end
-		local owner = ready[(slot - 1) % #ready + 1]
+		local owner = ready[(slot - 1) % math.max(#ready, 1) + 1] -- nil = todos mortos ou carregando: quem já está segue
+		if bot and owner and bot.Owner.Parent == nil then
+			bot.Owner = owner -- o dele saiu do jogo
+		end
 		if bot and ((bot.Model:GetAttribute("Hp") :: number?) or 0) <= 0 then
 			remove(slot)
 			respawnAt[slot] = now + cfg.Respawn
 		elseif bot then
-			drive(bot, owner, still, now, dt)
-		elseif now >= (respawnAt[slot] or 0) then
-			local root = PvpService.rootOf(owner)
-			local spot = root and spotNear(root.Position)
+			drive(bot, now, dt)
+		elseif owner and now >= (respawnAt[slot] or 0) then
+			local level = Bots.level(cfg, cfg.Roles[slot] :: Bots.Role, PvpService.levelOf(owner), math.random())
+			local spot = farSpot(level)
 			if spot then
-				spawn(slot, owner, spot)
+				spawn(slot, owner, spot, level)
 			end
 		end
 	end
@@ -416,6 +470,10 @@ function BotService.start()
 			seen.At = os.clock() -- usou o PULL: não está parado
 		end
 	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastMove[player] = nil
+		calmUntil[player] = nil
+	end)
 	PvpService.onBotKnock(function(model, vx, vz, seconds)
 		for _, bot in bots do
 			if bot.Model == model :: any then
@@ -423,10 +481,6 @@ function BotService.start()
 				bot.PushUntil = os.clock() + math.max(seconds, cfg.Tick)
 			end
 		end
-	end)
-	Players.PlayerRemoving:Connect(function(player)
-		lastMove[player] = nil
-		calmUntil[player] = nil
 	end)
 	Loop.every("BotService", cfg.Tick, step)
 end

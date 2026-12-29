@@ -11,6 +11,7 @@ export type Config = {
 	Rise: number,
 	EndScale: number,
 	Direction: number,
+	Ease: number?, -- expoente da aceleração (2 se faltar)
 }
 
 -- r0 = distância inicial ao eixo; a0 = ângulo inicial (rad, no plano XZ); radius = raio do tornado.
@@ -23,7 +24,7 @@ function Swallow.at(
 	cfg: Config
 ): (number, number, number, number, number)
 	t = math.clamp(t, 0, 1)
-	local pull = t * t
+	local pull = t ^ (cfg.Ease or 2)
 	local dist = r0 * (1 - pull)
 	local angle = a0 + cfg.Direction * cfg.Turns * 2 * math.pi * pull
 	local height = cfg.Rise * radius * pull
@@ -47,6 +48,16 @@ function Swallow.shake(
 	local reach = math.min(height * cfg.PerHeight, cfg.Max) * grow
 	local wave = age * cfg.Rate * 2 * math.pi
 	return math.sin(wave) * reach, math.sin(wave * 1.3) * reach, math.sin(wave) * cfg.Tilt * grow
+end
+
+-- Levantando do chão (age em segundos desde o fim do tremor): altura, fração do caminho até o tornado e tombo em graus.
+function Swallow.lift(
+	age: number,
+	height: number,
+	cfg: { Seconds: number, PerHeight: number, Max: number, Reach: number, Lean: number }
+): (number, number, number)
+	local k = math.clamp(age / cfg.Seconds, 0, 1) ^ 2
+	return math.min(height * cfg.PerHeight, cfg.Max) * k, cfg.Reach * k, cfg.Lean * k
 end
 
 -- Destroçado: quando cada peça larga a construção. relY = 0 na base, 1 no topo (o telhado vai primeiro).

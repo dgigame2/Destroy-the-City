@@ -234,7 +234,27 @@ function WindEffects.setMeteorTrail(trail: MeteorTrail, enabled: boolean, sparks
 	end
 end
 
+-- Baby Dragon com ossos (assets/blender/DragaoRoxo). nil = a malha não chegou: vale o modelo antigo.
+local function riggedDragon(): Model?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local source = assets and assets:FindFirstChild("M_DX_BabyDragon_corpo")
+	if not source or not source:IsA("MeshPart") or not source:FindFirstChildWhichIsA("Bone", true) then
+		return nil
+	end
+	local body = source:Clone()
+	body.Anchored, body.CanCollide, body.CanQuery, body.CanTouch, body.CastShadow = true, false, false, false, false
+	body.CFrame = CFrame.Angles(0, math.pi, 0) -- o importador gira a malha meia volta: a frente do Model fica em +X
+	local model = Instance.new("Model")
+	model.Name = "BabyDragon"
+	body.Parent = model
+	model.WorldPivot = CFrame.identity
+	return fitUnit(model)
+end
+
 function WindEffects.orbitOverride(id: string): Model?
+	if id == "BabyDragon" then
+		return riggedDragon()
+	end
 	return meshModel(id, (OrbitVisualConfig.OrbitOnlyPrefabs :: { [string]: string })[id])
 end
 

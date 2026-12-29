@@ -55,6 +55,8 @@ type Hold = {
 	Held: number,
 	Released: number?, -- segundos desde que soltou
 	NextDebris: number,
+	Floor: number, -- chão mais alto dentro do disco
+	NextFloor: number,
 	Disc: BasePart,
 	Lines: Lines?, -- só no do jogador local
 }
@@ -145,6 +147,31 @@ end
 
 local function ground(root: BasePart): number
 	return root.Position.Y - TornadoConfig.RootToGround
+end
+
+-- Topo do chão mais alto dentro do círculo: terrenos em degraus (praças, aeroporto) não cortam o disco.
+local floorParams: OverlapParams? = nil
+local function highestFloor(at: Vector3, radius: number): number
+	local city = Workspace:FindFirstChild("City")
+	local floor = city and city:FindFirstChild("Ground")
+	if floor == nil then
+		return at.Y
+	end
+	local params = floorParams
+	if params == nil then
+		params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		floorParams = params
+	end
+	(params :: OverlapParams).FilterDescendantsInstances = { floor }
+	local top = at.Y
+	for _, part in Workspace:GetPartBoundsInBox(CFrame.new(at), Vector3.new(radius * 2, 6, radius * 2), params) do
+		local y = part.Position.Y + part.Size.Y / 2
+		if part.CFrame.UpVector.Y > 0.99 and part.Transparency < 1 and y < at.Y + 3 then
+			top = math.max(top, y)
+		end
+	end
+	return top
 end
 
 local function qualityScale(): number
@@ -258,7 +285,16 @@ local function startHold(player: Player, start: number)
 			Rival = Outline.new(color(look.Rival :: any), low),
 		}
 	end
-	holds[player] = { Start = start, Turned = 0, Held = 0, NextDebris = 0, Disc = disc, Lines = lines }
+	holds[player] = {
+		Start = start,
+		Turned = 0,
+		Held = 0,
+		NextDebris = 0,
+		Floor = -math.huge,
+		NextFloor = 0,
+		Disc = disc,
+		Lines = lines,
+	}
 	wake()
 	disc.Parent = folder
 end
@@ -307,7 +343,11 @@ local function stepHold(player: Player, h: Hold, dt: number, scale: number)
 	-- disco: o seu mostra a área toda; o dos outros, até onde pega você (0,7: acima da grama e das calçadas)
 	local size = 2 * (if own then reach else near)
 	h.Disc.Size = Vector3.new(0.1, size, size)
-	h.Disc.CFrame = CFrame.new(at + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	if h.Held >= h.NextFloor then
+		h.NextFloor = h.Held + 0.15
+		h.Floor = highestFloor(at, size / 2)
+	end
+	h.Disc.CFrame = CFrame.new(at.X, h.Floor + 0.7, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
 	h.Disc.Transparency = 1 - (1 - look.Disc) * shown
 	local lines = h.Lines
 	if lines then

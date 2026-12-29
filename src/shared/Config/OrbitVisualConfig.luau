@@ -52,6 +52,8 @@ return table.freeze({
 		MinimumRadius = 1.35,
 		ModelSize = 0.45,
 		Clearance = 0.05,
+		DragonBank = math.rad(14), -- Baby Dragon: inclinação para dentro da curva
+		DragonFlapDistance = 240, -- studs da câmera (mais 4 raios) até onde ele bate as asas
 	}),
 	MeteorTrail = table.freeze({
 		OuterWidth = 0.71,

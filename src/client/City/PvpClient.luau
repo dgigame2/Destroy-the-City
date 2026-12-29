@@ -947,7 +947,7 @@ local function updateTags()
 			Pvp.canFight(pcfg, mine, level, fightUntil - Workspace:GetServerTimeNow(), rebirthsMine, rebirthsTheirs)
 		tag.Crown.Visible = king == Tornadoes.id(player)
 		tag.Lock.Visible = not open
-		tag.Label.Text = if Tornadoes.isBot(player) then `BOT LV {level}` else `LV {level}`
+		tag.Label.Text = `LV {level}`
 		tag.Label.TextColor3 = if open then HP_COLOR else LOCKED_COLOR
 		local shielded = ((player:GetAttribute("ShieldUntil") :: number?) or 0) > Workspace:GetServerTimeNow()
 		tag.Bar.Set(ratioOf(player), nil, if shielded then SHIELD_HP_COLOR else HP_COLOR)

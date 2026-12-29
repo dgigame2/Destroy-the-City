@@ -1,5 +1,5 @@
 --!strict
--- Regras dos bots (puras): quantos, de que nível, quem pode ser atacado e o que cada papel faz.
+-- Regras dos bots (puras): quantos, de que nível, quando mudam de nível, quem pode ser caçado e o que cada papel faz.
 
 local Bots = {}
 
@@ -16,23 +16,22 @@ function Bots.level(cfg: any, role: Role, playerLevel: number, roll: number): nu
 	return math.max(1, playerLevel + cfg.Offset[role] + (if roll >= 0.5 then cfg.Spread[role] else 0))
 end
 
--- Até que nível o bot sobe farmando: nunca além do que o papel dele permite perto deste jogador.
-function Bots.cap(cfg: any, role: Role, playerLevel: number): number
-	return math.max(1, playerLevel + cfg.Offset[role] + math.max(0, cfg.Spread[role]))
-end
-
--- XP do farm: sobe os níveis que ele paga até `cap`. No teto a barra não acumula. need(nível) = XP do próximo.
-function Bots.grow(level: number, xp: number, cap: number, need: (number) -> number): (number, number)
-	while level < cap and xp >= need(level) do
-		xp -= need(level)
-		level += 1
+-- Nível para o qual o bot vai agora, sem sair do lugar: sobe um por vez; se o jogador voltou (rebirth), desce de uma vez.
+function Bots.follow(level: number, wanted: number): number
+	if math.abs(level - wanted) <= 1 then
+		return level
 	end
-	return level, if level >= cap then 0 else xp
+	return if wanted > level then level + 1 else wanted
 end
 
--- Pode ser atacado por bot? stillFor = segundos sem andar nem usar o PULL.
-function Bots.canTarget(cfg: any, level: number, shielded: boolean, stillFor: number): boolean
-	return level >= cfg.MinTargetLevel and not shielded and stillFor < cfg.IdleSeconds
+-- Pode ser caçado sem ter batido no bot? stillFor = segundos sem andar nem usar o PULL.
+function Bots.canHunt(cfg: any, level: number, stillFor: number): boolean
+	return level >= cfg.Hunt.MinLevel and stillFor < cfg.Hunt.IdleSeconds
+end
+
+-- Nota de um lugar para onde ir: primeiro longe dos outros tornados (até Apart), depois perto de quem vai (travel).
+function Bots.spread(cfg: any, nearestOther: number, travel: number): number
+	return math.min(nearestOther, cfg.Apart) * 10 - travel
 end
 
 function Bots.sight(cfg: any, radius: number): number

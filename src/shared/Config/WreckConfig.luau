@@ -87,16 +87,36 @@ return table.freeze({
 			Tilt = 1.5, -- graus
 			Rate = 14, -- idas e voltas por segundo
 		}),
-		Seconds = 1.5,
+		-- depois do tremor a construção INTEIRA levanta e tomba para o tornado, e só racha no ar: sem isso a troca do
+		-- modelo pelos blocos ficava à mostra, parada no chão (28/12)
+		Lift = table.freeze({
+			Seconds = 0.35,
+			PerHeight = 0.45, -- sobe isto da altura...
+			Max = 9, -- ...até isto (studs)
+			Reach = 0.3, -- fração da distância até o eixo do tornado que ela anda
+			Lean = 24, -- graus de tombo para o lado do tornado
+		}),
+		Ease = 1.4, -- aceleração das peças (2 = começam paradas)
+		Seconds = 1,
 		Pieces = table.freeze({ Low = 4, Medium = 8, High = 12 }), -- por construção, com telhado e base
+		-- modelos com telhado de duas águas e o eixo da cumeeira (medido nas malhas); o resto tem telhado reto
+		Gables = table.freeze({
+			Cottage = "Z",
+			House = "Z",
+			Bungalow = "Z",
+			Doghouse = "Z",
+			Townhouse = "X",
+			Villa = "X",
+			BigHouse = "X",
+		}),
 		WallTop = 0.55, -- casas: a parede vai até isto da altura; daí para cima, telhado de duas águas
 		Wall = 0.88, -- parede um pouco para dentro do telhado e da base
 		BaseHeight = 0.08, -- espessura da base (fração da altura)...
 		BaseMax = 2, -- ...até isto (studs)
-		Order = 0.5, -- atraso da base em relação ao telhado (fração do tempo)
+		Order = 0.15, -- atraso da base em relação ao telhado (fração do tempo)
 		Spread = 0.1, -- atraso sorteado por peça
 		Open = 0.16, -- as peças se afastam isto do centro ao rachar
-		OpenAt = 0.12, -- fração do tempo até terminar de rachar
+		OpenAt = 0.1, -- fração do tempo até terminar de rachar
 		Spin = 5, -- radianos que cada peça gira até sumir
 		EndScale = 0.06,
 		ShrinkFrom = 0.25, -- fração do caminho em que começa a encolher

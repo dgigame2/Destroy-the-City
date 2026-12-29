@@ -59,6 +59,8 @@ local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
 local Feedback = require(script.Parent.Parent.Feedback)
 local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
+local DragonPose = require(script.Parent.DragonPose)
+local ObjectFx = require(script.Parent.ObjectFx)
 local WindEffects = require(script.Parent.WindEffects)
 local WindMotionPlayer = require(script.Parent.WindMotionPlayer)
 local PaintballOffer = require(script.Parent.Parent.Ui.PaintballOffer)
@@ -123,6 +125,7 @@ type Visual = {
 	Ids: string,
 	Models: { PVInstance },
 	Trails: { [PVInstance]: WindEffects.MeteorTrail },
+	Dragons: { [PVInstance]: { Bone } }, -- Baby Dragon com ossos: bate as asas na órbita
 	Away: number, -- quadros seguidos fora da tela (objetos dos outros no celular)
 }
 local visuals: { [Player]: Visual } = {}
@@ -188,13 +191,14 @@ local function clear(v: Visual)
 	end
 	table.clear(v.Models)
 	table.clear(v.Trails)
+	table.clear(v.Dragons)
 end
 
 local function rebuild(player: Player)
 	local ids = (player:GetAttribute("WindEquipped") :: string?) or ""
 	local v = visuals[player]
 	if v == nil then
-		v = { Ids = "", Models = {}, Trails = {}, Away = 0 }
+		v = { Ids = "", Models = {}, Trails = {}, Dragons = {}, Away = 0 }
 		visuals[player] = v
 	end
 	if v.Ids == ids then
@@ -204,8 +208,13 @@ local function rebuild(player: Player)
 	clear(v)
 	for id in string.gmatch(ids, "[^,]+") do
 		local model = WindEffects.orbitOverride(id) or buildModel(id)
-		WindMotionPlayer.bind(id, model, player == localPlayer, QualityTier.current().Name == "Low")
+		if ObjectFx.has(id) then
+			ObjectFx.warm(id)
+		else
+			WindMotionPlayer.bind(id, model, player == localPlayer, QualityTier.current().Name == "Low")
+		end
 		table.insert(v.Models, model)
+		v.Dragons[model] = if id == "BabyDragon" then DragonPose.bones(model) else nil
 		if id == "Meteor" and model:IsA("Model") then
 			local trail = WindEffects.meteorTrail(model)
 			if trail then
@@ -243,8 +252,10 @@ local function update()
 			and (player == localPlayer or (root.Position - camPos).Magnitude < FAR + 100) -- a câmera do próprio jogador se afasta com o nível
 		local parent = if show then folder else nil
 		for _, model in v.Models do
-			if model.Parent ~= parent then
-				model.Parent = parent
+			local gone = ((model:GetAttribute("AwayUntil") :: number?) or 0) > t -- saiu da órbita para atacar
+			local place = if gone then nil else parent
+			if model.Parent ~= place then
+				model.Parent = place
 			end
 		end
 		if not show or root == nil then
@@ -305,7 +316,20 @@ local function update()
 				trail.Root = root
 				trail.LastPosition = pos
 			end
-			model:PivotTo(CFrame.new(pos) * CFrame.Angles(t * 1.7 + i, -angle, t * 1.1))
+			local bones = v.Dragons[model]
+			if bones and model:IsA("Model") then
+				-- voa de frente para onde vai, inclinado para dentro da curva
+				local ahead = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+				model:PivotTo(
+					CFrame.fromMatrix(pos, ahead, Vector3.yAxis, ahead:Cross(Vector3.yAxis))
+						* CFrame.Angles(orbit.DragonBank, 0, 0)
+				)
+				if model.Parent and (pos - camPos).Magnitude < orbit.DragonFlapDistance + r * 4 then
+					DragonPose.apply(bones, model:GetScale(), t)
+				end
+			else
+				model:PivotTo(CFrame.new(pos) * CFrame.Angles(t * 1.7 + i, -angle, t * 1.1))
+			end
 			if trail then
 				local enabled = player == localPlayer or Options.get().OtherFx
 				WindEffects.setMeteorTrail(trail, enabled, QualityTier.current().Name ~= "Low")
@@ -322,7 +346,15 @@ local function watch(player: Player)
 end
 
 -- Um buff disparou: desenha o efeito daquele objeto (client/City/WindEffects).
-local function onFx(userId: number, id: string, x: number, z: number, radius: number, contacts: { Vector3 }?)
+local function onFx(
+	userId: number,
+	id: string,
+	x: number,
+	z: number,
+	radius: number,
+	contacts: { Vector3 }?,
+	stamp: number?
+)
 	-- Low (celular): só o efeito do próprio jogador; cada buff dos outros cria ~30 Parts e ~30 conexões Heartbeat.
 	if userId ~= localPlayer.UserId and (not Options.get().OtherFx or QualityTier.current().Name == "Low") then
 		return
@@ -341,7 +373,38 @@ local function onFx(userId: number, id: string, x: number, z: number, radius: nu
 	if own then
 		Feedback.play(SfxConfig.Objects[id] or "WindFx", { NoNumber = true })
 	end
+	local radiusOf = Tornado.radius(tcfg, (owner:GetAttribute("TornadoLevel") :: number?) or 1)
 	local visual = visuals[owner]
+	local orbiting: PVInstance? = nil
+	if visual then
+		for index, equippedId in string.split(visual.Ids, ",") do
+			if equippedId == id then
+				orbiting = visual.Models[index]
+			end
+		end
+	end
+	if
+		ObjectFx.play(id, {
+			Folder = folder,
+			From = root.Position,
+			Tornado = radiusOf,
+			Build = buildModel,
+			Owner = userId,
+			Stamp = stamp,
+			Home = if orbiting
+				then function()
+					return orbiting:GetPivot()
+				end
+				else nil,
+			Away = if orbiting
+				then function(seconds: number)
+					orbiting:SetAttribute("AwayUntil", os.clock() + seconds)
+				end
+				else nil,
+		}, contacts, Vector3.new(x, root.Position.Y, z))
+	then
+		return
+	end
 	local object = objectOf(id)
 	if contacts and visual and object then
 		for index, equippedId in string.split(visual.Ids, ",") do
@@ -366,7 +429,7 @@ local function onFx(userId: number, id: string, x: number, z: number, radius: nu
 		From = root.Position,
 		At = Vector3.new(x, root.Position.Y - 2, z),
 		Radius = radius,
-		Tornado = Tornado.radius(tcfg, (owner:GetAttribute("TornadoLevel") :: number?) or 1),
+		Tornado = radiusOf,
 		Build = buildModel,
 	})
 end

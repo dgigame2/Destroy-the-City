@@ -61,4 +61,13 @@ return function(t)
 		end
 		t.truthy(shake.Seconds <= 0.4)
 	end)
+	t.test("levanta: começa no chão, sobe até o teto e nunca anda mais que Reach", function()
+		local lift = WreckConfig.Torn.Lift
+		local y0, reach0, lean0 = Swallow.lift(-0.1, 20, lift)
+		t.equal(y0 + reach0 + lean0, 0)
+		local y, reach, lean = Swallow.lift(lift.Seconds * 2, 500, lift)
+		t.equal(y, lift.Max)
+		t.equal(reach, lift.Reach)
+		t.equal(lean, lift.Lean)
+	end)
 end

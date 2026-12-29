@@ -10,6 +10,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Wind = require(Shared.Logic.Wind)
@@ -23,6 +24,7 @@ local Pvp = require(Shared.Logic.Pvp)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local RateLimit = require(Shared.Logic.RateLimit)
 local WindConfig = require(Shared.Config.WindConfig)
+local ObjectFxConfig = require(Shared.Config.ObjectFxConfig)
 local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
@@ -132,13 +134,29 @@ local function strike(
 	seconds: number,
 	limit: number?,
 	hitIds: { number }?,
-	targets: { number }?
+	targets: { number }?,
+	cause: { Owner: number, Start: number }? -- Mini Black Hole: as que caírem entram nele
 ): number
 	busy[player] = true
-	local ok, count =
-		pcall(TornadoService.hitCity, player, x, z, radius, dpsOf(player) * seconds, limit, nil, hitIds, true, targets)
+	local ok, count = pcall(
+		TornadoService.hitCity,
+		player,
+		x,
+		z,
+		radius,
+		dpsOf(player) * seconds,
+		limit,
+		cause,
+		hitIds,
+		true,
+		targets
+	)
 	busy[player] = nil
 	return if ok then count else 0
+end
+
+local function aliveInMatch(player: Player): boolean
+	return player:GetAttribute("InMatch") == true and ((player:GetAttribute("Hp") :: number?) or 0) > 0
 end
 
 local function objectStrike(
@@ -152,6 +170,39 @@ local function objectStrike(
 	fxRadius: number,
 	targets: { number }? -- só estas construções (skill do objeto)
 )
+	local timing = ObjectFxConfig.Strikes[id]
+	local layout = CityService.layout()
+	if timing and layout then
+		-- efeito grande: o cliente começa já; cada alvo só leva o dano quando o objeto chega nele
+		local origin = if player.Character then player.Character:GetPivot().Position else Vector3.new(x, 0, z)
+		local list = targets or CityService.query(x, z, radius, limit or tcfg.MaxTargets)
+		local stops = WindMotion.stops(list, origin.X, origin.Z, function(target)
+			return (CityService.info(target) :: MatchCity.Info).Box
+		end, function(target)
+			return (CityService.info(target) :: MatchCity.Info).Height
+		end, timing.Stops, if timing.Across then ObjectFxConfig.Cross else nil)
+		local cause = if id == "MiniBlackHole"
+			then { Owner = player.UserId, Start = Workspace:GetServerTimeNow() }
+			else nil
+		local roofs = {}
+		for i, stop in stops do
+			local info = CityService.info(stop.Id) :: MatchCity.Info
+			local placement = layout.Placements[stop.Id]
+			local cx, cz = (info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2
+			table.insert(roofs, Vector3.new(cx, (placement and placement.Y or 0) + info.Height, cz))
+			task.delay(timing.Lead + (i - 1) * timing.Gap, function()
+				if player.Parent and aliveInMatch(player) then
+					strike(player, cx, cz, radius, seconds, limit, nil, stop.With, cause)
+				end
+			end)
+		end
+		if #roofs == 0 then
+			roofs[1] = Vector3.new(x, origin.Y, z) -- nada em volta: o golpe é no lugar da construção que acabou de cair
+		end
+		Remotes.unreliable(Remotes.Names.Unreliable.WindFx)
+			:FireAllClients(player.UserId, id, x, z, fxRadius, roofs, cause and cause.Start)
+		return
+	end
 	-- Only record existing successful hits for visual placement; the strike is unchanged.
 	local clips = ReplicatedStorage:FindFirstChild("WindMotionClips")
 	local ids: { number }? = if WindMotion.supported(id) and clips and clips:FindFirstChild(id) then {} else nil
@@ -169,7 +220,6 @@ local function objectStrike(
 	end
 	local contacts = {}
 	local origin = if player.Character then player.Character:GetPivot().Position else Vector3.new(x, 0, z)
-	local layout = CityService.layout()
 	for _, target in ids do
 		if #contacts >= OrbitVisualConfig.ObjectMotion.ContactCap then
 			break
@@ -198,10 +248,6 @@ local function announce(player: Player, id: string, result: string)
 	elseif result == "star" and owned then
 		say(player, `{name} → {owned.Stars}`, "StarFull")
 	end -- "piece" (+1 peça) não tem aviso: o cliente desenha o "+1 NOME PIECE" ao ver a peça no estado (WindClient)
-end
-
-local function aliveInMatch(player: Player): boolean
-	return player:GetAttribute("InMatch") == true and ((player:GetAttribute("Hp") :: number?) or 0) > 0
 end
 
 -- Multiplicador comprado (PerkService); 1 = nada.

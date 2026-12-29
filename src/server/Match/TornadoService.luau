@@ -318,10 +318,9 @@ function TornadoService.hitCity(
 	return count
 end
 
--- Bot farmando: `seconds` do dano de contato. Jogador que já tinha batido recebe o XP cheio; se só o bot bateu, o XP é
--- dele (devolvido aqui; quem guarda é o BotService).
-function TornadoService.wreck(x: number, z: number, level: number, rebirths: number, seconds: number): number
-	local own = 0
+-- Bot farmando: `seconds` do dano de contato. Jogador que já tinha batido recebe o XP cheio; se só o bot bateu,
+-- ninguém ganha XP.
+function TornadoService.wreck(x: number, z: number, level: number, rebirths: number, seconds: number)
 	local form = Tornado.form(cfg, level)
 	local damage = Tornado.dps(cfg, level, rebirths) * seconds
 	local gains: { [Player]: number } = {}
@@ -331,12 +330,9 @@ function TornadoService.wreck(x: number, z: number, level: number, rebirths: num
 			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel))
 		if killed and shares then
 			pay(gains, id, info, shares)
-		elseif killed then -- só o bot bateu: o XP é dele
-			own += info.Xp
 		end
 	end
 	giveAll(gains)
-	return own * Tornado.xpBonus(cfg, rebirths)
 end
 
 -- 1º dano da sessão (só métrica: server/Analytics).
