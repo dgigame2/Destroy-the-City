@@ -365,7 +365,8 @@ return table.freeze({
 	-- Evolve segundos (a animação, em TornadoConfig.Evolve, é mais curta) e também não deixa atacar jogadores.
 	-- Na 1ª entrada fica protegido enquanto carrega; o Spawn só conta depois do remote Loaded, ou de LoadMax s sem ele
 	-- (= HOLD_SECONDS do CityClient).
-	Shield = table.freeze({ Spawn = 15, Evolve = 2, LoadMax = 60 }),
+	-- Kill: quem abate ganha estes segundos para fugir; passa de Regen.Delay, então a vida já volta a subir dentro dele.
+	Shield = table.freeze({ Spawn = 15, Evolve = 2, Kill = 5, LoadMax = 60 }),
 	-- Derrota em PvP: perde DeathXpLoss (fração) do XP já acumulado na barra do nível atual. Nunca cai de nível,
 	-- forma nem rebirth; moedas e coleção ficam. O jogador pode reviver (Revive Here / Revive & Evolve).
 	DeathXpLoss = 0.25,

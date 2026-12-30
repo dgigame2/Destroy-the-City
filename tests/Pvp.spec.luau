@@ -5,6 +5,10 @@ local cfg = require("../src/shared/Config/PvpConfig")
 local tcfg = require("../src/shared/Config/TornadoConfig")
 
 return function(t)
+	t.test("escudo de quem abate dura até a vida voltar a subir", function()
+		t.truthy(cfg.Shield.Kill > cfg.Regen.Delay)
+	end)
+
 	t.test("objeto fere menos que o PULL, por golpe e por segundo", function()
 		t.truthy(cfg.ObjectHit.HpShare < cfg.Burst.HpShare)
 		t.truthy(cfg.ObjectHit.HpShare / cfg.ObjectHit.Every <= cfg.Burst.HpShare / cfg.Burst.Cooldown)

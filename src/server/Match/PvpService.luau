@@ -236,6 +236,7 @@ local function kill(victim: Player, killer: Player)
 			:FireClient(victim, killerName, level, before, levelOf(killer), killerId)
 	end
 	if not Tornadoes.isBot(killer) then
+		shield(killer, pcfg.Shield.Kill)
 		Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victimName, boost)
 	end
 	Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killerName, victimName, killerId, victimId)

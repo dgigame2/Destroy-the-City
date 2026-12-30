@@ -28,7 +28,7 @@ export type Config = {
 		MaxCharging: number,
 	},
 	TouchTap: { SlopPx: number, TapSeconds: number },
-	Shield: { Spawn: number },
+	Shield: { Spawn: number, Kill: number },
 	Regen: { Delay: number, Share: number },
 	DestroyBoost: { Share: number, Seconds: number },
 	PairCooldown: number,
