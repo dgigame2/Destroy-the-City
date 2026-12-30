@@ -252,6 +252,7 @@ local function onSkill(player: Player, dx: any, dz: any, ax: any, az: any): stri
 		NextTrail = 0,
 		Done = false,
 	})
+	TornadoService.skillStarted(player, Skills.duration(def) + (if def.Trail then def.TrailSeconds else 0))
 	if def.SpeedBoost then -- corrida: o tornado do jogador anda mais rápido enquanto a skill dura
 		local token = (boostToken[player] or 0) + 1
 		boostToken[player] = token

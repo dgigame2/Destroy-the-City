@@ -363,6 +363,11 @@ end
 
 -- Contato de todos os tornados no mesmo tick entra JUNTO (CityService.hitShared): quem encosta no mesmo objeto
 -- divide o XP, em vez de o primeiro da lista de jogadores levar tudo o que cai num golpe só.
+-- Skill rodando: até SkillUntil nenhum destroço vai para o tornado do dono (só aparência; client/City/WreckPresenter).
+function TornadoService.skillStarted(player: Player, seconds: number)
+	player:SetAttribute("SkillUntil", Workspace:GetServerTimeNow() + seconds + MatchConfig.SkillFallAfter)
+end
+
 local skillContacts: { [Player]: { Root: BasePart, Since: { [number]: number } } } = {}
 
 local function step()

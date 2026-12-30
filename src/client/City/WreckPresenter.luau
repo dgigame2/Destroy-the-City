@@ -205,7 +205,18 @@ local flying: { Flying } = {}
 local swallows: { Swallowing } = {}
 local tears: { Tearing } = {}
 -- construções tremendo no lugar; no fim, Tear troca o modelo pelos pedaços (Parts = vagas já guardadas em swallowParts)
-local shakes: { { Model: Model, Root: BasePart, Start: CFrame, Height: number, Age: number, Parts: number, Tear: () -> number } } =
+local shakes: {
+	{
+		Model: Model,
+		Root: BasePart,
+		Start: CFrame,
+		Height: number,
+		Age: number,
+		Parts: number,
+		Id: number,
+		Tear: () -> number,
+	}
+} =
 	{}
 local holes: { HoleSuck } = {}
 local holeShards: { HoleShard } = {}
@@ -433,8 +444,9 @@ end
 
 -- Tornado vivo mais perto (no plano) de `at`, se estiver a até MaxDistance x raio dele (ou no alcance de um PULL recente).
 -- 3º valor = altura do meio do funil em relação à raiz (S.Inside): onde tudo que ele engole some.
-local function nearestTornado(at: Vector3): (BasePart?, number, number)
-	local best, bestRadius, bestRatio, bestLevel = nil, 0, math.huge, 1
+-- O 4º valor diz se esse tornado está com a skill rodando: aí nada voa para ele (contato, objeto, PULL ou bot).
+local function nearestTornado(at: Vector3): (BasePart?, number, number, boolean)
+	local best, bestRadius, bestRatio, bestLevel, skill = nil, 0, math.huge, 1, false
 	for _, player in Tornadoes.list() do
 		local root = Tornadoes.root(player)
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
@@ -447,10 +459,11 @@ local function nearestTornado(at: Vector3): (BasePart?, number, number)
 				else S.MaxDistance
 			if ratio <= limit and ratio <= bestRatio then
 				best, bestRadius, bestRatio, bestLevel = root, radius, ratio, level
+				skill = Tornadoes.skilling(player)
 			end
 		end
 	end
-	return best, bestRadius, depthOf(bestLevel)
+	return best, bestRadius, depthOf(bestLevel), skill
 end
 
 local function countParts(model: Model): number
@@ -671,6 +684,7 @@ local function startSwallow(
 			Height = height,
 			Age = 0,
 			Parts = parts,
+			Id = tear,
 			Tear = function()
 				return startTear(tear, model, placement, root, radius, depth, tints)
 			end,
@@ -1021,7 +1035,67 @@ local function finishCollapse(c: Collapse)
 	LodManager.reveal(c.Id)
 end
 
+-- A skill de `root` começou: o que já estava a caminho dele para. Construção tremendo desaba onde está; pedaço no ar some.
+local function dropIncoming(root: BasePart)
+	for i = #shakes, 1, -1 do
+		local s = shakes[i]
+		if s.Root == root then
+			shakes[i] = shakes[#shakes]
+			shakes[#shakes] = nil
+			swallowParts -= s.Parts
+			local pivot = s.Model:GetPivot()
+			table.insert(collapses, {
+				Model = s.Model,
+				Id = s.Id,
+				Start = pivot,
+				Base = CFrame.new(pivot.Position),
+				Axis = Vector3.xAxis,
+				Height = s.Height,
+				Age = 0,
+				Seconds = C.Seconds,
+				MaxTilt = C.MaxTilt,
+				Sink = C.Sink,
+			})
+		end
+	end
+	for i = #tears, 1, -1 do
+		local tear = tears[i]
+		if tear.Root == root then
+			for _, shard in tear.Shards do
+				givePiece(shard.Part)
+			end
+			swallowParts -= #tear.Shards
+			tears[i] = tears[#tears]
+			tears[#tears] = nil
+		end
+	end
+	for i = #swallows, 1, -1 do
+		local s = swallows[i]
+		if s.Root == root then
+			s.Model:Destroy()
+			swallowParts -= s.Parts
+			swallows[i] = swallows[#swallows]
+			swallows[#swallows] = nil
+		end
+	end
+	for i = #drags, 1, -1 do
+		if drags[i].Root == root then
+			givePiece(drags[i].Part)
+			drags[i] = drags[#drags]
+			drags[#drags] = nil
+		end
+	end
+end
+
 local function step(dt: number)
+	if #shakes + #tears + #swallows + #drags > 0 then
+		for _, player in Tornadoes.list() do
+			local root = Tornadoes.root(player)
+			if root and Tornadoes.skilling(player) then
+				dropIncoming(root)
+			end
+		end
+	end
 	if #holes > 0 or #holeShards > 0 then
 		stepHoles(dt)
 	end
@@ -1162,8 +1236,11 @@ function WreckPresenter.destroy(
 	suck: Suck?, -- caiu na zona do Maelstrom: sugado para o centro dela, sem pilha de blocos nem peças voando
 	hole: BlackHoleTargets.Entry?, -- derrubada por um Black Hole (confirmado pelo servidor): vai até o núcleo dele
 	tints: Tints?, -- cores dos pedaços (a malha leve é uma peça só, com textura)
-	falls: boolean? -- derrubada por skill (30/12): desaba no lugar, nunca vai para o tornado
+	falls: boolean? -- derrubada por skill (30/12): desaba no lugar, sem ir para o tornado e sem soltar pedaços voando
 )
+	if animate and not falls then
+		falls = select(4, nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z)))
+	end
 	local noDebris = suck ~= nil or hole ~= nil
 	local color = if tints then tints.Wall else wallColor(model)
 	local pile, pick = nil, nil
@@ -1197,7 +1274,7 @@ function WreckPresenter.destroy(
 		if tier.Dust then
 			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
 		end
-	elseif vehicle and animate and visible and not noDebris and not GuiService.ReducedMotionEnabled then
+	elseif vehicle and animate and visible and not noDebris and not falls and not GuiService.ReducedMotionEnabled then
 		launchVehicle(id, placement, vehicle, bodyColor(model))
 		LodManager.markDead(id, pile, true)
 		model:Destroy()
@@ -1234,7 +1311,7 @@ function WreckPresenter.destroy(
 			MaxTilt = if landmark then L.MaxTilt else C.MaxTilt,
 			Sink = if landmark then L.Sink else C.Sink,
 		})
-		if band == "Near" and pick and not noDebris then
+		if band == "Near" and pick and not noDebris and not falls then
 			if landmark then
 				launchPieces(id, placement, pick.Size, color, height, L.PieceMult, L.PlateSize)
 			else
@@ -1267,7 +1344,10 @@ function WreckPresenter.pull(
 	if GuiService.ReducedMotionEnabled then
 		return
 	end
-	local _, _, depth = nearestTornado(root.Position) -- quem puxa está em cima do próprio centro
+	local _, _, depth, skill = nearestTornado(root.Position) -- quem puxa está em cima do próprio centro
+	if skill then
+		return
+	end
 	local limit = math.floor(QualityTier.current().FlyingPieces * Options.get().Effects / 100)
 	for _, source in sources do
 		local vehicle = WreckConfig.Vehicles[source.Template]

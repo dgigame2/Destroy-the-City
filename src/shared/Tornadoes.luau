@@ -80,4 +80,9 @@ function Tornadoes.watchBots(added: ((Player) -> ())?, removed: ((Player) -> ())
 	end)
 end
 
+-- Skill rodando (o servidor marca SkillUntil): nada voa para este tornado.
+function Tornadoes.skilling(tornado: Instance): boolean
+	return Workspace:GetServerTimeNow() < ((tornado:GetAttribute("SkillUntil") :: number?) or 0)
+end
+
 return Tornadoes

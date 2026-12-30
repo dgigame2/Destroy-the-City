@@ -252,6 +252,9 @@ local function cash(s: Stage, mouth: CFrame, count: number, size: number)
 	local unit = math.max(s.K, s.C.Tornado * Config.Unit.PerRadius) -- na órbita o objeto é pequeno: o Scrap não pode sumir
 	for i = 1, total do
 		task.delay((i - 1) * 0.035, function()
+			if s.C.Skill() then
+				return
+			end
 			local out = (mouth.LookVector + Vector3.new(0, 0.75, 0)).Unit
 			local side = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3.6
 			local q = a + (out * (5 + math.random() * 3) + side) * unit
@@ -279,7 +282,9 @@ local function cash(s: Stage, mouth: CFrame, count: number, size: number)
 						Vector3.new(top.X + math.cos(turn) * r, q.Y + (top.Y - q.Y) * k, top.Z + math.sin(turn) * r)
 					scale = 1 - k * 0.6
 				end
-				return CFrame.new(position) * CFrame.Angles(wx * u, wy * u, 0), Vector3.one * fit * scale, 0
+				return CFrame.new(position) * CFrame.Angles(wx * u, wy * u, 0),
+					Vector3.one * fit * scale,
+					if s.C.Skill() then 1 else 0
 			end)
 		end)
 	end

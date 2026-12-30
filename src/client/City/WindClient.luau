@@ -23,6 +23,7 @@ local Builder = require(Shared.City.Builder)
 local CityWorld = require(Shared.City.CityWorld)
 local Templates = require(Shared.Buildings.Templates)
 local Tornado = require(Shared.Logic.Tornado)
+local Tornadoes = require(Shared.Tornadoes)
 local ObjectCoach = require(script.Parent.ObjectCoach)
 local BigNotice = require(script.Parent.BigNotice)
 local RebirthGuide = require(script.Parent.RebirthGuide)
@@ -376,6 +377,9 @@ local function onFx(
 		Feedback.play(SfxConfig.Objects[id] or "WindFx", { NoNumber = true })
 	end
 	local radiusOf = Tornado.radius(tcfg, (owner:GetAttribute("TornadoLevel") :: number?) or 1)
+	local function skill(): boolean
+		return Tornadoes.skilling(owner)
+	end
 	local visual = visuals[owner]
 	local orbiting: PVInstance? = nil
 	if visual then
@@ -390,6 +394,7 @@ local function onFx(
 			Folder = folder,
 			From = root.Position,
 			Tornado = radiusOf,
+			Skill = skill,
 			Build = buildModel,
 			Owner = userId,
 			Stamp = stamp,
@@ -432,6 +437,7 @@ local function onFx(
 		At = Vector3.new(x, root.Position.Y - 2, z),
 		Radius = radius,
 		Tornado = radiusOf,
+		Skill = skill,
 		Build = buildModel,
 	})
 end

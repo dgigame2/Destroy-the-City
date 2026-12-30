@@ -24,6 +24,8 @@ return table.freeze({
 	DeltaInterval = 0.1,
 	-- construção destruída volta inteira depois disto (a cidade nunca acaba), por tamanho: Tier do modelo 1-2, 3-4, 5-7
 	RegenSeconds = table.freeze({ Small = 15, Medium = 20, Large = 28 }),
+	-- com a skill rodando, e até estes segundos depois dela, nenhum destroço vai para o tornado do dono
+	SkillFallAfter = 1,
 	HpLevels = 255,
 	Cast = table.freeze({ Rate = 8, Burst = 12 }),
 	GridCell = 32,

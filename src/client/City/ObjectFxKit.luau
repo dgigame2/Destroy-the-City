@@ -20,6 +20,7 @@ export type Context = {
 	Folder: Instance,
 	From: Vector3, -- centro do tornado
 	Tornado: number, -- raio do tornado
+	Skill: () -> boolean, -- skill do tornado rodando: nada do efeito voa para ele
 	Build: (string) -> PVInstance, -- modelo do objeto, de frente para +X
 	Home: (() -> CFrame)?, -- onde o objeto está orbitando agora
 	Away: ((number) -> ())?, -- some da órbita por tantos segundos (é ele que está atacando)

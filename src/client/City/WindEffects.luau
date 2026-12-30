@@ -19,6 +19,7 @@ export type Context = {
 	At: Vector3, -- alvo, no chão
 	Radius: number, -- área atingida (0 = alvo único)
 	Tornado: number, -- raio do tornado
+	Skill: () -> boolean, -- skill do tornado rodando: nada do efeito voa para ele
 	Build: (string) -> PVInstance, -- miniatura do objeto (maior lado = atributo UnitScale)
 }
 
@@ -538,6 +539,9 @@ local EFFECTS: { [string]: (Context) -> () } = {
 			local start = c.At + out * s * 1.5 + Vector3.new(0, 1, 0)
 			local lifted = start + out * s + Vector3.new(0, s * (2 + i % 3), 0)
 			task.delay(i * 0.035, function()
+				if c.Skill() then
+					return
+				end
 				-- papel fosco: em Neon branco estourava a tela com Bloom (30/12)
 				local p = part(paper, rgb(226, 220, 204), CFrame.new(start))
 				p.Parent = c.Folder
@@ -554,7 +558,7 @@ local EFFECTS: { [string]: (Context) -> () } = {
 					end
 					p.CFrame = CFrame.new(pos) * CFrame.Angles(a * 7, a * 5, 0)
 					p.Size = paper * (if a < 0.8 then 1 else (1 - a) * 5)
-					p.Transparency = math.max(a - 0.8, 0) * 5
+					p.Transparency = if c.Skill() then 1 else math.max(a - 0.8, 0) * 5
 				end, function()
 					p:Destroy()
 				end)

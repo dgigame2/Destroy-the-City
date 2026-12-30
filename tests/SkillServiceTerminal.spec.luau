@@ -84,6 +84,7 @@ local function serverCast(form, config)
 			end,
 		},
 		tornadoService = {
+			skillStarted = function() end,
 			hitCity = function(_, x, z, r, damage)
 				events.calls += 1
 				if targetX ~= nil and (targetX - x) ^ 2 + (targetZ - z) ^ 2 <= r * r then
