@@ -99,6 +99,7 @@ return table.freeze({
 		Ease = 1.4, -- aceleração das peças (2 = começam paradas)
 		Seconds = 1,
 		Pieces = table.freeze({ Low = 4, Medium = 8, High = 12 }), -- por construção, com telhado e base
+		SmallPieces = table.freeze({ Low = 3, Medium = 4, High = 6 }), -- árvore, poste, banco, cerca...
 		-- modelos com telhado de duas águas e o eixo da cumeeira (medido nas malhas); o resto tem telhado reto
 		Gables = table.freeze({
 			Cottage = "Z",
@@ -124,6 +125,19 @@ return table.freeze({
 		SizeSteps = 8, -- encolhe em degraus (Size por quadro é caro)
 	}),
 
+	-- em pedaços no lugar (30/12): longe do tornado ou com a skill rodando, o objeto racha nas cores dele e os pedaços
+	-- caem ali mesmo. Quanto menos vaga no teto (Max), menos pedaços por objeto; sem vaga, usa o Collapse.
+	Crumble = table.freeze({
+		Seconds = 1.2,
+		Speed = 9, -- empurrão para os lados e para cima (studs/s)
+		SpeedPerSize = 0.6, -- objeto largo espalha mais: + isto x metade da largura
+		Gravity = 120,
+		GravityPerHeight = 2.5, -- prédio alto cai no mesmo tempo
+		Tilt = 70, -- graus que cada pedaço gira por segundo, no máximo
+		MinPieces = 2,
+		Max = table.freeze({ Low = 20, Medium = 120, High = 240 }), -- ao mesmo tempo; uma skill derruba uns 48 objetos por vez
+	}),
+
 	-- desabamento (client/City/WreckPresenter): afunda Sink x altura e inclina até MaxTilt, sem física
 	Collapse = table.freeze({
 		Seconds = 0.45,
@@ -132,7 +146,7 @@ return table.freeze({
 	}),
 	-- megaconstruções mais fortes (etapa 03, 17/12): em vez de engolidas viram um desabamento próprio, lento, que
 	-- tomba para o lado OPOSTO ao tornado que as derrubou (sem tornado perto: lado sorteado pelo id), soltando
-	-- placas grandes (Pieces x PieceMult, tamanho x PlateSize). Mesma regra para todo cliente (seed = id).
+	-- mais pedaços (Torn.Pieces x PieceMult). Mesma regra para todo cliente (seed = id).
 	Landmarks = table.freeze({
 		Templates = table.freeze({
 			SuperSkyscraper = true,
@@ -145,17 +159,7 @@ return table.freeze({
 		MaxTilt = 26,
 		Sink = 0.85,
 		PieceMult = 2,
-		PlateSize = 2.2,
 	}),
-	-- pedaços voando (pool, CFrame por frame, sem física); quantidade pelo tamanho, cortada pelo teto do Tier
-	Pieces = table.freeze({
-		PerSize = table.freeze({ P = 2, M = 4, G = 6, GG = 8 }),
-		Speed = 26,
-		MaxSize = 2.6,
-		Gravity = 120,
-		Seconds = 1.1, -- some (encolhe) no fim
-	}),
-
 	-- veículos: racham nas próprias peças (rodas, portas, capô), nunca em blocos de concreto. Medidas do modelo, frente
 	-- em -Z, Y a partir do chão. As primeiras são as que o celular fraco mostra (Torn.Pieces corta a lista).
 	Vehicles = table.freeze({

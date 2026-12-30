@@ -164,22 +164,70 @@ return function(t)
 		t.truthy(c.Seconds < 1) -- goat: explosão/efeito < 1 s
 	end)
 
-	t.test("pedaços: sobem, caem e param no chão; teto do Tier respeitado", function()
-		local p = WreckConfig.Pieces
-		local list = Wreck.pieces(42, 6, 12, 12, p.Speed, p.MaxSize)
-		t.equal(#list, 6)
-		for _, piece in list do
-			t.truthy(piece.Vy > 0)
-			t.truthy(piece.Size <= p.MaxSize)
-			local _, y1 = Wreck.piece(piece, 0.1, p.Gravity, 4)
-			t.truthy(y1 > 4)
-			local _, y2, _, landed = Wreck.piece(piece, 10, p.Gravity, 4)
-			t.equal(y2, 0)
-			t.truthy(landed)
+	t.test("pedaços: sobem, caem e param no chão, sem andar depois", function()
+		local piece = { Vx = 5, Vy = 9, Vz = -3, Ox = 0, Oz = 0 }
+		local g = WreckConfig.Crumble.Gravity
+		local _, y1 = Wreck.piece(piece, 0.05, g, 4)
+		t.truthy(y1 > 4)
+		local x2, y2, _, landed = Wreck.piece(piece, 10, g, 4)
+		t.equal(y2, 0)
+		t.truthy(landed)
+		t.near((Wreck.piece(piece, 20, g, 4)), x2)
+	end)
+
+	t.test("todo objeto da cidade quebra em vários pedaços que enchem o volume dele", function()
+		for name, template in require("../src/shared/Buildings/Templates") :: any do
+			local sizes, total = {}, 0
+			for _, b in template.Boxes do
+				table.insert(sizes, b.Size)
+				total += b.Size[1] * b.Size[2] * b.Size[3]
+			end
+			for _, count in { 3, 4, 6, 12 } do
+				local volume = 0
+				local list = Wreck.split(sizes, count)
+				if #list ~= count then
+					error(`{name}: {#list} pedaços, esperado {count}`)
+				end
+				for _, s in list do
+					local source = sizes[s.Source]
+					volume += s.Size[1] * s.Size[2] * s.Size[3]
+					for axis = 1, 3 do -- cada pedaço fica dentro da parte de onde saiu
+						t.truthy(s.Size[axis] > 0)
+						t.truthy(math.abs(s.Shift[axis]) + s.Size[axis] / 2 <= source[axis] / 2 + 1e-6)
+					end
+				end
+				t.truthy(volume <= total + 1e-3)
+				if #sizes <= count then
+					t.near(volume / total, 1)
+				end
+			end
 		end
-		t.equal(Wreck.budget("GG", p.PerSize, 0, 20), p.PerSize.GG)
-		t.equal(Wreck.budget("GG", p.PerSize, 17, 20), 3)
-		t.equal(Wreck.budget("GG", p.PerSize, 25, 20), 0)
+	end)
+
+	t.test("skill grande: os pedaços se dividem entre os objetos em vez de o resto cair inteiro", function()
+		local c = WreckConfig.Crumble
+		for name, total in c.Max :: any do
+			local want = (WreckConfig.Torn.Pieces :: any)[name]
+			t.equal(Wreck.share(want, total, total, c.MinPieces), want)
+			local room, objects = total, 0
+			while true do
+				local n = Wreck.share(want, room, total, c.MinPieces)
+				if n == 0 then
+					break
+				end
+				t.truthy(n >= c.MinPieces and n <= want and n <= room)
+				room -= n
+				objects += 1
+			end
+			t.truthy(objects >= (if name == "High" then 45 elseif name == "Medium" then 30 else 7))
+		end
+	end)
+
+	t.test("pedir um pedaço só devolve a maior parte", function()
+		local list = Wreck.split({ { 1, 1, 1 }, { 4, 2, 1 } }, 1)
+		t.equal(#list, 1)
+		t.equal(list[1].Source, 2)
+		t.equal(#Wreck.split({}, 4), 0)
 	end)
 
 	t.test(

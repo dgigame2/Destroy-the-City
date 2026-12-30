@@ -9,6 +9,7 @@ local StudConfig = require(Shared.Config.StudConfig)
 local MeshKitConfig = require(Shared.Config.MeshKitConfig)
 local MeshModelsConfig = require(Shared.Config.MeshModelsConfig)
 local MeshKit = require(Shared.Logic.MeshKit)
+local Wreck = require(Shared.Logic.Wreck)
 
 local Builder = {}
 
@@ -340,6 +341,56 @@ function Builder.tints(
 		Roof = (best.Other or wall).Color,
 		Glass = if best.Glass then best.Glass.Color else nil,
 	}
+end
+
+export type Shard = { Size: Vector3, Offset: CFrame, Color: Color3 }
+
+-- O objeto em `count` pedaços: a forma vem dos blocos do Templates e a cor, da parte do visual que está ali
+-- (Offset a partir do centro da base, no chão).
+function Builder.shards(template: Template, palette: Palette, variant: number, count: number): { Shard }
+	local sizes: { { number } } = {}
+	for _, b in template.Boxes do
+		table.insert(sizes, { b.Size[1], b.Size[2], b.Size[3] })
+	end
+	local variantFor = variants(variant)
+	for _, piece in MeshModelsConfig.Models[template.MeshName or template.Name] or {} do
+		variantFor(piece.Role) -- mesma ordem do Builder.build: o sorteio das cores tem que dar igual
+	end
+	local colors: { Color3 } = {}
+	for _, b in template.Boxes do
+		table.insert(colors, Builder.color(palette, b.Role, variantFor(b.Role)))
+	end
+	local visual = Builder.cityVisual(template.Name)
+	local parts: { BasePart } = {}
+	if visual then
+		for _, d in visual:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.9 then
+				table.insert(parts, d)
+			end
+		end
+	end
+	local list: { Shard } = {}
+	for _, s in Wreck.split(sizes, count) do
+		local at = template.Boxes[s.Source].Pos
+		local offset = Vector3.new(at[1] + s.Shift[1], at[2] + s.Shift[2], at[3] + s.Shift[3])
+		local color = colors[s.Source]
+		-- a menor parte do visual que contém o centro do pedaço; nenhuma: a mais perto
+		local best = math.huge
+		for _, part in parts do
+			local rel = part.CFrame:PointToObjectSpace((visual :: Model):GetPivot() * offset)
+			local out = (rel:Abs() - part.Size / 2):Max(Vector3.zero).Magnitude
+			local score = if out > 0 then 1e9 * (1 + out) else part.Size.X * part.Size.Y * part.Size.Z
+			if score < best then
+				best, color = score, part.Color
+			end
+		end
+		table.insert(list, {
+			Size = Vector3.new(s.Size[1], s.Size[2], s.Size[3]),
+			Offset = CFrame.new(offset),
+			Color = color,
+		})
+	end
+	return list
 end
 
 function Builder.build(template: Template, palette: Palette, variant: number, cframe: CFrame, split: boolean?): Model

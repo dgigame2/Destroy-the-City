@@ -463,4 +463,10 @@ function CityWorld.tints(map: MapInfo, placement: CityGen.Placement): { Wall: Co
 	return Builder.tints(Templates[placement.Template], map.Palette, placement.Variant)
 end
 
+-- Esta construção em `count` pedaços com a forma e a cor das partes dela.
+function CityWorld.shards(map: MapInfo, placement: CityGen.Placement, count: number): { Builder.Shard }
+	local template = Templates[placement.Template]
+	return Builder.shards(yardTemplate(template, placement) or template, map.Palette, placement.Variant, count)
+end
+
 return CityWorld

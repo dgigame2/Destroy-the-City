@@ -890,7 +890,10 @@ local function destroyBuilding(id: number, animate: boolean, cause: { Owner: num
 			if animate then NoDebrisZones.at(placement.X, placement.Z) else nil, -- Maelstrom: sugado para o centro, sem destroços
 			hole,
 			if animate and info.Value > 0 then CityWorld.tints(cityMap :: CityWorld.MapInfo, placement) else nil,
-			cause ~= nil -- skill: cai no lugar, sem ser sugada pelo tornado
+			cause ~= nil, -- skill: cai no lugar, sem ser sugada pelo tornado
+			function(count: number)
+				return CityWorld.shards(cityMap :: CityWorld.MapInfo, placement, count)
+			end
 		)
 	end
 	if animate then

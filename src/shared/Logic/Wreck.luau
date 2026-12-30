@@ -85,27 +85,7 @@ function Wreck.fallAxis(dx: number, dz: number): (number?, number?)
 	return dz / len, -dx / len
 end
 
-export type Piece = { Vx: number, Vy: number, Vz: number, Size: number, Spin: number, Ox: number, Oz: number }
-
--- Pedaços que voam: quantidade = min(base pelo tamanho, vaga do teto). Velocidade e tamanho pela semente.
-function Wreck.pieces(id: number, count: number, w: number, d: number, speed: number, maxSize: number): { Piece }
-	local list = {}
-	for i = 1, count do
-		local a = Wreck.noise(id, 10 + i) * math.pi * 2
-		local up = 0.6 + 0.6 * Wreck.noise(id, 40 + i)
-		local s = speed * (0.5 + 0.5 * Wreck.noise(id, 70 + i))
-		table.insert(list, {
-			Vx = math.cos(a) * s,
-			Vy = speed * up,
-			Vz = math.sin(a) * s,
-			Size = maxSize * (0.35 + 0.65 * Wreck.noise(id, 100 + i)),
-			Spin = (Wreck.noise(id, 130 + i) - 0.5) * 720,
-			Ox = (Wreck.noise(id, 160 + i) - 0.5) * w * 0.6,
-			Oz = (Wreck.noise(id, 190 + i) - 0.5) * d * 0.6,
-		})
-	end
-	return list
-end
+export type Piece = { Vx: number, Vy: number, Vz: number, Ox: number, Oz: number }
 
 export type Chunk = { Floor: number, X: number, Y: number, Z: number, W: number, H: number, D: number }
 
@@ -132,6 +112,55 @@ function Wreck.chunks(id: number, w: number, h: number, d: number, count: number
 	return list
 end
 
+-- Pedaços de um objeto quando já há `room` vagas de `total`: o primeiro usa todos (`want`), os seguintes cada vez menos,
+-- nunca abaixo de `min`. 0 = sem vaga.
+function Wreck.share(want: number, room: number, total: number, min: number): number
+	if room < min or total <= 0 then
+		return 0
+	end
+	return math.clamp(math.ceil(want * room / total), min, math.max(want, min))
+end
+
+export type Shard = { Size: { number }, Shift: { number }, Source: number }
+
+-- Quebra um objeto feito de partes (`sizes`) em `count` pedaços: ficam as maiores partes e, se faltar, a maior se divide
+-- ao meio no lado mais comprido. Source = índice da parte de origem (cor); Shift = deslocamento dentro dela.
+function Wreck.split(sizes: { { number } }, count: number): { Shard }
+	local list: { Shard } = {}
+	for i, s in sizes do
+		table.insert(list, { Size = { s[1], s[2], s[3] }, Shift = { 0, 0, 0 }, Source = i })
+	end
+	local function volume(s: Shard): number
+		return s.Size[1] * s.Size[2] * s.Size[3]
+	end
+	table.sort(list, function(a, b)
+		local va, vb = volume(a), volume(b)
+		return if va == vb then a.Source < b.Source else va > vb
+	end)
+	while #list > math.max(count, 0) do
+		table.remove(list)
+	end
+	while #list > 0 and #list < count do
+		local big = list[1]
+		for _, s in list do
+			if volume(s) > volume(big) then
+				big = s
+			end
+		end
+		local axis = if big.Size[1] >= big.Size[2] and big.Size[1] >= big.Size[3]
+			then 1
+			elseif big.Size[2] >= big.Size[3] then 2
+			else 3
+		local half = { Size = table.clone(big.Size), Shift = table.clone(big.Shift), Source = big.Source }
+		big.Size[axis] /= 2
+		half.Size[axis] /= 2
+		big.Shift[axis] -= big.Size[axis] / 2
+		half.Shift[axis] += half.Size[axis] / 2
+		table.insert(list, half)
+	end
+	return list
+end
+
 -- Posição do pedaço em t segundos (arco balístico); para no chão (y = 0).
 function Wreck.piece(p: Piece, t: number, gravity: number, startY: number): (number, number, number, boolean)
 	local y = startY + p.Vy * t - 0.5 * gravity * t * t
@@ -142,11 +171,6 @@ function Wreck.piece(p: Piece, t: number, gravity: number, startY: number): (num
 		return p.Ox + p.Vx * tHit, 0, p.Oz + p.Vz * tHit, true
 	end
 	return p.Ox + p.Vx * t, y, p.Oz + p.Vz * t, false
-end
-
--- Quantos pedaços este desabamento pode lançar: pelo tamanho, sem passar o que sobra do teto do Tier.
-function Wreck.budget(sizeName: string, perSize: { [string]: number }, inFlight: number, cap: number): number
-	return math.max(0, math.min(perSize[sizeName] or 0, cap - inFlight))
 end
 
 return Wreck
