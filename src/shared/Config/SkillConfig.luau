@@ -14,7 +14,7 @@
 --   Trail = deixa rastro (fogo) que dura TrailSeconds e dá TrailRate x dano passivo por segundo
 --     (TrailHidden = o rastro só dá dano, sem desenho)
 --   Orbs = { Cap } recolhe as orbs do dono na zona (até Cap por tick) · NoDebris = o que cai na zona não deixa destroços
---   Aim = mirada no chão (mouse; no celular o último toque nos TapSeconds): a skill fica parada no ponto,
+--   Aim = mirada no chão (mouse; no celular e no AUTO SKILL, a construção mais perto): a skill fica parada no ponto,
 --     até Range raios do tornado. Sem ponto, vale o Move normal
 
 local function skill(t: { [string]: any }): any
@@ -86,7 +86,7 @@ return table.freeze({
 		Duration = 0.35,
 		Size = 1.6,
 		CityRate = 0,
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }),
+		Aim = table.freeze({ Range = 6 }),
 		Burst = { Size = 1.6, City = 15, Cap = 0, PerItem = 0 },
 	}),
 	-- 5. Hurricane — Eye of the Storm: CHUVA. Uma nuvem segue o tornado e a zona (mesma área de antes) vai dando
@@ -177,7 +177,7 @@ return table.freeze({
 		Size = 2.2,
 		CityRate = 6.5,
 		Pull = -80,
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 3 de antes
+		Aim = table.freeze({ Range = 6 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 3 de antes
 		Burst = { Size = 3, City = 6.5, Cap = 40, PerItem = 0.04 },
 	}),
 	-- 10. Maelstrom — Spiral Devastation: redemoinho de água à frente que puxa tudo em espiral antes de escoar
@@ -185,7 +185,7 @@ return table.freeze({
 		Name = "Spiral Devastation",
 		Info = "A WHIRLPOOL PULLS EVERYTHING IN", -- tela NEW TORNADO
 		Look = "Maelstrom", -- visual em Parts (client/City/SkillLooks)
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 2 de antes
+		Aim = table.freeze({ Range = 6 }), -- mirada no mouse (13/12); sem ponto vale o Ahead = 2 de antes
 		Orbs = table.freeze({ Cap = 30 }), -- recolhe as orbs do dono dentro da zona: até Cap por tick (servidor, OrbService.collectAt)
 		NoDebris = true, -- construções que caem DENTRO da zona não deixam destroços nem peças voando (cliente)
 		VisualModel = table.freeze({ Name = "Eye_Of_The_Storm", Impact = "Tidal_Surge_Impact", Spin = 4 }),
@@ -231,7 +231,7 @@ return table.freeze({
 		Cooldown = 11, -- 24/12: era 18
 		Move = "Fixed",
 		Ahead = 3,
-		Aim = table.freeze({ Range = 6, TapSeconds = 4 }), -- mirada como a do Magma Titan (24/12); sem ponto vale o Ahead
+		Aim = table.freeze({ Range = 6 }), -- mirada como a do Magma Titan (24/12); sem ponto vale o Ahead
 		Duration = 5,
 		Size = 1,
 		Grow = 2,
@@ -276,7 +276,7 @@ return table.freeze({
 		Pull = -50,
 		Trail = true,
 		TrailHidden = true, -- sem as "montanhas de lava" (pedido 12/12)
-		Aim = table.freeze({ Range = 6, TapSeconds = 4, Min = 3 }), -- 24/12: nunca embaixo do tornado
+		Aim = table.freeze({ Range = 6, Min = 3 }), -- 24/12: nunca embaixo do tornado
 		TrailSeconds = 4,
 		TrailRate = 1,
 		Burst = { Size = 5, City = 3.2, Cap = 80, PerItem = 0.03 },

@@ -53,10 +53,12 @@ export type Config = {
 	UnlockRebirths: number,
 	Gift: { Id: string, Level: number },
 	SkillExtra: number,
+	Aim: { Clear: number, MinDot: number, Range: number },
+	UpgradeStrike: number,
 	GuaranteeAt: number,
 	StarCost: { number }, -- peças por estrela de Event/Exclusive e régua da migração v1->v2
 	StarCostByRarity: { [string]: { number } }, -- peças por estrela da coleção normal (por raridade)
-	CopyScrapPercent: number, -- % do preço de UMA caixa devolvido em Scrap por cópia que já estava no máximo
+	CopyScrapShares: { number }, -- parte do valor do objeto devolvida por cópia repetida, na ordem dos Items da caixa
 	MaxStars: number,
 	FreeSlots: number,
 	MaxSlots: number,
@@ -331,9 +333,14 @@ function Wind.gearCost(cfg: Config, id: string, stars: number): number
 	return costs[stars] or math.huge
 end
 
--- Scrap devolvido por uma cópia a mais, dado o preço de UMA caixa (inteiro, arredondado para baixo).
-function Wind.copyScrap(cfg: Config, unitPrice: number): number
-	return math.floor(unitPrice * cfg.CopyScrapPercent / 100)
+-- Scrap devolvido por uma cópia repetida do objeto `id` desta caixa (inteiro, arredondado para baixo).
+function Wind.copyScrap(cfg: Config, crate: Crate, id: string): number
+	for i, item in crate.Items do
+		if item.Id == id then
+			return math.floor(crate.Price / #crate.Items * (cfg.CopyScrapShares[i] or 0))
+		end
+	end
+	return 0
 end
 
 -- Sobe estrelas enquanto houver peças.
@@ -654,7 +661,7 @@ end
 -- Resultado de uma cópia vinda de caixa: Result = tipo de addCopy; Scrap = o que de fato foi creditado (0 se nada).
 export type CrateResult = { Id: string, Result: string, Scrap: number }
 
--- Sorteia um objeto da caixa pelo peso e entrega. `roll` em [0, 1). `paid`: caixa de Scrap (devolve Scrap no máximo).
+-- Sorteia um objeto da caixa pelo peso e entrega. `roll` em [0, 1). `scrapBack`: Scrap se a cópia já estava no máximo.
 local function drawFrom(cfg: Config, data: Data, crate: Crate, roll: number, scrapBack: number): CrateResult
 	local total = 0
 	for _, item in crate.Items do
@@ -681,7 +688,7 @@ end
 
 -- Compra `count` caixas de Scrap (1 ou cfg.BuyMany) e sorteia o objeto de cada uma pelo peso dos Items.
 -- `rolls` = um número em [0, 1) por caixa (quem chama sorteia; aqui continua puro).
--- Devolve true + { { Id, Result } } (Result = o de addCopy) ou false + motivo.
+-- Devolve true + { CrateResult } (Result = o de addCopy; repetido traz Scrap) ou false + motivo.
 function Wind.openCrates(
 	cfg: Config,
 	data: Data,
@@ -708,7 +715,15 @@ function Wind.openCrates(
 		table.insert(results, { Id = cfg.Gift.Id, Result = Wind.addCopy(cfg, data, cfg.Gift.Id), Scrap = 0 })
 	end
 	for i = #results + 1, amount do
-		table.insert(results, drawFrom(cfg, data, crate, rolls[i] or 0, Wind.copyScrap(cfg, crate.Price)))
+		local got = drawFrom(cfg, data, crate, rolls[i] or 0, 0)
+		if got.Result ~= "new" then -- repetido: Scrap de volta, além da peça ou estrela
+			got.Scrap = Wind.copyScrap(cfg, crate, got.Id)
+			data.Scrap += got.Scrap
+			if got.Result == "max" then
+				got.Result = "scrap"
+			end
+		end
+		table.insert(results, got)
 	end
 	data.PurchasedCrates[crateId] = true -- manual and auto-open both bought it with Scrap
 	return true, results
@@ -764,12 +779,22 @@ function Wind.starUpgradeCost(cfg: Config, id: string, stars: number?, gears: nu
 	end
 	local cost = Wind.gearCost(cfg, id, stars)
 	if cost == math.huge or gears < cost then
-		return nil, "Not enough Gears"
+		return nil, "Need more Gears: Rebirth or Quests"
 	end
 	return cost, "OK"
 end
 
--- Gasta Gears para subir 1★ direto. As peças guardadas continuam (e podem subir mais uma).
+-- Objetos do jogador que os Gears dele já conseguem melhorar (seta verde no OBJECTS e no cartão).
+function Wind.gearReady(cfg: Config, owned: { [string]: Owned }, gears: number): { [string]: boolean }
+	local ready = {}
+	for id, mine in owned do
+		if gears >= Wind.gearCost(cfg, id, mine.Stars) then -- sem preço (5 estrelas) = math.huge
+			ready[id] = true
+		end
+	end
+	return ready
+end
+
 -- Gear tutorial target: selected equipped affordable first, then equipped order, then equip an affordable owned object.
 -- If nobody can be upgraded yet, return an honest gear target/cost rather than guiding an unavailable Upgrade button.
 function Wind.gearGuideTarget(
@@ -982,12 +1007,49 @@ function Wind.clutchHeal(
 	return math.min(maxHp * (buff.Cap or 0), (maxHp - hp) * Wind.value(buff.From or 0, buff.To or 0, stars, maxStars))
 end
 
--- Alvos da skill do objeto: `items` = construções que o nível quebra, da mais perto para a mais longe.
+export type Target = { Id: number, Box: { number } }
+
+-- Separa os alvos: fora do funil primeiro (na mesma ordem), os que ele já cobre no fim. Devolve também quantos estão fora.
+local function clearFirst(cfg: Config, items: { Target }, x: number, z: number, radius: number): ({ Target }, number)
+	local clear = (radius * cfg.Aim.Clear) ^ 2
+	local out, under = {}, {}
+	for _, item in items do
+		local box = item.Box
+		local nx, nz = math.clamp(x, box[1], box[3]) - x, math.clamp(z, box[2], box[4]) - z
+		table.insert(if nx * nx + nz * nz >= clear then out else under, item)
+	end
+	local outside = #out
+	table.move(under, 1, #under, outside + 1, out)
+	return out, outside
+end
+
+-- Alvo de um golpe automático: fora do funil e na direção (dx, dz); senão fora do funil em qualquer lado; senão o mais
+-- perto. `items` da mais perto para a mais longe; nil = nenhum.
+function Wind.autoTarget(
+	cfg: Config,
+	items: { Target },
+	x: number,
+	z: number,
+	dx: number,
+	dz: number,
+	range: number,
+	radius: number
+): Target?
+	local sorted, clear = clearFirst(cfg, items, x, z, radius)
+	for i = 1, clear do
+		if Pvp.coneBox(x, z, dx, dz, range, cfg.Aim.MinDot, sorted[i].Box) then
+			return sorted[i]
+		end
+	end
+	return sorted[1]
+end
+
+-- Alvos da skill do objeto (fora do funil primeiro): `items` = construções que o nível quebra, da mais perto para a mais longe.
 function Wind.skillTargets(
 	cfg: Config,
 	buff: Buff,
 	stars: number,
-	items: { { Id: number, Box: { number } } },
+	items: { Target },
 	x: number,
 	z: number,
 	dx: number,
@@ -998,7 +1060,7 @@ function Wind.skillTargets(
 	local range = Wind.skillRange(cfg, buff, radius)
 	local ids: { number } = {}
 	local cx, cz = 0, 0
-	for _, item in items do
+	for _, item in clearFirst(cfg, items, x, z, radius) do
 		local box = item.Box
 		local hit = Pvp.coneBox(x, z, dx, dz, range, buff.MinDot or 0.5, box)
 		if hit and buff.Radius and #ids > 0 then

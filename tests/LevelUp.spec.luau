@@ -69,13 +69,17 @@ return function(t)
 
 	t.test("maior forma: save velho = forma atual; lixo não vale; só sobe; limitada às formas", function()
 		local top = cfg.Forms[#cfg.Forms].From
-		t.equal(LevelUp.bestForm(cfg, nil, 1), 1)
-		t.equal(LevelUp.bestForm(cfg, nil, top), #cfg.Forms) -- quem já jogou longe: nada é novo
-		t.equal(LevelUp.bestForm(cfg, "x", 1), 1)
-		t.equal(LevelUp.bestForm(cfg, 0 / 0, 1), 1)
-		t.equal(LevelUp.bestForm(cfg, 3, 1), 3) -- depois do rebirth: nível 1, mas já viu a forma 3
-		t.equal(LevelUp.bestForm(cfg, 999, 1), #cfg.Forms)
-		t.equal(LevelUp.bestForm(cfg, 1, top), #cfg.Forms) -- nunca abaixo da forma atual
+		t.equal(LevelUp.bestForm(cfg, nil, 1, 0), 1)
+		t.equal(LevelUp.bestForm(cfg, nil, top, 0), #cfg.Forms) -- quem já jogou longe: nada é novo
+		t.equal(LevelUp.bestForm(cfg, "x", 1, 0), 1)
+		t.equal(LevelUp.bestForm(cfg, 0 / 0, 1, 0), 1)
+		t.equal(LevelUp.bestForm(cfg, 3, 1, 0), 3) -- depois do rebirth: nível 1, mas já viu a forma 3
+		t.equal(LevelUp.bestForm(cfg, 999, 1, 0), #cfg.Forms)
+		t.equal(LevelUp.bestForm(cfg, 1, top, 0), #cfg.Forms) -- nunca abaixo da forma atual
+		local before = Tornado.form(cfg, cfg.MaxLevels[2])
+		t.equal(LevelUp.bestForm(cfg, nil, 1, 2), before) -- save velho com 2 rebirths: já viu até o máximo do rebirth 1
+		t.equal(LevelUp.bestForm(cfg, 1, 1, 2), before)
+		t.equal(LevelUp.bestForm(cfg, #cfg.Forms, 1, 2), #cfg.Forms)
 		t.equal(LevelUp.raise(cfg, 3, 1), 3)
 		t.equal(LevelUp.raise(cfg, 1, top), #cfg.Forms)
 	end)

@@ -649,15 +649,21 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 		scale.Scale = math.min(area.X * look.FitW / W, area.Y * look.FitH / look.H, look.MaxScale)
 	end
 
-	-- maior forma já vista (salva no servidor): lida AGORA, antes de qualquer subida desta sessão
-	local seen = (Players.LocalPlayer:GetAttribute("FormBest") :: number?) or 0
+	-- maior forma já vista na vida (salva no servidor): o 1º valor que o save trouxer. O HUD monta antes de o save chegar;
+	-- ler 0 aqui fazia toda forma parecer nova depois de um rebirth (30/12)
+	local seen = player:GetAttribute("FormBest") :: number?
+	if seen == nil then
+		player:GetAttributeChangedSignal("FormBest"):Once(function()
+			seen = player:GetAttribute("FormBest") :: number?
+		end)
+	end
 	return function(from: number, to: number, rebirths: number)
 		close(serial) -- a carta anterior sai para não ficar por cima do novo "LEVEL UP!"
 		local formBefore, formAfter = Tornado.form(cfg, from), Tornado.form(cfg, to)
 		if formBefore == formAfter then
 			return -- só aparece ao trocar de forma (ex.: Breeze -> Dust Devil), não a cada nível
 		end
-		if not LevelUp.isNew(seen, formAfter) then
+		if seen == nil or not LevelUp.isNew(seen, formAfter) then
 			return -- já viu esta forma (antes de um rebirth ou em outra sessão): nunca de novo
 		end
 		seen = formAfter
@@ -692,8 +698,7 @@ function LevelUpScreen.new(gui: ScreenGui): (number, number, number) -> ()
 			newSkill.Text, newSkill.TextColor3 = string.upper(skillAfter.Name), formName.TextColor3
 			skillInfo.Text = skillAfter.Info
 			skillGain.Text = gainText(LevelUp.skillGains(cfg, SkillConfig :: any, from, to, rebirths))
-			pullGain.Text =
-				gainText(LevelUp.pullGains(cfg, PvpConfig.Burst, from, to, rebirths, PvpConfig.Pull.WideReach))
+			pullGain.Text = gainText(LevelUp.pullGains(cfg, PvpConfig.Burst, from, to, rebirths))
 			for _, c in cards do
 				c.Edge.Color = colorAfter
 			end

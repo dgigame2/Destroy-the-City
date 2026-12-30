@@ -50,20 +50,6 @@ function DragonPose.bones(root: Instance): { Bone }?
 	return list
 end
 
--- Mudar MeshPart.Size não muda os ossos (Model:ScaleTo muda): põe o esqueleto no tamanho da malha.
-function DragonPose.fit(bones: { Bone }, scale: number)
-	local source = ReplicatedStorage.Assets:FindFirstChild("M_DX_BabyDragon_corpo")
-	if not source then
-		return
-	end
-	for _, bone in bones do
-		local rest = source:FindFirstChild(bone.Name, true)
-		if rest and rest:IsA("Bone") then
-			bone.CFrame = rest.CFrame.Rotation + rest.CFrame.Position * scale
-		end
-	end
-end
-
 -- voo + `breath` (0 a 1) do sopro no segundo `breathTime`. scale = studs por unidade do Blender.
 function DragonPose.apply(bones: { Bone }, scale: number, flyTime: number, breath: number?, breathTime: number?)
 	local function sample(name: string, time: number)

@@ -2,10 +2,10 @@
 -- Hora de mostrar o pop-up do grupo (puro).
 local GroupPrompt = {}
 
--- mult: atributo GroupXp (nil = ainda não sei se é membro; 1 = não é). still = segundos sem andar nem ganhar XP;
--- calm = segundos sem apertar nada, apanhar ou ter janela aberta.
-function GroupPrompt.ready(idle: number, mult: number?, shown: boolean, still: number, calm: number): boolean
-	return mult == 1 and not shown and still >= idle and calm >= idle
+-- member: atributo GroupMember (nil = ainda não sei). due = acabou de fazer o 1º rebirth e ainda não viu;
+-- calm = segundos sem apanhar nem ter janela ou tela na frente.
+function GroupPrompt.ready(wait: number, member: boolean?, due: boolean, calm: number): boolean
+	return member == false and due and calm >= wait
 end
 
 return GroupPrompt

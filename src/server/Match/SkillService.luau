@@ -75,12 +75,9 @@ local function victims(a: Active, x: number, z: number, r: number): { { Player: 
 	return list
 end
 
--- Black Hole: marca o que ele derruba (CityCause) para o cliente sugar essas construções até o núcleo.
-local function causeOf(a: Active): { Owner: number, Start: number }?
-	if a.Def.Fx == "BlackHole" then
-		return { Owner = a.Player.UserId, Start = a.Start }
-	end
-	return nil
+-- Marca o que a skill derruba (CityCause): no cliente cai no lugar, sem ir para o tornado; no Black Hole vai até o núcleo.
+local function causeOf(a: Active): { Owner: number, Start: number }
+	return { Owner = a.Player.UserId, Start = a.Start }
 end
 
 local function zoneTick(a: Active, zone: Skills.Zone, dt: number)
@@ -175,7 +172,9 @@ local function step(dt: number)
 						fire.X,
 						fire.Z,
 						fire.R,
-						cityDps(a) * def.TrailRate * dt
+						cityDps(a) * def.TrailRate * dt,
+						nil,
+						causeOf(a)
 					)
 				end
 			end

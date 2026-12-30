@@ -17,13 +17,14 @@ local function nextSeed(): number
 	return seeds % C.Sheen.Steps
 end
 
+-- Na tela e podendo se mexer. Atributo "Still" na peça (ou num pai) = parada: oferta já comprada, prêmio não pronto.
 function HudFx.live(target: GuiObject): boolean
 	if GuiService.ReducedMotionEnabled then
 		return false
 	end
 	local node: Instance? = target
 	while node do
-		if node:IsA("GuiObject") and not node.Visible then
+		if node:GetAttribute("Still") or (node:IsA("GuiObject") and not node.Visible) then
 			return false
 		elseif node:IsA("LayerCollector") then
 			return node.Enabled
@@ -113,7 +114,7 @@ function HudFx.enter(target: GuiObject)
 end
 
 -- Balancinho do ícone de tempos em tempos (só Rotation). `act` troca o balanço por outra animação.
-function HudFx.idle(target: GuiObject, act: (() -> ())?)
+function HudFx.idle(target: GuiObject, act: (() -> ())?, every: number?)
 	local I = C.Idle
 	local home = target.Rotation
 	local info = TweenInfo.new(I.Time, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 1, true)
@@ -122,7 +123,7 @@ function HudFx.idle(target: GuiObject, act: (() -> ())?)
 	task.spawn(function()
 		task.wait(offset)
 		while target.Parent do
-			task.wait(I.Every)
+			task.wait(every or I.Every)
 			if HudFx.live(target) then
 				if act then
 					act()
@@ -186,6 +187,30 @@ function HudFx.react(target: GuiObject)
 		end)
 		tween:Play()
 	end
+end
+
+-- XP FOREVER: de tempos em tempos o ícone agacha, salta dando uma volta inteira e cai, com brilho e faíscas no botão.
+function HudFx.leap(icon: GuiObject, button: GuiObject)
+	local L = C.Leap
+	local home, size, turn = icon.Position, icon.Size, icon.Rotation
+	local low = UDim2.fromOffset(size.X.Offset * (2 - L.Squash), size.Y.Offset * L.Squash)
+	local function go(time: number, style: Enum.EasingStyle, way: Enum.EasingDirection, goal: { [string]: any })
+		TweenService:Create(icon, TweenInfo.new(time, style, way), goal):Play()
+		task.wait(time)
+	end
+	HudFx.idle(icon, function()
+		go(L.Crouch, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, { Size = low })
+		go(L.Up, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, {
+			Size = size,
+			Position = home - UDim2.fromOffset(0, L.Height),
+			Rotation = turn + 180,
+		})
+		go(L.Down, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Position = home, Rotation = turn + 360 })
+		icon.Rotation = turn
+		HudFx.react(button)
+		go(L.Crouch, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, { Size = low })
+		go(L.Crouch, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Size = size })
+	end, L.Every)
 end
 
 -- Batida que chama atenção: cresce, volta e descansa (C.Beat), com o texto um pouco atrás. Usa a escala do

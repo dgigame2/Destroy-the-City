@@ -558,6 +558,11 @@ function Style.compact(value: number, floor: number?): number
 	return UiLayout.shrink(value, UiConfig.Shrink.General, floor)
 end
 
+-- Idem, para as peças fixas da partida (menores que avisos e janelas).
+function Style.hud(value: number, floor: number?): number
+	return UiLayout.shrink(value, UiConfig.Shrink.Hud, floor)
+end
+
 -- Chama `resize` quando a tela ou o UI SIZE mudam.
 function Style.onResize(gui: ScreenGui, resize: () -> ())
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)

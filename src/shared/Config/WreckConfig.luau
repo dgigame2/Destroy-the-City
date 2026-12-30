@@ -58,14 +58,14 @@ return table.freeze({
 	Variants = 3,
 
 	-- engolido (client/City/WreckPresenter + Logic/Swallow): o objeto vai em espiral para o eixo do tornado que
-	-- o destruiu, sobe, encolhe e some dentro dele. Sem tornado perto ou fora dos tetos: usa o Collapse abaixo.
+	-- o destruiu, encolhe e some dentro dele. Sem tornado perto ou fora dos tetos: usa o Collapse abaixo.
 	Swallow = table.freeze({
 		Seconds = 0.9,
 		BigSeconds = 0.6, -- objeto com altura >= BigHeight: mais curto
 		BigHeight = 40,
 		Turns = 1.25, -- voltas em volta do eixo até sumir
 		SpinTurns = 1.5, -- voltas do objeto em torno de si
-		Rise = 1.6, -- sobe Rise x raio do tornado
+		Inside = 0.45, -- some nesta fração da altura do tornado: dentro do funil, nunca por cima (30/12)
 		EndScale = 0.06,
 		Direction = -1, -- -1 = o sentido em que os tornados giram (anti-horário visto de cima), 1 = o contrário
 		MaxDistance = 3, -- longe mais que MaxDistance x raio do tornado (ex.: golpe de skill): desaba normal
@@ -120,6 +120,7 @@ return table.freeze({
 		Spin = 5, -- radianos que cada peça gira até sumir
 		EndScale = 0.06,
 		ShrinkFrom = 0.25, -- fração do caminho em que começa a encolher
+		Fit = 0.45, -- em um quarto do caminho nenhuma peça passa disto x raio do tornado
 		SizeSteps = 8, -- encolhe em degraus (Size por quadro é caro)
 	}),
 
@@ -154,6 +155,31 @@ return table.freeze({
 		Gravity = 120,
 		Seconds = 1.1, -- some (encolhe) no fim
 	}),
+
+	-- veículos: racham nas próprias peças (rodas, portas, capô), nunca em blocos de concreto. Medidas do modelo, frente
+	-- em -Z, Y a partir do chão. As primeiras são as que o celular fraco mostra (Torn.Pieces corta a lista).
+	Vehicles = table.freeze({
+		Car = table.freeze({
+			{ Size = { 4.6, 1.9, 4.7 }, Pos = { 0, 1.7, -2.6 }, Role = "Body" },
+			{ Size = { 4.6, 1.9, 4.9 }, Pos = { 0, 1.7, 2.4 }, Role = "Body" },
+			{ Size = { 4.6, 0.8, 4.8 }, Pos = { 0, 5, 1.1 }, Role = "Body" }, -- teto
+			{ Size = { 1, 2.2, 2.2 }, Pos = { -2.8, 1.1, -3.1 }, Role = "Tire" },
+			{ Size = { 1, 2.2, 2.2 }, Pos = { 2.8, 1.1, 3.1 }, Role = "Tire" },
+			{ Size = { 3.6, 1.8, 4.6 }, Pos = { 0, 3.7, 1 }, Role = "Glass" },
+			{ Size = { 1, 2.2, 2.2 }, Pos = { 2.8, 1.1, -3.1 }, Role = "Tire" },
+			{ Size = { 1, 2.2, 2.2 }, Pos = { -2.8, 1.1, 3.1 }, Role = "Tire" },
+			{ Size = { 3.6, 0.4, 2.7 }, Pos = { 0, 3, -2.9 }, Role = "Body" }, -- capô
+			{ Size = { 0.35, 2.4, 3.4 }, Pos = { -2.5, 2.6, 0.6 }, Role = "Body" }, -- portas
+			{ Size = { 0.35, 2.4, 3.4 }, Pos = { 2.5, 2.6, 0.6 }, Role = "Body" },
+			{ Size = { 4.6, 0.7, 0.5 }, Pos = { 0, 0.8, -5.2 }, Role = "Metal" }, -- para-choque
+		}),
+	}) :: { [string]: { { Size: { number }, Pos: { number }, Role: string } } },
+	VehicleColors = table.freeze({
+		Body = table.freeze({ 236, 64, 64 }), -- só quando o modelo não diz a cor
+		Tire = table.freeze({ 38, 40, 48 }),
+		Glass = table.freeze({ 128, 200, 236 }),
+		Metal = table.freeze({ 196, 200, 210 }),
+	}) :: { [string]: { number } },
 
 	-- pilha provisória (Logic/Ruins)
 	Ruins = table.freeze({

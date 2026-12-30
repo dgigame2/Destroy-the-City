@@ -211,7 +211,7 @@ local passes: { Pass } = {
 		Price = "399",
 		Name = "VIP",
 		Icon = icons.VipTornado,
-		Text = "Gold tag+chat, +10% XP, orb magnet, 4th daily goal, 2x daily Scrap, +50% buff time",
+		Text = "Gold tag+chat, +10% XP, orb magnet, 2x quest rewards, 2x daily Scrap, +50% buff time",
 		Short = "Gold tag, +10% XP and more perks",
 		Theme = "offerGold",
 	},
@@ -325,7 +325,7 @@ return table.freeze({
 			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca gigante numa zona vermelha
 			Every = 3,
 			Count = 3, -- vacas por rodada, espalhadas pelo mapa
-			Text = "Giant cows fall on red zones. Stand inside for loot!",
+			Text = "Stand in the red zones: cows drop loot!",
 		}),
 		table.freeze({
 			Key = "AdminShark",
@@ -391,12 +391,12 @@ return table.freeze({
 	-- por conta. Grace = folga para clicar no CLAIM depois do fim da janela.
 	SprintTrial = table.freeze({ MinPlayed = 90, MaxPlayed = 600, Grace = 60, Seconds = 600 }),
 	VipXp = 0.1,
-	-- VIP ampliado (11/12). Logic/Perks transforma em atributos do jogador (PerkOrbReach, PerkBuffTime, PerkGoals,
+	-- VIP ampliado (11/12). Logic/Perks transforma em atributos do jogador (PerkOrbReach, PerkBuffTime, PerkQuestPay,
 	-- PerkLogin); quem aplica lê o atributo (OrbService, RetentionService, WindService.claimLogin).
 	Vip = table.freeze({
 		OrbReach = 12, -- ímã: +studs no alcance de pegar orbs
 		BuffTime = 1.5, -- buffs de orb (chão e Storm) duram +50%
-		ExtraGoals = 1, -- 4ª meta do dia
+		QuestPay = 2, -- quests pagam em dobro (Scrap e Gears)
 		LoginMult = 2, -- Scrap do login diário em dobro (buff e caixa não dobram)
 	}),
 	-- SKIP LVL (sobe 1 nível): preço por nível (usuário 11/12: "entre 2 e 15, subindo aos poucos com o nível"). Faixa = a última com

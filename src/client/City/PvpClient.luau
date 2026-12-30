@@ -23,6 +23,7 @@ local hud = UiConfig.Hud
 local hudArt = UiConfig.HudArt
 local Pvp = require(Shared.Logic.Pvp)
 local PvpConfig = require(Shared.Config.PvpConfig)
+local GroupConfig = require(Shared.Config.GroupConfig)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Remotes = require(Shared.Remotes)
@@ -43,8 +44,6 @@ local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceCo
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
-local HudFx = require(script.Parent.Parent.Ui.HudFx)
-local HudFxConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.HudFxConfig)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Options = require(script.Parent.Parent.Options)
@@ -103,9 +102,6 @@ local function groundAt(ray: Ray, root: BasePart): Vector3?
 	return nil
 end
 
-local tapPoint: Vector3? = nil -- celular: último toque no chão (mira da skill)
-local tapTime = 0
-
 local function burst(direction: Vector3)
 	local now = os.clock()
 	if now < nextBurst or myRoot() == nil then
@@ -121,14 +117,35 @@ local function mousePoint(): Vector3
 	return Vector3.new(mouse.X, mouse.Y - GuiService:GetGuiInset().Y, 0)
 end
 
+-- Mira da skill: direção e, para as miradas (Aim), o ponto no chão. PC = mouse; controle = câmera; celular, AUTO SKILL
+-- (auto) e clique no botão SKILL = construção mais perto que o nível quebra (nenhuma por perto = câmera).
+local function skillTarget(root: BasePart, auto: boolean?): (Vector3, Vector3?)
+	local gamepad = Options.gamepad()
+	local touch = UserInputService.TouchEnabled and not gamepad
+	if auto or touch then
+		local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+		local at = CityClient.nearestBuilding(root.Position.X, root.Position.Z, level)
+		if at then
+			local dir = Vector3.new(at.X - root.Position.X, 0, at.Z - root.Position.Z)
+			if dir.Magnitude > 1e-3 then
+				return dir, at
+			end
+		end
+	elseif UserInputService.MouseEnabled and not gamepad then
+		local mouse = mousePoint()
+		return aimAt(mouse, root),
+			groundAt((Workspace.CurrentCamera :: Camera):ScreenPointToRay(mouse.X, mouse.Y), root)
+	end
+	return cameraFlat(), nil
+end
+
 -- Para onde a skill sairia agora (vetor unitário no chão): a mesma mira de special(). Área da skill no tutorial.
 function PvpClient.skillAim(): Vector3?
 	local root = myRoot()
 	if root == nil then
 		return nil
 	end
-	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled and not Options.gamepad()
-	local dir = if mouseAim then aimAt(mousePoint(), root) else cameraFlat()
+	local dir = skillTarget(root)
 	return if dir.Magnitude > 1e-3 then dir.Unit else nil
 end
 
@@ -205,31 +222,14 @@ local function onKnock(vx: any, vz: any, seconds: any)
 end
 
 local asking = false
--- fromButton: clicou na plaquinha SKILL (o mouse está em cima dela, não num alvo)
-local function special(fromButton: boolean?)
+-- auto: AUTO SKILL ou clique na plaquinha SKILL (o mouse está em cima dela, não num alvo)
+local function special(auto: boolean?)
 	local root = myRoot()
 	local humanoid = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
 	if asking or root == nil or humanoid == nil then
 		return
 	end
-	-- PC: para onde o mouse aponta; celular e controle: para onde a câmera olha
-	local mouseAim = UserInputService.MouseEnabled and not UserInputService.TouchEnabled and not Options.gamepad()
-	local dir = if mouseAim then aimAt(mousePoint(), root) else cameraFlat()
-	-- skill mirada (Aim): PC = chão embaixo do cursor; celular = último toque no chão, se recente
-	local current = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
-	local _, skill = Skills.forForm(SkillConfig, Tornado.form(tcfg, current))
-	local point: Vector3? = nil
-	if skill.Aim then
-		if mouseAim then
-			if not fromButton then
-				local mouse = mousePoint()
-				point = groundAt((Workspace.CurrentCamera :: Camera):ScreenPointToRay(mouse.X, mouse.Y), root)
-			end
-		elseif os.clock() - tapTime <= skill.Aim.TapSeconds then
-			point = tapPoint
-		end
-		tapPoint = nil
-	end
+	local dir, point = skillTarget(root, auto) -- o servidor só usa o ponto nas skills com Aim
 	asking = true
 	local ok, name = pcall(function()
 		return Remotes.func(Remotes.Names.Functions.Special)
@@ -270,7 +270,8 @@ local function skillObject(): (any, Wind.Buff?)
 	return nil, nil
 end
 
-local function useObject()
+-- quiet: sem o aviso de "nada por perto" (ataque automático depois da melhoria)
+local function useObject(quiet: boolean?)
 	local dir = PvpClient.skillAim()
 	if askingObject or dir == nil or os.clock() < nextObject or skillObject() == nil then
 		return
@@ -284,8 +285,24 @@ local function useObject()
 		return
 	elseif used == true and type(extra) == "number" then
 		objectCooldown, nextObject = extra, os.clock() + extra
-	elseif type(extra) == "string" then
+	elseif type(extra) == "string" and not quiet then
 		InterfaceController.toast(extra, nil, true)
+	end
+end
+
+-- melhorou o objeto com Gears: ele ataca sozinho assim que houver alvo, já mais forte
+function RebirthGuide.strike(id: string)
+	for _ = 1, 20 do
+		local object = skillObject()
+		if object == nil or object.Id ~= id then
+			return
+		end
+		local before = nextObject
+		useObject(true)
+		if nextObject ~= before then
+			return
+		end
+		task.wait(0.5)
 	end
 end
 
@@ -397,17 +414,8 @@ local function cooldownCover(key: GuiObject, center: UDim2, size: UDim2, layer: 
 	corner.Parent = disk
 	disk.Parent = clip
 	holder.Parent = key
-	local since: number? = nil
 	return function(fraction: number)
 		local f = math.clamp(fraction, 0, 1)
-		if f > 0 then
-			since = since or os.clock()
-		elseif since then
-			if os.clock() - since >= HudFxConfig.ReadyMin then
-				HudFx.react(key)
-			end
-			since = nil
-		end
 		holder.Visible = f > 0
 		if f > 0 then
 			clip.Size = UDim2.fromScale(1, f)
@@ -462,12 +470,10 @@ local function buildHud(): () -> ()
 	local heart = Style.art("Heart", hudArt.Heart, UDim2.fromOffset(120, 112), 7)
 	heart.Position = UDim2.fromOffset(-8, -14)
 	heart.Parent = hpHolder
-	HudFx.enter(heart)
-	HudFx.idle(heart)
 	local shieldArt = Style.art("Shield", hudArt.Shield, UDim2.fromScale(1, 1), 7)
 	shieldArt.ScaleType = Enum.ScaleType.Fit
 	shieldArt.Visible = false
-	shieldArt.Parent = heart -- entra e balança junto com o coração
+	shieldArt.Parent = heart
 	local hpText = Hud.caption(hpHolder, "HpText", "", 365, 42, 500, 44, 5)
 	local leader = Instance.new("Frame") -- cartão "BEST IN SERVER"
 	leader.Name = "Crown"
@@ -491,17 +497,17 @@ local function buildHud(): () -> ()
 	local touchButtons: { [string]: GuiObject } = {} -- "Pull", "Skill" e "Object" (bloco do polegar, hud.TouchPad)
 	local function fitHud()
 		local s = Style.hudScale(gui)
-		keysScale.Scale = Style.compact(math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.276 / 260))
+		keysScale.Scale = Style.hud(math.min(s * UiConfig.LowPoly.KeyScale, gui.AbsoluteSize.X * 0.276 / 260))
 		keysHolder.Position = if touch
 			then UDim2.new(1, -16 * s, 1, -10 * s) -- celular: perto da borda
 			else UDim2.new(1, -20 * s, 1, -20 * s)
 		local hpFull = math.min(s * (if touch then hud.TouchHp else hud.PcHp), gui.AbsoluteSize.X * 0.43 / 666)
-		hpScale.Scale = Style.compact(hpFull, UiConfig.MinText / 44) -- 44 = texto da vida
+		hpScale.Scale = Style.hud(hpFull, UiConfig.MinText / 44) -- 44 = texto da vida
 		hpHolder.Position = UDim2.new(0.5, 0, 1, if touch then -6 else -10)
 		-- líder: em cima da vida
 		-- (toque: sai da zona do analógico, que vai até 40,6% da largura; um pouco menor para não bater nos botões)
 		local vpWidth = (Workspace.CurrentCamera :: Camera).ViewportSize.X
-		local crownScale = Style.compact(if touch then 0.8 else 1, UiConfig.MinText / 18) -- 18 = texto do líder
+		local crownScale = Style.hud(if touch then 0.8 else 1, UiConfig.MinText / 18) -- 18 = texto do líder
 		leaderScale.Scale = crownScale
 		local pad = hud.TouchPad
 		local crownX = if touch
@@ -521,13 +527,14 @@ local function buildHud(): () -> ()
 		for name, button in touchButtons do
 			local pull = name == "Pull"
 			local right = pad.Right + (if pull then 0 else pad.PullW + pad.Gap)
-			local up = bottom + (if name == "Object" then pad.KeyH + pad.Gap else 0)
+			local rows = if name == "Object" then 1 else 0
+			local up = bottom + rows * (pad.KeyH + pad.Gap)
 			button.Size =
 				UDim2.fromOffset((if pull then pad.PullW else pad.KeyW) * t, (if pull then pad.PullH else pad.KeyH) * t)
 			button.Position = UDim2.new(1, -right * t, 1, -up * t)
 			for _, child in button:GetChildren() do
 				if child:IsA("TextLabel") and string.sub(child.Name, -4) == "Name" then -- nome dentro da tecla
-					child.TextSize = (if pull then 20 else 13) * t
+					child.TextSize = (if pull then 17 else 12) * t
 					child.Size = UDim2.fromOffset((if pull then pad.PullW else pad.KeyW) * t, 24 * t)
 				end
 			end
@@ -614,11 +621,9 @@ local function buildHud(): () -> ()
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Parent = blast
-		HudFx.sheen(blast, 15, 7)
-		HudFx.idle(icon)
-		local hold = holdTag(blast, 64, 22)
+		local hold = holdTag(blast, 56, 19)
 		hold.AnchorPoint = Vector2.new(0.5, 0)
-		hold.Position = UDim2.new(0.5, 0, 0, 5)
+		hold.Position = UDim2.new(0.5, 0, 0, 3)
 		local name = Style.heavy("BlastName", "PULL", 20)
 		name.AnchorPoint = Vector2.new(0.5, 1) -- dentro da tecla, como OBJECTS e INDEX
 		name.Position = UDim2.new(0.5, 0, 1, -1)
@@ -667,9 +672,6 @@ local function buildHud(): () -> ()
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromOffset(if skill then 220 else 222, if skill then 33 else 35)
 		icon.Parent = block
-		HudFx.sheen(block, 22, 5)
-		HudFx.enter(icon)
-		HudFx.idle(icon)
 		return block
 	end
 	-- tecla de skill (Q e G): botão, letra e recarga. PC: dentro da placa `parent`; toque: solta, no lugar `slot` do bloco
@@ -732,8 +734,6 @@ local function buildHud(): () -> ()
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.45)
 		icon.Parent = key
-		HudFx.sheen(key, 15, 7)
-		HudFx.idle(icon)
 		local label = Style.heavy("SkillName", name, 15)
 		label.AnchorPoint = Vector2.new(0.5, 1)
 		label.Position = UDim2.new(0.5, 0, 1, -1)
@@ -754,11 +754,7 @@ local function buildHud(): () -> ()
 	-- skill do objeto equipado (G): só existe na tela com um objeto desses equipado
 	local objectPlate = if touch then nil else plate("OBJECT", -lp.KeyGap, "orange", "", true)
 	local gHit, gText, gDraw = skillKey("ObjectSkillButton", "orange", "Object", objectPlate or gui, function()
-		if touch and skillObject() == nil and RebirthGuide.openObjects then
-			RebirthGuide.openObjects() -- tecla vazia (EQUIP)
-		else
-			useObject()
-		end
+		useObject()
 	end)
 	local objectIcon = if objectPlate
 		then objectPlate:FindFirstChild("Icon") :: ImageLabel
@@ -772,6 +768,7 @@ local function buildHud(): () -> ()
 	end)
 	if touch then
 		touchFace(qHit, hudArt.SkillIcon, "SKILL")
+		fitHud()
 	else
 		-- também é botão: tocar na plaquinha ataca para onde a câmera olha (tela de toque sem o botão BLAST)
 		local click = Style.artButton("AttackKey", "", "", keySize, 40)
@@ -827,16 +824,7 @@ local function buildHud(): () -> ()
 			qText.Position = UDim2.new(0.5, 0, 0.5, if qText.Text == "Q" then -1 else 0)
 		end
 		local object = skillObject()
-		-- celular: sem objeto com skill a tecla fica como EQUIP (depois que OBJECTS abre), para não sobrar um buraco no bloco
-		local empty = touch and object == nil and ((localPlayer:GetAttribute("ObjectRank") :: number?) or 0) > 0
-		objectBox.Visible = object ~= nil or empty
-		if touch then
-			(gHit:FindFirstChild("SkillName") :: TextLabel).Text = if empty then "EQUIP" else "OBJECT"
-		end
-		if empty then
-			objectIcon.Image = WindConfig.Art.ButtonChest
-			gText.Text = ""
-		end
+		objectBox.Visible = object ~= nil
 		keysHolder.Size = UDim2.fromOffset(260, KEYS_H + (if object then lp.KeyGap else 0))
 		if object then
 			objectIcon.Image = object.Icon
@@ -1042,13 +1030,6 @@ function PvpClient.init()
 	if UserInputService.MouseEnabled then
 		UserInputService.MouseIcon = hudArt.Crosshair
 	end
-	UserInputService.TouchTapInWorld:Connect(function(position, processed)
-		local root = myRoot()
-		if not processed and root then
-			local ray = (Workspace.CurrentCamera :: Camera):ViewportPointToRay(position.X, position.Y)
-			tapPoint, tapTime = groundAt(ray, root), os.clock()
-		end
-	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -1095,6 +1076,28 @@ function PvpClient.init()
 	localPlayer:GetAttributeChangedSignal("CooldownReset"):Connect(function()
 		nextBurst = 0
 		nextSpecial = 0
+	end)
+	-- AUTO SKILL (prêmio do grupo): sai sozinha assim que recarrega; quem confere a recarga é o servidor.
+	-- Evoluir zera a recarga: espera a animação (e a tela NEW TORNADO) acabar mais AutoAfterEvolve.
+	task.spawn(function()
+		local screenEnd = 0
+		while true do
+			task.wait(GroupConfig.AutoEvery)
+			if localPlayer:GetAttribute("LevelUpHold") == true then
+				screenEnd = os.clock() + GroupConfig.AutoEvery
+			end
+			local evolveEnd = math.max(screenEnd, (localPlayer:GetAttribute("EvolveUntil") :: number?) or 0)
+			if
+				localPlayer:GetAttribute("GroupMember") == true
+				and Options.get().AutoSkill
+				and localPlayer:GetAttribute("TutorialDone") == true
+				and localPlayer:GetAttribute("InMatch") == true
+				and ((localPlayer:GetAttribute("Hp") :: number?) or 0) > 0
+				and os.clock() >= math.max(nextSpecial, evolveEnd + GroupConfig.AutoAfterEvolve)
+			then
+				special(true)
+			end
+		end
 	end)
 	RunService.RenderStepped:Connect(updateBubbles)
 	RunService.RenderStepped:Connect(drawLesson)

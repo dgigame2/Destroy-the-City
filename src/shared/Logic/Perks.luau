@@ -34,7 +34,7 @@ export type Result = {
 	Tag: string, -- "" = sem name tag
 	OrbReach: number, -- +studs para pegar orbs (ímã do VIP)
 	BuffTime: number, -- multiplica a duração dos buffs de orb
-	Goals: number, -- metas do dia a mais
+	QuestPay: number, -- multiplica o prêmio das quests
 	Login: number, -- multiplica a recompensa do login diário
 }
 
@@ -218,7 +218,7 @@ function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, _now
 		Tag = if data.Bundles.BundleCandy and data.Bundles.BundleDragon then cfg.CombinedBundleTag else tag,
 		OrbReach = if vip then cfg.Vip.OrbReach else 0,
 		BuffTime = if vip then cfg.Vip.BuffTime else 1,
-		Goals = if vip then cfg.Vip.ExtraGoals else 0,
+		QuestPay = if vip then cfg.Vip.QuestPay else 1,
 		Login = if vip then cfg.Vip.LoginMult else 1,
 	}
 end

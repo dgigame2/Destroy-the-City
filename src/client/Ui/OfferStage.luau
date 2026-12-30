@@ -125,7 +125,7 @@ function OfferStage.hero(
 end
 
 -- Seta fina e branca (traço com contorno escuro) no centro de um botão sem fundo.
-local function thinArrow(parent: Instance, x: number, y: number, left: boolean): TextButton
+function OfferStage.arrow(parent: Instance, x: number, y: number, left: boolean): TextButton
 	local W, H = 44, 64 -- alvo de toque
 	local button = Instance.new("TextButton")
 	button.Name = if left then "PreviousForm" else "NextForm"
@@ -212,9 +212,10 @@ function OfferStage.skin(
 	if count > 1 then
 		for _, step in { -1, 1 } do
 			local left = step < 0
-			thinArrow(well, if left then 24 else INSET * 2 + W - 24, INSET + H / 2, left).Activated:Connect(function()
-				pick(index + step)
-			end)
+			OfferStage.arrow(well, if left then 24 else INSET * 2 + W - 24, INSET + H / 2, left).Activated
+				:Connect(function()
+					pick(index + step)
+				end)
 		end
 	end
 	return { Stage = stage, Burst = burst, Select = pick }

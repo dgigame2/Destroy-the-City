@@ -96,13 +96,16 @@ local function round(target: GuiObject, radius: UDim)
 	corner.Parent = target
 end
 
--- Cartão/botão pintado: entra em sequência (WindowFx.enter), ganha reflexo defasado e, com `icon`, balanço do ícone.
+-- Cartão/botão pintado: entra em sequência (WindowFx.enter). Só com `icon` (prêmio para pegar) ganha reflexo e balanço.
 function WindowFx.card(card: GuiObject, index: number, icon: GuiObject?)
 	card:SetAttribute(TAG, true)
 	local size = card.Size
 	if card.AnchorPoint == Vector2.zero and size.X.Scale == 0 and size.Y.Scale == 0 then -- escala a partir do meio
 		card.AnchorPoint = Vector2.new(0.5, 0.5)
 		card.Position += UDim2.fromOffset(size.X.Offset / 2, size.Y.Offset / 2)
+	end
+	if not icon then
+		return
 	end
 	local front = card:FindFirstChild("Face") or card
 	local skin = front:FindFirstChild("Skin")
@@ -135,30 +138,22 @@ function WindowFx.card(card: GuiObject, index: number, icon: GuiObject?)
 		TweenInfo.new(S.Back.Gloss, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, rest),
 		{ Offset = Vector2.new(1, 0) }
 	)
-	local tweens = { sweep }
-	if icon then
-		local time = C.TurnTime * (1 + (index % S.Phase.Steps) * S.Phase.Speed)
-		icon.Rotation = -C.Turn
-		table.insert(
-			tweens,
-			TweenService:Create(
-				icon,
-				TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-				{ Rotation = C.Turn }
-			)
-		)
-		icon.Rotation = 0
-	end
+	local time = C.TurnTime * (1 + (index % S.Phase.Steps) * S.Phase.Speed)
+	icon.Rotation = -C.Turn
+	local swing = TweenService:Create(
+		icon,
+		TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{ Rotation = C.Turn }
+	)
+	icon.Rotation = 0
 	-- o reflexo só existe enquanto anda
 	sweep:GetPropertyChangedSignal("PlaybackState"):Connect(function()
 		shine.Visible = sweep.PlaybackState ~= Enum.PlaybackState.Cancelled
 	end)
-	watch(card, tweens, function()
+	watch(card, { sweep, swing }, function()
 		band.Offset = Vector2.new(-1, 0)
 		shine.Visible = false
-		if icon then
-			icon.Rotation = 0
-		end
+		icon.Rotation = 0
 	end)
 end
 

@@ -30,7 +30,6 @@ export type ChainGoal = { Kind: string, Target: number, Text: string, Scrap: num
 export type Config = {
 	Gifts: { Gift },
 	GoalCount: number,
-	ExtraGoalsMax: number,
 	GoalScale: { PerLevel: number, Max: number },
 	GoalRewardExponent: number,
 	GoalGears: number,
@@ -50,6 +49,7 @@ export type Goals = {
 	Progress: { number },
 	Claimed: { boolean },
 	Targets: { number }?,
+	Active: number?, -- a quest da vez: só ela conta e paga (nil = 1ª); as outras são a fila
 	Rolls: number,
 	Rerolls: number,
 	Taken: { Day: number, Gifts: { number } }?, -- presentes por tempo já pegos no dia UTC (Retention.oncePerDay)
@@ -178,7 +178,7 @@ local function targetsOf(cfg: Config, goals: Goals): { number }
 end
 
 -- Sorteio sem repetir id nem Kind (NUNCA duas quests do mesmo tipo ativas). `avoid` = ids a evitar.
--- nil = nenhum tipo livre (não acontece: há mais tipos que GoalCount + ExtraGoalsMax; o teste da Config garante).
+-- nil = nenhum tipo livre (não acontece: há mais tipos que GoalCount; o teste da Config garante).
 local function pick(cfg: Config, rng: Rng.Rng, taken: { string }, avoid: { [string]: boolean }, level: any): string?
 	local pool: { Goal } = {}
 	local usedKind: { [string]: boolean } = {}
@@ -206,19 +206,6 @@ local function nextRng(goals: Goals, seed: number): Rng.Rng
 	return Rng.new(seed * 31 + goals.Rolls * 104723)
 end
 
--- O máximo de quests que alguém pode ter (com a extra do VIP): limite do save e do índice que o cliente manda.
-function Retention.maxGoals(cfg: Config): number
-	return cfg.GoalCount + cfg.ExtraGoalsMax
-end
-
--- Quantas quests o jogador tem: GoalCount + extra do VIP (PerkGoals), com teto.
-function Retention.goalCount(cfg: Config, extra: any): number
-	local n = if type(extra) == "number" and extra == extra
-		then math.clamp(math.floor(extra), 0, cfg.ExtraGoalsMax)
-		else 0
-	return math.min(cfg.GoalCount + n, #cfg.Goals)
-end
-
 -- Sorteia quests até ter `want` (as que já existem ficam como estão; nunca tira). Devolve true se mudou.
 -- `level` = nível do tornado agora: fixa a meta das quests que escalam (goalTarget).
 function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number, level: any): boolean
@@ -239,21 +226,27 @@ function Retention.fill(cfg: Config, goals: Goals, want: number, seed: number, l
 	return changed
 end
 
--- Soma `amount` nas quests do `kind` (só sobe, nunca passa de Target). Devolve true se algo mudou.
+-- Posição da quest da vez. A fila pode ter encolhido desde que foi salva: dá a volta.
+function Retention.active(goals: Goals): number
+	return if #goals.Ids == 0 then 1 else ((goals.Active or 1) - 1) % #goals.Ids + 1
+end
+
+-- Soma `amount` na quest da vez, se for do `kind` (só sobe, nunca passa de Target). Devolve true se algo mudou.
 function Retention.progress(cfg: Config, goals: Goals, kind: string, amount: number): boolean
 	if amount ~= amount or amount <= 0 then
 		return false
 	end
-	local changed = false
-	for i, id in goals.Ids do
-		local g = find(cfg, id)
-		local target = if g then targetAt(goals, i, g) else 0
-		if g and g.Kind == kind and goals.Progress[i] < target then
-			goals.Progress[i] = math.min(target, goals.Progress[i] + amount)
-			changed = true
-		end
+	local i = Retention.active(goals)
+	local g = find(cfg, goals.Ids[i])
+	if g == nil or g.Kind ~= kind then
+		return false
 	end
-	return changed
+	local target = targetAt(goals, i, g)
+	if goals.Progress[i] >= target then
+		return false
+	end
+	goals.Progress[i] = math.min(target, goals.Progress[i] + amount)
+	return true
 end
 
 -- Troca a quest `index` por outra sorteada (progresso 0), sem repetir as ativas nem a que sai.
@@ -277,7 +270,7 @@ end
 
 -- CLAIM da quest `index` completa: devolve a quest paga e a meta dela, ou nil (índice ruim / incompleta). Na MESMA
 -- chamada troca a quest por outra sorteada (meta pelo `level` de agora); se o jogador tem mais quests que `want`
--- (VIP acabou), só tira a quest paga.
+-- (VIP acabou), só tira a quest paga. A vez passa para a seguinte, que começa do zero.
 function Retention.claimGoal(
 	cfg: Config,
 	goals: Goals,
@@ -291,7 +284,7 @@ function Retention.claimGoal(
 	end
 	local id = goals.Ids[index]
 	local g = if id then find(cfg, id) else nil
-	if g == nil then
+	if g == nil or index ~= Retention.active(goals) then
 		return nil, 0
 	end
 	local target = targetAt(goals, index, g)
@@ -304,6 +297,13 @@ function Retention.claimGoal(
 		table.remove(goals.Progress, index)
 		table.remove(goals.Claimed, index)
 		table.remove(targets, index)
+		goals.Active = index -- a seguinte desceu para este lugar
+	else
+		goals.Active = index + 1
+	end
+	goals.Active = Retention.active(goals)
+	if #goals.Ids > 0 then
+		goals.Progress[goals.Active] = 0 -- saves de quando todas contavam juntas
 	end
 	return g, target
 end
@@ -336,10 +336,18 @@ function Retention.currency(index: number, gearsOpen: boolean): string
 end
 
 -- Prêmio da quest `index` (meta `target`): quantidade e moeda ("Scrap" | "Gears"). Quest não dá XP (XpBar = 0).
-function Retention.goalPrize(cfg: Config, g: Goal, target: number, index: number, gearsOpen: boolean): (number, string)
+-- pay = multiplicador do VIP (atributo PerkQuestPay).
+function Retention.goalPrize(
+	cfg: Config,
+	g: Goal,
+	target: number,
+	index: number,
+	gearsOpen: boolean,
+	pay: number?
+): (number, string)
 	local currency = Retention.currency(index, gearsOpen)
 	local base = if currency == "Gears" then cfg.GoalGears else g.Scrap
-	return Retention.goalReward(cfg, base, g.Target, target), currency
+	return Retention.goalReward(cfg, base, g.Target, target) * (pay or 1), currency
 end
 
 -- Texto curto do prêmio para a UI ("+60"); a moeda vira ícone ao lado.
@@ -412,7 +420,7 @@ function Retention.sanitize(cfg: Config, saved: any): Goals
 	if type(saved) ~= "table" or type(saved.Ids) ~= "table" then
 		return out
 	end
-	local max = Retention.maxGoals(cfg)
+	local max = cfg.GoalCount -- save antigo do VIP tinha 4: a última sai
 	for i = 1, max do
 		local id = saved.Ids[i]
 		local g = if type(id) == "string" then find(cfg, id) else nil
@@ -446,6 +454,8 @@ function Retention.sanitize(cfg: Config, saved: any): Goals
 			}
 		end
 	end
+	local active = tonumber(saved.Active)
+	out.Active = if active and active == active then math.clamp(math.floor(active), 1, max) else nil
 	local rolls, r = tonumber(saved.Rolls), tonumber(saved.Rerolls)
 	out.Rolls = if rolls and rolls == rolls then math.clamp(math.floor(rolls), 0, 1e9) else 0
 	out.Rerolls = if r and r == r then math.clamp(math.floor(r), 0, 1e6) else 0

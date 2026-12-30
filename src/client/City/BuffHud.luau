@@ -24,10 +24,13 @@ local Style = require(script.Parent.Parent.Ui.Style)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 
 local look = UiConfig.BuffHud
-local KINDS = { "Xp", "Build", "AdminXp", "AdminScrap" }
+local KINDS = { "Xp", "Build" }
 local EVENTS: { [string]: any } = {} -- eventos ADMIN do servidor (fim em ReplicatedStorage "<Key>Until")
 for _, def in MonetizationConfig.Admin do
-	EVENTS[def.Key] = def
+	if def.Kind then
+		EVENTS[def.Key] = def
+		table.insert(KINDS, def.Key)
+	end
 end
 local YELLOW = Color3.fromRGB(255, 228, 90)
 
@@ -80,7 +83,7 @@ function BuffHud.init()
 		chip.Name = "Buff" .. kind
 		chip.Visible = false
 		local box = Menu.block(chip, "dark", 0, 0, icon, icon, 12)
-		local art = Menu.icon(box, look.Icons[kind], icon / 2, icon / 2, icon - 8)
+		local art = Menu.icon(box, look.Icons[kind] or EVENTS[kind].Icon, icon / 2, icon / 2, icon - 8)
 		art.ZIndex = 3
 		local mult = Menu.label(box, icon - 4, icon - 8, "", 11, "c", YELLOW)
 		mult.AnchorPoint = Vector2.new(1, 0.5)
@@ -115,7 +118,6 @@ function BuffHud.init()
 				showTip(false)
 			end
 		end)
-		HudFx.idle(art)
 		chips[kind] = { Frame = chip, Text = time, Mult = mult, Icon = art, Tip = tip }
 	end
 
@@ -128,7 +130,7 @@ function BuffHud.init()
 
 	local fit = Instance.new("UIScale") -- só a medida da tela (as fichas copiam)
 	local function place()
-		fit.Scale = Style.compact(math.max(Style.hudScale(gui), look.MinScale), UiConfig.MinText / 14)
+		fit.Scale = Style.hud(math.max(Style.hudScale(gui), look.MinScale), UiConfig.MinText / 14)
 	end
 	Style.onResize(gui, place)
 
@@ -145,7 +147,7 @@ function BuffHud.init()
 		buffs.Size = UDim2.fromOffset(math.max(x - look.Gap, 0), buffs.Size.Y.Offset)
 		-- lugar dos buffs: canto de baixo à esquerda, rente à borda (no toque também: são só avisos, sem toque)
 		local icons = math.max(Style.hudScale(gui), look.IconMinScale) -- ícone >= ~33 px no celular
-		buffsFit.Scale = Style.compact(icons, look.IconMinScale)
+		buffsFit.Scale = Style.hud(icons, look.IconMinScale)
 		buffs.Position = UDim2.new(0, if touch then 4 else look.Gap, 1, if touch then -4 else -look.Gap)
 	end
 
@@ -158,7 +160,9 @@ function BuffHud.init()
 				then ReplicatedStorage:GetAttribute(kind .. "Until")
 				else localPlayer:GetAttribute("Buff" .. kind .. "Until")
 			local left = if type(untilAt) == "number" then untilAt - now else 0
-			local active = type(mult) == "number" and mult > 1 and left > 0
+			-- COW, SHARK, METEOR e PARTY não multiplicam nada (Mult 1): a ficha mostra só o tempo que falta
+			local boosts = type(mult) == "number" and mult > 1
+			local active = (event ~= nil or boosts) and left > 0
 			local chip = chips[kind]
 			local appeared = active and not chip.Frame.Visible
 			chip.Frame.Visible = active -- no tutorial também: só a oferta some
@@ -169,8 +173,8 @@ function BuffHud.init()
 				chip.Tip.Visible = false -- o buff acabou com o dedo ainda na ficha
 			end
 			if active then
-				chip.Mult.Text = multText(mult :: number)
-				chip.Tip.Text = string.gsub(look.Tips[kind], "{m}", multText(mult :: number))
+				chip.Mult.Text = if boosts then multText(mult :: number) else ""
+				chip.Tip.Text = string.gsub(look.Tips[kind] or event.Name, "{m}", multText(mult :: number))
 				if kind == "Xp" then
 					chip.Icon.Image = if (mult :: number) < 2 then look.Icons.XpLow else look.Icons.Xp
 				end

@@ -277,14 +277,15 @@ local function props(): SpatialGrid.Grid
 end
 
 -- Construção ou objeto pequeno (cerca, árvore, carro...) vivo mais perto que o nível quebra, até `radius` studs da borda dele.
-local function nearestId(x: number, z: number, level: number, radius: number): number?
+-- structures = só construções (a mira da skill não perde o golpe numa cerca).
+local function nearestId(x: number, z: number, level: number, radius: number, structures: boolean?): number?
 	local s = state
 	if not ready or s == nil then
 		return nil
 	end
 	local form = Tornado.form(TornadoConfig :: Tornado.Config, level)
 	local best: number?, bestD2 = nil, math.huge
-	for _, grid in { CityClient.levelGrid(level), props() } do
+	for _, grid in if structures then { CityClient.levelGrid(level) } else { CityClient.levelGrid(level), props() } do
 		for _, id in SpatialGrid.queryCircle(grid, x, z, radius) do
 			if not s.Dead[id] and FarmSpot.breaks(MatchConfig.Resistance, infos[id], level, form) then
 				local b = infos[id].Box
@@ -336,6 +337,17 @@ function CityClient.guideBuilding(x: number, z: number, level: number): (Vector3
 	end
 	local p = placements[best]
 	return Vector3.new(p.X, p.Y, p.Z), infos[best].Height, side(best), LodManager.model(best)
+end
+
+-- Centro da construção viva mais perto que o nível quebra: a mira da skill no celular e no AUTO SKILL. nil = nenhuma.
+function CityClient.nearestBuilding(x: number, z: number, level: number): Vector3?
+	local cue = TutorialConfig.TargetCue
+	local id = nearestId(x, z, level, cue.GuideRadius, true) or nearestId(x, z, level, cue.FarRadius, true)
+	if id == nil then
+		return nil
+	end
+	local b = infos[id].Box
+	return Vector3.new((b[1] + b[3]) / 2, placements[id].Y, (b[2] + b[4]) / 2)
 end
 
 function CityClient.nearestTarget(x: number, z: number, level: number): (Vector3?, number?, number?)
@@ -470,6 +482,7 @@ function CityClient.pullDebris(root: BasePart, level: number, reach: number)
 			From = Vector3.new(math.clamp(x, b[1], b[3]), placements[id].Y + 1, math.clamp(z, b[2], b[4])),
 			Height = infos[id].Height,
 			Model = LodManager.model(id),
+			Template = placements[id].Template,
 		})
 	end
 	WreckPresenter.pull(root, reach, sources)
@@ -800,7 +813,7 @@ local function lodAdd(id: number, revive: boolean)
 	end
 end
 
--- CityCause: por lote (Seq), id -> quem derrubou (Black Hole: dono + início do Q). Chega antes do CityDelta do mesmo Seq.
+-- CityCause: por lote (Seq), id -> qual skill derrubou (dono + início dela). Chega antes do CityDelta do mesmo Seq.
 local causes: { [number]: { [number]: { Owner: number, Start: number } } } = {}
 local causeCount = 0
 
@@ -876,7 +889,8 @@ local function destroyBuilding(id: number, animate: boolean, cause: { Owner: num
 			info.Value > 0,
 			if animate then NoDebrisZones.at(placement.X, placement.Z) else nil, -- Maelstrom: sugado para o centro, sem destroços
 			hole,
-			if animate and info.Value > 0 then CityWorld.tints(cityMap :: CityWorld.MapInfo, placement) else nil
+			if animate and info.Value > 0 then CityWorld.tints(cityMap :: CityWorld.MapInfo, placement) else nil,
+			cause ~= nil -- skill: cai no lugar, sem ser sugada pelo tornado
 		)
 	end
 	if animate then

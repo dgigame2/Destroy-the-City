@@ -2,6 +2,7 @@
 -- Janelas de passe: oferta (PassModal.offer) e escolha de jogador para presente (PassModal.pick). Uma por vez, sobre a
 -- tela "Menus". A compra do presente é do servidor (GiftPass); o preço do passe abre o Roblox (PassId 0 = COMING SOON).
 
+local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -120,7 +121,7 @@ local function shell(w: number, h: number, title: string, icon: string): Modal
 		local full = math.max(math.min((area.X - 16) / w, (area.Y - 16) / h, cfg.MaxScale), 0.3)
 		-- piso: o botão de compra continua com 44 px
 		scale.Scale = UiLayout.span(full, w, h, area.X, area.Y, UiConfig.WindowSpan.Offer, 44 / cfg.Offer.ButtonH)
-		local at = screen.AbsolutePosition
+		local at = screen.AbsolutePosition + GuiService:GetGuiInset() -- AbsolutePosition já desconta a barra do Roblox
 		strip.Position = UDim2.fromOffset(-at.X, -at.Y)
 		strip.Size = UDim2.new(1, at.X, 0, at.Y)
 	end

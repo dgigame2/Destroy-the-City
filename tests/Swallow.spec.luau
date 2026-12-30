@@ -2,7 +2,8 @@
 local Swallow = require("../src/shared/Logic/Swallow")
 local WreckConfig = require("../src/shared/Config/WreckConfig")
 
-local cfg = WreckConfig.Swallow :: any
+local cfg = table.clone(WreckConfig.Swallow) :: any
+cfg.Rise = 1.6
 
 return function(t)
 	t.test("começa parado no lugar e termina no eixo, alto e pequeno", function()
@@ -26,6 +27,25 @@ return function(t)
 			t.truthy(d <= lastD and h >= lastH)
 			lastD, lastH = d, h
 		end
+	end)
+
+	t.test("some dentro do funil: telhado alto desce, base baixa sobe, sem passar do ponto", function()
+		t.near(Swallow.inside(0, 60, 15), 60)
+		t.near(Swallow.inside(1, 60, 15), 15)
+		t.near(Swallow.inside(1, 2, 15), 15)
+		for i = 0, 10 do
+			local y = Swallow.inside(i / 10, 60, 15)
+			t.truthy(y >= 15 and y <= 60)
+		end
+		t.truthy(Swallow.inside(0.3, 235, 64) < 142) -- prédio de 235 com tornado de 142: em 30% do tempo já está abaixo do topo
+		t.truthy(Swallow.inside(0.3, 0, 64) < 20)
+		t.truthy(WreckConfig.Swallow.Inside > 0 and WreckConfig.Swallow.Inside < 1)
+	end)
+
+	t.test("peça grande cabe no funil em um quarto do caminho", function()
+		local torn = WreckConfig.Torn
+		t.near(Swallow.shardScale(0, torn, 0.3), 1)
+		t.truthy(Swallow.shardScale(0.25, torn, 0.3) <= 0.3 + 1e-6)
 	end)
 
 	t.test("t fora de 0..1 fica preso nas pontas", function()

@@ -1,6 +1,6 @@
 --!strict
 -- Melhorou um objeto com Gears: por cima do cartão dele, o ícone bate, as estrelas enchem até a nova, que estoura, e o
--- efeito aparece "antes" e "depois". Só desenho (o servidor já confirmou); não pega clique e some sozinho.
+-- ganho aparece em tópicos. Só desenho (o servidor já confirmou); não pega clique e some sozinho.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +14,6 @@ local Style = require(script.Parent.Style)
 local UpgradePop = {}
 
 local look = UiConfig.UpgradePop
-local GREEN = Color3.fromRGB(150, 255, 120)
 local GOLD = Color3.fromRGB(255, 210, 60)
 local current: Frame? = nil
 
@@ -22,8 +21,7 @@ export type Upgrade = {
 	Icon: string,
 	Stars: number, -- depois da melhora
 	MaxStars: number,
-	Before: string,
-	After: string,
+	Gains: string, -- o que a estrela nova somou (RichText de ObjectDisplay)
 }
 
 function UpgradePop.show(card: GuiObject, up: Upgrade)
@@ -95,11 +93,8 @@ function UpgradePop.show(card: GuiObject, up: Upgrade)
 			newest = star
 		end
 	end
-	local same = up.Before == up.After
-	if not same then
-		words(up.Before, 0.67, 0.12, Color3.fromRGB(170, 182, 205), 18)
-	end
-	local after = words(up.After, if same then 0.7 else 0.8, 0.16, GREEN, 24)
+	local after = words(up.Gains, 0.68, 0.28, Color3.new(1, 1, 1), 24)
+	after.RichText = true
 
 	if not GuiService.ReducedMotionEnabled then
 		OfferFx.enter(root, 1, 0.9)

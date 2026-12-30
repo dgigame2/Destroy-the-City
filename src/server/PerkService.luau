@@ -3,7 +3,7 @@
 -- Efeitos viram atributos do jogador, lidos por quem aplica:
 --   PerkXp, PerkDamage (TornadoService/PvpService) · PerkScrap, PerkGears, PerkDrop (WindService)
 --   PerkSpeed (TornadoService) · PerkCooldown (SkillService) · NameTag, Vip, Passes (cliente)
---   VIP ampliado: PerkOrbReach, PerkBuffTime (OrbService) · PerkGoals (RetentionService) · PerkLogin (WindService)
+--   VIP ampliado: PerkOrbReach, PerkBuffTime (OrbService) · PerkQuestPay (RetentionService) · PerkLogin (WindService)
 --   PassesReady = true quando a checagem dos game passes da entrada terminou (o login espera por ele).
 
 local HttpService = game:GetService("HttpService")
@@ -60,9 +60,9 @@ local function refresh(player: Player)
 	player:SetAttribute("Vip", r.Vip)
 	player:SetAttribute("PerkOrbReach", r.OrbReach)
 	player:SetAttribute("PerkBuffTime", r.BuffTime)
-	player:SetAttribute("PerkGoals", r.Goals)
+	player:SetAttribute("PerkQuestPay", r.QuestPay)
 	player:SetAttribute("PerkLogin", r.Login)
-	player:SetAttribute("FastEvolve", if owned.FastEvolve then true else nil)
+	player:SetAttribute("FastEvolve", if owned.FastEvolve and Settings.fast(entry.Settings) then true else nil)
 	-- título escolhido no INDEX > COSMETICS (só vale se o jogador o tem); sem escolha, o de maior prioridade (= r.Tag)
 	local chosen = if entry.Settings then (entry.Settings :: any).Title else nil
 	player:SetAttribute("NameTag", Titles.resolve(Titles.list(MonetizationConfig, effective, owned), chosen))

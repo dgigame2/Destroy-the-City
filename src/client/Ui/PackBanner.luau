@@ -26,6 +26,15 @@ export type Banner = {
 	Button: TextButton,
 }
 
+local function liven(icon: ImageLabel, button: TextButton, name: string)
+	HudFx.enter(icon)
+	if name == "ForeverXp" then
+		HudFx.leap(icon, button)
+	else
+		HudFx.idle(icon)
+	end
+end
+
 function PackBanner.new(
 	parent: Instance,
 	name: string,
@@ -56,8 +65,7 @@ function PackBanner.new(
 	local icon = Menu.icon(button, image, 22, BH / 2 - 4, 128)
 	icon.Rotation = -8
 	icon.ZIndex = 8
-	HudFx.enter(icon)
-	HudFx.idle(icon)
+	liven(icon, button, name)
 	local tag = Style.heavy("Title", text, 28)
 	tag.TextWrapped = false
 	tag.LineHeight = 0.9
@@ -94,8 +102,7 @@ function PackBanner.square(
 	HudFx.sheen(button, UiConfig.LowPoly.Radius, 5)
 	local icon = Menu.icon(button, image, CELL / 2, 42, 64)
 	icon.ZIndex = 6
-	HudFx.enter(icon)
-	HudFx.idle(icon)
+	liven(icon, button, name)
 	local look = UiConfig.MenuIcon
 	local tag = Hud.caption(button, "Title", text, CELL / 2, look.LabelY, CELL - 14, look.Text, 3)
 	local pill = Hud.block(button, "Price", if onSale then "robux" else "offerBlocked", 16, -SQUARE_TOP, 84, 32, -1, 12)

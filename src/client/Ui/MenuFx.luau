@@ -5,6 +5,7 @@
 
 local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
@@ -192,7 +193,7 @@ function MenuFx.mark(hit: GuiObject, id: string)
 end
 
 -- Liga num botão do menu: escala de hover/clique, animação do ícone (mouse ou toque), burst no clique e o brilho
--- do texto ("Text"). title = chave em UiConfig.LeftMenu.Anim/Burst; order = vez no ciclo do brilho (0..4).
+-- do texto ("Text"). Sozinho só o SHOP se mexe (29/12); os outros respondem ao mouse e ao toque. title = chave em UiConfig.LeftMenu.Anim/Burst; order = vez no ciclo do brilho (0..4).
 function MenuFx.wire(hit: GuiButton, icon: ImageLabel, title: string, order: number)
 	hit:SetAttribute("Hover", cfg.Hover)
 	hit:SetAttribute("Press", cfg.Press)
@@ -204,13 +205,16 @@ function MenuFx.wire(hit: GuiButton, icon: ImageLabel, title: string, order: num
 			play(icon, anim)
 		end
 	end
-	HudFx.sheen(hit, UiConfig.LowPoly.Radius, 5) -- abaixo do ícone e do texto (6)
-	HudFx.enter(icon)
-	HudFx.idle(icon, function()
-		if os.clock() >= (busyUntil[icon] or 0) then
-			wiggle()
-		end
-	end)
+	local lively = title == "SHOP"
+	if lively then
+		HudFx.sheen(hit, UiConfig.LowPoly.Radius, 5) -- abaixo do ícone e do texto (6)
+		HudFx.enter(icon)
+		HudFx.idle(icon, function()
+			if os.clock() >= (busyUntil[icon] or 0) then
+				wiggle()
+			end
+		end, cfg.ShopEvery)
+	end
 	hit.MouseEnter:Connect(wiggle)
 	hit.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch then
@@ -221,7 +225,7 @@ function MenuFx.wire(hit: GuiButton, icon: ImageLabel, title: string, order: num
 		burst(hit, icon, (cfg.Burst :: any)[title])
 	end)
 	local label = hit:FindFirstChild("Text")
-	if label and label:IsA("TextLabel") then
+	if lively and label and label:IsA("TextLabel") then
 		gleam(label, order)
 	end
 end
@@ -336,7 +340,7 @@ local function circle(parent: Instance, name: string, d: number, z: number): Fra
 end
 
 -- Selo de notificação no canto do botão. kind: "new" (SHOP, bolinha NEW), "count" (REWARDS, número de prêmios
--- prontos) ou "dot" (OBJECTS/INDEX, bolinha sem texto). value <= 0 esconde. Respira de leve enquanto aparece.
+-- prontos) ou "dot" (OBJECTS/INDEX, bolinha sem texto). value <= 0 esconde. Só o NEW do SHOP respira.
 function MenuFx.badge(target: GuiObject, kind: "new" | "count" | "dot", value: number)
 	local b = cfg.Badge
 	local entry = badges[target]
@@ -382,13 +386,15 @@ function MenuFx.badge(target: GuiObject, kind: "new" | "count" | "dot", value: n
 		end
 		root.Parent = target
 		local made: Badge = { Root = root, Scale = scale, Text = text, Kind = kind, On = false }
-		local breathe = Pulse.new(scale, b.Breathe, b.BreatheTime / 2)
-		OfferFx.live(root, function() -- só respira com o botão na tela
-			breathe:Play()
-		end, function()
-			breathe:Cancel()
-			scale.Scale = 1
-		end)
+		if kind == "new" then
+			local breathe = Pulse.new(scale, b.Breathe, b.BreatheTime / 2)
+			OfferFx.live(root, function() -- só respira com o botão na tela
+				breathe:Play()
+			end, function()
+				breathe:Cancel()
+				scale.Scale = 1
+			end)
+		end
 		badges[target] = made
 		entry = made
 	end
@@ -402,6 +408,64 @@ function MenuFx.badge(target: GuiObject, kind: "new" | "count" | "dot", value: n
 	end
 	entry.On = on
 	entry.Root.Visible = on
+end
+
+-- Seta verde de "dá para melhorar" no canto de cima à esquerda de um botão ou cartão. Parada.
+function MenuFx.upgrade(target: GuiObject, on: boolean, size: number?)
+	local mark = target:FindFirstChild("Upgrade") :: GuiObject?
+	if mark or not on then
+		if mark then
+			mark.Visible = on
+		end
+		return
+	end
+	local d = size or cfg.Badge.Count
+	local root = circle(target, "Upgrade", d, 8)
+	root.Position = UDim2.fromOffset(d * 0.4, d * 0.4)
+	root.BackgroundColor3 = Color3.new(0, 0, 0)
+	circle(root, "Fill", d - 5, 9).BackgroundColor3 = Color3.fromRGB(52, 196, 70)
+	local arrow = Style.heavy("Arrow", "▲", d * 0.8)
+	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
+	arrow.Position = UDim2.fromScale(0.5, 0.46)
+	arrow.Size = UDim2.fromScale(1, 1)
+	arrow.ZIndex = 10
+	arrow.Parent = root
+end
+
+-- Selo verde FREE no alto do botão (caixa grátis esperando).
+function MenuFx.free(target: GuiObject, on: boolean, at: UDim2?)
+	local mark = target:FindFirstChild("Free") :: GuiObject?
+	if mark or not on then
+		if mark then
+			mark.Visible = on
+			mark.Position = at or mark.Position
+		end
+		return
+	end
+	local root = Instance.new("Frame")
+	root.Name = "Free"
+	local grow = if UserInputService.TouchEnabled then cfg.Badge.FreeTouch else 1
+	root.Size = UDim2.fromOffset(cfg.Badge.FreeW * grow, cfg.Badge.FreeH * grow)
+	root.BackgroundColor3 = Color3.new(0, 0, 0)
+	root.ZIndex = math.max(8, target.ZIndex + 6) -- acima do desenho do alvo
+	local fill = Instance.new("Frame")
+	fill.AnchorPoint, fill.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	fill.Size = UDim2.new(1, -5, 1, -5)
+	fill.BackgroundColor3 = Color3.fromRGB(52, 196, 70)
+	fill.ZIndex = root.ZIndex + 1
+	fill.Parent = root
+	for _, part in { root, fill } do
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 9)
+		corner.Parent = part
+	end
+	root.AnchorPoint = Vector2.new(1, 0)
+	root.Position = at or UDim2.new(1, 4, 0, -4)
+	local label = Style.heavy("Text", "FREE", 17)
+	label.Size = UDim2.fromScale(1, 1)
+	label.ZIndex = root.ZIndex + 2
+	label.Parent = root
+	root.Parent = target
 end
 
 return MenuFx

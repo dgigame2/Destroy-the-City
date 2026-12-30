@@ -32,6 +32,7 @@ local Remotes = require(Shared.Remotes)
 local CityService = require(script.Parent.CityService)
 local TornadoService = require(script.Parent.TornadoService)
 local SkillService = require(script.Parent.SkillService)
+local PvpService = require(script.Parent.PvpService)
 local OrbService = require(script.Parent.OrbService)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 local Loop = require(script.Parent.Parent.Loop)
@@ -152,6 +153,7 @@ local function strike(
 		targets
 	)
 	busy[player] = nil
+	PvpService.objectHit(player, x, z, radius)
 	return if ok then count else 0
 end
 
@@ -170,6 +172,8 @@ local function objectStrike(
 	fxRadius: number,
 	targets: { number }? -- só estas construções (skill do objeto)
 )
+	-- skill do objeto (G): o que ela derruba também cai no lugar; o ataque automático segue como era
+	local skillCause = if targets then { Owner = player.UserId, Start = Workspace:GetServerTimeNow() } else nil
 	local timing = ObjectFxConfig.Strikes[id]
 	local layout = CityService.layout()
 	if timing and layout then
@@ -192,7 +196,7 @@ local function objectStrike(
 			table.insert(roofs, Vector3.new(cx, (placement and placement.Y or 0) + info.Height, cz))
 			task.delay(timing.Lead + (i - 1) * timing.Gap, function()
 				if player.Parent and aliveInMatch(player) then
-					strike(player, cx, cz, radius, seconds, limit, nil, stop.With, cause)
+					strike(player, cx, cz, radius, seconds, limit, nil, stop.With, cause or skillCause)
 				end
 			end)
 		end
@@ -206,7 +210,7 @@ local function objectStrike(
 	-- Only record existing successful hits for visual placement; the strike is unchanged.
 	local clips = ReplicatedStorage:FindFirstChild("WindMotionClips")
 	local ids: { number }? = if WindMotion.supported(id) and clips and clips:FindFirstChild(id) then {} else nil
-	strike(player, x, z, radius, seconds, limit, ids, targets)
+	strike(player, x, z, radius, seconds, limit, ids, targets, skillCause)
 	if not ids then
 		if not targets then
 			fx(player, id, x, z, fxRadius)
@@ -237,6 +241,24 @@ local function objectStrike(
 		return
 	end
 	Remotes.unreliable(Remotes.Names.Unreliable.WindFx):FireAllClients(player.UserId, id, x, z, fxRadius, contacts)
+end
+
+-- Construções vivas que o nível do jogador quebra, da mais perto para a mais longe.
+local function breakables(player: Player, x: number, z: number, range: number): { Wind.Target }
+	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+	local form = Tornado.form(tcfg, level)
+	local items = {}
+	for _, target in CityService.query(x, z, range, math.huge) do
+		local info = CityService.info(target)
+		if
+			info
+			and FarmSpot.breaks(MatchConfig.Resistance, info, level, form)
+			and not CityService.inSafeZone((info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2)
+		then
+			table.insert(items, { Id = target, Box = info.Box })
+		end
+	end
+	return items
 end
 
 local function announce(player: Player, id: string, result: string)
@@ -272,6 +294,23 @@ local function activeRoot(player: Player): BasePart?
 	end
 	local p = root.Position
 	return if CityService.inSafeZone(p.X, p.Z) then nil else root
+end
+
+-- Centro do alvo de um golpe automático: na frente de quem anda, fora do funil (Wind.autoTarget). nil = nada perto.
+local function aimed(player: Player, reach: number?): (number?, number?)
+	local root = activeRoot(player)
+	if root == nil then
+		return nil, nil
+	end
+	local pos, look, radius = root.Position, root.CFrame.LookVector, radiusOf(player)
+	local dx, dz = Pvp.direction(look.X, look.Z)
+	local range = radius * math.max(reach or 0, cfg.Aim.Range)
+	local target =
+		Wind.autoTarget(cfg, breakables(player, pos.X, pos.Z, range), pos.X, pos.Z, dx or 0, dz or 1, range, radius)
+	if target == nil then
+		return nil, nil
+	end
+	return (target.Box[1] + target.Box[3]) / 2, (target.Box[2] + target.Box[4]) / 2
 end
 
 local function incomeTick(player: Player, data: Wind.Data, r: Runtime, root: BasePart?, now: number)
@@ -372,7 +411,8 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 				if n >= every then
 					n = 0
 					local radius = radiusOf(player) * (buff.Radius or 1)
-					objectStrike(player, t.Id, cx, cz, radius, buff.Seconds or 1, nil, radius)
+					local ax, az = aimed(player) -- vai para a frente; sem alvo, onde a construção caiu
+					objectStrike(player, t.Id, ax or cx, az or cz, radius, buff.Seconds or 1, nil, radius)
 				end
 				r.Bursts[t.Id] = n
 			end
@@ -384,7 +424,7 @@ local function onKill(player: Player, id: number, info: MatchCity.Info, share: n
 	end
 end
 
--- Auto: acerta a construção mais perto quando o tempo do objeto passa (só se houver alvo).
+-- Auto: acerta uma construção à frente (Wind.autoTarget) quando o tempo do objeto passa (só se houver alvo).
 local function autoTick()
 	local now = os.clock()
 	for _, player in Players:GetPlayers() do
@@ -405,13 +445,10 @@ local function autoTick()
 			if buff.Kind ~= "Auto" or now < (r.NextAuto[t.Id] or 0) then
 				continue
 			end
-			local pos = root.Position
-			local target = CityService.query(pos.X, pos.Z, radiusOf(player) * (buff.Range or 2), 1)[1]
-			local info = target and CityService.info(target)
-			if info then
+			local cx, cz = aimed(player, buff.Range)
+			if cx and cz then
 				local period = Wind.value(buff.PeriodFrom or 12, buff.PeriodTo or 8, t.Stars, cfg.MaxStars)
 				r.NextAuto[t.Id] = now + period
-				local cx, cz = (info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2
 				objectStrike(player, t.Id, cx, cz, 1, buff.Seconds or 1, 1, 0)
 			end
 		end
@@ -593,20 +630,9 @@ local function useSkill(player: Player, dx: unknown, dz: unknown): (boolean, (nu
 	if id == nil or buff == nil or not Wind.usable(cfg, id, rankOf(player)) or now < r.NextSkill then
 		return false, nil
 	end
-	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
-	local form, radius, stars = Tornado.form(tcfg, level), radiusOf(player), w.Owned[id].Stars
+	local radius, stars = radiusOf(player), w.Owned[id].Stars
 	local pos = root.Position
-	local items = {}
-	for _, target in CityService.query(pos.X, pos.Z, Wind.skillRange(cfg, buff, radius), math.huge) do
-		local info = CityService.info(target)
-		if
-			info
-			and FarmSpot.breaks(MatchConfig.Resistance, info, level, form)
-			and not CityService.inSafeZone((info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2)
-		then
-			table.insert(items, { Id = target, Box = info.Box })
-		end
-	end
+	local items = breakables(player, pos.X, pos.Z, Wind.skillRange(cfg, buff, radius))
 	local targets = Wind.skillTargets(cfg, buff, stars, items, pos.X, pos.Z, x, z, radius)
 	if #targets == 0 then
 		return false, "NOTHING IN RANGE" -- não gasta a recarga
@@ -664,6 +690,7 @@ local function star(player: Player, id: unknown): (boolean, string, Wind.Owned?)
 	-- The final stars may also include automatic promotions from already collected pieces.
 	local upgraded = w.Owned[id]
 	local snapshot = { Stars = upgraded.Stars, Pieces = upgraded.Pieces }
+	rt(player).NextAuto[id] = os.clock() + cfg.UpgradeStrike -- a melhoria aparece logo: ataca assim que a janela fecha
 	PlayerData.markOnboarding(player, "GearUpgrade")
 	PlayerData.publishWind(player)
 	task.spawn(PlayerData.save, player)

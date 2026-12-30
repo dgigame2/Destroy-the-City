@@ -49,8 +49,6 @@ local RetentionConfig = {
 	GoalRewardExponent = 1.2,
 	-- Gears de uma quest de Gears (base, antes da escala). Rebirth dá 5, 15, 25...; GearCostByRarity (Common 90 ... Mythic 250 de 1★ a 5★).
 	GoalGears = 2,
-	-- Quests a mais pelo VIP (atributo PerkGoals, posto pelo PerkService). Teto do que o save aceita a mais.
-	ExtraGoalsMax = 1,
 	-- O que cada construção derrubada conta: por modelo, senão pela categoria (ModelCatalog). O resto não conta em quest.
 	Kills = table.freeze({
 		ByTemplate = table.freeze({

@@ -2,6 +2,16 @@ local Wind = require("../src/shared/Logic/Wind")
 local cfg = require("../src/shared/Config/WindConfig") :: any
 
 return function(t)
+	t.test("gear ready lists only objects the gears can upgrade", function()
+		local data = Wind.new(cfg)
+		Wind.addCopy(cfg, data, "Car")
+		Wind.addCopy(cfg, data, "Cone")
+		data.Owned.Cone.Stars = cfg.MaxStars
+		t.equal(next(Wind.gearReady(cfg, data.Owned, 0)), nil)
+		local ready = Wind.gearReady(cfg, data.Owned, 10000)
+		t.truthy(ready.Car)
+		t.falsy(ready.Cone)
+	end)
 	t.test("gear guide prioritizes selected affordable equipped then first equipped", function()
 		local data = Wind.new(cfg)
 		for _, id in { "Car", "Cone", "Mailbox" } do

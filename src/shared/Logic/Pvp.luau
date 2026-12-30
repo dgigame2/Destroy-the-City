@@ -13,6 +13,7 @@ export type Config = {
 		HpShare: number,
 		CitySeconds: number,
 	},
+	ObjectHit: { HpShare: number, Every: number },
 	Pull: {
 		TapSeconds: number,
 		MaxHold: number,
@@ -22,7 +23,6 @@ export type Config = {
 		PullSeconds: number,
 		PlayerStuds: number,
 		ImmuneSeconds: number,
-		WideReach: number,
 		Orbs: number,
 		Hold: { Seconds: number, HpShare: number, City: number, ImmuneSeconds: number, Orbs: number, Debris: number },
 		MaxCharging: number,
@@ -149,7 +149,7 @@ function Pvp.burstHits(
 	victimRadius: number,
 	charge: number
 ): boolean
-	local reach = Pvp.pullReach(cfg, attackerRadius, charge, false) + victimRadius
+	local reach = Pvp.pullReach(cfg, attackerRadius, charge) + victimRadius
 	return (tx - ox) ^ 2 + (tz - oz) ^ 2 <= reach * reach
 end
 
@@ -195,11 +195,9 @@ function Pvp.pullHolding(cfg: Config, held: number): boolean
 	return held > cfg.Pull.TapSeconds and held <= cfg.Pull.MaxCharging
 end
 
--- Alcance do PULL em studs a partir do centro, com a carga 0..1. wide = cidade, pessoas, destroços e orbs; senão, jogadores.
-function Pvp.pullReach(cfg: Config, radius: number, charge: number, wide: boolean): number
-	return (radius * cfg.Burst.Reach + cfg.Burst.ReachExtra)
-		* (1 + (cfg.Pull.HoldReach - 1) * charge)
-		* (if wide then cfg.Pull.WideReach else 1)
+-- Alcance do PULL em studs a partir do centro, com a carga 0..1 (cidade, pessoas, orbs e tornados).
+function Pvp.pullReach(cfg: Config, radius: number, charge: number): number
+	return (radius * cfg.Burst.Reach + cfg.Burst.ReachExtra) * (1 + (cfg.Pull.HoldReach - 1) * charge)
 end
 
 -- O retângulo {minX, minZ, maxX, maxZ} toca o cone? Confere o ponto da caixa mais perto da origem, do eixo e dos lados.

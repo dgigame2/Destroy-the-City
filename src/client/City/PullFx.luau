@@ -48,7 +48,7 @@ type Active = {
 	Age: number,
 	Own: boolean,
 }
-type Lines = { Edge: Outline.State, Inflow: Outline.State, Rival: Outline.State }
+type Lines = { Edge: Outline.State, Inflow: Outline.State }
 type Hold = {
 	Start: number, -- hora do servidor em que a carga começa
 	Turned: number,
@@ -216,7 +216,7 @@ local function onFx(userId: any, dx: any, dz: any, charge: any)
 	local strength = math.clamp(tonumber(charge) or 0, 0, 1)
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 	local real = Tornado.radius(tcfg, level)
-	CityClient.pullDebris(root, level, Pvp.pullReach(pcfg, real, strength, true))
+	CityClient.pullDebris(root, level, Pvp.pullReach(pcfg, real, strength))
 	-- teto de efeitos ao mesmo tempo (meus x dos outros) por nível de gráfico
 	local tier = QualityTier.current()
 	local running = 0
@@ -234,7 +234,7 @@ local function onFx(userId: any, dx: any, dz: any, charge: any)
 		Root = root,
 		Radius = radius,
 		Tall = TornadoConfig.Forms[Tornado.form(tcfg, level)].Height * real / radius, -- altura não engorda junto
-		Reach = Pvp.pullReach(pcfg, math.max(radius, real), charged, true),
+		Reach = Pvp.pullReach(pcfg, math.max(radius, real), charged),
 		Charge = if charged >= fx.ReleaseMinCharge then charged else 0,
 		Dir = Vector3.new(x, 0, z),
 		Age = 0,
@@ -257,7 +257,6 @@ local function dropHold(player: Player)
 	if h.Lines then
 		Outline.destroy(h.Lines.Edge)
 		Outline.destroy(h.Lines.Inflow)
-		Outline.destroy(h.Lines.Rival)
 	end
 end
 
@@ -282,7 +281,6 @@ local function startHold(player: Player, start: number)
 		lines = {
 			Edge = Outline.new(color(look.Color :: any), low),
 			Inflow = Outline.new(color(look.Color :: any), low),
-			Rival = Outline.new(color(look.Rival :: any), low),
 		}
 	end
 	holds[player] = {
@@ -297,17 +295,6 @@ local function startHold(player: Player, start: number)
 	}
 	wake()
 	disc.Parent = folder
-end
-
--- Tem outro tornado perto o bastante para a linha de alcance em jogadores importar?
-local function rivalNear(at: Vector3, reach: number): boolean
-	for _, other in Tornadoes.list() do
-		local root = if other ~= Players.LocalPlayer then rootOf(other) else nil
-		if root and (root.Position - at).Magnitude <= reach * 1.5 then
-			return true
-		end
-	end
-	return false
 end
 
 -- Um quadro de quem está segurando (ou acabou de soltar).
@@ -337,11 +324,10 @@ local function stepHold(player: Player, h: Hold, dt: number, scale: number)
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 	local radius = Tornado.radius(tcfg, level)
 	local charge = Pvp.pullCharge(pcfg, h.Held)
-	local reach = Pvp.pullReach(pcfg, radius, charge, true)
-	local near = Pvp.pullReach(pcfg, radius, charge, false)
+	local reach = Pvp.pullReach(pcfg, radius, charge)
 	local at = Vector3.new(root.Position.X, ground(root), root.Position.Z)
-	-- disco: o seu mostra a área toda; o dos outros, até onde pega você (0,7: acima da grama e das calçadas)
-	local size = 2 * (if own then reach else near)
+	-- disco = a área toda (0,7: acima da grama e das calçadas)
+	local size = 2 * reach
 	h.Disc.Size = Vector3.new(0.1, size, size)
 	if h.Held >= h.NextFloor then
 		h.NextFloor = h.Held + 0.15
@@ -355,7 +341,6 @@ local function stepHold(player: Player, h: Hold, dt: number, scale: number)
 		Outline.update(lines.Edge, at, reach, opacity, 2)
 		local wave = (h.Held / look.Inflow) % 1
 		Outline.update(lines.Inflow, at, reach + (radius - reach) * wave ^ 1.3, opacity * (1 - wave), 1.5)
-		Outline.update(lines.Rival, at, near, if rivalNear(root.Position, reach) then opacity else 0, 1.5)
 	end
 	if holding and h.Held >= h.NextDebris then
 		h.NextDebris = h.Held + pcfg.Pull.Hold.Debris

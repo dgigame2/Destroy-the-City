@@ -154,6 +154,9 @@ function RewardsData.snapshot(): Snapshot
 	snapshot.Gifts = Rewards.gifts(unlock, played, claimed)
 	snapshot.Next = Rewards.nextGift(snapshot.Gifts)
 	for i, goal in s.Goals or {} do
+		if i ~= s.Active then
+			continue -- uma por vez: as outras são a fila
+		end
 		local text = RewardsConfig.GoalText[goal.Kind] or "%d"
 		table.insert(snapshot.Goals, {
 			Index = i,

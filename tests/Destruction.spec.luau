@@ -199,6 +199,26 @@ return function(t)
 		end
 	)
 
+	t.test("veículos: cada peça fica dentro do modelo e o celular fraco já mostra lataria e rodas", function()
+		local MatchCity = require("../src/shared/Logic/MatchCity")
+		for name, list in WreckConfig.Vehicles do
+			local min, max = MatchCity.bounds(Templates[name])
+			local seen = {}
+			for i, piece in list do
+				for axis = 1, 3 do
+					local half = piece.Size[axis] / 2
+					t.truthy(piece.Pos[axis] - half >= min[axis] - 0.1, `{name} {i} dentro`)
+					t.truthy(piece.Pos[axis] + half <= max[axis] + 0.1, `{name} {i} dentro`)
+				end
+				t.truthy(WreckConfig.VehicleColors[piece.Role], piece.Role)
+				if i <= WreckConfig.Torn.Pieces.Low then
+					seen[piece.Role] = true
+				end
+			end
+			t.truthy(seen.Body and seen.Tire)
+		end
+	end)
+
 	t.test("pedaços da parede: enchem o volume, dentro dele, sem passar do teto", function()
 		for _, count in { 1, 2, 6, 7, 10, 11 } do
 			for id = 1, 20 do

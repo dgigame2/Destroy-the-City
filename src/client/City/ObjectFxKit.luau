@@ -273,9 +273,18 @@ function Kit.actor(name: string, folder: Instance, k: number, color: Color3?): A
 	local actor: Actor
 	local frames: { [string]: CFrame } = {}
 	local bones: { [string]: Bone } = {}
+	-- mudar MeshPart.Size não muda os ossos (e a malha entorta): o repouso vem da original, porque a peça pode ser reaproveitada
+	local rests: { [string]: CFrame } = {}
 	for _, bone in parts[1]:GetDescendants() do
 		if bone:IsA("Bone") then
 			bones[bone.Name] = bone
+		end
+	end
+	if next(bones) then
+		for _, bone in ReplicatedStorage.Assets[rig.Parts[1].Mesh]:GetDescendants() do
+			if bone:IsA("Bone") then
+				rests[bone.Name] = bone.CFrame
+			end
 		end
 	end
 	-- malha com ossos (Shark): cada mudança de tamanho custa ~12 ms no PC, então cresce em poucos degraus
@@ -292,6 +301,9 @@ function Kit.actor(name: string, folder: Instance, k: number, color: Color3?): A
 			actor.Frame = frame
 			if resized then
 				actor.Scale = size
+				for joint, rest in rests do
+					bones[joint].CFrame = rest.Rotation + rest.Position * size.X
+				end
 			end
 			for i, info in rig.Parts do
 				local joint = if info.Parent

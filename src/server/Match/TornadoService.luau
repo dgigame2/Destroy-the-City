@@ -177,18 +177,10 @@ local function skipEvolve(player: Player, reward: Grants.Reward?): string
 	return if reward then `Level {target}` else cfg.Forms[Tornado.form(cfg, target)].Name
 end
 
--- Volta ao nível de Tornado.returnLevel com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
-local function rebirth(player: Player): boolean
-	local entry = PlayerData.get(player)
-	local hp = player:GetAttribute("Hp") :: number?
-	if entry == nil or (hp ~= nil and hp <= 0) or os.clock() < (evolvingUntil[player] or 0) then
-		return false -- morto (PvP) não faz rebirth, igual ao EVOLVE
-	end
-	if not Tornado.canRebirth(cfg, entry.Level, entry.Xp, entry.Rebirths) then
-		return false
-	end
+-- +1 rebirth com os prêmios (Scrap, Gears e caixa), terminando em `level` com `xp`. false = save não carregou.
+local function addRebirth(player: Player, entry: any, level: number, xp: number): boolean
 	local rebirths = entry.Rebirths + 1
-	local bars = entry.Xp / Tornado.xpToNext(cfg, entry.Level) -- XP acumulado além da barra vira mais Gears
+	local bars = math.max(1, entry.Xp / Tornado.xpToNext(cfg, entry.Level)) -- XP acumulado além da barra vira mais Gears
 	local w = PlayerData.wind(player)
 	if not w then
 		return false
@@ -209,8 +201,36 @@ local function rebirth(player: Player): boolean
 	-- Balance and rebirth change together in the same profile before any save can yield.
 	-- Saldo antes do Rebirths: a dica do cliente nasce no Rebirths e nunca pode ver o Scrap/Gears antigos.
 	PlayerData.publishWind(player)
-	PlayerData.setTornado(player, Tornado.returnLevel(cfg, rebirths), 0, rebirths)
+	PlayerData.setTornado(player, level, xp, rebirths)
 	applySpeed(player)
+	return true
+end
+
+-- SKIP REBIRTH (compra): +1 rebirth no lugar, sem voltar de nível nem para o spawn.
+local function skipRebirth(player: Player): string
+	local entry = PlayerData.get(player)
+	if entry == nil then
+		return "" -- save não carregou: o Roblox tenta de novo
+	end
+	if not Tornado.canSkipRebirth(cfg, entry.Level, entry.Rebirths) then
+		return Grants.compensate(player) -- fez o rebirth com a compra aberta, ou forçada fora do último nível
+	end
+	return if addRebirth(player, entry, entry.Level, entry.Xp) then `Rebirth {entry.Rebirths}` else ""
+end
+
+-- Volta ao nível de Tornado.returnLevel com +1 rebirth (+1 no nível máximo). Só no máximo com a barra cheia.
+local function rebirth(player: Player): boolean
+	local entry = PlayerData.get(player)
+	local hp = player:GetAttribute("Hp") :: number?
+	if entry == nil or (hp ~= nil and hp <= 0) or os.clock() < (evolvingUntil[player] or 0) then
+		return false -- morto (PvP) não faz rebirth, igual ao EVOLVE
+	end
+	if not Tornado.canRebirth(cfg, entry.Level, entry.Xp, entry.Rebirths) then
+		return false
+	end
+	if not addRebirth(player, entry, Tornado.returnLevel(cfg, entry.Rebirths + 1), 0) then
+		return false
+	end
 	MatchService.toSpawn(player) -- recomeça do ponto de nascimento
 	task.spawn(PlayerData.save, player) -- rebirth é marco importante: salva já
 	return true
@@ -241,7 +261,6 @@ local function pay(
 			local wind = (who:GetAttribute("WindXp") :: number?) or 0
 			local perk = (who:GetAttribute("PerkXp") :: number?) or 1 -- compras (PerkService)
 			perk *= (who:GetAttribute("FriendXp") :: number?) or 1 -- amigos no servidor (FriendBoost)
-			perk *= (who:GetAttribute("GroupXp") :: number?) or 1 -- membro do grupo (GroupBoost)
 			local event = AdminEvents.mult("Xp") -- evento ADMIN comprado (Shop)
 			event *= (who:GetAttribute("BuffXp") :: number?) or 1 -- orb de buff / Storm Orb (Match/OrbService)
 			-- bônus de XP de destruição por derrubar um tornado (PvP): só nesta fonte, nunca em Scrap/Gears/outras
@@ -278,7 +297,7 @@ end
 -- O XP do que cair é dividido pelo dano de cada um que ajudou (CityService + Logic/Assist), cada um com o
 -- próprio bônus de rebirth (também usado pela rajada do PvP e pelas skills).
 -- Devolve quantas construções caíram (as skills usam para a explosão final). `limit` = no máximo tantas (padrão MaxTargets).
--- `cause` = (Black Hole) dono + início do Q: as construções que caírem aqui saem marcadas no CityCause (só aparência).
+-- `cause` = (skill) dono + início dela: as construções que caírem aqui saem marcadas no CityCause (só aparência).
 function TornadoService.hitCity(
 	player: Player,
 	x: number,
@@ -445,6 +464,7 @@ function TornadoService.start()
 	Remotes.func(Remotes.Names.Functions.Rebirth).OnServerInvoke = rebirth
 	Remotes.func(Remotes.Names.Functions.Evolve).OnServerInvoke = evolve
 	Grants.register("SkipEvolve", skipEvolve)
+	Grants.register("SkipRebirth", skipRebirth)
 	-- REVIVE & EVOLVE: renasce onde morreu com o XP de volta e já pula para a próxima forma
 	Grants.register("ReviveEvolve", function(player: Player): string
 		local revived = ReviveState.revive(player)

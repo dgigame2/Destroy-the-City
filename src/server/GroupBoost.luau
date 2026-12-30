@@ -1,6 +1,6 @@
 --!strict
--- Bônus de XP de quem está no grupo do jogo. Atributo GroupXp (1 = não é membro), lido por TornadoService.pay e pelo selo
--- "XP Nx". Não vai para o save: vale enquanto for membro, conferido a cada entrada e depois do JOIN GROUP.
+-- AUTO SKILL de quem está no grupo do jogo. Atributo GroupMember (nil = ainda não sei), lido pelo AutoSkillSwitch (o botão) e
+-- pelo PvpClient (usa a skill). Não vai para o save: vale enquanto for membro, conferido a cada entrada e depois do JOIN GROUP.
 
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
@@ -37,8 +37,8 @@ local function onPlayer(player: Player)
 			return
 		end
 		if member ~= nil then
-			if player:GetAttribute("GroupXp") ~= GroupConfig.XpMult then -- o JOIN pode ter confirmado antes
-				player:SetAttribute("GroupXp", if member then GroupConfig.XpMult else 1)
+			if not player:GetAttribute("GroupMember") then -- o JOIN pode ter confirmado antes
+				player:SetAttribute("GroupMember", member)
 			end
 			return
 		end
@@ -49,16 +49,15 @@ end
 
 -- O cliente só avisa que aceitou; quem decide é a consulta ao Roblox.
 local function onJoined(player: Player)
-	if confirming[player] or player:GetAttribute("GroupXp") == GroupConfig.XpMult then
+	if confirming[player] or player:GetAttribute("GroupMember") then
 		return
 	end
 	confirming[player] = true
 	for _ = 1, GroupConfig.ConfirmTries do
 		if isMember(player) then
 			if player.Parent then
-				player:SetAttribute("GroupXp", GroupConfig.XpMult)
-				Remotes.event(Remotes.Names.Events.RewardGranted)
-					:FireClient(player, `{GroupConfig.XpMult}x XP FOREVER`, "★")
+				player:SetAttribute("GroupMember", true)
+				Remotes.event(Remotes.Names.Events.RewardGranted):FireClient(player, "AUTO SKILL", "★")
 			end
 			confirming[player] = nil
 			return

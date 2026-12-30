@@ -138,6 +138,10 @@ return function(t)
 
 	t.test("revive & evolve: pula para o 1º nível da próxima forma, só se o rebirth já libera", function()
 		local second = cfg.Forms[2].From
+		-- SKIP REBIRTH: só no último nível e enquanto houver outro rebirth
+		t.falsy(Tornado.canSkipRebirth(cfg, Tornado.maxLevel(cfg, 0) - 1, 0))
+		t.truthy(Tornado.canSkipRebirth(cfg, Tornado.maxLevel(cfg, 0), 0))
+		t.falsy(Tornado.canSkipRebirth(cfg, 9999, Tornado.maxRebirths(cfg)))
 		t.equal(Tornado.skipTarget(cfg, 1, 0), second)
 		t.equal(Tornado.skipTarget(cfg, second, 0), cfg.Forms[3].From)
 		local last = cfg.Forms[#cfg.Forms].From

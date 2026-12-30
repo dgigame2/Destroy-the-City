@@ -8,7 +8,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local C = require(Shared.Config.ProgressBarConfig)
 local UiMotion = require(Shared.Logic.UiMotion)
 local Style = require(script.Parent.Style)
-local HudFx = require(script.Parent.HudFx)
 
 export type Bar = {
 	Root: Frame,
@@ -100,9 +99,6 @@ function ProgressBar.new(parent: Instance, x: number, y: number, w: number, h: n
 		stroke.Thickness = if h >= 40 then 3 else 2
 	end
 	label.Parent = root
-	if innerH >= C.Stripes.MinH then
-		HudFx.sheen(fill, -1) -- brilho que anda pelo preenchimento
-	end
 
 	local shown, count = -1, 0
 	local painted: Color3? = nil

@@ -29,7 +29,7 @@ local function getScreen(): ScreenGui?
 	layer.Name = "SkillRangeOutlines"
 	layer.ResetOnSpawn = false
 	layer.DisplayOrder = -1
-	layer.ScreenInsets = Enum.ScreenInsets.None
+	layer.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- mesma origem do WorldToViewportPoint (celular com entalhe)
 	layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	layer.Parent = gui
 	screen = layer

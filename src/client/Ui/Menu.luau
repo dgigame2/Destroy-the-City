@@ -17,7 +17,6 @@ local Options = require(script.Parent.Parent.Options)
 local Track = require(script.Parent.Parent.Track)
 local UiConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.UiConfig)
 local UiLayout = require(ReplicatedStorage.Shared.Logic.UiLayout)
-local IndexLayout = require(ReplicatedStorage:WaitForChild("Shared").Logic.IndexLayout)
 local UiPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.UiPalette)
 local ShopPalette = require(ReplicatedStorage:WaitForChild("Shared").Config.ShopPalette)
 
@@ -264,7 +263,48 @@ function Menu.button(
 	return button
 end
 
--- Lista com rolagem própria (skins, títulos): do topo até `bottom` px antes do fim do pai, para nada ficar por baixo do
+-- Fundo liso, sem contorno nem faixa 3D (INDEX).
+function Menu.soft(parent: Instance, x: number, y: number, w: number, h: number, radius: number): Frame
+	local frame = Menu.frame(parent, x, y, w, h)
+	frame.BackgroundColor3 = Color3.fromHex(ShopPalette.TabRail)
+	frame.BackgroundTransparency = 0.35
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = frame
+	return frame
+end
+
+-- Botão sem caixa: quem usa liga o fundo claro (BackgroundTransparency) no escolhido.
+function Menu.clean(
+	parent: Instance,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	radius: number,
+	onClick: () -> ()
+): TextButton
+	local button = Instance.new("TextButton")
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.BackgroundColor3 = Color3.new(1, 1, 1)
+	button.BackgroundTransparency = 1
+	button.BorderSizePixel = 0
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = UDim2.fromOffset(x + w / 2, y + h / 2)
+	button.Size = UDim2.fromOffset(w, h)
+	button.ZIndex = 2
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = button
+	Motion.button(button)
+	ShopFx.button(button)
+	button.Activated:Connect(onClick)
+	button.Parent = parent
+	return button
+end
+
+-- Lista com rolagem própria: do topo até `bottom` px antes do fim do pai, para nada ficar por baixo do
 -- texto e do botão de baixo. Quem usa põe os itens dentro e ajusta CanvasSize pela quantidade (altura da grade).
 function Menu.scrollList(parent: Instance, x: number, w: number, bottom: number): ScrollingFrame
 	local list = Instance.new("ScrollingFrame")
@@ -282,34 +322,6 @@ function Menu.scrollList(parent: Instance, x: number, w: number, bottom: number)
 	list.ZIndex = 2
 	list.Parent = parent
 	return list
-end
-
--- Grade de cartões (botões) numa scrollList: `rows` linhas enchem a altura da lista, que muda com a tela.
-function Menu.cardGrid(
-	list: ScrollingFrame,
-	cards: { TextButton },
-	look: { Cols: number, CardGap: number, Pad: number, ScrollBar: number },
-	rows: number,
-	maxH: number
-)
-	local function place()
-		local width, area = list.Size.X.Offset, list.AbsoluteSize
-		if area.X <= 0 or area.Y <= 0 then
-			return
-		end
-		local height = area.Y / area.X * width -- altura em px de desenho (a janela tem UIScale)
-		local cellH = IndexLayout.cardHeight(height - 2 * look.Pad, rows, look.CardGap, maxH)
-		local inner = width - look.ScrollBar - 2 * look.Pad
-		local cells, total = IndexLayout.grid(inner, #cards, look.Cols, cellH, look.CardGap)
-		for i, card in cards do
-			local c = cells[i]
-			card.Position = UDim2.fromOffset(look.Pad + c.X + c.W / 2, look.Pad + c.Y + c.H / 2)
-			card.Size = UDim2.fromOffset(c.W, c.H)
-		end
-		list.CanvasSize = UDim2.fromOffset(0, total + 2 * look.Pad)
-	end
-	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	place()
 end
 
 function Menu.clear(pane: ScrollingFrame)
@@ -333,7 +345,7 @@ local WINDOW_TONES: { [string]: string } = {
 export type Tab = { Name: string, Icon: string, Height: number, Width: number?, Theme: string? } -- Width: só a SHOP; Theme: botão próprio à direita, fora do trilho (GIFTS, verde)
 
 -- theme: cor do botão da janela no menu (cabeçalho e aba ativa)
--- theme "shopHeader" (SHOP e FREE SKIN): moldura rente, título sem caixa e as abas num trilho só, com nome e sem ícone.
+-- theme "shopHeader" (SHOP, FREE SKIN e INDEX): moldura rente, título sem caixa e as abas num trilho só, com nome e sem ícone.
 -- shared = um painel só (o da 1ª aba): clicar numa aba chama window.OnTab(i) em vez de trocar de painel.
 Menu.ShopTop = 54 -- começo do painel na vitrine (SHOP e FREE SKIN)
 local SLIM = { X = 131, Close = 52 } -- começo do trilho das abas; borda direita até o começo do X
@@ -450,6 +462,9 @@ function Menu.window(
 		tabsVisible = visible
 		for _, button in buttons do
 			button.Visible = tabsVisible
+		end
+		if tabRail then
+			tabRail.Visible = visible
 		end
 	end
 	local function addPane(tab: Tab)
@@ -615,8 +630,10 @@ function Menu.window(
 	if shop then
 		layoutShop()
 		-- só aqui: depois o ShopFx centraliza o painel, e repor a posição (ex.: ao sumir uma aba) o jogaria para fora
-		panes[1].Position = UDim2.fromOffset(14, Menu.ShopTop)
-		panes[1].Size = UDim2.fromOffset(w - 32, h - Menu.ShopTop - 11)
+		for _, pane in panes do
+			pane.Position = UDim2.fromOffset(14, Menu.ShopTop)
+			pane.Size = UDim2.fromOffset(w - 32, h - Menu.ShopTop - 11)
+		end
 	end
 	window.ShowTab = function(index: number, visible: boolean)
 		local button = buttons[index]

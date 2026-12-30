@@ -9,11 +9,15 @@ return table.freeze({
 	-- Segurando: puxa e dá um pouco de dano o tempo todo (Pull.Hold). Ao soltar (ou num toque): puxão e explosão pequena.
 	Burst = table.freeze({
 		Cooldown = 0.6, -- segundos (conferido no servidor)
-		Reach = 1.5, -- alcance = raio do tornado x isto + ReachExtra
-		ReachExtra = 6,
+		-- 29/12: 65% do alcance antigo (era 2.4 e 9.6 na cidade). Um círculo só: o desenhado é o que pega cidade e tornados
+		Reach = 1.56, -- alcance = raio do tornado x isto + ReachExtra
+		ReachExtra = 6.24,
 		HpShare = 0.12, -- dano em tornados = 12% da vida máxima de QUEM ataca (igual contra igual: ~9 rajadas)
 		CitySeconds = 0.6, -- dano em construções = este tanto de segundos do dano passivo
 	}),
+	-- Golpe de um objeto equipado que pega outro tornado (jogador ou bot), 30/12: metade de um PULL, no máximo um a cada
+	-- Every segundos na mesma vítima, com qualquer quantidade de objetos e estrelas. Mesmas travas do PULL.
+	ObjectHit = table.freeze({ HpShare = 0.06, Every = 1 }),
 	-- Segurar carrega (hora do servidor): até TapSeconds conta como toque; em MaxHold o círculo está cheio (alcance x HoldReach).
 	-- Segurar NÃO pode render mais dano por segundo que tocar sem parar (teste em Pvp.spec): a vantagem é alcance e puxão.
 	-- Puxão em tornado (PvP): só iguais ou menores, no máximo PlayerStuds por vez, e quem foi puxado fica
@@ -27,8 +31,6 @@ return table.freeze({
 		PullSeconds = 0.2,
 		PlayerStuds = 4,
 		ImmuneSeconds = 1.5,
-		-- 27/12: cidade, pessoas, destroços e orbs usam este alcance maior; outros jogadores seguem no alcance do Burst.
-		WideReach = 1.6,
 		Orbs = 4, -- orbs puxadas ao soltar, no máximo (dão o XP de sempre: sem teto o PULL viraria aspirador)
 		-- Enquanto segura, a cada tique do servidor (TornadoConfig.Tick)
 		Hold = table.freeze({
@@ -41,8 +43,8 @@ return table.freeze({
 		}),
 		MaxCharging = 4.5, -- rede de segurança: soltar nunca chegou (cliente travado/exploit), o servidor solta
 	}),
-	-- Círculo no chão enquanto segura o PULL: é a área que o servidor usa. Rival = até onde pega jogadores
-	-- (linha no seu, só com outro tornado por perto; disco no dos outros). Cores em RGB.
+	-- Círculo no chão enquanto segura o PULL: é a área que o servidor usa. Rival = cor do disco dos outros.
+	-- Cores em RGB.
 	PullArea = table.freeze({
 		Color = table.freeze({ 120, 230, 255 }),
 		Rival = table.freeze({ 255, 90, 90 }),

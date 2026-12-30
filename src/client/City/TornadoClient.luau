@@ -41,6 +41,7 @@ local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local HudFx = require(script.Parent.Parent.Ui.HudFx)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local PackBanner = require(script.Parent.Parent.Ui.PackBanner)
+local PassModal = require(script.Parent.Parent.Ui.PassModal)
 local Motion = require(script.Parent.Parent.Ui.Motion)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local NativeText = require(script.Parent.Parent.Ui.NativeText)
@@ -58,6 +59,9 @@ local SpinModelConfig = require(Shared.Config.SpinModelConfig)
 local DashLook = require(Shared.Config.WindBurstLookConfig).DustDash
 local TornadoVfx = require(script.Parent.TornadoVfx)
 local GroundFx = require(script.Parent.GroundFx)
+local KillFx = require(script.Parent.KillFx)
+local KillFxConfig = require(Shared.Config.KillFxConfig)
+local Kit = require(script.Parent.ObjectFxKit)
 local VisualModels = require(script.Parent.VisualModels)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
 local ViewCone = require(Shared.Logic.ViewCone)
@@ -648,6 +652,9 @@ local function startEvolve(v: Visual, level: number, skin: unknown)
 	v.EvolveBig = form ~= v.Form
 	v.EvolveChange = Tornado.evolveSeconds(cfg, v.Level, level, v.Fast) * evolveFx.ChangeAt
 	v.EvolveAge, v.EvolveSeconds = 0, v.EvolveChange + LevelUpFxConfig.Grow
+	if v.Own then
+		localPlayer:SetAttribute("EvolveUntil", os.clock() + v.EvolveSeconds) -- o AUTO SKILL espera (PvpClient)
+	end
 	gust(v, true, v.EvolveChange)
 	if v.Own and v.EvolveBig then
 		warmForm(v, form, level, skin, v.EvolveSeconds)
@@ -788,7 +795,7 @@ local function update(dt: number)
 			visuals[player] = nil
 			continue
 		end
-		if root == nil then
+		if root == nil or player:GetAttribute("Hp") == 0 then -- derrotado: o corpo virou os pedaços do KillFx
 			v.Root.Parent = nil
 			continue
 		end
@@ -882,6 +889,43 @@ local function update(dt: number)
 	end
 end
 
+-- Derrubou alguém: engole o tornado dele (KillFx), incha um instante e brilha na cor de quem foi engolido.
+local function onKill(_: any, _: any, killerId: any, victimId: any)
+	if type(killerId) ~= "number" or type(victimId) ~= "number" or GuiService.ReducedMotionEnabled then
+		return
+	end
+	local killer, victim = Tornadoes.fromId(killerId), Tornadoes.fromId(victimId)
+	local by, dead = killer and visuals[killer], victim and visuals[victim]
+	local camera = Workspace.CurrentCamera
+	if not (by and dead and dead.Model and camera) then
+		return
+	end
+	if (camera.CFrame.Position - dead.Root.Position).Magnitude > KillFxConfig.MaxDistance then
+		return
+	end
+	local rgb = LevelUpFxConfig.Forms[dead.Form.Name].Color
+	local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	local function foot(): Vector3
+		return by.Root.Position
+	end
+	KillFx.swallow(container(), dead.Model:Clone(), foot, by.Radius, color, function()
+		if by.Root.Parent == nil then
+			return -- saiu ou foi derrubado no meio
+		end
+		flash(by, color, KillFxConfig.Glow, 1, KillFxConfig.PulseSeconds)
+		Kit.ring(container(), foot() + Vector3.new(0, 0.3, 0), by.Radius * 2.4, KillFxConfig.PulseSeconds, color)
+		Kit.run(KillFxConfig.PulseSeconds, function(age)
+			if by.EvolveSeconds == 0 then -- subindo de nível: a animação dele manda no tamanho
+				setPulse(by, 1 + KillFxConfig.Pulse * math.sin(age / KillFxConfig.PulseSeconds * math.pi))
+			end
+		end, function()
+			if by.EvolveSeconds == 0 then
+				setPulse(by, 1)
+			end
+		end)
+	end)
+end
+
 -- ===== barra de XP =====
 
 -- Círculo do tornado atual (esquerda) e da próxima forma (direita); medidas do mockup.
@@ -934,11 +978,6 @@ local function portrait(parent: Frame, side: number)
 	view.ScaleType = Enum.ScaleType.Fit
 	view.ZIndex = 7
 	view.Parent = ring
-	if side == 0 then
-		HudFx.sheen(ring, -1, 6)
-		HudFx.enter(view)
-		HudFx.idle(view)
-	end
 	local displayed: string? = nil
 	local normal = tint.Color
 	local gold = ColorSequence.new(Color3.fromRGB(255, 232, 120), Color3.fromRGB(214, 122, 0))
@@ -995,7 +1034,7 @@ local function buildHud()
 		local full = Style.hudScale(gui)
 		if gui.AbsoluteSize.X < gui.AbsoluteSize.Y then
 			local tall = gui.AbsoluteSize.X * UiConfig.LowPoly.PortraitXp / XW
-			scale.Scale = Style.compact(tall, hud.TopMinScale)
+			scale.Scale = Style.hud(tall, hud.TouchMinScale)
 			uncut = tall / scale.Scale
 			holder.Position = UDim2.new(0.5, 0, 0, UiConfig.LowPoly.PortraitTop)
 			return
@@ -1021,7 +1060,7 @@ local function buildHud()
 			then math.min(left + gui.AbsoluteSize.X - half, math.max(screenCenter, free.Min.X + half))
 			else screenCenter
 		local old = s
-		s = if THIN then s else Style.compact(s, hud.TopMinScale)
+		s = Style.hud(s, if THIN then hud.TouchMinScale else hud.TopMinScale)
 		uncut = old / s
 		scale.Scale = s
 		local top = hud.Top * s - UiConfig.TopbarInset
@@ -1116,8 +1155,6 @@ local function buildHud()
 	actionHit.Position = UDim2.fromOffset(455, 219)
 	actionHit.Visible = false
 	actionHit.Parent = holder
-	HudFx.sheen(actionHit, 18, 7, true)
-	HudFx.beat(actionHit, actionText)
 	-- celular: vira um ÍCONE pequeno colado embaixo do retrato do tornado (lado esquerdo do painel), com o nome
 	-- embaixo; área de toque >= UiConfig.MinTouch. PC: a barra larga de antes.
 	Hud.paint(actionHit, "ready", 18, 5)
@@ -1212,9 +1249,16 @@ local function buildHud()
 	-- SKIP LVL (Robux, todo nível): ícone da forma, nome e preço antes da confirmação nativa.
 	-- produto da faixa de preço do nível (MonetizationConfig.SkipTiers; o servidor confere a faixa paga)
 	local skipProduct = nil
-	local function pickSkip(level: number)
+	local function pickSkip(level: number, rebirths: number)
 		skipProduct = nil
 		local key = Prices.skipKey(MonetizationConfig.SkipTiers :: any, level)
+		if Tornado.canSkipRebirth(cfg, level, rebirths) then
+			for _, product in ProductConfig do
+				if product.Key == "SkipRebirth" and product.ProductId ~= 0 then
+					key = product.Key
+				end
+			end
+		end
 		for _, product in ProductConfig do
 			if product.Key == key then
 				skipProduct = product
@@ -1222,7 +1266,10 @@ local function buildHud()
 			end
 		end
 	end
-	pickSkip((localPlayer:GetAttribute("TornadoLevel") :: number?) or 1)
+	pickSkip(
+		(localPlayer:GetAttribute("TornadoLevel") :: number?) or 1,
+		(localPlayer:GetAttribute("Rebirths") :: number?) or 0
+	)
 	-- faixa no estilo do STARTER PACK, embaixo da próxima forma (escolha do usuário 26/12)
 	local skipBox = Instance.new("Frame")
 	skipBox.Name = "SkipEvolveBox"
@@ -1324,11 +1371,31 @@ local function buildHud()
 	placeSkip()
 	local defaultSkipIcon = UiConfig.FormIcons.Tornado
 	local skip = PackBanner.new(skipBox, "SkipEvolve", "skip", defaultSkipIcon, "SKIP\nLVL", false, function()
-		if skipProduct and skipProduct.ProductId ~= 0 then
-			MarketplaceService:PromptProductPurchase(localPlayer, skipProduct.ProductId)
-		else
+		local product = skipProduct
+		if product == nil or product.ProductId == 0 then
 			InterfaceController.toast("COMING SOON")
+			return
 		end
+		local function buy()
+			MarketplaceService:PromptProductPurchase(localPlayer, product.ProductId)
+		end
+		if product.Key ~= "SkipRebirth" then
+			buy()
+			return
+		end
+		-- explica antes de vender, na mesma janela do SPRINT; fecha sozinha quando o rebirth chega
+		local bought: RBXScriptConnection
+		local close = PassModal.product(
+			"SKIP REBIRTH",
+			UiConfig.Icons.Rebirth,
+			product.Pitch or "",
+			Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(product.Key)), product.PriceLabel),
+			buy,
+			function()
+				bought:Disconnect()
+			end
+		)
+		bought = localPlayer:GetAttributeChangedSignal("Rebirths"):Once(close)
 	end)
 	skip.Title.TextSize = 38 -- palavras curtas: cabem maiores que as dos packs
 	HudFx.beat(skip.Button, skip.Title)
@@ -1340,7 +1407,10 @@ local function buildHud()
 	local skipPriceOutline = skipPrice:FindFirstChildOfClass("UIStroke")
 	local skipPriceOutlineDefault = if skipPriceOutline then skipPriceOutline.Transparency else 0
 	local function updateSkip(level: number, xp: number, rebirths: number, covered: boolean)
-		pickSkip(level)
+		pickSkip(level, rebirths)
+		local whole = skipProduct ~= nil and skipProduct.Key == "SkipRebirth"
+		skip.Title.Text = if whole then "SKIP\nREBIRTH" else "SKIP\nLVL"
+		skip.Title.TextSize = if whole then 27 else 38
 		local offer = skipProduct
 		local available = offer ~= nil and offer.ProductId ~= 0
 		if available ~= priced then
@@ -1360,12 +1430,15 @@ local function buildHud()
 		else
 			skipPrice.Text = "SOON"
 		end
-		local show = not covered and level >= hud.SkipMinLevel and Tornado.skipOffered(cfg, level, xp, rebirths)
+		-- SKIP REBIRTH vale também com a barra cheia: o rebirth grátis volta de nível, o pago não
+		local show = not covered
+			and level >= hud.SkipMinLevel
+			and (whole or Tornado.skipOffered(cfg, level, xp, rebirths))
 		if Tornado.canEvolve(cfg, level, xp, rebirths) then
 			show = false -- com o EVOLVE grátis na tela, a oferta paga ao lado só enche e confunde (PC e celular)
 		end
 		if show then
-			if level >= Tornado.maxLevel(cfg, rebirths) then -- aqui a compra enche a barra e libera o REBIRTH
+			if level >= Tornado.maxLevel(cfg, rebirths) then -- SKIP REBIRTH (ou, sem o produto, enche a barra)
 				skipIcon.Image = UiConfig.Icons.Rebirth
 			else
 				local target = cfg.Forms[Tornado.form(cfg, level + 1)].Name
@@ -1506,14 +1579,6 @@ local function buildHud()
 	confirmHit.Parent = window
 	Motion.accent(Style.rebirthDecor(confirmHit, 58), UiConfig.Motion.ArrowTurn)
 	local gleam = Motion.gleam(confirmText)
-	if keyboard then
-		local cap = Style.art("KeyR", hudArt.KeyR, UDim2.fromOffset(44, 42), 23)
-		cap.Position = UDim2.fromOffset(16, 8)
-		cap.Parent = confirmHit
-		local letter = Style.hudText(cap, "Text", 22, 20, 44, 26, 3)
-		letter.ZIndex = 24
-		keyLabel(letter)
-	end
 
 	-- Gears que este rebirth vai dar (mesma conta do servidor, TornadoService.rebirth); XP segue subindo com a janela aberta
 	local function gearsGain(): number
@@ -1723,7 +1788,6 @@ local function buildHud()
 			(localPlayer:GetAttribute("WindXp") :: number?) or 0,
 			num("PerkXp"),
 			num("FriendXp"),
-			num("GroupXp"),
 			num("BuffXp"),
 			event
 		)
@@ -1761,7 +1825,7 @@ local function buildHud()
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(refresh)
-	for _, name in { "BuffXp", "PerkXp", "FriendXp", "GroupXp", "WindXp" } do
+	for _, name in { "BuffXp", "PerkXp", "FriendXp", "WindXp" } do
 		localPlayer:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal("AdminXpUntil"):Connect(refresh)
@@ -1777,7 +1841,6 @@ local function buildHud()
 			-- comemoração curta do nível novo (pulo da barra) + carta NEW LEVEL!
 			label.TextSize = 58
 			TweenService:Create(label, TweenInfo.new(0.35, Enum.EasingStyle.Back), { TextSize = 48 }):Play()
-			HudFx.react(xpBar.Root)
 			showLevelUp(lastLevel, level, (localPlayer:GetAttribute("Rebirths") :: number?) or 0)
 		end
 		loaded = true
@@ -1821,6 +1884,7 @@ function TornadoClient.init()
 			redraw()
 		end
 	end)
+	Remotes.event(Remotes.Names.Events.KillFeed).OnClientEvent:Connect(onKill)
 	task.spawn(watchCity)
 	RunService.RenderStepped:Connect(update)
 	task.spawn(buildHud)

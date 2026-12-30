@@ -29,7 +29,8 @@ export type Wave = {
 	FaceFoam: ParticleEmitter,
 	Surf: TidalSurf.Surf,
 	Part: BasePart,
-	Frames: { MeshPart }, -- modelos dos quadros (ReplicatedStorage.Assets)
+	Holder: Model, -- tudo desta onda
+	Bodies: { MeshPart }, -- um corpo por quadro, já no mundo: só o da vez aparece
 	Frame: number,
 	Geometry: { Geometry },
 	Timeline: { { number } },
@@ -44,6 +45,7 @@ local function palette(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 end
 
+local STILL = 10 -- quadro usado sozinho enquanto as malhas não estão prontas
 local WATER = palette(Config.ShallowColor)
 local CREST = palette(Config.FoamColor)
 
@@ -210,18 +212,18 @@ end
 
 local preloads: { [string]: "pending" | "ready" | number } = {}
 
--- Choosing the whole bank once prevents switching shape or alignment midway through a cast.
-local function enhancedFrames(): { MeshPart }?
+-- Os 24 quadros e se todos já baixaram (senão a onda usa um quadro só).
+local function waveFrames(): ({ MeshPart }?, boolean)
 	local assets = ReplicatedStorage:FindFirstChild("SkillAssets")
 	local folder = assets and assets:FindFirstChild("TyphoonWaveBreak24")
 	local frames, uris = loadFrames(folder, "Wave24_B%02d", #Frames24, true)
 	if not frames or not uris then
-		return nil
+		return nil, false
 	end
 	local key = table.concat(uris, "|")
 	local status = preloads[key]
 	if status == "ready" then
-		return frames
+		return frames, true
 	end
 	if status == nil or (type(status) == "number" and status <= os.clock()) then
 		preloads[key] = "pending"
@@ -256,21 +258,23 @@ local function enhancedFrames(): { MeshPart }?
 			preloads[key] = if ok and ready then "ready" else os.clock() + 20
 		end)
 	end
-	return nil
+	return frames, false
 end
 
--- Prepare in the background; the first or any failed cast can always use the original bank.
-task.defer(enhancedFrames)
+-- Prepara em segundo plano assim que os quadros chegam do servidor, muito antes de alguém ser Typhoon; falhou = tenta de novo.
+task.spawn(function()
+	repeat
+		local _, ready = waveFrames()
+		task.wait(2)
+	until ready
+end)
 
-function TidalWaveFx.new(parent: Instance): Wave
-	local frames = enhancedFrames()
-	local geometry, timeline = Frames24, timeline24
-	if not frames then
-		frames = loadFrames(ReplicatedStorage:FindFirstChild("Assets"), Config.Mesh, #Config.Frames, false)
-		geometry, timeline = Config.Frames, Config.Timeline
-	end
-	-- Mesmo a reserva sem assets respeita o raio; não volta à onda genérica maior.
-	local part: BasePart = if frames then frames[1]:Clone() else TidalSurf.flatFoam("TidalFallbackBody", WATER, 0.22)
+-- perf: MeshPart:ApplyMesh trava o jogo 0,2 a 0,9 s por malha (medido em 29/12) e a onda troca 24 vezes: em vez disso, um
+-- corpo por quadro, clonado uma vez e guardado para a próxima onda; trocar de quadro é só mostrar outro.
+local spare: { { MeshPart } } = {}
+
+local function dress(part: BasePart, name: string)
+	part.Name = name
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
@@ -278,10 +282,52 @@ function TidalWaveFx.new(parent: Instance): Wave
 	part.Massless = true
 	part.CastShadow = false
 	part.Material = Enum.Material.SmoothPlastic
-	if frames then
-		part.Color = Color3.new(1, 1, 1)
+end
+
+local function takeBodies(frames: { MeshPart }): { MeshPart }
+	local bodies = table.remove(spare)
+	if bodies then
+		return bodies
 	end
-	part.Parent = parent
+	local made: { MeshPart } = table.create(#frames)
+	for i, frame in frames do
+		local body = frame:Clone()
+		dress(body, "TidalBody")
+		body.Color = Color3.new(1, 1, 1)
+		made[i] = body
+	end
+	return made
+end
+
+local function giveBodies(wave: Wave)
+	if #wave.Bodies > 0 then
+		for _, body in wave.Bodies do
+			body.Parent = nil
+			body.Transparency = 0
+		end
+		table.insert(spare, wave.Bodies)
+		wave.Bodies = {}
+	end
+	wave.Holder:Destroy()
+end
+
+function TidalWaveFx.new(parent: Instance): Wave
+	local frames, ready = waveFrames()
+	-- Mesmo a reserva sem assets respeita o raio; não volta à onda genérica maior.
+	local holder = Instance.new("Model")
+	holder.Name = "TidalWave"
+	local bodies: { MeshPart } = if frames and ready then takeBodies(frames) else {}
+	for i, body in bodies do
+		body.LocalTransparencyModifier = if i == 1 then 0 else 1
+		body.Parent = holder
+	end
+	local part: BasePart = bodies[1]
+	if not part then
+		part = if frames then frames[STILL]:Clone() else TidalSurf.flatFoam("TidalFallbackBody", WATER, 0.22)
+		dress(part, "TidalBody")
+		part.Parent = holder
+	end
+	holder.Parent = parent
 	local trough = Instance.new("Part")
 	trough.Name = "TidalTrough"
 	trough.Anchored, trough.CanCollide, trough.CanTouch, trough.CanQuery, trough.CastShadow =
@@ -289,25 +335,26 @@ function TidalWaveFx.new(parent: Instance): Wave
 	trough.Material = Enum.Material.SmoothPlastic
 	trough.Color = palette(Config.TroughColor)
 	trough.Transparency = 1
-	trough.Parent = part
+	trough.Parent = holder
 	local crest = Instance.new("Part")
 	crest.Name = "TidalCrest"
 	crest.Anchored, crest.CanCollide, crest.CanTouch, crest.CanQuery, crest.CastShadow =
 		true, false, false, false, false
 	crest.Transparency = 1
 	crest.Size = Vector3.one
-	crest.Parent = part
+	crest.Parent = holder
 	local spray = mist(crest, 16, 0.9)
 	return {
 		Trough = trough,
 		Crest = crest,
 		Spray = spray,
 		FaceFoam = faceFoam(crest),
-		Surf = TidalSurf.new(part, QualityTier.current().Name == "Low"),
+		Surf = TidalSurf.new(holder, QualityTier.current().Name == "Low"),
 		Part = part,
-		Frames = frames or {},
-		Geometry = geometry,
-		Timeline = timeline,
+		Holder = holder,
+		Bodies = bodies,
+		Geometry = Frames24,
+		Timeline = timeline24,
 		Frame = 1,
 		BreakStep = 0,
 		Parent = parent,
@@ -322,14 +369,11 @@ local function show(wave: Wave, position: number, center: Vector3, yaw: number, 
 	local i = math.floor(position + 0.5)
 	if wave.Frame ~= i then
 		wave.Frame = i
-		local source, part = wave.Frames[i], wave.Part
-		if source and part:IsA("MeshPart") then
-			part:ApplyMesh(source)
-			if source.TextureID ~= "" then
-				part.TextureID = source.TextureID
-			else
-				part.TextureContent = source.TextureContent
-			end
+		local body = wave.Bodies[i]
+		if body then
+			wave.Part.LocalTransparencyModifier = 1
+			body.LocalTransparencyModifier = 0
+			wave.Part = body
 		end
 	end
 	local boxSize, boxCenter = TidalWave.box(wave.Geometry, position)
@@ -432,7 +476,6 @@ end
 -- A espuma fica no destino por alguns quadros enquanto o pacote de fim chega; não dispara o impacto.
 function TidalWaveFx.finish(wave: Wave, center: Vector3, dx: number, dz: number, radius: number, duration: number)
 	TidalWaveFx.update(wave, center, dx, dz, radius, duration, duration)
-	local part = wave.Part
 	wave.Spray.Rate = 0
 	wave.FaceFoam.Rate = 0
 	wave.Trough:Destroy()
@@ -444,15 +487,17 @@ function TidalWaveFx.finish(wave: Wave, center: Vector3, dx: number, dz: number,
 	local cadence = Config.ArrivalHold * 2 / math.max(1, steps)
 	for i = 1, steps do
 		task.delay(cadence * i, function()
-			if part.Parent then
+			if wave.Holder.Parent then
 				show(wave, from + i / 4, center, yaw, radius, 1)
 			end
 		end)
 	end
 	local info =
 		TweenInfo.new(Config.ArrivalDrain, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, Config.ArrivalHold)
-	TweenService:Create(part, info, { Transparency = 1 }):Play()
-	Debris:AddItem(part, Config.ArrivalHold + Config.ArrivalDrain)
+	for _, body in if #wave.Bodies > 0 then wave.Bodies else { wave.Part } :: { any } do
+		TweenService:Create(body, info, { Transparency = 1 }):Play()
+	end
+	task.delay(Config.ArrivalHold + Config.ArrivalDrain + 0.05, giveBodies, wave)
 end
 
 -- Arrebentação curta, em leque na direção real, com passadas assimétricas que não formam um disco.
@@ -585,7 +630,7 @@ function TidalWaveFx.splash(parent: Instance, center: Vector3, radius: number, d
 end
 
 function TidalWaveFx.destroy(wave: Wave)
-	wave.Part:Destroy()
+	giveBodies(wave)
 end
 
 return TidalWaveFx

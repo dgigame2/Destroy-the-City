@@ -5,6 +5,11 @@ local cfg = require("../src/shared/Config/PvpConfig")
 local tcfg = require("../src/shared/Config/TornadoConfig")
 
 return function(t)
+	t.test("objeto fere menos que o PULL, por golpe e por segundo", function()
+		t.truthy(cfg.ObjectHit.HpShare < cfg.Burst.HpShare)
+		t.truthy(cfg.ObjectHit.HpShare / cfg.ObjectHit.Every <= cfg.Burst.HpShare / cfg.Burst.Cooldown)
+	end)
+
 	t.test("vida cresce com o nível", function()
 		t.near(Pvp.maxHp(cfg, 1), cfg.Hp.Base)
 		for level = 2, tcfg.MaxLevels[#tcfg.MaxLevels] do
@@ -121,11 +126,10 @@ return function(t)
 		t.truthy(Pvp.inFront(0, 0, 1, 0, 0, 0, 10, 0.5)) -- em cima
 	end)
 
-	t.test("PULL: o alcance largo é o do PvP x WideReach e cresce com a carga", function()
-		local near = Pvp.pullReach(cfg, 10, 0, false)
+	t.test("PULL: o alcance cresce com a carga", function()
+		local near = Pvp.pullReach(cfg, 10, 0)
 		t.near(near, 10 * cfg.Burst.Reach + cfg.Burst.ReachExtra)
-		t.near(Pvp.pullReach(cfg, 10, 0, true), near * cfg.Pull.WideReach)
-		t.near(Pvp.pullReach(cfg, 10, 1, true), near * cfg.Pull.WideReach * cfg.Pull.HoldReach)
+		t.near(Pvp.pullReach(cfg, 10, 1), near * cfg.Pull.HoldReach)
 	end)
 
 	t.test("cone (skill de objeto): construção atingida é a que o cone toca", function()
@@ -148,7 +152,7 @@ return function(t)
 
 	t.test("PULL: círculo inteiro, acerta igual de qualquer lado até o alcance", function()
 		local r = 10
-		local reach = Pvp.pullReach(cfg, r, 0, false) + r
+		local reach = Pvp.pullReach(cfg, r, 0) + r
 		for angle = 0, 330, 30 do
 			local x, z = math.cos(math.rad(angle)), math.sin(math.rad(angle))
 			t.truthy(Pvp.burstHits(cfg, 0, 0, x * (reach - 0.1), z * (reach - 0.1), r, r, 0))

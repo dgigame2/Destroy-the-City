@@ -177,7 +177,7 @@ local function merge(entry: Data, saved: any): number
 	end
 	entry.Level, entry.Xp, entry.Rebirths =
 		Tornado.sanitize(TornadoConfig :: Tornado.Config, saved.Level, saved.Xp, saved.Rebirths)
-	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level)
+	entry.FormBest = LevelUp.bestForm(TornadoConfig :: Tornado.Config, saved.FormBest, entry.Level, entry.Rebirths)
 	entry.Wind = Wind.sanitize(WindConfig :: any, saved.Wind)
 	entry.Wind.Slots = Wind.rebirthSlots(WindConfig :: any, entry.Wind.Slots, entry.Rebirths, entry.Wind.Third)
 	Wind.open(WindConfig :: any, entry.Wind, entry.Level, entry.Rebirths) -- save de antes de OBJECTS abrir no nível 5

@@ -73,6 +73,7 @@ PRODUCTS = {
     "Starter": ("icons_novos/StarterPack", CYAN, "", 0.70),
     "XpBoost": (XP, YELLOW, "2x", 0.58),
     "AllGifts": ("icons_novos/FreeGifts", GREEN, "ALL", 0.58),
+    "SkipRebirth": ("icons_approved/Rebirth", BLUE, "SKIP", 0.56),
     "GoalReroll": ("icons_novos/rebirth_setas", CYAN, "NEW", 0.56),
     "BuffXp15": ("hud/BuffXp2", GREEN, "15s", 0.56),
     "BuffXp30x15": ("hud/BuffXp15", YELLOW, "30s", 0.56),

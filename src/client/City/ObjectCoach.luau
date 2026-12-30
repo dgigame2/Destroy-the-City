@@ -18,7 +18,6 @@ function Coach.read(
 	gears: number,
 	policy: any,
 	inCrates: boolean,
-	level: number,
 	selected: string?,
 	early: boolean, -- antes do 1º rebirth: Onboarding.first
 	waited: string?
@@ -91,7 +90,7 @@ function Coach.read(
 				upgradeId,
 				nil
 		end
-		return step, ObjectDisplay.gearText(object, owned[upgradeId].Stars, cost :: number, level), upgradeId, nil -- idem: aviso GEARS UNLOCKED! + seta do RebirthGuide
+		return step, ObjectDisplay.gearText(object, cost :: number), upgradeId, nil -- idem: aviso GEARS UNLOCKED! + seta do RebirthGuide
 	elseif step == "moreGears" then
 		local missingGears = (cost or 0) - gears
 		if equipNeeded then
@@ -103,9 +102,9 @@ function Coach.read(
 			nil, -- sem faixa dentro da janela (usuário, 28/12)
 			upgradeId,
 			TutorialLocalization.format(
-				"tutorial_objects_earn_gears",
+				"tutorial_objects_get_gears",
 				{ amount = missingGears },
-				`Gears make objects stronger. You need {missingGears} more for +1 star.`
+				`{missingGears} more Gears for +1 star. Rebirth and Quests give Gears.`
 			)
 	elseif step == "find" then
 		return step,

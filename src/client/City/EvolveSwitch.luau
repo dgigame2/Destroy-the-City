@@ -1,7 +1,8 @@
 --!strict
--- AUTO EVOLVE e FAST EVOLVE à vista, do lado da barra de XP (28/12). PC: dois interruptores à esquerda da barra.
--- Celular: um quadrado "AUTO ON/OFF" ao lado do TOP, que abre uma janela com os mesmos dois interruptores.
--- AUTO é a mesma opção do SETTINGS (Options.AutoEvolve). FAST é o passe: sem ele, mostra o preço e o clique abre a oferta.
+-- AUTO EVOLVE e FAST EVOLVE à vista, do lado da barra de XP. PC: dois interruptores à esquerda da barra.
+-- Celular: um quadrado "AUTO ON/OFF" ao lado do TOP, que abre uma janela com os mesmos interruptores.
+-- AUTO é a mesma opção do SETTINGS (Options.AutoEvolve). FAST é o passe: sem ele, mostra o preço e o clique abre a oferta;
+-- com ele, o clique liga e desliga (Options.FastEvolve). FAST só existe com o AUTO ligado (Settings.fast).
 -- Quem dá o lugar é o TornadoClient (placeSkip).
 
 local HttpService = game:GetService("HttpService")
@@ -14,6 +15,7 @@ local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local RewardsConfig = require(Shared.Config.RewardsConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Prices = require(Shared.Logic.Prices)
+local Settings = require(Shared.Logic.Settings)
 
 local Options = require(script.Parent.Parent.Options)
 local Ui = script.Parent.Parent.Ui
@@ -52,7 +54,7 @@ local function price(): string
 	return "SOON"
 end
 
--- Os dois interruptores, um embaixo do outro. Devolve a função que redesenha.
+-- Os interruptores, um embaixo do outro. Devolve a função que redesenha.
 local function rows(parent: Instance, step: number): () -> ()
 	local auto = PassSwitch.new(parent, "AUTO EVOLVE", 3)
 	auto.Root.Name = "Auto"
@@ -80,14 +82,21 @@ local function rows(parent: Instance, step: number): () -> ()
 		Options.set("AutoEvolve", not Options.get().AutoEvolve)
 	end)
 	fast.Hit.Activated:Connect(function()
-		if not owned() then
+		if owned() then
+			local on = not Settings.fast(Options.get())
+			Options.set(KEY, on)
+			if on then
+				Options.set("AutoEvolve", true)
+			end
+		else
 			PassModal.offer(KEY)
 		end
 	end)
 	return function()
 		auto.Set(Options.get().AutoEvolve, "")
 		local have = owned()
-		fast.Set(have, "")
+		fast.Set(have and Settings.fast(Options.get()), "")
+		fast.Root:SetAttribute("Still", if have then true else nil) -- só a oferta se mexe
 		track.Visible, pill.Visible = have, not have
 		cost.Text = price()
 	end
@@ -105,7 +114,7 @@ function EvolveSwitch.new(gui: ScreenGui): { Root: Frame, Scale: UIScale, Size: 
 
 	local draw: () -> ()
 	if touch then
-		local window = Menu.window("AUTO EVOLVE", C.Icon, {}, C.Window.W, C.Window.H)
+		local window = Menu.window("AUTO", C.Icon, {}, C.Window.W, C.Window.H)
 		local body = Menu.frame(window.Root, C.Window.Pad, C.Window.Top, C.W, C.Window.Step * 2)
 		local grow = Instance.new("UIScale")
 		grow.Scale = (C.Window.W - C.Window.Pad * 2) / C.W
@@ -137,6 +146,13 @@ function EvolveSwitch.new(gui: ScreenGui): { Root: Frame, Scale: UIScale, Size: 
 		draw()
 	end
 	Options.onChanged(sync)
+	local had = if localPlayer:GetAttribute("Passes") == nil then nil else owned()
+	localPlayer:GetAttributeChangedSignal("Passes"):Connect(function()
+		if had == false and owned() then -- acabou de comprar o FAST: com o AUTO desligado ele não faria nada
+			Options.set("AutoEvolve", true)
+		end
+		had = owned()
+	end)
 	for _, name in { "Passes", "TutorialDone", RewardsConfig.TutorialFlag } do
 		localPlayer:GetAttributeChangedSignal(name):Connect(sync)
 	end

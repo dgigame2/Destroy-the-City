@@ -193,6 +193,10 @@ function CrateStrip.init()
 			return -- janela aberta (HUD desligado): fica onde estava
 		end
 		local anchor = sprint and sprint:FindFirstChild("Sprint")
+		local auto = sprint and sprint:FindFirstChild("AutoSkill") -- fica em cima do SPRINT
+		if auto and (auto :: GuiObject).Visible then
+			anchor = auto
+		end
 		local bottom: number
 		if anchor and anchor:IsA("GuiObject") and anchor.Visible and (sprint :: ScreenGui).Enabled then
 			bottom = anchor.AbsolutePosition.Y - gui.AbsolutePosition.Y - cfg.AboveGap
@@ -230,6 +234,11 @@ function CrateStrip.init()
 		if anchor and anchor:IsA("GuiObject") then
 			anchor:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
 			anchor:GetPropertyChangedSignal("Visible"):Connect(place)
+		end
+		local auto = sprint and sprint:WaitForChild("AutoSkill", 5)
+		if auto and auto:IsA("GuiObject") then
+			auto:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+			auto:GetPropertyChangedSignal("Visible"):Connect(place)
 		end
 		place()
 	end)

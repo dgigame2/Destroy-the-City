@@ -31,7 +31,7 @@ return function(t)
 		for _, form in TornadoConfig.Forms do
 			local radius = Tornado.radius(TornadoConfig, form.From)
 			for _, charge in { 0, 0.5, 1 } do
-				local reach = Pvp.pullReach(PvpConfig, radius, charge, true) -- o desenho usa o alcance na cidade
+				local reach = Pvp.pullReach(PvpConfig, radius, charge) -- o desenho usa o alcance na cidade
 				for i = 0, 43 do
 					local low, far = measure(function(emit)
 						PullPose.strike(fx, i / 100, pull, radius, form.Height, reach, charge, 1, emit)
@@ -40,7 +40,7 @@ return function(t)
 					t.truthy(far <= reach)
 				end
 			end
-			local wide = Pvp.pullReach(PvpConfig, radius, 1, true)
+			local wide = Pvp.pullReach(PvpConfig, radius, 1)
 			for i = 0, 130 do
 				local low = measure(function(emit)
 					PullPose.charging(fx, i / 100, 0, 0, radius, wide, 1, emit)

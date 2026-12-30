@@ -66,6 +66,7 @@ type Swallowing = {
 	R0: number,
 	A0: number,
 	Y0: number,
+	Depth: number, -- altura onde some, em relação à raiz do tornado
 	WhirlpoolHeight: number?,
 	Rotation: CFrame, -- rotação do pivô no começo
 	Parts: number,
@@ -85,6 +86,7 @@ type Shard = {
 	Rotation: CFrame,
 	Spin: Vector3,
 	Size: Vector3,
+	Fit: number, -- escala em que cabe no funil
 	Scale: number,
 }
 export type Tints = { Wall: Color3, Roof: Color3, Glass: Color3? }
@@ -93,6 +95,7 @@ type Tearing = {
 	Start: Vector3, -- centro do tornado quando começou
 	Center: Vector3,
 	Radius: number,
+	Depth: number,
 	Age: number,
 	Shards: { Shard },
 }
@@ -112,9 +115,11 @@ type Drag = {
 	Root: BasePart,
 	From: Vector3,
 	To: Vector3,
+	Depth: number,
 	Age: number,
 	Delay: number,
 	Size: number,
+	Shape: Vector3,
 	Bend: number,
 }
 
@@ -179,7 +184,6 @@ local T = WreckConfig.Torn
 local TEAR_CFG: Swallow.Config = {
 	Turns = S.Turns,
 	SpinTurns = S.SpinTurns,
-	Rise = S.Rise,
 	EndScale = S.EndScale,
 	Direction = S.Direction,
 	Ease = T.Ease,
@@ -239,6 +243,9 @@ local function takePiece(): BasePart
 end
 
 local function givePiece(part: BasePart)
+	if (part :: Part).Shape ~= Enum.PartType.Block then
+		(part :: Part).Shape = Enum.PartType.Block -- era roda de carro
+	end
 	part.Parent = nil
 	table.insert(piecePool, part)
 end
@@ -284,6 +291,19 @@ end
 local function wallColor(model: Model?): Color3
 	local wall = model and model:FindFirstChild("Wall", true)
 	return if wall and wall:IsA("BasePart") then wall.Color else CONCRETE
+end
+
+-- Veste uma peça da reserva como parte de um veículo (WreckConfig.Vehicles); a lataria tem a cor do modelo.
+local function dressVehicle(part: BasePart, role: string, body: Color3)
+	part.Color = if role == "Body" then body else Color3.fromRGB(table.unpack(WreckConfig.VehicleColors[role]));
+	(part :: Part).Shape = if role == "Tire" then Enum.PartType.Cylinder else Enum.PartType.Block
+end
+
+local function bodyColor(model: Model?): Color3
+	local body = model and model:FindFirstChild("Body", true)
+	return if body and body:IsA("BasePart")
+		then body.Color
+		else Color3.fromRGB(table.unpack(WreckConfig.VehicleColors.Body))
 end
 
 -- Pilha de blocos (provisória) no lugar da construção, girada/espelhada pelo Wreck.pick.
@@ -375,24 +395,62 @@ local function launchPieces(
 	end
 end
 
+-- Veículo destruído longe do tornado (skill, explosão): as peças dele voam em arco do lugar onde estavam.
+local function launchVehicle(id: number, placement: Placement, list: { any }, color: Color3)
+	local tier = QualityTier.current()
+	local limit = math.floor(tier.FlyingPieces * Options.get().Effects / 100)
+	local count = math.min((T.Pieces :: any)[tier.Name], #list, limit - #flying)
+	if count <= 0 then
+		return
+	end
+	local origin = Vector3.new(placement.X, placement.Y, placement.Z)
+	local turn = CFrame.Angles(0, math.rad(placement.Rotation), 0)
+	for i, piece in Wreck.pieces(id, count, 1, 1, P.Speed, 1) do
+		local info = list[i]
+		local offset = turn * Vector3.new(table.unpack(info.Pos))
+		piece.Ox, piece.Oz = offset.X, offset.Z
+		local part = takePiece()
+		dressVehicle(part, info.Role, color)
+		part.Size = Vector3.new(table.unpack(info.Size))
+		part.Transparency = 0
+		part.CFrame = CFrame.new(origin + offset) * turn
+		part.Parent = folder()
+		table.insert(flying, {
+			Part = part,
+			Piece = piece,
+			Origin = origin,
+			StartY = offset.Y,
+			Age = 0,
+			Spin = Vector3.new(piece.Spin, piece.Spin * 0.6, 0),
+		})
+	end
+end
+
+local function depthOf(level: number): number
+	local form = TornadoConfig.Forms[Tornado.form(TornadoConfig :: Tornado.Config, level)]
+	return Tornado.radius(TornadoConfig, level) * form.Height * S.Inside - TornadoConfig.RootToGround
+end
+
 -- Tornado vivo mais perto (no plano) de `at`, se estiver a até MaxDistance x raio dele (ou no alcance de um PULL recente).
-local function nearestTornado(at: Vector3): (BasePart?, number)
-	local best, bestRadius, bestRatio = nil, 0, math.huge
+-- 3º valor = altura do meio do funil em relação à raiz (S.Inside): onde tudo que ele engole some.
+local function nearestTornado(at: Vector3): (BasePart?, number, number)
+	local best, bestRadius, bestRatio, bestLevel = nil, 0, math.huge, 1
 	for _, player in Tornadoes.list() do
 		local root = Tornadoes.root(player)
 		if root and ((player:GetAttribute("Hp") :: number?) or 1) > 0 then
-			local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
+			local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
+			local radius = Tornado.radius(TornadoConfig, level)
 			local ratio = Vector2.new(root.Position.X - at.X, root.Position.Z - at.Z).Magnitude / radius
 			local pull = pulls[root]
 			local limit = if pull and os.clock() < pull.Until
 				then math.max(S.MaxDistance, pull.Reach / radius)
 				else S.MaxDistance
 			if ratio <= limit and ratio <= bestRatio then
-				best, bestRadius, bestRatio = root, radius, ratio
+				best, bestRadius, bestRatio, bestLevel = root, radius, ratio, level
 			end
 		end
 	end
-	return best, bestRadius
+	return best, bestRadius, depthOf(bestLevel)
 end
 
 local function countParts(model: Model): number
@@ -413,6 +471,7 @@ local function startTear(
 	placement: Placement,
 	root: BasePart,
 	radius: number,
+	depth: number,
 	tints: Tints?
 ): number
 	local main: BasePart? = nil
@@ -428,7 +487,9 @@ local function startTear(
 		return 0
 	end
 	local size = main.Size
-	local frame = main.CFrame * CFrame.new(0, -size.Y / 2, 0) -- base da construção
+	local vehicle = WreckConfig.Vehicles[placement.Template]
+	local paint = bodyColor(model)
+	local frame = if vehicle then model:GetPivot() else main.CFrame * CFrame.new(0, -size.Y / 2, 0) -- base da construção
 	local colors: Tints = tints or { Wall = main.Color, Roof = main.Color }
 	model:Destroy()
 
@@ -436,7 +497,7 @@ local function startTear(
 	local middle = main.Position
 	emitDust(middle, math.clamp(size.Y, 4, 18)) -- esconde a troca do modelo pelos blocos
 	local shards: { Shard } = {}
-	local function block(blockSize: Vector3, offset: CFrame, color: Color3)
+	local function block(blockSize: Vector3, offset: CFrame, color: Color3): BasePart
 		local part = takePiece()
 		part.Size = blockSize
 		part.CFrame = frame * offset
@@ -456,8 +517,23 @@ local function startTear(
 			Rotation = part.CFrame.Rotation,
 			Spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * T.Spin,
 			Size = blockSize,
+			Fit = math.min(1, T.Fit * radius / math.max(blockSize.X, blockSize.Y, blockSize.Z)),
 			Scale = 1,
 		})
+		return part
+	end
+
+	if vehicle then
+		for i = 1, math.min(#vehicle, (T.Pieces :: any)[QualityTier.current().Name]) do
+			local info = vehicle[i]
+			local part = block(Vector3.new(table.unpack(info.Size)), CFrame.new(table.unpack(info.Pos)), paint)
+			dressVehicle(part, info.Role, paint)
+		end
+		table.insert(
+			tears,
+			{ Root = root, Start = center, Center = center, Radius = radius, Depth = depth, Age = 0, Shards = shards }
+		)
+		return #shards
 	end
 
 	local slab = math.min(size.Y * T.BaseHeight, T.BaseMax)
@@ -496,7 +572,10 @@ local function startTear(
 		)
 	end
 	block(Vector3.new(size.X, slab, size.Z), CFrame.new(0, slab / 2, 0), CONCRETE)
-	table.insert(tears, { Root = root, Start = center, Center = center, Radius = radius, Age = 0, Shards = shards })
+	table.insert(
+		tears,
+		{ Root = root, Start = center, Center = center, Radius = radius, Depth = depth, Age = 0, Shards = shards }
+	)
 	return #shards
 end
 
@@ -524,18 +603,18 @@ local function stepTears(dt: number)
 			local crack = 1 - math.min(t / T.OpenAt, 1)
 			for _, shard in tear.Shards do
 				local u = Swallow.progress(t, shard.Delay)
-				local dist, angle, rise = Swallow.at(u, shard.R0, shard.A0, tear.Radius, TEAR_CFG)
+				local dist, angle = Swallow.at(u, shard.R0, shard.A0, tear.Radius, TEAR_CFG)
 				-- a peça só passa a seguir o tornado depois que larga a construção
 				local center = tear.Start:Lerp(tear.Center, math.min(u * 3, 1))
 				local at = Vector3.new(
 					center.X + math.cos(angle) * dist,
-					shard.Opened.Y + rise,
+					Swallow.inside(u, shard.Opened.Y, center.Y + tear.Depth, T.Ease),
 					center.Z + math.sin(angle) * dist
 				) + (shard.From - shard.Opened) * crack
 				local spin = shard.Spin * u
 				table.insert(moveParts, shard.Part)
 				table.insert(moveFrames, CFrame.new(at) * CFrame.Angles(spin.X, spin.Y, spin.Z) * shard.Rotation)
-				local scale = Swallow.shardScale(u, T)
+				local scale = Swallow.shardScale(u, T, shard.Fit)
 				if scale ~= shard.Scale then
 					shard.Scale = scale
 					shard.Part.Size = shard.Size * scale
@@ -563,12 +642,12 @@ local function startSwallow(
 		return false
 	end
 	local root: BasePart? = nil
-	local radius = 0
+	local radius, depth = 0, 0
 	local cfg: Swallow.Config = S
 	if suck then
 		radius, cfg = suck.Radius, SUCK_CFG
 	else
-		root, radius = nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z))
+		root, radius, depth = nearestTornado(Vector3.new(placement.X, placement.Y, placement.Z))
 		if root == nil then
 			return false
 		end
@@ -593,7 +672,7 @@ local function startSwallow(
 			Age = 0,
 			Parts = parts,
 			Tear = function()
-				return startTear(tear, model, placement, root, radius, tints)
+				return startTear(tear, model, placement, root, radius, depth, tints)
 			end,
 		})
 		return true
@@ -608,6 +687,7 @@ local function startSwallow(
 		R0 = math.sqrt(dx * dx + dz * dz),
 		A0 = math.atan2(dz, dx),
 		Y0 = pivot.Position.Y,
+		Depth = depth,
 		WhirlpoolHeight = if suck then height else nil,
 		Rotation = pivot.Rotation,
 		Parts = parts,
@@ -988,6 +1068,9 @@ local function step(dt: number)
 				s.Center = s.Root.Position
 			end
 			local dist, angle, rise, scale, spin = Swallow.at(t, s.R0, s.A0, s.Radius, s.Cfg)
+			if s.Root then
+				rise = Swallow.inside(t, s.Y0, s.Center.Y + s.Depth) - s.Y0
+			end
 			-- ScaleTo em todas as partes é a parte cara: só troca de tamanho a cada degrau
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
 			if stepped ~= s.Scale then
@@ -1037,12 +1120,15 @@ local function step(dt: number)
 		if d.Root.Parent then
 			d.To = d.Root.Position
 		end
-		-- acelera até o funil, com uma curva para o lado e subindo no fim
+		-- acelera até o meio do funil, com uma curva para o lado
 		local way = d.To - d.From
 		local side = Vector3.new(-way.Z, 0, way.X) * d.Bend * math.sin(math.pi * t) * (1 - t)
-		local at = d.From + Vector3.new(way.X, 0, way.Z) * t * t + side + Vector3.yAxis * way.Magnitude * 0.3 * t ^ 3
+		local at = d.From
+			+ Vector3.new(way.X, 0, way.Z) * t * t
+			+ side
+			+ Vector3.yAxis * (Swallow.inside(t, d.From.Y, d.To.Y + d.Depth) - d.From.Y)
 		d.Part.CFrame = CFrame.new(at) * CFrame.Angles(t * 9, t * 7 * d.Bend, 0)
-		d.Part.Size = Vector3.new(1, 0.7, 1) * d.Size * (1 - 0.7 * t * t)
+		d.Part.Size = d.Shape * d.Size * (1 - 0.7 * t * t)
 	end
 	local g = P.Gravity
 	for i = #flying, 1, -1 do
@@ -1075,7 +1161,8 @@ function WreckPresenter.destroy(
 	leavesWreck: boolean,
 	suck: Suck?, -- caiu na zona do Maelstrom: sugado para o centro dela, sem pilha de blocos nem peças voando
 	hole: BlackHoleTargets.Entry?, -- derrubada por um Black Hole (confirmado pelo servidor): vai até o núcleo dele
-	tints: Tints? -- cores dos pedaços (a malha leve é uma peça só, com textura)
+	tints: Tints?, -- cores dos pedaços (a malha leve é uma peça só, com textura)
+	falls: boolean? -- derrubada por skill (30/12): desaba no lugar, nunca vai para o tornado
 )
 	local noDebris = suck ~= nil or hole ~= nil
 	local color = if tints then tints.Wall else wallColor(model)
@@ -1096,23 +1183,24 @@ function WreckPresenter.destroy(
 		end
 	end
 	local landmark = WreckConfig.Landmarks.Templates[placement.Template] == true
-	local swallowed = animate
-		and visible
-		and not simple
-		and not hole
-		and not landmark
-		and startSwallow(
-			model,
-			placement,
-			height,
-			tier.Collapses,
-			suck,
-			if leavesWreck and not GuiService.ReducedMotionEnabled then id else nil,
-			tints
-		)
+	local vehicle = WreckConfig.Vehicles[placement.Template]
+	local swallowed = false
+	if animate and visible and not simple and not hole and not landmark and (suck or not falls) then
+		local tear = if (leavesWreck or vehicle) and not GuiService.ReducedMotionEnabled then id else nil
+		swallowed = startSwallow(model, placement, height, tier.Collapses, suck, tear, tints)
+			-- muitos carros de uma vez: os que passam do teto de peças entram inteiros
+			or (vehicle ~= nil and tear ~= nil and startSwallow(model, placement, height, tier.Collapses, suck))
+	end
 	if swallowed then
 		-- o objeto sobe do lote: o destroço aparece já
 		LodManager.markDead(id, pile, true)
+		if tier.Dust then
+			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
+		end
+	elseif vehicle and animate and visible and not noDebris and not GuiService.ReducedMotionEnabled then
+		launchVehicle(id, placement, vehicle, bodyColor(model))
+		LodManager.markDead(id, pile, true)
+		model:Destroy()
 		if tier.Dust then
 			emitDust(Vector3.new(placement.X, placement.Y + 1, placement.Z), math.clamp(height, 4, 30))
 		end
@@ -1167,7 +1255,7 @@ end
 function WreckPresenter.pull(
 	root: BasePart,
 	reach: number,
-	sources: { { From: Vector3, Height: number, Model: Model? } }
+	sources: { { From: Vector3, Height: number, Model: Model?, Template: string } }
 )
 	for old, pull in pulls do
 		if os.clock() >= pull.Until or old.Parent == nil then
@@ -1179,19 +1267,28 @@ function WreckPresenter.pull(
 	if GuiService.ReducedMotionEnabled then
 		return
 	end
+	local _, _, depth = nearestTornado(root.Position) -- quem puxa está em cima do próprio centro
 	local limit = math.floor(QualityTier.current().FlyingPieces * Options.get().Effects / 100)
 	for _, source in sources do
-		local color = wallColor(source.Model)
+		local vehicle = WreckConfig.Vehicles[source.Template]
+		local color = if vehicle then bodyColor(source.Model) else wallColor(source.Model)
 		for _ = 1, D.PerTarget do
 			if #drags + #flying >= limit then
 				return
 			end
 			local part = takePiece()
-			part.Color = if math.random() < 0.6 then color else CONCRETE
 			part.Transparency = 0
-			local size = math.clamp(reach * D.Size * (0.5 + math.random() * 0.5) * 0.4, 0.8, 8)
+			local size, shape =
+				math.clamp(reach * D.Size * (0.5 + math.random() * 0.5) * 0.4, 0.8, 8), Vector3.new(1, 0.7, 1)
+			if vehicle then
+				local info = vehicle[math.random(3, #vehicle)] -- 1 e 2 são a carcaça: fica no lugar
+				size, shape = 1, Vector3.new(table.unpack(info.Size))
+				dressVehicle(part, info.Role, color)
+			else
+				part.Color = if math.random() < 0.6 then color else CONCRETE
+			end
 			local from = source.From + Vector3.new(0, math.random() * math.min(source.Height, reach * 0.4), 0)
-			part.Size = Vector3.new(size, size * 0.7, size)
+			part.Size = shape * size
 			part.CFrame = CFrame.new(from)
 			part.Parent = folder()
 			table.insert(drags, {
@@ -1199,9 +1296,11 @@ function WreckPresenter.pull(
 				Root = root,
 				From = from,
 				To = root.Position,
+				Depth = depth,
 				Age = 0,
 				Delay = math.random() * 0.12,
 				Size = size,
+				Shape = shape,
 				Bend = math.random() - 0.5,
 			})
 		end

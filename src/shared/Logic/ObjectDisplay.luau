@@ -4,7 +4,6 @@ local Wind = if script then require(script.Parent.Wind) else require("./Wind")
 local WindConfig = if script then require(script.Parent.Parent.Config.WindConfig) else require("../Config/WindConfig")
 
 type Object = WindConfig.Object
-type Buff = WindConfig.Buff
 
 local ObjectDisplay = {}
 
@@ -51,160 +50,131 @@ function ObjectDisplay.sorted(items: { Object }, ranks: { [string]: number }): {
 	return result
 end
 
-local function buffOf(item: Object, kind: string): Buff?
-	for _, buff in item.Buffs do
-		if buff.Kind == kind then
-			return buff
-		end
-	end
-	return nil
-end
+export type Line = { Style: string, Text: string } -- Style = chave de WindConfig.BuffColor
 
 local function number(v: number): string
-	local fixed = string.format("%.3f", v)
-	return (string.gsub((string.gsub(fixed, "0+$", "")), "%.$", ""))
+	return (string.gsub(string.format("%.1f", math.floor(v * 10 + 0.5 + 1e-6) / 10), "%.0$", ""))
 end
 
 local function percent(v: number): string
 	return number(v * 100) .. "%"
 end
 
-local function buildingCount(n: number): string
-	return tostring(n) .. (if n == 1 then " building" else " buildings")
+local unit: { [string]: string } = table.freeze({
+	Speed = "SPEED",
+	Xp = "XP",
+	Hp = "MAX HP",
+	Blast = "PULL",
+	Heal = "HP PER DESTROY",
+})
+-- ataques sem nome próprio na Config (os da tecla G usam item.Skill)
+local attack: { [string]: string } = table.freeze({
+	Barrel = "EXPLOSION",
+	Train = "EXPLOSION",
+	Crane = "CARGO DROP",
+	Helicopter = "CHOPPER STRIKE",
+	Satellite = "ORBITAL STRIKE",
+	Cow = "COW JUMP",
+	Shark = "SHARK BITE",
+	BabyDragon = "FIRE BREATH",
+	Jet = "STRAFING RUN",
+	MiniBlackHole = "SINGULARITY",
+})
+
+local function at(from: number?, to: number?, rank: number): number
+	return Wind.value(from or 0, to or from or 0, rank, WindConfig.MaxStars)
 end
 
-local stats: { [string]: { string } } = table.freeze({
-	Car = { "Speed" },
-	Cone = { "Xp" },
-	Truck = { "Hp" },
-	IceCreamStand = { "Blast" },
-	FoodCart = { "Heal" },
-	CoolingTower = { "Hp" },
-	ArmoredTruck = { "Speed" },
-	Container = { "Hp" },
-	Submarine = { "Blast" },
-	CruiseShip = { "Xp", "Heal" },
-	Bus = { "Xp" },
-	Train = { "Speed" },
-	Skyscraper = { "Xp", "Hp" },
-	Rocket = { "Blast" },
-	Satellite = { "Xp" },
-	Meteor = { "Speed" },
-	MiniBlackHole = { "Xp" },
-	Cow = { "Xp" },
-	Shark = { "Xp" },
-	BabyDragon = { "Xp" },
-})
-local units: { [string]: string } = table.freeze({
-	Speed = "Speed",
-	Xp = "XP",
-	Hp = "Max HP",
-	Blast = "PULL strength",
-})
-local literal: { [string]: string } = table.freeze({
-	Cow = "Jumps on buildings",
-	Shark = "Bites buildings",
-	BabyDragon = "Breathes fire",
-})
-
-function ObjectDisplay.describe(item: Object, stars: number?, level: number?, detail: boolean?): string
+-- O que o objeto faz, um tópico por buff. Recarga e alvos ficam de fora: o jogador vê usando.
+function ObjectDisplay.lines(item: Object, stars: number?, level: number?): { Line }
 	local rank = math.clamp(stars or 1, 1, WindConfig.MaxStars)
-	local maxStars = WindConfig.MaxStars
-	local levelNow = level or 1
-	local id = item.Id
-	local function between(from: number, to: number): number
-		return Wind.value(from, to, rank, maxStars)
-	end
-	-- skill da tecla G: nome, alvos e recarga
-	local active, power = buffOf(item, "Active"), nil
-	if active then
-		local targets = math.round(between(active.TargetsFrom or 1, active.TargetsTo or 1))
-		local seconds = number(between(active.PeriodFrom or 12, active.PeriodTo or 8))
-		local name = item.Skill or "SKILL"
-		power = if detail
-			then `{name}: hits up to {buildingCount(targets)} ahead, {seconds}s cooldown`
-			else `{name}: {targets} {if targets == 1 then "target" else "targets"} / {seconds}s` -- uma linha no cartão
-	end
-	if id == "Mailbox" then
-		local scrap = buffOf(item, "ScrapPerKill")
-		if scrap then
-			local amount = Wind.mailboxScrap(scrap, rank, maxStars, 1)
-			local text = "+" .. number(amount) .. " Scrap per direct building kill"
-			return if detail then text .. " (full destruction credit)" else text
+	local out: { Line } = {}
+	for _, buff in item.Buffs do
+		local kind, style, text = buff.Kind, buff.Kind, nil :: string?
+		local value = at(buff.From, buff.To, rank)
+		if unit[kind] then
+			text = `+{percent(value)} {unit[kind]}`
+		elseif kind == "ClutchHeal" then
+			style, text = "Heal", `LOW HP: +{percent(value)} HP PER DESTROY`
+		elseif kind == "ScrapPerKill" then
+			style, text = "Scrap", `+{number(value)} SCRAP PER DESTROY`
+		elseif kind == "ScrapIncome" then
+			local rate = Wind.incomeRate(buff, rank, WindConfig.MaxStars, level or 1, WindConfig.ObjectEconomy.LevelCap)
+			style, text = "Scrap", `+{math.round(rate)} SCRAP/MIN`
+		elseif kind == "Scrap" then
+			text = `+{number(value)} SCRAP EVERY {buff.Every or 10} DESTROYS`
+		elseif kind == "Burst" then
+			style = "Auto"
+			text = `{attack[item.Id] or "ATTACK"} EVERY {math.round(at(buff.EveryFrom, buff.EveryTo, rank))} DESTROYS`
+		elseif kind == "Auto" then
+			text = attack[item.Id] or "ATTACK"
+		elseif kind == "Active" or kind == "Skill" then
+			style, text = "Skill", item.Skill or attack[item.Id] or "SKILL"
+		end
+		if text then
+			table.insert(out, { Style = style, Text = text })
 		end
 	end
-	if id == "ATM" or id == "BankVault" then
-		local income = buffOf(item, "ScrapIncome")
-		if income then
-			local text = "+"
-				.. number(Wind.incomeRate(income, rank, maxStars, levelNow, WindConfig.ObjectEconomy.LevelCap))
-				.. " Scrap per active minute"
-			local long = if detail then text .. ". Scales with level; only the best equipped income counts." else text
-			return if power then long .. " · " .. power else long
-		end
+	return out
+end
+
+-- O que a próxima estrela soma. Buff que já é % mostra os pontos a mais; Scrap e recarga, a mudança sobre o valor de hoje.
+function ObjectDisplay.gains(item: Object, stars: number): { Line }
+	local out: { Line } = {}
+	if stars >= WindConfig.MaxStars then
+		return out
 	end
-	if id == "Buoy" then
-		local heal = buffOf(item, "ClutchHeal")
-		if heal then
-			local gain = percent(between(heal.From or 0, heal.To or heal.From or 0))
-			local threshold = percent(heal.Threshold or 0)
-			local text = "Heal " .. gain .. " missing HP on kill below " .. threshold .. " HP"
-			return if detail
-				then text .. "; max " .. percent(heal.Cap or 0) .. " max HP, " .. number(heal.Cooldown or 0) .. "s cooldown"
-				else text
-		end
+	local function add(style: string, text: string)
+		table.insert(out, { Style = style, Text = text })
 	end
-	local parts = {}
-	for _, kind in stats[id] or {} do
-		local buff = buffOf(item, kind)
-		if buff then
-			local value = percent(between(buff.From or 0, buff.To or buff.From or 0))
-			if kind == "Heal" then
-				table.insert(parts, "Heal " .. value .. " max HP on building kill")
-			else
-				table.insert(parts, "+" .. value .. " " .. units[kind])
+	for _, buff in item.Buffs do
+		local kind = buff.Kind
+		local now, after = at(buff.From, buff.To, stars), at(buff.From, buff.To, stars + 1)
+		if unit[kind] or kind == "ClutchHeal" then
+			if after > now then
+				local heal = kind == "Heal" or kind == "ClutchHeal"
+				add(if heal then "Heal" else kind, `+{percent(after - now)} {if heal then "HEAL" else unit[kind]}`)
+			end
+		elseif kind == "ScrapPerKill" or kind == "ScrapIncome" or kind == "Scrap" then
+			add("Scrap", `+{math.round((after / now - 1) * 100)}% SCRAP`)
+		elseif kind == "Burst" then
+			local less = math.round(at(buff.EveryFrom, buff.EveryTo, stars))
+				- math.round(at(buff.EveryFrom, buff.EveryTo, stars + 1))
+			if less > 0 then
+				add("Auto", `-{less} {if less == 1 then "DESTROY" else "DESTROYS"}`)
+			end
+		else
+			local style = if kind == "Auto" then "Auto" else "Skill"
+			if buff.PeriodFrom then
+				local wait = at(buff.PeriodFrom, buff.PeriodTo, stars)
+				local faster = 1 - at(buff.PeriodFrom, buff.PeriodTo, stars + 1) / wait
+				add(style, `-{math.round(faster * 100)}% COOLDOWN`)
+			end
+			if buff.TargetsFrom then
+				local more = math.round(at(buff.TargetsFrom, buff.TargetsTo, stars + 1))
+					- math.round(at(buff.TargetsFrom, buff.TargetsTo, stars))
+				if more > 0 then
+					add(style, `+{more} {if more == 1 then "TARGET" else "TARGETS"}`)
+				end
 			end
 		end
 	end
-	local skill = buffOf(item, "Skill")
-	local strike = buffOf(item, "Auto")
-	local burst = buffOf(item, "Burst")
-	if skill then
-		local targets = math.round(between(skill.TargetsFrom or 1, skill.TargetsTo or 3))
-		local name = if id == "Jet" then "Strafes" else "Singularity hits"
-		table.insert(
-			parts,
-			name
-				.. " up to "
-				.. buildingCount(targets)
-				.. " ahead"
-				.. (if detail then " when you use your skill" else "")
-		)
-	elseif strike then
-		local seconds = between(strike.PeriodFrom or 12, strike.PeriodTo or 8)
-		local text = if id == "Satellite" then "Orbital strike" else literal[id] or item.Text
-		table.insert(
-			parts,
-			text .. " every " .. number(seconds) .. "s" .. (if detail then " when a building is in range" else "")
-		)
-	elseif burst then
-		local every = math.round(between(burst.EveryFrom or 8, burst.EveryTo or 5))
-		local text = if id == "Train" then "Explodes buildings" else literal[id] or item.Text
-		table.insert(parts, text .. " every " .. every .. (if detail then " buildings destroyed" else " kills"))
-	elseif literal[id] then
-		table.insert(parts, literal[id])
-	end
-	if power then
-		table.insert(parts, power)
-	end
-	return if #parts == 0 then item.Text else table.concat(parts, " · ")
+	return out
 end
 
--- Para que servem os Gears, com o efeito real deste objeto agora e com +1 estrela.
-function ObjectDisplay.gearText(item: Object, stars: number, cost: number, level: number?): string
-	local now, after = ObjectDisplay.describe(item, stars, level), ObjectDisplay.describe(item, stars + 1, level)
-	local gain = if now == after then "" else `: {now} becomes {after}`
-	return `Gears make objects stronger. {cost} Gears = +1 star on {item.Name}{gain}.`
+-- Tópicos em RichText: bolinha e texto na cor do buff, a mesma em todos os objetos.
+function ObjectDisplay.rich(lines: { Line }): string
+	local rows = {}
+	for i, line in lines do
+		local c = WindConfig.BuffColor[line.Style]
+		rows[i] = string.format('<font color="#%02X%02X%02X">• %s</font>', c[1], c[2], c[3], line.Text)
+	end
+	return table.concat(rows, "\n")
+end
+
+-- Para que servem os Gears. O que muda no objeto está no cartão dele (WindClient), na próxima estrela.
+function ObjectDisplay.gearText(item: Object, cost: number): string
+	return `Gears make objects stronger. {cost} Gears = +1 star on {item.Name}.`
 end
 
 return ObjectDisplay

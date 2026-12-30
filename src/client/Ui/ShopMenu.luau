@@ -22,7 +22,6 @@ local ProductConfig = require(Shared.Config.ProductConfig)
 local ShopFxConfig = require(Shared.Config.ShopFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local UiConfig = require(Shared.Config.UiConfig)
-local RetentionConfig = require(Shared.Config.RetentionConfig)
 local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
 local BundleFormArt = require(Shared.Config.BundleFormArtConfig)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
@@ -32,6 +31,7 @@ local VisualModels = require(script.Parent.Parent.City.VisualModels)
 local Style = require(script.Parent.Style)
 local ShopPalette = require(Shared.Config.ShopPalette)
 local OfferPalette = require(Shared.Config.OfferPalette)
+local EventPreview = require(script.Parent.EventPreview)
 local Menu = require(script.Parent.Menu)
 local NativeText = require(script.Parent.NativeText)
 local PurchaseFx = require(script.Parent.PurchaseFx)
@@ -43,6 +43,7 @@ local StarterCard = require(script.Parent.StarterCard)
 local OfferStage = require(script.Parent.OfferStage)
 local ProgressBar = require(script.Parent.ProgressBar)
 local WindConfig = require(Shared.Config.WindConfig)
+local UiPalette = require(Shared.Config.UiPalette)
 local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local PassModal = require(script.Parent.PassModal)
 
@@ -512,6 +513,20 @@ local function perkTile(
 	return icon, tile
 end
 
+-- A prévia em movimento liga e para junto com as camadas do cartão.
+local function together(fx: ShopFx.Card, preview: { Start: () -> (), Stop: () -> () })
+	return {
+		Start = function()
+			fx.Start()
+			preview.Start()
+		end,
+		Stop = function()
+			fx.Stop()
+			preview.Stop()
+		end,
+	}
+end
+
 local function bundlePage(
 	pane: Instance,
 	scroll: ScrollingFrame,
@@ -551,8 +566,33 @@ local function bundlePage(
 	local portrait: ImageLabel
 	local resetZoom: () -> ()
 	local zoomScale: UIScale
-	local stage = OfferStage.skin(card, tile, look, #arts, function(index)
+	local hasDragon = bundle.Object ~= nil and EventPreview.has(bundle.Object)
+	local pages = #arts + (if hasDragon then 1 else 0) -- a última mostra o objeto que vem junto atacando
+	local preview: EventPreview.Preview? = nil
+	local visible, onObject = false, false -- cartão na tela; página do objeto escolhida
+	local function playObject()
+		if preview then
+			preview.Frame.Visible = onObject
+			if onObject and visible then
+				preview.Start()
+			else
+				preview.Stop()
+			end
+		end
+	end
+	local stage = OfferStage.skin(card, tile, look, pages, function(index)
 		formShown[bundle.Key] = index
+		onObject = index > #arts
+		portrait.Visible = true
+		if onObject then -- a arte do objeto fica até o 3D começar
+			local object = Wind.find(WindConfig :: any, bundle.Object :: string)
+			portrait.Image = if object then object.Icon else ""
+			zoomScale.Scale = 1
+			resetZoom()
+			playObject()
+			return
+		end
+		playObject()
 		portrait.Image = arts[index]
 		zoomScale.Scale = 1
 		resetZoom()
@@ -570,9 +610,17 @@ local function bundlePage(
 	resetZoom = SkinZoom.bind(stage.Stage, function(zoom)
 		zoomScale.Scale = zoom
 	end, scroll)
+	if hasDragon then
+		preview = EventPreview.new(stage.Stage, 0, 0, OfferStage.SkinW, 172, { bundle.Object :: string }, portrait);
+		(preview :: EventPreview.Preview).Frame.ZIndex = 5
+	end
 	stage.Select(formShown[bundle.Key] or 1)
 
+	-- SEE IT só no bundle que tem objeto para ver: é o que traz de volta para as formas da skin
 	local skinValue, skinDetail = tostring(readyCount), "SKIN FORMS"
+	if hasDragon then
+		skinValue, skinDetail = `{readyCount} SKIN FORMS`, "SEE IT >"
+	end
 	if readyCount == 0 then
 		skinValue, skinDetail = "SKIN", if legacyBreeze then "CLASSIC BREEZE" else "PREVIEW ONLY"
 	end
@@ -585,7 +633,10 @@ local function bundlePage(
 	}
 	for _, object in WindConfig.Objects do
 		if object.Id == bundle.Object then
-			table.insert(list, { object.Icon, "BABY DRAGON", "+25% XP\nBreathes fire" })
+			table.insert(
+				list,
+				{ object.Icon, "BABY DRAGON", if hasDragon then "+25% XP\nSEE IT >" else "+25% XP\nBreathes fire" }
+			)
 		end
 	end
 	-- 3 em cima; embaixo 3, ou 2 mais largos
@@ -606,12 +657,26 @@ local function bundlePage(
 			item[3]
 		)
 		table.insert(bonuses, icon)
-		if k == 6 then -- o objeto que vem junto: em destaque
+		local seeSkin = k == 1 and hasDragon and readyCount > 0
+		if k == 6 or seeSkin then -- o objeto que vem junto e as formas da skin: em destaque
 			box.BackgroundTransparency = 0.2
 			local line = Instance.new("UIStroke")
 			line.Color = YELLOW
 			line.Thickness = 2
 			line.Parent = box
+		end
+		-- toque: SKIN FORMS volta para a skin (1ª forma); BABY DRAGON, o dragão soprando fogo
+		if seeSkin or (k == 6 and hasDragon) then
+			local see = Instance.new("TextButton")
+			see.Name = if k == 1 then "SeeSkin" else "SeeObject"
+			see.Text = ""
+			see.BackgroundTransparency = 1
+			see.Size = UDim2.fromScale(1, 1)
+			see.ZIndex = 8
+			see.Parent = box
+			see.Activated:Connect(function()
+				stage.Select(if k == 1 then 1 else pages)
+			end)
 		end
 	end
 	local owned = not giftActive and perks.Bundles ~= nil and perks.Bundles[bundle.Key] == true -- presente: o meu não trava
@@ -696,7 +761,16 @@ local function bundlePage(
 		Ambient = stage.Burst,
 		Icons = bonuses,
 		Price = if sale then price else nil,
-		Live = fx,
+		Live = together(fx, {
+			Start = function()
+				visible = true
+				playObject()
+			end,
+			Stop = function()
+				visible = false
+				playObject()
+			end,
+		}),
 	})
 end
 
@@ -710,7 +784,8 @@ local function enliven(
 	seed: number,
 	onSale: boolean,
 	button: GuiButton,
-	label: TextLabel
+	label: TextLabel,
+	preview: EventPreview.Preview?
 )
 	local fx = ShopFx.card(card, icon, {
 		Key = look,
@@ -721,7 +796,7 @@ local function enliven(
 		OnSale = onSale,
 	})
 	remember(key, fx)
-	ShopMotion.bind(scroll, card, { Icons = {}, Live = fx })
+	ShopMotion.bind(scroll, card, { Icons = {}, Live = if preview then together(fx, preview) else fx })
 end
 
 local function starter(pane: Instance, scroll: ScrollingFrame, perks: any)
@@ -806,9 +881,6 @@ end
 -- resumo e o botão "i" abre tudo.
 local PASS_W, PASS_H = 196, 120
 local VIP_TOP, VIP_H, VIP_GAP, VIP_BUY_W = 48, 62, 8, 240 -- grade do VIP PERKS (3 x 2) e o botão de compra embaixo
-local function ordinal(n: number): string
-	return if n == 1 then "1st" elseif n == 2 then "2nd" elseif n == 3 then "3rd" else `{n}th`
-end
 -- gift: modo presente (todos os passes, inclusive os ShopHidden; o botão escolhe o jogador). 6 cartões por página a partir de first.
 -- Folha do botão "i": cobre a página com `title` e o que `fill` montar. Devolve a função que abre.
 local function infoSheet(pane: Instance, title: string, fill: (Frame) -> ()): () -> ()
@@ -971,13 +1043,12 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 		if pass.Short then -- "i": VIP PERKS, grade 3 x 2 com os números do config, e a compra no pé da janela
 			local show = infoSheet(pane, "VIP PERKS", function(body)
 				local vip = MonetizationConfig.Vip
-				local goals = RetentionConfig.GoalCount + vip.ExtraGoals
 				local perks = {
 					{ icons.Xp, percent(MonetizationConfig.VipXp), "XP" },
 					{ UiConfig.BuffHud.Icons.XpLow, percent(vip.BuffTime - 1), "BUFF TIME" },
 					{ icons.ScrapBig, `{vip.LoginMult}x`, "DAILY SCRAP" },
 					{ icons.Arrows, "ORB", "MAGNET" },
-					{ icons.Star, ordinal(goals), "DAILY GOAL" },
+					{ icons.Star, `{vip.QuestPay}x`, "QUEST PRIZES" },
 					{ icons.Crown, "GOLD", "TAG + CHAT" },
 				}
 				for i, perk in perks do
@@ -1111,17 +1182,17 @@ local function admin(pane: Instance, scroll: ScrollingFrame, first: number)
 		local event = MonetizationConfig.Admin[k]
 		local card =
 			Menu.block(pane, "offerViolet", 6 + (k - first) * (ADMIN_W + 6), CARD_Y, ADMIN_W, CARD_H, 16, false)
-		local icon = Menu.icon(card, event.Icon, 36, 36, 52)
-		local name = Menu.paragraph(card, 68, 8, ADMIN_W - 76, 56, event.Name, 10.5)
-		name.TextYAlignment = Enum.TextYAlignment.Center
+		local icon = Menu.icon(card, event.Icon, ADMIN_W / 2, 103, 80)
 		local prizes: { string }? = (event :: any).Objects -- evento com sorteio: divide a linha com o botão das chances
-		if prizes then -- abre espaço para o "i" no canto
-			name.Size = UDim2.fromOffset(ADMIN_W - 114, 56)
-		end
-		local tagW = ADMIN_W - 24
-		local tag = Menu.block(card, "shopGalaxyTile", 12, 68, tagW, 28, 8)
+		local tagW = ADMIN_W - (if prizes then 58 else 24) -- abre espaço para o "i" no canto
+		local name = Menu.label(card, 12, 18, event.Name, 14, "l", Color3.fromHex(UiPalette.Muted))
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		Menu.fitText(name, tagW)
+		local tag = Menu.block(card, "shopGalaxyTile", 12, 30, tagW, 28, 8)
 		Menu.fitText(Menu.label(tag, tagW / 2, Menu.mid(28), "WHOLE SERVER", 11), tagW)
-		Menu.paragraph(card, 12, 101, ADMIN_W - 24, 76, event.Text, 9.5)
+		-- o evento acontecendo, no lugar do ícone
+		local preview = if prizes then EventPreview.new(card, 12, 62, ADMIN_W - 24, 83, prizes, icon) else nil
+		Menu.paragraph(card, 12, 147, ADMIN_W - 24, 29, event.Text, 9)
 		-- conta restrita (item aleatório pago) vê o aviso no lugar do BUY
 		local blocked = prizes ~= nil and localPlayer:GetAttribute("PaidRandomRestricted") ~= false
 		local sale = not blocked and productOnSale(event.Key)
@@ -1165,7 +1236,7 @@ local function admin(pane: Instance, scroll: ScrollingFrame, first: number)
 			infoButton(card, ADMIN_W, show)
 			Menu.label(card, ADMIN_W - 26, 44, "INFO", 9) -- a palavra fica: chance paga não pode só o "i"
 		end
-		enliven(scroll, card, icon, event.Key, event.Key, k, sale, button, label)
+		enliven(scroll, card, icon, event.Key, event.Key, k, sale, button, label, preview)
 	end
 end
 

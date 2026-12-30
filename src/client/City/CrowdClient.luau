@@ -500,7 +500,7 @@ local function tornadoes(): { { Pos: Vector3, Radius: number, Pull: number, Heig
 				Pos = root.Position,
 				Radius = radius,
 				Pull = if Pvp.pullHolding(pcfg, held)
-					then Pvp.pullReach(pcfg, radius, Pvp.pullCharge(pcfg, held), true)
+					then Pvp.pullReach(pcfg, radius, Pvp.pullCharge(pcfg, held))
 					else 0,
 				Height = funnelHeight(level),
 				Root = root,
@@ -1026,7 +1026,7 @@ local function onPull(userId: any, _: any, _: any, charge: any)
 	end
 	local pcfg = PvpConfig :: Pvp.Config
 	local radius = Tornado.radius(TornadoConfig, (player:GetAttribute("TornadoLevel") :: number?) or 1)
-	local reach = Pvp.pullReach(pcfg, radius, math.clamp(tonumber(charge) or 0, 0, 1), true)
+	local reach = Pvp.pullReach(pcfg, radius, math.clamp(tonumber(charge) or 0, 0, 1))
 	local now = os.clock()
 	local c = root.Position
 	local height = funnelHeight((player:GetAttribute("TornadoLevel") :: number?) or 1)

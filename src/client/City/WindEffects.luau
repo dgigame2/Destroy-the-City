@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local OrbitModels = require(Shared.Config.OrbitModels)
 local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
+local Kit = require(script.Parent.ObjectFxKit)
 local VisualModels = require(script.Parent.VisualModels)
 
 local WindEffects = {}
@@ -384,8 +385,8 @@ end
 local FIRE = { rgb(255, 214, 40), rgb(255, 120, 20), rgb(230, 40, 20) }
 
 local function explode(c: Context, at: Vector3, radius: number)
-	ring(c, at, radius, rgb(255, 140, 30), 0.5)
-	debris(c, at + Vector3.new(0, 2, 0), 10, math.max(radius * 0.18, 1.5), radius, FIRE, 0.7, nil)
+	Kit.explode(c.Folder, at, radius, FIRE) -- a mesma bola de fogo, pedaços e tremida dos objetos grandes
+	Kit.ring(c.Folder, at + Vector3.new(0, 0.2, 0), radius * 1.6, 0.6, rgb(255, 190, 90), 0.8)
 end
 
 -- objeto arremessado do tornado ao alvo; `arc` = altura do arco (0 = rasante), `spin` = voltas
@@ -418,9 +419,6 @@ end
 -- ===== um efeito por objeto =====
 
 local EFFECTS: { [string]: (Context) -> () } = {
-	Barrel = function(c)
-		explode(c, c.At, math.max(c.Radius, c.Tornado))
-	end,
 	Hydrant = function(c)
 		local from = c.From + Vector3.new(0, c.Tornado, 0)
 		stream(c, from, c.At, 14, math.max(c.Tornado * 0.22, 1.2), rgb(70, 170, 255), 0.4, c.Tornado)
@@ -477,7 +475,14 @@ local EFFECTS: { [string]: (Context) -> () } = {
 	end,
 	Car = function(c)
 		throw(c, "Car", 1, 2, function()
-			explode(c, c.At, math.max(c.Tornado, 6))
+			local radius = math.max(c.Tornado * 1.1, 7)
+			explode(c, c.At, radius)
+			Kit.puff(c.Folder, "Dust", CFrame.new(c.At + Vector3.new(0, 0.5, 0)), Vector3.new(radius, 0.2, radius), 9, {
+				Size = radius * 0.4,
+				Color = rgb(205, 187, 164),
+				Speed = NumberRange.new(radius * 0.6, radius * 1.4),
+				Out = true,
+			})
 		end)
 	end,
 	OilTank = function(c)
@@ -523,16 +528,18 @@ local EFFECTS: { [string]: (Context) -> () } = {
 		end
 	end,
 	Mailbox = function(c)
-		-- "cartas": quadradinhos brancos pulam do entulho, fazem um arco e somem dentro do tornado
+		-- cartas pulam do entulho, fazem um arco e somem dentro do tornado (poucas: caem muitas construções de uma vez)
 		local goal = c.From + Vector3.new(0, c.Tornado, 0)
 		local s = math.max(c.Tornado * 0.22, 1.1)
-		for i = 1, 10 do
+		local paper = Vector3.new(1, 0.65, 0.08) * s
+		for i = 1, 4 do
 			local angle = i * 2.4
 			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 			local start = c.At + out * s * 1.5 + Vector3.new(0, 1, 0)
 			local lifted = start + out * s + Vector3.new(0, s * (2 + i % 3), 0)
 			task.delay(i * 0.035, function()
-				local p = part(Vector3.one * s, rgb(255, 255, 255), CFrame.new(start), Enum.Material.Neon, nil)
+				-- papel fosco: em Neon branco estourava a tela com Bloom (30/12)
+				local p = part(paper, rgb(226, 220, 204), CFrame.new(start))
 				p.Parent = c.Folder
 				animate(0.9, function(a)
 					local pos: Vector3
@@ -546,16 +553,13 @@ local EFFECTS: { [string]: (Context) -> () } = {
 							+ swirl * c.Tornado * 0.8 * math.sin(t * math.pi)
 					end
 					p.CFrame = CFrame.new(pos) * CFrame.Angles(a * 7, a * 5, 0)
-					p.Size = Vector3.one * s * (if a < 0.8 then 1 else (1 - a) * 5)
+					p.Size = paper * (if a < 0.8 then 1 else (1 - a) * 5)
 					p.Transparency = math.max(a - 0.8, 0) * 5
 				end, function()
 					p:Destroy()
 				end)
 			end)
 		end
-		task.delay(0.85, function()
-			ring(c, goal, math.max(c.Tornado * 1.2, 4), rgb(255, 255, 255), 0.4)
-		end)
 	end,
 	FoodCart = function(c)
 		-- cura (Food Cart e Cruise Ship): "+" verdes sobem em volta do tornado, crescem e somem

@@ -368,7 +368,7 @@ function Offer.shortcut(gui: ScreenGui, open: () -> (), see: () -> ()): (TextBut
 	}
 	local alive = 0
 
-	OfferFx.live(button, function()
+	OfferFx.live(ring, function() -- só se mexe com a skin pronta para pegar
 		OfferFx.enter(modelHost)
 		OfferFx.enter(headline)
 		OfferFx.enter(timePill)
@@ -378,7 +378,7 @@ function Offer.shortcut(gui: ScreenGui, open: () -> (), see: () -> ()): (TextBut
 		alive += 1
 		local mine = alive
 		task.spawn(function()
-			while mine == alive and button.Parent do
+			while mine == alive and ring.Parent do
 				gleam()
 				task.wait(2.4)
 			end
@@ -423,6 +423,7 @@ function Offer.shortcut(gui: ScreenGui, open: () -> (), see: () -> ()): (TextBut
 			elseif seconds then Offer.timer(seconds)
 			else ""
 		ring.Visible = ready
+		button:SetAttribute("Still", if ready then nil else true)
 		direct.Visible = ready or owned
 		fill.Visible = not owned and not ready and seconds ~= nil
 		-- nunca mais estreito que a altura, senão a ponta redonda vira um risco

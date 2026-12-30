@@ -15,6 +15,7 @@ export type Tiles = {
 	Radius: number,
 	Ring: number,
 	Text: number,
+	Clean: number?, -- presente = células sem caixa, só com a cor da raridade (transparência)
 	ScrollBar: number?, -- presente = grade com rolagem em vez de páginas (largura da barra)
 }
 
@@ -37,11 +38,6 @@ function IndexLayout.grid(width: number, count: number, cols: number, cellH: num
 	end
 	local rows = math.ceil(count / cols)
 	return cells, if rows == 0 then 0 else rows * cellH + (rows - 1) * gap
-end
-
--- Altura do cartão para `rows` linhas encherem `h`; acima de `max` para de crescer.
-function IndexLayout.cardHeight(h: number, rows: number, gap: number, max: number): number
-	return math.min((h - gap * (rows - 1)) / rows, max)
 end
 
 -- Grade com rolagem vertical: células quadradas de lado >= c.Tile, encostadas na barra. Devolve células e altura total.
@@ -74,17 +70,19 @@ function IndexLayout.tiles(w: number, h: number, count: number, c: Tiles, strip:
 	return cells, math.ceil(count / #cells), if strip then nav else nil
 end
 
-export type FormConfig = { MaxH: number, LevelH: number, SkillH: number, SkillGap: number }
+-- INDEX > TORNADOES: quais formas pedem um rebirth novo (as que ganham o aviso REBIRTH embaixo).
+function IndexLayout.opens(tiers: { number }): { boolean }
+	local out = {}
+	for i, tier in tiers do
+		out[i] = tier > (tiers[i - 1] or 0)
+	end
+	return out
+end
 
--- INDEX > FORMS: topo do conjunto, altura da vitrine, altura de cada um dos 4 stats e y do bloco da skill.
-function IndexLayout.formDetail(h: number, c: FormConfig): { Y: number, HeroH: number, Step: number, SkillY: number }
-	local used = math.min(h, c.MaxH)
-	return {
-		Y = (h - used) / 2,
-		HeroH = used - c.LevelH,
-		Step = (used - c.SkillH - c.SkillGap) / 4,
-		SkillY = used - c.SkillH,
-	}
+-- Rolagem que deixa a célula `index` no meio de uma área `view`, sem passar das pontas.
+function IndexLayout.center(index: number, count: number, cell: number, gap: number, view: number): number
+	local total = count * (cell + gap) - gap
+	return math.clamp((index - 1) * (cell + gap) + cell / 2 - view / 2, 0, math.max(total - view, 0))
 end
 
 function IndexLayout.intersects(a: Rect, b: Rect): boolean

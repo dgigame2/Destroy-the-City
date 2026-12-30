@@ -18,6 +18,8 @@ export type Data = {
 	NameTags: boolean,
 	Notices: boolean,
 	AutoEvolve: boolean, -- barra cheia: evolui sozinho (TornadoClient)
+	FastEvolve: boolean, -- quem tem o passe FAST EVOLVE pode desligar; quem lê usa Settings.fast
+	AutoSkill: boolean, -- membro do grupo: a skill sai sozinha quando recarrega (PvpClient)
 	Title: string, -- título (name tag) escolhido: chave de Logic/Titles; "" = o automático (o de maior prioridade)
 }
 
@@ -49,9 +51,16 @@ local TOGGLES = {
 	NameTags = true,
 	Notices = true,
 	AutoEvolve = true,
+	FastEvolve = true,
+	AutoSkill = true,
 }
 -- teclas que o jogo/Roblox já usam: não podem ser escolhidas
 local RESERVED = { Escape = true, Unknown = true, W = true, A = true, S = true, D = true, Slash = true, Tab = true }
+
+-- FAST EVOLVE só vale com o AUTO ligado: desligar o AUTO desliga os dois, e ligar o AUTO devolve o FAST como estava.
+function Settings.fast(data: Data): boolean
+	return data.AutoEvolve and data.FastEvolve
+end
 
 function Settings.keyAllowed(name: any): boolean
 	if type(name) ~= "string" or #name == 0 or #name > 24 or RESERVED[name] then

@@ -9,6 +9,7 @@ export type Product = {
 	Key: string,
 	ProductId: number,
 	PriceLabel: string,
+	Pitch: string?, -- texto da janela que explica antes da compra (TornadoClient)
 	Name: string,
 	Icon: string,
 	Grant: { Kind: string, Amount: number, Id: string? },
@@ -129,6 +130,16 @@ local products: { Product } = {
 		Name = "Skip Level",
 		Icon = "⏩",
 		Grant = { Kind = "SkipEvolve", Amount = 1, Id = "SkipEvolve15" },
+	},
+	{
+		-- no último nível do rebirth, no lugar do SKIP LVL: +1 rebirth com os prêmios dele, sem perder nível nem XP
+		Key = "SkipRebirth",
+		ProductId = 3755514711,
+		Pitch = "Get +1 REBIRTH right now!\nYou KEEP your level.",
+		PriceLabel = "49",
+		Name = "Skip Rebirth",
+		Icon = "⏩",
+		Grant = { Kind = "SkipRebirth", Amount = 1 },
 	},
 	{
 		Key = "ReviveEvolve",

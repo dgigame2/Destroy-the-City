@@ -75,6 +75,8 @@ for _, product in ProductConfig do
 			{ Name = "SKIP LVL", Sub = "LEVEL UP!", Icon = "Form", Color = "Purple", Kind = "Text", Band = true }
 	end
 end
+cards.SkipRebirth =
+	{ Name = "SKIP REBIRTH", Sub = "+1 REBIRTH!", Icon = UiConfig.Icons.Rebirth, Color = "Purple", Band = true }
 cards.Starter = { Name = "STARTER PACK", Sub = "UNLOCKED!", Icon = icons.StarterPack, Color = "Red" }
 cards.WindSlot = { Name = "OBJECT SLOT", Sub = "UNLOCKED!", Icon = icons.SlotPlus, Color = "Cyan" }
 cards.WindSlotPack = { Name = "OBJECT SLOT 2", Sub = "UNLOCKED!", Icon = icons.SlotPlus, Color = "Cyan" }

@@ -66,6 +66,10 @@ local function offerFor(key: string): (string?, string?, string?, (() -> ())?)
 			return nil
 		end
 		wanted = Prices.skipKey(MonetizationConfig.SkipTiers, level)
+	elseif key == "SkipRebirth" then
+		if not Tornado.canSkipRebirth(TornadoConfig :: any, number("TornadoLevel", 1), number("Rebirths", 0)) then
+			return nil
+		end
 	elseif
 		(key == "Starter" and perks.Starter)
 		or (key == "Forever2" and (perks.Forever or 0) >= 1)
@@ -80,6 +84,7 @@ local function offerFor(key: string): (string?, string?, string?, (() -> ())?)
 				then icons.StarterPack
 				elseif string.find(key, "^Scrap") then icons.Scrap
 				elseif string.find(key, "^Gears") then icons.Gears
+				elseif key == "SkipRebirth" then UiConfig.Icons.Rebirth
 				elseif string.find(key, "^SkipEvolve") then UiConfig.FormIcons.Tornado
 				elseif string.find(key, "Xp") or string.find(key, "^Forever") then UiConfig.BuffHud.Icons.Xp
 				else icons.Gift

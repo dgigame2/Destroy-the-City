@@ -64,7 +64,7 @@ TornadoService.start()
 PvpService.start()
 require(script.Match.BotService).start() -- bots: completam 3 tornados além do jogador
 require(script.FriendBoost).start() -- +10% de XP por amigo no servidor
-require(script.GroupBoost).start() -- bônus de XP de quem está no grupo
+require(script.GroupBoost).start() -- AUTO SKILL de quem está no grupo
 require(script.Leaderboards).start() -- placas Most Kills / Most Rebirths na SAFE ZONE
 require(script.BadgeAwards).start() -- badges do Roblox (BadgeConfig)
 require(script.Analytics).start() -- métricas: eventos soltos e economia (AnalyticsService)

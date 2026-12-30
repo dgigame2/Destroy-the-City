@@ -158,7 +158,7 @@ return function(t)
 		t.equal((Wind.openCrates(cfg, data, "Nada", 1, { 0 }, 10)), false)
 		data.Scrap = 1500
 		local _, three = Wind.openCrates(cfg, data, "Neighborhood", 3, { 0.6, 0.85, 0.99 }, 10)
-		t.equal(data.Scrap, 0)
+		t.equal(data.Scrap, 125) -- o 2º Mailbox é repetido
 		t.equal(three[1].Id, "Cone") -- 0.6 = passa dos 50% e cai nos 30% do 2º
 		t.equal(three[2].Id, "Mailbox")
 		t.equal(three[3].Id, "Mailbox")
@@ -241,13 +241,36 @@ return function(t)
 		local function at(id, x, z)
 			return { Id = id, Box = { x - 1, z - 1, x + 1, z + 1 } }
 		end
-		local items = { at(1, 0, -10), at(2, 12, 0), at(3, 20, 0), at(4, 22, 2), at(5, 200, 0) }
+		local items = { at(1, 0, -10), at(2, 13, 0), at(3, 20, 0), at(4, 22, 2), at(5, 200, 0) }
 		local buff = { Kind = "Active", Range = 4, MinDot = 0.6, TargetsFrom = 2, TargetsTo = 3 }
 		t.equal(table.concat(Wind.skillTargets(cfg, buff, 1, items, 0, 0, 1, 0, 10), ","), "2,3")
 		t.equal(table.concat(Wind.skillTargets(cfg, buff, 5, items, 0, 0, 1, 0, 10), ","), "2,3,4")
 		t.equal(#Wind.skillTargets(cfg, buff, 5, items, 0, 0, -1, 0, 10), 0)
 		local area = { Kind = "Active", Range = 30, MinDot = 0.6, Radius = 1, TargetsFrom = 5, TargetsTo = 5 }
 		t.equal(table.concat(Wind.skillTargets(cfg, area, 1, items, 0, 0, 1, 0, 10), ","), "2,3,4") -- o 5 está longe do 1º
+	end)
+
+	t.test("golpe de objeto sai do funil e vai para a frente; sem nada fora, pega o que houver", function()
+		local function at(id, x, z)
+			return { Id = id, Box = { x - 1, z - 1, x + 1, z + 1 } }
+		end
+		local function pick(items, dx, dz)
+			local got = Wind.autoTarget(cfg, items, 0, 0, dx, dz, 30, 10)
+			return got and got.Id
+		end
+		local items = { at(1, 3, 0), at(2, -14, 0), at(3, 20, 0), at(4, 28, 0) }
+		t.equal(pick(items, 1, 0), 3) -- o 1 está debaixo do tornado, o 2 atrás
+		t.equal(pick(items, -1, 0), 2)
+		t.equal(pick(items, 0, 1), 2) -- nada na frente: o mais perto fora do funil
+		t.equal(pick({ at(1, 3, 0) }, 0, 1), 1)
+		t.equal(pick({}, 0, 1), nil)
+		local buff = { Kind = "Active", Range = 3, MinDot = 0.5, TargetsFrom = 1, TargetsTo = 1 }
+		t.equal(Wind.skillTargets(cfg, buff, 1, items, 0, 0, 1, 0, 10)[1], 3)
+		for _, object in cfg.Objects do
+			for _, b in object.Buffs do
+				t.truthy(b.Kind ~= "Auto" or b.Range > cfg.Aim.Clear, object.Id)
+			end
+		end
 	end)
 
 	t.test("OBJECTS abre no nível 5 (ou com rebirth), uma vez, e não fecha ao perder nível", function()
@@ -774,26 +797,36 @@ return function(t)
 		end
 	end)
 
-	t.test(
-		'cópia no 5★: caixa de Scrap credita 5% do preço de UMA caixa (piso); nunca "piece" sem crédito',
-		function()
-			t.equal(Wind.copyScrap(cfg, 500), 25)
-			t.equal(Wind.copyScrap(cfg, 4000), 200)
-			t.equal(Wind.copyScrap(cfg, 15), 0) -- piso: 0,75 -> 0
-			t.equal(Wind.copyScrap(cfg, 39), 1) -- piso: 1,95 -> 1
-			local data = Wind.new(cfg)
-			maxed(data, "Car")
-			local kind, back = Wind.addCopy(cfg, data, "Car", 25)
-			t.equal(kind, "scrap")
-			t.equal(back, 25)
-			t.equal(data.Scrap, 25)
-			kind, back = Wind.addCopy(cfg, data, "Car") -- fonte grátis: sem crédito, e diz isso
-			t.equal(kind, "max")
-			t.equal(back, 0)
-			t.equal(data.Scrap, 25)
-			t.equal(data.Owned.Car.Pieces, 0) -- nada fica guardado sem uso
+	t.test("cópia repetida de caixa devolve 35/50/75% de um terço do preço, do comum ao raro (piso)", function()
+		local first = cfg.Crates[1] -- 500 de Scrap
+		t.equal(Wind.copyScrap(cfg, first, "Car"), 58)
+		t.equal(Wind.copyScrap(cfg, first, "Cone"), 83)
+		t.equal(Wind.copyScrap(cfg, first, "Mailbox"), 125)
+		t.equal(Wind.copyScrap(cfg, first, "Plane"), 0)
+		for _, crate in cfg.Crates do -- a ordem dos Items é a da raridade
+			t.equal(#crate.Items, #cfg.CopyScrapShares, crate.Id)
+			t.truthy(crate.Items[1].Weight > crate.Items[2].Weight and crate.Items[2].Weight > crate.Items[3].Weight)
 		end
-	)
+		local bag = Wind.new(cfg)
+		bag.Scrap = 1000
+		local _, new = Wind.openCrates(cfg, bag, first.Id, 1, { 0.99 }, 10)
+		t.equal(new[1].Scrap, 0) -- novo não devolve
+		local _, again = Wind.openCrates(cfg, bag, first.Id, 1, { 0.99 }, 10)
+		t.equal(again[1].Result, "piece")
+		t.equal(again[1].Scrap, 125)
+		t.equal(bag.Scrap, 125)
+		local data = Wind.new(cfg)
+		maxed(data, "Car")
+		local kind, back = Wind.addCopy(cfg, data, "Car", 25)
+		t.equal(kind, "scrap")
+		t.equal(back, 25)
+		t.equal(data.Scrap, 25)
+		kind, back = Wind.addCopy(cfg, data, "Car") -- fonte grátis: sem crédito, e diz isso
+		t.equal(kind, "max")
+		t.equal(back, 0)
+		t.equal(data.Scrap, 25)
+		t.equal(data.Owned.Car.Pieces, 0) -- nada fica guardado sem uso
+	end)
 
 	t.test("BUY 3: resolve na ordem, e a 1ª cópia que fecha o 5★ faz as seguintes pagarem em Scrap", function()
 		local data = Wind.new(cfg)
@@ -806,14 +839,16 @@ return function(t)
 		t.equal(results[1].Result, "star")
 		t.equal(data.Owned.Car.Stars, cfg.MaxStars)
 		t.equal(results[2].Result, "scrap")
-		t.equal(results[2].Scrap, 25)
+		t.equal(results[2].Scrap, 58)
 		t.equal(results[3].Result, "scrap")
-		t.equal(data.Scrap, 50) -- gastou 1500, recebeu 2 x 25
+		t.equal(data.Scrap, 3 * 58) -- gastou 1500, recebeu 3 x 58 (a que virou estrela também é repetida)
 	end)
 
-	t.test("ciclo: comprar e receber o 5% de volta nunca dá lucro (o crédito é menor que a caixa)", function()
+	t.test("ciclo: comprar e receber Scrap de volta nunca dá lucro (o crédito é menor que a caixa)", function()
 		for _, crate in cfg.Crates do
-			t.truthy(Wind.copyScrap(cfg, crate.Price) < crate.Price, crate.Id)
+			for _, item in crate.Items do
+				t.truthy(Wind.copyScrap(cfg, crate, item.Id) < crate.Price, crate.Id)
+			end
 		end
 	end)
 

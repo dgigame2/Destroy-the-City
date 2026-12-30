@@ -1,11 +1,10 @@
 --!strict
 -- Pop-up JOIN THE GROUP & LEAVE A LIKE! (exemplo aprovado: docs/exemplos/rewards-e-grupo.html). O TutorialClient chama
--- `tick` e ele abre uma vez por sessão para quem está parado (Logic/GroupPrompt). O XP quem dá é o servidor (GroupBoost).
+-- `tick` e ele abre uma vez, depois do 1º rebirth (Logic/GroupPrompt). Reabre pelo REWARDS e pelo AUTO SKILL. O prêmio (AUTO SKILL) quem dá é o servidor (GroupBoost).
 
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GroupConfig = require(Shared.Config.GroupConfig)
@@ -26,7 +25,7 @@ local W, H = 620, 404
 local localPlayer = Players.LocalPlayer
 
 local window: Menu.Window? = nil
-local shown = false
+local due = false -- fez o 1º rebirth agora e ainda não viu
 local lastAct = os.clock()
 
 -- texto que nunca passa da largura dada
@@ -36,14 +35,8 @@ local function text(parent: Instance, x: number, y: number, w: number, value: st
 	return label
 end
 
-local function build(): Menu.Window
-	local made = Menu.window(TITLE, MonetizationConfig.Icons.Rewards, {}, W, H, "purple")
-	local root = made.Root
-	local title = made.Header:FindFirstChild("Text") :: TextLabel
-	title.TextColor3 = YELLOW
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	Menu.fitText(title, W - 126 - 76 - 12)
-
+-- Conteúdo, em px de uma janela W x H: o pop-up e a aba GROUP REWARDS da janela REWARDS desenham o mesmo.
+function GroupMenu.draw(root: GuiObject, joined: (() -> ())?)
 	-- esquerda: o grupo e o pedido de like
 	local logo = Menu.icon(root, `rbxthumb://type=GroupIcon&id={GroupConfig.Id}&w=150&h=150`, 161, 158, 104)
 	local round = Instance.new("UICorner")
@@ -60,8 +53,9 @@ local function build(): Menu.Window
 	-- direita: o prêmio e o botão
 	local card = Menu.block(root, "windowRewardsTile", 298, 104, 290, 186, 18)
 	WindowFx.rays(card, 145, 84, 168, YELLOW)
-	Menu.icon(card, UiConfig.BuffHud.Icons.XpLow, 145, 84, 112).ZIndex = 3
-	text(card, 145, 151, 250, `{GroupConfig.XpMult}x XP FOREVER`, 19, YELLOW)
+	Menu.icon(card, UiConfig.HudArt.SkillIcon, 145, 78, 96).ZIndex = 3
+	text(card, 145, 138, 250, "AUTO SKILL", 21, YELLOW)
+	text(card, 145, 160, 250, "Your skill fires by itself", 13)
 	local tag = Menu.block(root, "gold", 338, 90, 210, 40, 12)
 	tag.ZIndex = 3
 	text(tag, 105, Menu.mid(40), 180, "GROUP REWARD", 14)
@@ -81,34 +75,60 @@ local function build(): Menu.Window
 			ok and (status == Enum.GroupMembershipStatus.Joined or status == Enum.GroupMembershipStatus.AlreadyMember)
 		then
 			Remotes.event(Remotes.Names.Events.GroupJoined):FireServer()
-			made.Close()
+			if joined then
+				joined()
+			end
 		end
 	end)
 	join.Name = "JoinGroup"
-	text(join, 145, Menu.mid(68), 250, "JOIN GROUP", 20)
+	local caption = text(join, 145, Menu.mid(68), 250, "JOIN GROUP", 20)
+	local function state()
+		local member = localPlayer:GetAttribute("GroupMember") == true
+		caption.Text = if member then "JOINED!" else "JOIN GROUP"
+		join.Interactable = not member
+		Menu.repaint(join, if member then "gray" else "cyan", 16)
+	end
+	localPlayer:GetAttributeChangedSignal("GroupMember"):Connect(state)
+	state()
 	WindowFx.card(join, 0)
+end
+
+local function build(): Menu.Window
+	local made = Menu.window(TITLE, MonetizationConfig.Icons.Rewards, {}, W, H, "purple")
+	local title = made.Header:FindFirstChild("Text") :: TextLabel
+	title.TextColor3 = YELLOW
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	Menu.fitText(title, W - 126 - 76 - 12)
+	GroupMenu.draw(made.Root, made.Close)
 	return made
 end
 
--- still = segundos sem andar nem ganhar XP; free = jogando, sem tutorial, dica nem janela na frente.
-function GroupMenu.tick(still: number, free: boolean)
+function GroupMenu.open()
+	due = false
+	window = window or build();
+	(window :: Menu.Window).Open()
+end
+
+-- free = jogando, sem tutorial, dica, tela de evolução nem janela na frente.
+function GroupMenu.tick(free: boolean)
 	if not free then
 		lastAct = os.clock()
 		return
 	end
-	local mult = localPlayer:GetAttribute("GroupXp") :: number?
-	if GroupPrompt.ready(GroupConfig.IdleSeconds, mult, shown, still, os.clock() - lastAct) then
-		shown = true
-		window = window or build();
-		(window :: Menu.Window).Open()
+	local member = localPlayer:GetAttribute("GroupMember") :: boolean?
+	if GroupPrompt.ready(GroupConfig.AfterRebirth, member, due, os.clock() - lastAct) then
+		GroupMenu.open()
 	end
 end
 
 function GroupMenu.init()
-	UserInputService.InputBegan:Connect(function(_, processed)
-		if not processed then
-			lastAct = os.clock()
+	local rebirths = localPlayer:GetAttribute("Rebirths") :: number? -- nil = save ainda não carregou
+	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		local new = localPlayer:GetAttribute("Rebirths") :: number?
+		if rebirths == 0 and new == 1 then
+			due = true
 		end
+		rebirths = new
 	end)
 	local hp = (localPlayer:GetAttribute("Hp") :: number?) or 0
 	localPlayer:GetAttributeChangedSignal("Hp"):Connect(function()

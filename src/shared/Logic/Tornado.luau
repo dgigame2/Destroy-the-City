@@ -246,6 +246,11 @@ function Tornado.skipPlan(
 	return { Kind = "None" }
 end
 
+-- SKIP REBIRTH (Robux): no último nível deste rebirth, e só se ainda existe outro.
+function Tornado.canSkipRebirth(cfg: Config, level: number, rebirths: number): boolean
+	return rebirths < Tornado.maxRebirths(cfg) and level >= Tornado.maxLevel(cfg, rebirths)
+end
+
 -- O SKIP LVL aparece? Em todo nível; no máximo do rebirth, só enquanto encher a barra libera o REBIRTH.
 function Tornado.skipOffered(cfg: Config, level: number, xp: number, rebirths: number): boolean
 	local plan = Tornado.skipPlan(cfg, level, xp, rebirths)

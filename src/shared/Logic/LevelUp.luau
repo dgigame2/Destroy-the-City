@@ -78,15 +78,14 @@ function LevelUp.pullGains(
 	burst: { CitySeconds: number, Reach: number, ReachExtra: number },
 	from: number,
 	to: number,
-	rebirths: number,
-	wide: number? -- PvpConfig.Pull.WideReach: o alcance na cidade
+	rebirths: number
 ): { Gain }
 	local list: { Gain } = {}
 	local function damage(level: number): number
 		return Tornado.dps(cfg, level, rebirths) * burst.CitySeconds
 	end
 	local function reach(level: number): number
-		return (Tornado.radius(cfg, level) * burst.Reach + burst.ReachExtra) * (wide or 1)
+		return Tornado.radius(cfg, level) * burst.Reach + burst.ReachExtra
 	end
 	gain(list, "DAMAGE", damage(from), damage(to), "")
 	gain(list, "REACH", reach(from), reach(to), "")
@@ -131,8 +130,10 @@ end
 
 -- Maior forma já alcançada (índice em cfg.Forms), SALVA e só sobe. Save antigo (sem o campo) = forma atual do nível:
 -- nada vira "novo" para quem já jogou. Valor lixo = forma atual; nunca abaixo da forma atual nem acima da última.
-function LevelUp.bestForm(cfg: Tornado.Config, saved: any, level: number): number
-	local current = Tornado.form(cfg, level)
+-- Quem já fez rebirth chegou ao nível máximo do rebirth anterior: essas formas também já foram vistas.
+function LevelUp.bestForm(cfg: Tornado.Config, saved: any, level: number, rebirths: number): number
+	local reached = if rebirths > 0 then math.max(level, Tornado.tierLevel(cfg, rebirths - 1)) else level
+	local current = Tornado.form(cfg, reached)
 	local n = tonumber(saved)
 	if n == nil or n ~= n then
 		return current

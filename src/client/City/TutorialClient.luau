@@ -403,7 +403,7 @@ local function run(player: Player, playerGui: Instance)
 	outline.FillTransparency = 0.5
 	outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 
-	local edgeGui = screenGui(playerGui, "TutorialEdge", 6, Enum.ScreenInsets.None)
+	local edgeGui = screenGui(playerGui, "TutorialEdge", 6, Enum.ScreenInsets.DeviceSafeInsets)
 	local edge = Instance.new("Frame")
 	edge.BackgroundTransparency = 1
 	edge.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -942,7 +942,6 @@ local function run(player: Player, playerGui: Instance)
 		end
 
 		GroupMenu.tick(
-			still,
 			done
 				and playing
 				and not busy

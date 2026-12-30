@@ -46,6 +46,7 @@ type State = {
 	NextNotice: number,
 	ChargeAt: number?, -- hora do servidor em que a carga começou (nil = não está segurando)
 	PullImmuneUntil: number, -- não pode ser puxado de novo até esta hora
+	ObjectHits: { [Player]: number }, -- por vítima: quando os objetos deste jogador podem feri-la de novo
 	Loaded: boolean, -- false = ainda carregando a cidade (parado): protegido, e o escudo de Spawn não começou
 }
 
@@ -140,7 +141,8 @@ local function inSafeZone(player: Player): boolean
 end
 
 -- Ponto único de dano e empurrão entre jogadores (damage e knock): safe zone, tutorial e diferença de nível.
-local function canFight(victim: Player, attacker: Player): boolean
+-- quiet = golpe que o jogador não mirou (objeto): sem aviso na tela dele.
+local function canFight(victim: Player, attacker: Player, quiet: boolean?): boolean
 	if Tornadoes.isBot(victim) and Tornadoes.isBot(attacker) then
 		return false -- bots não brigam entre si
 	end
@@ -150,7 +152,7 @@ local function canFight(victim: Player, attacker: Player): boolean
 	local learning =
 		Pvp.learning(attacker:GetAttribute("TutorialDone") :: boolean?, victim:GetAttribute("TutorialDone") :: boolean?)
 	if learning then
-		if learning == "victim" then
+		if learning == "victim" and not quiet then
 			notice(attacker, "That player is still learning!")
 		end
 		return false
@@ -160,6 +162,9 @@ local function canFight(victim: Player, attacker: Player): boolean
 	local rebirthsV = (victim:GetAttribute("Rebirths") :: number?) or 0
 	if Pvp.canFight(pcfg, levelOf(attacker), levelOf(victim), fightUntil - now(), rebirthsA, rebirthsV) then
 		return true
+	end
+	if quiet then
+		return false
 	end
 	-- só o motivo que barrou (o cliente pinta pelo começo do texto: InterfaceController)
 	local gap = if math.abs(rebirthsA - rebirthsV) > pcfg.RebirthGap
@@ -233,7 +238,7 @@ local function kill(victim: Player, killer: Player)
 	if not Tornadoes.isBot(killer) then
 		Remotes.event(Remotes.Names.Events.Killed):FireClient(killer, victimName, boost)
 	end
-	Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killerName, victimName)
+	Remotes.event(Remotes.Names.Events.KillFeed):FireAllClients(killerName, victimName, killerId, victimId)
 	local character = Tornadoes.character(victim)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -242,7 +247,7 @@ local function kill(victim: Player, killer: Player)
 end
 
 -- Dano de PvP. Recusa se alguém está morto, se a vítima tem escudo ou se quem ataca está evoluindo.
-local function damage(victim: Player, attacker: Player, amount: number)
+local function damage(victim: Player, attacker: Player, amount: number, quiet: boolean?)
 	-- protegido (nascer/recompor/EVOLVE) nem leva nem dá dano em jogador; a cidade continua destrutível
 	if
 		victim == attacker
@@ -254,7 +259,7 @@ local function damage(victim: Player, attacker: Player, amount: number)
 	then
 		return
 	end
-	if not canFight(victim, attacker) then
+	if not canFight(victim, attacker, quiet) then
 		return
 	end
 	local fightUntil = now() + pcfg.FightSeconds
@@ -267,6 +272,26 @@ local function damage(victim: Player, attacker: Player, amount: number)
 		kill(victim, attacker)
 	else
 		victim:SetAttribute("Hp", hp)
+	end
+end
+
+-- Um objeto de `player` bateu no círculo (WindService): fere os outros tornados que ele toca. O golpe num prédio só vem
+-- com raio 1: aqui vale pelo menos o raio do próprio tornado.
+function PvpService.objectHit(player: Player, x: number, z: number, radius: number)
+	local state = states[player]
+	if state == nil then
+		return
+	end
+	local t, own = now(), Tornado.radius(tcfg, levelOf(player))
+	for _, other in Tornadoes.list() do
+		local root = if other ~= player then rootOf(other) else nil
+		if root and t >= (state.ObjectHits[other] or 0) then
+			local reach = math.max(radius, own) + Tornado.radius(tcfg, levelOf(other))
+			if (root.Position.X - x) ^ 2 + (root.Position.Z - z) ^ 2 <= reach * reach then
+				state.ObjectHits[other] = t + pcfg.ObjectHit.Every
+				damage(other, player, pcfg.ObjectHit.HpShare * Pvp.maxHp(pcfg, levelOf(player)), true)
+			end
+		end
 	end
 end
 
@@ -347,7 +372,7 @@ end
 local function hitAround(player: Player, pos: Vector3, charge: number, hpShare: number, seconds: number, orbs: number)
 	local level = levelOf(player)
 	local radius = Tornado.radius(tcfg, level)
-	local reach = Pvp.pullReach(pcfg, radius, charge, true)
+	local reach = Pvp.pullReach(pcfg, radius, charge)
 	for _, other in Tornadoes.list() do
 		local r = if other ~= player then rootOf(other) else nil
 		if
@@ -439,7 +464,7 @@ local function explode(player: Player, charge: number)
 	local pos = root.Position
 	hitAround(player, pos, charge, pcfg.Burst.HpShare, pcfg.Burst.CitySeconds, pcfg.Pull.Orbs)
 	if ((player:GetAttribute("WindBlast") :: number?) or 0) > 0 then -- Sorveteria: a explosão solta bolas de sorvete
-		local half = Pvp.pullReach(pcfg, Tornado.radius(tcfg, levelOf(player)), charge, true) * 0.5
+		local half = Pvp.pullReach(pcfg, Tornado.radius(tcfg, levelOf(player)), charge) * 0.5
 		Remotes.unreliable(Remotes.Names.Unreliable.WindFx)
 			:FireAllClients(player.UserId, "IceCreamStand", pos.X, pos.Z, half)
 	end
@@ -491,6 +516,7 @@ local function newState(loaded: boolean): State
 		NextNotice = 0,
 		ChargeAt = nil,
 		PullImmuneUntil = 0,
+		ObjectHits = setmetatable({}, { __mode = "k" }) :: any,
 		Loaded = loaded,
 	}
 end

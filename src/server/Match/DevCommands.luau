@@ -133,8 +133,8 @@ add("rebirths", function(player, arg)
 end)
 
 add("group", function(player)
-	player:SetAttribute("GroupXp", 1)
-	return "Stand still to see the group pop-up"
+	player:SetAttribute("GroupMember", not player:GetAttribute("GroupMember")) -- fora: parado, vê o pop-up; dentro: AUTO SKILL
+	return `Group member: {player:GetAttribute("GroupMember")}`
 end)
 
 add("restricted", function(player)

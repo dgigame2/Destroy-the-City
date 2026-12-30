@@ -324,10 +324,10 @@ function StarterHud.init()
 		stack(true)
 		local base = Vector2.new(holder.Size.X.Offset, holder.Size.Y.Offset)
 		local ideal =
-			Style.compact(math.clamp(Style.hudScale(gui) * look.Grow, look.MinScale, look.MaxScale), look.MinScale)
+			Style.hud(math.clamp(Style.hudScale(gui) * look.Grow, look.MinScale, look.MaxScale), look.MinScale)
 		local floor = look.MinScale
-		-- o STARTER segue o SKIP, mas com o corte geral (20%), não o do SKIP (30%)
-		local skipBack = UiConfig.Shrink.General / UiConfig.Shrink.Shop
+		-- o STARTER segue o SKIP, mas com o corte do HUD, não o do SKIP
+		local skipBack = UiConfig.Shrink.Hud / UiConfig.Shrink.Shop
 		-- PC: a escala vem do painel de XP (atributo publicado pelo SKIP LVL)
 		local skip = playerGui:FindFirstChild("TornadoHud")
 		skip = skip and skip:FindFirstChild("SkipEvolveBox")

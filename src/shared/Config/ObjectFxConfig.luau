@@ -7,6 +7,7 @@ return table.freeze({
 	Strikes = table.freeze({
 		Plane = { Lead = 1.65, Gap = 0.35 },
 		OilTank = { Lead = 0.6, Gap = 0.12 },
+		Barrel = { Lead = 0.7, Gap = 0.18, Stops = 1 },
 		BankVault = { Lead = 0.85, Gap = 0.3 },
 		Crane = { Lead = 1.6, Gap = 1.05, Stops = 3, Across = true },
 		CargoShip = { Lead = 1.7, Gap = 0.5, Across = true },
@@ -69,4 +70,6 @@ return table.freeze({
 		Blast = 0.5, -- raio da explosão, em aviões
 	}),
 	Tank = table.freeze({ Size = 1.2, MinSize = 8, Blast = 1.5, MinBlast = 12, Arc = 1 }),
+	-- sai da órbita pegando fogo, sobe à vista e explode na construção
+	Barrel = table.freeze({ Size = 0.6, MinSize = 5, Blast = 0.6, MinBlast = 7, Arc = 1.8, Fire = 0.6 }),
 })

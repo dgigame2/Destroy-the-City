@@ -64,7 +64,7 @@ return table.freeze({
 	PullLevel = 1, -- 27/12: o PULL vem antes da skill
 	-- sem usar o PULL por Every segundos: um texto aparece por Seconds, até Uses usos nesta sessão (só antes do 1º rebirth)
 	PullRemind = table.freeze({ Every = 45, Seconds = 7, Uses = 3 }),
-	PullReach = 2.5, -- a dica do PULL só começa com um alvo quebrável a até tantos raios (ele alcança isso)
+	PullReach = 1.6, -- a dica do PULL só começa com um alvo quebrável a até tantos raios (ele alcança isso)
 	HitSeconds = 1.5, -- construção perto levando dano há até tantos segundos = o jogador está quebrando algo
 	SkillContactSeconds = 1,
 	-- dica quando parado: segundos sem mover nem destruir, e até que nível ela aparece

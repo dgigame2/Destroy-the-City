@@ -62,13 +62,9 @@ return function(t)
 		end
 	end)
 
-	t.test("gear hint says what a star does: real bonus now and after", function()
-		local text = ObjectDisplay.gearText(Wind.find(Config, "Car") :: any, 1, 10, 1)
-		t.equal(
-			text,
-			"Gears make objects stronger. 10 Gears = +1 star on Car: "
-				.. "+6% Speed · CAR THROW: 1 target / 12s becomes +8% Speed · CAR THROW: 1 target / 11s."
-		)
+	t.test("gear hint says what Gears do and the price", function()
+		local text = ObjectDisplay.gearText(Wind.find(Config, "Car") :: any, 10)
+		t.equal(text, "Gears make objects stronger. 10 Gears = +1 star on Car.")
 	end)
 
 	t.test("rebirth rewards do not apply on reload or skipped transitions", function()

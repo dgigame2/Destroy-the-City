@@ -189,7 +189,8 @@ local function keybinds(pane: ScrollingFrame)
 	for index, action in Settings.Actions do
 		local info = (KEY_ROWS :: any)[action]
 		local card = Menu.block(pane, "windowSettingsTile", 6, 6 + (index - 1) * 72, PW, 64, 14)
-		WindowFx.card(card, index, Menu.icon(card, info[2], 32, 32, 46))
+		Menu.icon(card, info[2], 32, 32, 46)
+		WindowFx.card(card, index)
 		Menu.label(card, 66, 32, info[1], 16, "l")
 		local button = Menu.button(card, "gray", PW - 190, 7, 176, 50, 12, function()
 			capture(action)

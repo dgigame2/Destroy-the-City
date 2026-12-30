@@ -357,6 +357,45 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 			end)
 		end
 	end,
+	-- sai da órbita em chamas, um barril em cada alvo
+	Barrel = function(c, targets)
+		local cfg, strike = Config.Barrel, Config.Strikes.Barrel
+		local size = math.max(c.Tornado * cfg.Size, cfg.MinSize)
+		local home = if c.Home then c.Home().Position else c.From + Vector3.new(0, c.Tornado * 1.5, 0)
+		if c.Away then
+			c.Away(strike.Lead + (#targets - 1) * strike.Gap)
+		end
+		for i, target in targets do
+			task.delay((i - 1) * strike.Gap, function()
+				local dir = Kit.flat(target - home)
+				local look = CFrame.fromMatrix(Vector3.zero, dir, Vector3.yAxis, dir:Cross(Vector3.yAxis))
+				local model = Kit.takeModel("Barrel", c.Build)
+				Kit.sized(model, size)
+				local function frame(age: number): CFrame
+					local a = math.min(age / strike.Lead, 1)
+					local position = home:Lerp(target, a) + Vector3.new(0, math.sin(a * math.pi) * size * cfg.Arc, 0)
+					return CFrame.new(position) * look * CFrame.Angles(0, 0, -a * math.pi * 4)
+				end
+				model:PivotTo(frame(0))
+				model.Parent = c.Folder
+				Kit.stream(c.Folder, "Fire", strike.Lead, 28, frame, {
+					Size = size * cfg.Fire,
+					Grow = 1.6,
+					Life = NumberRange.new(0.3, 0.45),
+					Front = size,
+				})
+				Kit.run(strike.Lead, function(age)
+					model:PivotTo(frame(age))
+				end, function()
+					Kit.giveModel("Barrel", model)
+					local blast = math.max(c.Tornado * cfg.Blast, cfg.MinBlast)
+					Kit.explode(c.Folder, target, blast, TANK)
+					local floor = c.From.Y - TornadoConfig.RootToGround
+					Kit.ring(c.Folder, Vector3.new(target.X, floor + 0.4, target.Z), blast * 1.8, 0.5, hex("ffb03a"))
+				end)
+			end)
+		end
+	end,
 	-- um tanque arremessado em cada alvo
 	OilTank = function(c, targets)
 		local cfg, strike = Config.Tank, Config.Strikes.OilTank
@@ -1338,7 +1377,6 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 		local aim = Kit.curve(aimPath)
 		local yaw = yawTo(s, first, s.Ground[1])
 		local bones: { Bone }? = nil
-		local fitted = 0
 		away(s, stop + 0.85)
 		local actor = perform(s, "BabyDragon", {
 			{ 0, s.Home, Vector3.zero, s.Small },
@@ -1356,10 +1394,6 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 			if bones then
 				local from = start - DragonMotion.Breath.Fire
 				local breath = math.clamp((age - from + 0.12) / 0.14, 0, 1) * math.clamp((stop + 0.5 - age) / 0.2, 0, 1)
-				if rig.Scale.X ~= fitted then
-					fitted = rig.Scale.X
-					DragonPose.fit(bones, fitted)
-				end
 				DragonPose.apply(
 					bones,
 					rig.Scale.X,

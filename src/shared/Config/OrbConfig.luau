@@ -67,7 +67,7 @@ return table.freeze({
 		W = 252,
 		H = 44,
 		Alpha = 0.4, -- transparência do fundo escuro
-		Scale = 1.2, -- PC: x escala do HUD
+		Scale = 0.84, -- PC: x escala do HUD
 		MinScale = 0.7,
 		TouchFit = 0.62, -- celular
 		Gap = 10, -- até a barra de XP ou o EVOLVE

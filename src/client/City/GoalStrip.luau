@@ -1,7 +1,7 @@
 --!strict
 -- Meta do momento, em cima da faixa da orb (OrbStrip). Até o 1º rebirth: a meta única que o servidor manda (atributo
--- "Retention", campo Chain) e paga sozinho. Depois: uma das quests rotativas por vez; quando qualquer uma enche, ela
--- aparece aqui e é coletada sozinha. No último nível antes do rebirth, o que ele dá.
+-- "Retention", campo Chain) e paga sozinho. Depois: a quest da vez, só uma conta; quando enche, é coletada
+-- sozinha e entra a próxima. No último nível antes do rebirth, o que ele dá.
 -- Não clica. Medidas em UiConfig.GoalStrip; o efeito da coleta é o QuestFx.
 
 local GuiService = game:GetService("GuiService")
@@ -107,28 +107,13 @@ local function questView(goal: RewardsData.Goal): View
 	}
 end
 
--- Depois do 1º rebirth: a quest completa (e o índice dela, para coletar); sem nenhuma, segue a que já estava na tela;
--- senão, a mais perto de acabar.
-local function pickQuest(current: string?): (View?, number?)
-	if number("Rebirths", 0) == 0 then
+-- Depois do 1º rebirth: a quest da vez (o servidor escolhe) e, se já encheu, o índice dela para coletar.
+local function pickQuest(): (View?, number?)
+	local goal = if number("Rebirths", 0) > 0 then RewardsData.snapshot().Goals[1] else nil
+	if goal == nil then
 		return nil, nil
 	end
-	local best: View?, most = nil, -1
-	for _, goal in RewardsData.snapshot().Goals do
-		if goal.Claimed then
-			continue
-		end
-		local view = questView(goal)
-		if Rewards.goalDone(goal) then
-			return view, goal.Index
-		end
-		-- a de tempo fica por último: anda sozinha e não diz o que fazer
-		local rank = if goal.Kind == "Minutes" then 0 elseif view.Id == current then 2 else goal.Progress / goal.Target
-		if rank > most then
-			best, most = view, rank
-		end
-	end
-	return best, nil
+	return questView(goal), if Rewards.goalDone(goal) then goal.Index else nil
 end
 
 -- Devolve quem atualiza: update(livre) -> a meta está à vista?
@@ -169,7 +154,6 @@ function GoalStrip.new(parent: GuiObject): (boolean) -> boolean
 
 	local burst = QuestFx.new()
 	local shown: View? = nil
-	local quest: string? = nil -- a quest que o jogador está seguindo (volta depois da coleta de outra)
 	local doneUntil = 0
 	local nextClaim = 0 -- um pedido por vez; o recusado espera também
 
@@ -205,12 +189,9 @@ function GoalStrip.new(parent: GuiObject): (boolean) -> boolean
 
 	return function(free: boolean): boolean
 		local now = os.clock()
-		local questNow, ready = pickQuest(quest)
+		local questNow, ready = pickQuest()
 		local goal = goalView()
 		local view = (if ready then questNow else nil) or rebirthView() or goal or questNow
-		if questNow and not ready then
-			quest = questNow.Id
-		end
 		local before = shown
 		-- meta de antes do rebirth que saiu da vez: o servidor já pagou
 		local passed = before ~= nil

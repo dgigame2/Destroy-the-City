@@ -11,12 +11,14 @@ local UiPalette = require(Shared.Config.UiPalette)
 local IndexLayout = require(Shared.Logic.IndexLayout)
 local ObjectDisplay = require(Shared.Logic.ObjectDisplay)
 local Menu = require(script.Parent.Menu)
+local MenuFx = require(script.Parent.MenuFx)
 local NativeText = require(script.Parent.NativeText)
+local OfferStage = require(script.Parent.OfferStage)
 local WindowFx = require(script.Parent.WindowFx)
 
 export type Grid = {
 	Resize: (number, number) -> (),
-	Update: ({ [string]: any }, { string }) -> (),
+	Update: ({ [string]: any }, { string }, { [string]: boolean }?) -> (),
 	Select: (string) -> (), -- só marca e mostra a página dele; não chama onPick
 }
 
@@ -37,6 +39,7 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 	local selected, page = 1, 1
 	local perPage = 1
 	local rings: { [number]: UIStroke } = {}
+	local ready: { [string]: boolean } = {} -- os Gears já pagam a melhoria
 	local scroller: ScrollingFrame? = nil
 	local scrollY = 0
 
@@ -102,14 +105,22 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 				break
 			end
 			local theme = (IndexConfig.Rarity :: any)[object.Rarity] or "gray"
-			local tile = Menu.button(holder, theme, cell.X, cell.Y, cell.W, cell.H, c.Radius, function()
+			local function pick()
 				selected = i
 				mark()
 				onPick(object.Id)
-			end)
+			end
+			local tile = if c.Clean
+				then Menu.clean(holder, cell.X, cell.Y, cell.W, cell.H, c.Radius, pick)
+				else Menu.button(holder, theme, cell.X, cell.Y, cell.W, cell.H, c.Radius, pick)
+			if c.Clean then
+				tile.BackgroundColor3 = rgb((WindConfig.RarityColor :: any)[object.Rarity] or IndexConfig.Select)
+				tile.BackgroundTransparency = c.Clean
+			end
 			tile.Name = object.Id
 			local size = math.min(cell.W, cell.H) - c.IconPad
-			local icon = Menu.icon(tile, object.Icon, cell.W / 2, Menu.mid(cell.H), size)
+			local icon =
+				Menu.icon(tile, object.Icon, cell.W / 2, if c.Clean then cell.H / 2 else Menu.mid(cell.H), size)
 			if owned[object.Id] == nil then
 				icon.ImageColor3 = rgb(IndexConfig.Silhouette)
 				if not progress then -- janela OBJECTS: o que falta fica apagado, o que você tem se destaca
@@ -124,7 +135,8 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 					round.Parent = shade
 				end
 			end
-			WindowFx.card(tile, slot, if owned[object.Id] ~= nil then icon else nil)
+			WindowFx.card(tile, slot)
+			MenuFx.upgrade(tile, ready[object.Id] == true, 24)
 			local ring = Instance.new("Frame")
 			ring.Name = "Ring"
 			ring.BackgroundTransparency = 1
@@ -147,12 +159,12 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 		if pages > 1 then
 			for _, dir in { -1, 1 } do
 				local x = if dir < 0 then 0 else width - nav.H
-				local arrow = Menu.button(parent, "cyan", x, nav.Y, nav.H, nav.H, c.Radius, function()
+				local arrow = OfferStage.arrow(parent, x + nav.H / 2, nav.Y + nav.H / 2, dir < 0)
+				arrow.Size = UDim2.fromOffset(nav.H, nav.H)
+				arrow.Activated:Connect(function()
 					page = (page - 1 + dir) % pages + 1
 					draw()
 				end)
-				arrow.Name = if dir < 0 then "Previous" else "Next"
-				Menu.label(arrow, nav.H / 2, Menu.mid(nav.H), if dir < 0 then "<" else ">", 20)
 			end
 		end
 		local textW = width - (if pages > 1 then 2 * nav.H else 0)
@@ -191,13 +203,13 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 			draw()
 			reveal()
 		end,
-		Update = function(nowOwned: { [string]: any }, nowEquipped: { string })
+		Update = function(nowOwned: { [string]: any }, nowEquipped: { string }, nowReady: { [string]: boolean }?)
 			local key = table.concat(nowEquipped, ",")
 			for _, object in objects do
-				key ..= if nowOwned[object.Id] ~= nil then "1" else "0"
+				key ..= if nowReady and nowReady[object.Id] then "2" elseif nowOwned[object.Id] ~= nil then "1" else "0"
 			end
 			if key ~= state then
-				state, owned, equipped = key, nowOwned, nowEquipped
+				state, owned, equipped, ready = key, nowOwned, nowEquipped, nowReady or {}
 				draw()
 			end
 		end,

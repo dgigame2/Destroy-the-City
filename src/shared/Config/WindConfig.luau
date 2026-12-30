@@ -252,7 +252,8 @@ local objects: { Object } = {
 		Drop = 0.0015,
 		Color = { 200, 90, 30 },
 		Text = "Explodes buildings",
-		Buffs = { { Kind = "Burst", EveryFrom = 8, EveryTo = 5, Seconds = 2, Radius = 1.4 } },
+		-- 30/12: era 8 a 4 destruições, 2 s de dano e raio 2.2; no nível alto explodia sem parar
+		Buffs = { { Kind = "Burst", EveryFrom = 20, EveryTo = 12, Seconds = 1, Radius = 0.6 } },
 	},
 	{
 		Id = "Hydrant",
@@ -595,7 +596,7 @@ local objects: { Object } = {
 		Unlock = 9,
 		Color = { 150, 170, 200 },
 		Text = "Q: strafing run",
-		Buffs = { { Kind = "Skill", TargetsFrom = 2, TargetsTo = 4, Seconds = 4 } },
+		Buffs = { { Kind = "Skill", TargetsFrom = 2, TargetsTo = 6, Seconds = 4 } },
 	},
 	{
 		Id = "Rocket",
@@ -837,6 +838,13 @@ return table.freeze({
 		SubY = 78, -- começo do texto do efeito (vai até os botões)
 		ButtonH = 54,
 		StarW = 0.42, -- parte da largura do botão +1 estrela
+		-- estrela de hoje, seta e próxima estrela, com os ganhos à direita (embaixo dos tópicos)
+		NextStar = 46,
+		NextArrow = 34,
+		NextGap = 8,
+		-- celular: falta altura, então os tópicos ficam à esquerda e a próxima estrela à direita
+		Compact = table.freeze({ SubY = 67, Topics = 0.4, NextStar = 30, NextArrow = 18, NextGap = 4 }),
+		NextShare = { 0.42, 0.6 }, -- parte da altura do texto: menor e maior
 	}),
 	-- Objetos no Vento só abrem depois deste rebirth (28/11: no ciclo 0 só caem props, que não dão Scrap).
 	-- Antes disso: nada cai, sem Scrap, não compra nem equipa (botão OBJECTS aparece travado).
@@ -845,6 +853,10 @@ return table.freeze({
 	-- sempre traz Id, o objeto dela que tem skill (G): ensina a caixa e a skill juntas. Quem não pode abrir caixa recebe
 	-- o objeto direto. UnlockRebirths ficou só para quem chega com rebirth.
 	Gift = table.freeze({ Id = "Car", Level = 5 }),
+	UpgradeStrike = 3, -- s entre melhorar com Gears e o objeto automático atacar
+	-- 30/12: golpe de objeto procura primeiro fora do funil (Clear x raio) e, nos automáticos, na frente de quem anda
+	-- (MinDot = cosseno da meia abertura). Range = alcance mínimo da procura, em raios.
+	Aim = table.freeze({ Clear = 1.15, MinDot = 0.5, Range = 3.5 }),
 	SkillExtra = 12, -- studs somados ao alcance da skill do objeto (tornado pequeno)
 	GuaranteeAt = 25, -- 1ª cópia garantida nesta destruição do objeto (28/11: era 10, drops caíram pela metade)
 	-- Caminho por mérito (etapa 04): objeto "Crate" (só caixa) liberado pelo rebirth vira 1ª cópia sem sorte e sem compra
@@ -876,9 +888,11 @@ return table.freeze({
 		Legendary = table.freeze({ 3, 6, 10, 15 }), -- 34
 		Mythic = table.freeze({ 4, 8, 12, 20 }), -- 44
 	}),
-	-- Cópia que já estava no 5★: caixa de Scrap devolve este % do preço de UMA caixa (arredondado para baixo).
+	-- Scrap de volta por cópia repetida (arredondado para baixo).
 	-- Fontes grátis (cidade, mérito, login, evento) devolvem 0; Robux paga em Grants.compensate.
-	CopyScrapPercent = 5,
+	-- 30/12: cópia repetida de caixa devolve esta parte do valor do objeto (preço da caixa / nº de objetos dela), na ordem
+	-- dos Items: o mais comum, o do meio, o mais raro. A peça ou estrela continua vindo junto.
+	CopyScrapShares = table.freeze({ 0.35, 0.5, 0.75 }),
 	MaxStars = 5,
 	FreeSlots = 1,
 	MaxSlots = 3,
@@ -889,6 +903,7 @@ return table.freeze({
 	-- derrubada (classe 1+). GearCost[n] = preço para ir de n★ para n+1★. A CALIBRAR.
 	-- Rebirths que dão de graça UMA caixa nova (a que eles abrem). 28/12: só os sem outro destaque; {} desliga.
 	RebirthCrates = table.freeze({ 2, 4, 6, 8, 9 }),
+	RebirthCrateDelay = 2.5, -- segundos depois do rebirth até ela abrir sozinha na tela
 	GearsUnlock = 1, -- 28/12: era 2
 	GearsPerRebirth = 5,
 	GearsStep = 10,
@@ -932,7 +947,7 @@ return table.freeze({
 		Chest = "rbxassetid://76056583989055",
 		Row = "rbxassetid://107914993815834",
 		Buy = "rbxassetid://79811476843352",
-		RobuxBuy = "rbxassetid://98626308365499", -- arte verde que a UI já usa; só para compra paga disponível
+		RobuxBuy = "rbxassetid://98626308365499", -- arte verde que a UI já usa; compra paga disponível e caixa grátis
 		Equip = "rbxassetid://81914966759449",
 		Unequip = "rbxassetid://134218244481909",
 		Locked = "rbxassetid://97067207134096",
@@ -949,6 +964,17 @@ return table.freeze({
 		-- moedas no canto superior direito (assets/ui/currency, enviada em 28/11)
 		GearIcon = "rbxassetid://132798056821548",
 		ScrapIcon = "rbxassetid://80162327673981", -- igual a MonetizationConfig.Icons.ScrapSmall
+	}),
+	-- cor de cada buff no texto dos objetos (ObjectDisplay): a mesma em todos. Skill = tecla G ou Q; Auto = ataca sozinho
+	BuffColor = table.freeze({
+		Speed = table.freeze({ 90, 225, 255 }),
+		Xp = table.freeze({ 255, 230, 80 }),
+		Hp = table.freeze({ 255, 115, 115 }),
+		Heal = table.freeze({ 130, 255, 130 }),
+		Blast = table.freeze({ 255, 150, 215 }),
+		Scrap = table.freeze({ 215, 225, 240 }),
+		Skill = table.freeze({ 205, 140, 255 }),
+		Auto = table.freeze({ 255, 170, 70 }),
 	}),
 	RarityColor = table.freeze({
 		Common = table.freeze({ 235, 235, 240 }),

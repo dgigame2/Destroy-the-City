@@ -51,24 +51,28 @@ local function isOn(): boolean
 	return type(speed) == "number" and speed > 0
 end
 
-function SprintButton.init()
-	local playerGui = localPlayer:WaitForChild("PlayerGui")
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "SprintHud"
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 0 -- mesma faixa do PvpHud (HUD < menus)
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = playerGui
+local height = math.max(cfg.H, UiConfig.MinTouch)
+local mid = (height - Style.Depth) / 2 -- centro da face do bloco (a faixa de baixo não conta)
+local textX = 8 + cfg.Icon + 4
+local switchW = cfg.Switch.W
 
+export type Face = {
+	Root: Frame,
+	Icon: ImageLabel,
+	Title: TextLabel,
+	Track: Frame,
+	Click: TextButton,
+	Set: (on: boolean) -> (),
+}
+
+-- O desenho do botão (ícone, nome e interruptor). O AUTO SKILL usa o mesmo, para os dois serem iguais.
+function SprintButton.face(parent: Instance, name: string, iconId: string, text: string): Face
 	local root = Instance.new("Frame")
-	root.Name = "Sprint"
+	root.Name = name
 	root.BackgroundTransparency = 1
 	root.AnchorPoint = Vector2.new(1, 1)
-	local height = math.max(cfg.H, UiConfig.MinTouch)
-	local mid = (height - Style.Depth) / 2 -- centro da face do bloco (a faixa de baixo não conta)
 	root.Size = UDim2.fromOffset(cfg.W, height)
-	root.Parent = gui
+	root.Parent = parent
 
 	Style.flat(root) -- cartão liso, sem studs (26/12); a cor e a bolinha já dizem se está ligado
 	-- dois blocos empilhados (ligado = ciano; desligado = azul-acinzentado): trocar Visible evita repintar o mesmo Frame
@@ -77,14 +81,12 @@ function SprintButton.init()
 	local onBlock = Style.block("On", "cyan", UDim2.fromScale(1, 1), 1, 14, false)
 	onBlock.Parent = root
 
-	local icon = Style.art("Icon", MonetizationConfig.Icons.TurboWind, UDim2.fromOffset(cfg.Icon, cfg.Icon), 3)
+	local icon = Style.art("Icon", iconId, UDim2.fromOffset(cfg.Icon, cfg.Icon), 3)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
 	icon.Position = UDim2.fromOffset(8, mid)
 	icon.Parent = root
 
-	local textX = 8 + cfg.Icon + 4
-	local switchW = cfg.Switch.W
-	local title = Style.heavy("Title", "SPRINT", cfg.TextSize)
+	local title = Style.heavy("Title", text, cfg.TextSize)
 	title.AnchorPoint = Vector2.new(0, 0.5)
 	title.Position = UDim2.fromOffset(textX, mid)
 	title.Size = UDim2.fromOffset(cfg.W - textX - switchW - 14, cfg.TextSize + 6)
@@ -128,6 +130,37 @@ function SprintButton.init()
 	click.ZIndex = 6
 	click.Parent = root
 	Motion.button(click, root)
+
+	local first = true
+	local function set(on: boolean)
+		onBlock.Visible = on
+		offBlock.Visible = not on
+		track.BackgroundColor3 = rgb(if on then cfg.OnTrack else cfg.OffTrack)
+		local x = if on then switchW - cfg.Switch.Knob - inset else inset
+		local goal = UDim2.fromOffset(x, cfg.Switch.H / 2)
+		if first or GuiService.ReducedMotionEnabled then
+			knob.Position = goal
+		else
+			TweenService:Create(knob, TweenInfo.new(cfg.SlideTime, Enum.EasingStyle.Quad), { Position = goal }):Play()
+		end
+		first = false
+		icon.ImageColor3 = if on then Color3.new(1, 1, 1) else rgb(cfg.OffIcon)
+	end
+	return { Root = root, Icon = icon, Title = title, Track = track, Click = click, Set = set }
+end
+
+function SprintButton.init()
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SprintHud"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 0 -- mesma faixa do PvpHud (HUD < menus)
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = playerGui
+
+	local face = SprintButton.face(gui, "Sprint", MonetizationConfig.Icons.TurboWind, "SPRINT")
+	local root, icon, title, track, click = face.Root, face.Icon, face.Title, face.Track, face.Click
 
 	-- SPRINT grátis: tempo no lugar do nome e barra redonda embaixo
 	local bar = Instance.new("Frame")
@@ -211,24 +244,12 @@ function SprintButton.init()
 		end
 	end
 
-	local first = true
 	local function refresh()
 		local left = if owned() then nil else trialLeft()
 		drawTrial(left)
 		local have = owned() or left ~= nil
 		local on = have and isOn()
-		onBlock.Visible = on
-		offBlock.Visible = not on
-		track.BackgroundColor3 = rgb(if on then cfg.OnTrack else cfg.OffTrack)
-		local x = if on then switchW - cfg.Switch.Knob - inset else inset
-		local goal = UDim2.fromOffset(x, cfg.Switch.H / 2)
-		if first or GuiService.ReducedMotionEnabled then
-			knob.Position = goal
-		else
-			TweenService:Create(knob, TweenInfo.new(cfg.SlideTime, Enum.EasingStyle.Quad), { Position = goal }):Play()
-		end
-		first = false
-		icon.ImageColor3 = if on then Color3.new(1, 1, 1) else rgb(cfg.OffIcon)
+		face.Set(on)
 		root.Visible = left ~= nil
 			or (
 				localPlayer:GetAttribute("TutorialDone") == true

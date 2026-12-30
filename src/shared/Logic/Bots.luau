@@ -11,17 +11,20 @@ function Bots.count(cfg: any, players: number): number
 	return if players <= 0 then 0 else math.clamp(cfg.Rivals - (players - 1), 0, #cfg.Roles)
 end
 
--- roll 0..1: metade das vezes um nível a mais de diferença.
-function Bots.level(cfg: any, role: Role, playerLevel: number, roll: number): number
-	return math.max(1, playerLevel + cfg.Offset[role] + (if roll >= 0.5 then cfg.Spread[role] else 0))
+-- top = trava de segurança dos níveis infinitos (TornadoConfig.Infinite.MaxLevel).
+function Bots.level(cfg: any, role: Role, playerLevel: number, top: number): number
+	local level = if role == "Strong" then cfg.StrongFrom + playerLevel - 1 else playerLevel + cfg.Offset[role]
+	return math.clamp(level, 1, top)
 end
 
 -- Nível para o qual o bot vai agora, sem sair do lugar: sobe um por vez; se o jogador voltou (rebirth), desce de uma vez.
 function Bots.follow(level: number, wanted: number): number
-	if math.abs(level - wanted) <= 1 then
-		return level
-	end
 	return if wanted > level then level + 1 else wanted
+end
+
+-- Segundos até o próximo bot mudar de nível. behind = níveis de atraso do mais atrasado: quanto mais, menos espera. roll 0..1.
+function Bots.growWait(cfg: any, behind: number, roll: number): number
+	return (cfg.Grow.Min + (cfg.Grow.Max - cfg.Grow.Min) * roll) / math.max(behind, 1)
 end
 
 -- Pode ser caçado sem ter batido no bot? stillFor = segundos sem andar nem usar o PULL.

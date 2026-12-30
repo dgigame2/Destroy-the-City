@@ -92,6 +92,7 @@ return function(t)
 
 	-- quest ativa `i` completa (Progress = Target)
 	local function finish(g, i)
+		g.Active = i
 		g.Progress[i] = Retention.find(cfg, g.Ids[i]).Target
 	end
 
@@ -136,6 +137,9 @@ return function(t)
 		}
 		t.truthy(Retention.progress(cfg, g, "Minutes", 0.5))
 		t.equal(g.Progress[1], 0.5)
+		t.equal(Retention.progress(cfg, g, "Houses", 5), false) -- não é a vez dela
+		t.equal(g.Progress[2], 0)
+		g.Active = 2
 		t.truthy(Retention.progress(cfg, g, "Houses", 999))
 		t.equal(g.Progress[2], 30)
 		t.equal(Retention.progress(cfg, g, "Houses", 1), false) -- já no alvo
@@ -172,12 +176,33 @@ return function(t)
 			Retention.claimGoal(cfg, g, 1 + n % 3, cfg.GoalCount, 7)
 			t.truthy(kindsUnique(g))
 		end
-		for seed = 1, 200 do -- sorteio inicial (com VIP) nunca repete tipo
+		for seed = 1, 200 do -- sorteio inicial nunca repete tipo
 			local v = Retention.newGoals()
-			Retention.fill(cfg, v, cfg.GoalCount + cfg.ExtraGoalsMax, seed)
-			t.equal(#v.Ids, cfg.GoalCount + cfg.ExtraGoalsMax)
+			Retention.fill(cfg, v, cfg.GoalCount, seed)
+			t.equal(#v.Ids, cfg.GoalCount)
 			t.truthy(kindsUnique(v))
 		end
+	end)
+
+	t.test("quests: uma por vez; o CLAIM passa a vez, a seguinte começa do zero e a vez é salva", function()
+		local g = Retention.newGoals()
+		Retention.fill(cfg, g, cfg.GoalCount, 7)
+		t.equal(Retention.active(g), 1)
+		for i = 1, 3 do -- save antigo: todas cheias de uma vez
+			finish(g, i)
+		end
+		g.Active = nil
+		t.equal(Retention.claimGoal(cfg, g, 2, cfg.GoalCount, 7), nil)
+		for _, turn in { 1, 2, 3, 1 } do
+			t.equal(Retention.active(g), turn)
+			finish(g, turn)
+			t.truthy((Retention.claimGoal(cfg, g, turn, cfg.GoalCount, 7)))
+			t.equal(g.Progress[Retention.active(g)], 0)
+		end
+		t.equal(Retention.active(Retention.sanitize(cfg, g)), 2)
+		t.equal(Retention.sanitize(cfg, { Ids = {}, Active = 0 / 0 }).Active, nil)
+		g.Active = 4 -- o VIP acabou
+		t.equal(Retention.active(g), 1)
 	end)
 
 	t.test("CLAIM com VIP acabado (4 quests, quer 3): paga e só tira a quest", function()
@@ -343,7 +368,7 @@ return function(t)
 		t.truthy(kindsUnique(twin))
 		-- repetido e acima do teto saem
 		local dup = { Ids = { "Orbs10", "Orbs10", "Buff1", "Pull5", "Play5", "Evolve1" } }
-		t.equal(#Retention.sanitize(cfg, dup).Ids, cfg.GoalCount + cfg.ExtraGoalsMax - 1)
+		t.equal(#Retention.sanitize(cfg, dup).Ids, cfg.GoalCount - 1)
 	end)
 
 	t.test("login: dia 3/7, prévia de amanhã, sequência quebrada volta ao dia 1", function()
@@ -399,13 +424,13 @@ return function(t)
 			end
 		end
 		-- troca depois do CLAIM precisa de um tipo livre além dos ativos
-		t.truthy(cfg.GoalCount + cfg.ExtraGoalsMax < kinds)
+		t.truthy(cfg.GoalCount < kinds)
 	end)
 
 	t.test("quests não pedem o que o nível ainda não quebra", function()
 		for seed = 1, 40 do
 			local g = Retention.newGoals()
-			Retention.fill(cfg, g, Retention.maxGoals(cfg), seed, 1)
+			Retention.fill(cfg, g, cfg.GoalCount, seed, 1)
 			for _, id in g.Ids do
 				t.truthy(((Retention.find(cfg, id) :: any).MinLevel or 0) <= 1)
 			end
@@ -467,29 +492,20 @@ return function(t)
 		t.equal(Retention.claimGift(cfg, 9999, claimed, 6), nil)
 	end)
 
-	t.test("VIP: 4ª quest sorteada depois não refaz as 3; teto do extra", function()
-		t.equal(Retention.goalCount(cfg, nil), cfg.GoalCount)
-		t.equal(Retention.goalCount(cfg, 1), cfg.GoalCount + 1)
-		t.equal(Retention.goalCount(cfg, 99), cfg.GoalCount + cfg.ExtraGoalsMax)
-		t.equal(Retention.goalCount(cfg, 0 / 0), cfg.GoalCount)
-		local g = Retention.newGoals()
-		Retention.fill(cfg, g, cfg.GoalCount, 7)
-		g.Progress[1] = 1
-		local first = table.clone(g.Ids)
-		t.truthy(Retention.fill(cfg, g, cfg.GoalCount + 1, 7))
-		t.equal(#g.Ids, cfg.GoalCount + 1)
-		for i = 1, cfg.GoalCount do
-			t.equal(g.Ids[i], first[i])
+	t.test("VIP: quest paga em dobro; save antigo com 4 quests volta com 3", function()
+		local d30 = Retention.find(cfg, "Houses30") :: any
+		for index = 1, 2 do -- Scrap e Gears
+			local plain, currency = Retention.goalPrize(cfg, d30, d30.Target, index, true)
+			local vip, same = Retention.goalPrize(cfg, d30, d30.Target, index, true, 2)
+			t.equal(vip, plain * 2)
+			t.equal(same, currency)
 		end
-		t.equal(g.Progress[1], 1)
-		t.equal(table.find(first, g.Ids[cfg.GoalCount + 1]), nil)
-		t.equal(Retention.fill(cfg, g, cfg.GoalCount, 7), false) -- VIP acabou: fill não tira
-		t.equal(#Retention.sanitize(cfg, g).Ids, cfg.GoalCount + 1)
-		-- a 4ª quest (VIP) cabe no limite do remote e paga
-		local last = Retention.goalCount(cfg, 1)
-		t.truthy(last <= Retention.maxGoals(cfg))
-		g.Progress[last] = Retention.targetAt(g, last, Retention.find(cfg, g.Ids[last]) :: any)
-		t.truthy((Retention.claimGoal(cfg, g, last, last, 7, 1)))
+		local g = Retention.newGoals()
+		Retention.fill(cfg, g, cfg.GoalCount + 1, 7)
+		g.Active = cfg.GoalCount + 1
+		local back = Retention.sanitize(cfg, g)
+		t.equal(#back.Ids, cfg.GoalCount)
+		t.truthy(Retention.active(back) <= cfg.GoalCount)
 	end)
 
 	t.test("login VIP: multiplicador vai para a UI", function()

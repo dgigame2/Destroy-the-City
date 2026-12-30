@@ -45,7 +45,6 @@ type Bot = {
 	Prey: Player?, -- quem ele está perseguindo agora
 	Dir: Vector3, -- direção x velocidade do último Tick: a curva é suave
 	PauseUntil: number,
-	NextGrow: number,
 	Goal: Vector3?,
 	Target: number?, -- construção que ele está derrubando (Goal = onde ela fica)
 	Skip: number?, -- a que ele largou por demorar
@@ -136,13 +135,29 @@ local function huntPause(): number
 	return cfg.Hunt.Every.Min + math.random() * (cfg.Hunt.Every.Max - cfg.Hunt.Every.Min)
 end
 
-local function remove(slot: number)
+local function remove(slot: number, dead: boolean?)
 	local bot = bots[slot]
 	if bot then
 		bots[slot] = nil
 		PvpService.removeBot(bot.Model :: any)
-		bot.Model:Destroy()
+		if dead then -- o cliente ainda precisa achar o corpo para o KillFx engolir
+			bot.Root.Anchored = true
+			task.delay(cfg.BodySeconds, function()
+				bot.Model:Destroy()
+			end)
+		else
+			bot.Model:Destroy()
+		end
 	end
+end
+
+-- Rebirths que o bot mostra: os do jogador, ou os que o nível dele exige (o forte passa do teto de quem não fez rebirth).
+local function rebirthsOf(owner: Player, level: number): number
+	return math.max((owner:GetAttribute("Rebirths") :: number?) or 0, Tornado.rebirthsFor(tcfg, level))
+end
+
+local function wantedLevel(role: Bots.Role, owner: Player): number
+	return Bots.level(cfg, role, PvpService.levelOf(owner), tcfg.Infinite.MaxLevel)
 end
 
 local function spawn(slot: number, owner: Player, at: Vector3, level: number)
@@ -169,7 +184,7 @@ local function spawn(slot: number, owner: Player, at: Vector3, level: number)
 	root.Parent = model
 	model.PrimaryPart = root
 	model:SetAttribute("BotId", slot) -- pequeno e positivo: nunca é o UserId de quem joga
-	model:SetAttribute("Rebirths", (owner:GetAttribute("Rebirths") :: number?) or 0)
+	model:SetAttribute("Rebirths", rebirthsOf(owner, level))
 	model:SetAttribute("TornadoLevel", level)
 	model:SetAttribute("TutorialDone", true)
 	model:SetAttribute("InMatch", true)
@@ -187,7 +202,6 @@ local function spawn(slot: number, owner: Player, at: Vector3, level: number)
 		Prey = nil,
 		Dir = Vector3.zero,
 		PauseUntil = 0,
-		NextGrow = 0,
 		Goal = nil,
 		Target = nil,
 		Skip = nil,
@@ -222,7 +236,7 @@ local function hunted(player: Player, by: Bot): boolean
 end
 
 -- Alvo: fraco foge do jogador mais perto; os outros atacam quem bateu neles há pouco (a briga do PvpService) ou quem
--- pode ser caçado (Bots.canHunt), um bot por jogador.
+-- pode ser caçado (Bots.canHunt), um bot por jogador. O forte só revida: com 20 níveis a mais ele esmagaria.
 local function targetOf(bot: Bot): (Player?, number?)
 	local best, bestDist = nil, math.huge
 	for _, player in Players:GetPlayers() do
@@ -235,7 +249,7 @@ local function targetOf(bot: Bot): (Player?, number?)
 		local allowed = bot.Role == "Weak"
 			or (
 				not PvpService.shielded(player)
-				and (fightUntil > Workspace:GetServerTimeNow() or bot.Prey == player or (Bots.canHunt(
+				and (fightUntil > Workspace:GetServerTimeNow() or bot.Prey == player or (bot.Role ~= "Strong" and Bots.canHunt(
 					cfg,
 					PvpService.levelOf(player),
 					still
@@ -362,20 +376,6 @@ local function drive(bot: Bot, now: number, dt: number)
 	end
 	bot.Prey = prey
 
-	-- o jogador mudou de nível ou deu rebirth: o bot acompanha no lugar onde está, sem sumir nem renascer
-	if mode == "Wander" and now >= bot.NextGrow then
-		bot.NextGrow = now + cfg.GrowEvery
-		local rebirths = (owner:GetAttribute("Rebirths") :: number?) or 0
-		if rebirths ~= model:GetAttribute("Rebirths") then
-			model:SetAttribute("Rebirths", rebirths)
-		end
-		local followed = Bots.follow(level, Bots.level(cfg, bot.Role, ownerLevel, 0))
-		if followed ~= level then
-			PvpService.levelBot(model, followed)
-			level, radius = followed, Tornado.radius(tcfg, followed)
-		end
-	end
-
 	local walk = Tornado.walkSpeed(tcfg, ownerLevel, (owner:GetAttribute("Rebirths") :: number?) or 0)
 	local strike = 0 -- segundos de dano extra do PULL na cidade
 	local dir, speed = Vector3.zero, walk * cfg.Speed[bot.Role]
@@ -405,7 +405,7 @@ local function drive(bot: Bot, now: number, dt: number)
 			bot.Target
 			and now >= bot.NextPull
 			and ((bot.Goal :: Vector3) - pos).Magnitude < radius * 2
-			and not playerNear(pos.X, pos.Z, Pvp.pullReach(pcfg, radius, 0, false) + Tornado.radius(tcfg, ownerLevel))
+			and not playerNear(pos.X, pos.Z, Pvp.pullReach(pcfg, radius, 0) + Tornado.radius(tcfg, ownerLevel))
 		then
 			bot.NextPull = now + cfg.Farm.Pull
 			strike = pcfg.Burst.CitySeconds
@@ -424,6 +424,34 @@ local function drive(bot: Bot, now: number, dt: number)
 	bot.Motor.VectorVelocity = bot.Dir + push + Vector3.new(0, math.clamp((floor - pos.Y) * 6, -40, 40), 0)
 	local rebirths = (model:GetAttribute("Rebirths") :: number?) or 0
 	TornadoService.wreck(pos.X, pos.Z, level, rebirths, cfg.Farm.Rate * dt + strike)
+end
+
+-- O jogador mudou de nível ou deu rebirth: os bots acompanham no lugar onde estão, um de cada vez e com uma espera antes
+-- de cada um. Quem está fugindo ou perseguindo fica para depois.
+local growAt: number? = nil
+local function grow(now: number)
+	local late: { Bot } = {}
+	local behind = 0
+	for _, bot in bots do
+		local level = PvpService.levelOf(bot.Model :: any)
+		local wanted = wantedLevel(bot.Role, bot.Owner)
+		if bot.Mind.Mode == "Wander" and bot.Owner.Parent and level ~= wanted then
+			table.insert(late, bot)
+			behind = math.max(behind, math.abs(wanted - level))
+		end
+	end
+	if #late == 0 then
+		growAt = nil
+	elseif growAt == nil then
+		growAt = now + Bots.growWait(cfg, behind, math.random())
+	elseif now >= growAt then
+		growAt = nil
+		local bot = late[math.random(#late)]
+		local model = bot.Model :: any
+		local level = Bots.follow(PvpService.levelOf(model), wantedLevel(bot.Role, bot.Owner))
+		model:SetAttribute("Rebirths", rebirthsOf(bot.Owner, level))
+		PvpService.levelBot(model, level)
+	end
 end
 
 local function step(dt: number)
@@ -446,18 +474,19 @@ local function step(dt: number)
 			bot.Owner = owner -- o dele saiu do jogo
 		end
 		if bot and ((bot.Model:GetAttribute("Hp") :: number?) or 0) <= 0 then
-			remove(slot)
+			remove(slot, true)
 			respawnAt[slot] = now + cfg.Respawn
 		elseif bot then
 			drive(bot, now, dt)
 		elseif owner and now >= (respawnAt[slot] or 0) then
-			local level = Bots.level(cfg, cfg.Roles[slot] :: Bots.Role, PvpService.levelOf(owner), math.random())
+			local level = wantedLevel(cfg.Roles[slot] :: Bots.Role, owner)
 			local spot = farSpot(level)
 			if spot then
 				spawn(slot, owner, spot, level)
 			end
 		end
 	end
+	grow(now)
 end
 
 function BotService.start()

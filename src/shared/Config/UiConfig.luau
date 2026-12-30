@@ -4,9 +4,9 @@
 -- Todo botão tem pelo menos 88 de altura: na menor escala (0.5) continua com 44px (tamanho do polegar).
 
 -- Tela menos poluída (22/12): fatores sobre o tamanho antigo, aplicados UMA vez em cada peça com UiLayout.shrink
--- (o piso segura toque/texto: a peça que já está no mínimo não encolhe). General = todo o HUD, avisos e janelas;
--- Shop = SKIP LVL, SHOP e os botões embaixo dela.
-local SHRINK = table.freeze({ General = 0.8, Shop = 0.7 })
+-- (o piso segura toque/texto: a peça que já está no mínimo não encolhe). General = avisos e janelas; Hud = peças fixas
+-- da partida; Shop = SKIP LVL, SHOP e os botões embaixo dela. 29/12: Hud e Shop 30% menores, janelas iguais.
+local SHRINK = table.freeze({ General = 0.8, Hud = 0.56, Shop = 0.49 })
 
 return table.freeze({
 	Shrink = SHRINK,
@@ -30,7 +30,7 @@ return table.freeze({
 		MenuShrink = SHRINK.Shop,
 		MenuTouchFloor = 0.5, -- 48 px de toque (Cell 96)
 		MenuMouseFloor = 0.667, -- PC: nome do botão (18) >= 12 px
-		WalletShrink = SHRINK.General,
+		WalletShrink = SHRINK.Hud,
 		WalletFloor = 0.45,
 		GridStep = 104,
 		Cell = 96,
@@ -119,7 +119,7 @@ return table.freeze({
 		MinScale = 0.38, -- celular leve (12/12: HUD <= ~25% da tela); botões do menu têm piso próprio de toque
 		SkipMinLevel = 4, -- SKIP LVL só aparece a partir deste nível (26/12: antes disso o jogador ainda está aprendendo)
 		SkipTouch = 2.5, -- celular: largura da faixa do SKIP, em quadrados do canto direito
-		SkipPc = 1.55, -- PC: idem, x a escala do painel de XP
+		SkipPc = 1.09, -- PC: idem, x a escala do painel de XP
 		MaxScale = 2.2, -- 26/12: era 1.3, o HUD parava de crescer acima de ~1420 px de altura
 		TouchW = 760, -- celular: painel de XP mais estreito no desenho; na mesma largura de tela tudo fica maior (26/12)
 		XpScale = 1.2, -- celular: teto da escala; o que manda é o espaço até os botões do Roblox
@@ -146,10 +146,10 @@ return table.freeze({
 		-- celular (28/12): bloco do polegar no canto de baixo. PULL grande no canto, SKILL ao lado, OBJECT em cima da SKILL e
 		-- SPRINT em cima do PULL (mesma largura dele). px de uma tela com o lado menor = Touch.Ref
 		TouchPad = table.freeze({
-			PullW = 104,
-			PullH = 88,
-			KeyW = 76,
-			KeyH = 64,
+			PullW = 92, -- o SPRINT tem a mesma largura e precisa de texto >= 11 px
+			PullH = 72,
+			KeyW = 62,
+			KeyH = 52,
 			Gap = 8,
 			Right = 5,
 			Bottom = 22,
@@ -157,6 +157,7 @@ return table.freeze({
 		}),
 		-- EVOLVE/REBIRTH no celular: colado embaixo do painel; medidas de desenho: cresce junto com a barra de XP
 		EvolveTouch = table.freeze({ W = 340, H = 96 }),
+		TouchMinScale = 0.4, -- celular: idem (texto de 30 px vira 12 px)
 		TopMinScale = 0.36, -- painel de XP na faixa de cima não encolhe além disto (texto de 34 px vira ~12 px)
 		-- botões de toque (BLAST, SKILL): medidas em px para uma tela com o lado menor = Ref (iPhone 13, aprovado pelo
 		-- usuário); em outro aparelho tudo multiplica por lado menor / Ref (mesma proporção da tela), entre Min e Max
@@ -422,9 +423,19 @@ return table.freeze({
 		IconSize = 52,
 		TitleShift = 10,
 		Icon = "rbxassetid://124022387700621",
-		PcScale = 1.9, -- x a escala do painel de XP
+		PcScale = 1.33, -- x a escala do painel de XP
 		-- janela do celular: os mesmos interruptores, maiores
-		Window = table.freeze({ W = 470, H = 376, Pad = 48, Top = 104, Step = 66 }),
+		Window = table.freeze({ W = 470, H = 372, Pad = 48, Top = 104, Step = 66 }),
+	}),
+	-- AUTO SKILL (City/AutoSkillSwitch): botão do SPRINT, em cima dele; px desenhados. Gap = vão entre os dois
+	AutoSkill = table.freeze({
+		Gap = 8,
+		TextSize = 14,
+		TextH = 34,
+		FreeW = 44,
+		FreeH = 24,
+		TouchGap = 6,
+		TouchText = 12,
 	}),
 	-- Meta única do topo (City/GoalStrip), na mesma peça da faixa da orb. px de design, x escala dela.
 	GoalStrip = table.freeze({
@@ -577,6 +588,7 @@ return table.freeze({
 	-- Números da prévia aprovada mockups/menu-esquerdo.html (gerador mockups/gerar_menu_esquerdo.py).
 	LeftMenu = table.freeze({
 		OpenDelay = 0.05, -- s: a janela abre depois do clique, para o burst (por trás do botão) aparecer antes do HUD esconder
+		ShopEvery = 3, -- s entre os balanços da cesta (os outros botões ficam parados)
 		Hover = 1.07, -- escala no mouse (Motion.button lê o atributo "Hover")
 		Press = 0.95, -- escala no clique (atributo "Press")
 		Mark = 123, -- marca d'água: o mesmo ícone atrás, grande, centrado na face
@@ -600,6 +612,9 @@ return table.freeze({
 			NewAt = table.freeze({ -14, 0 }), -- centro, a partir do canto de cima à direita do botão
 			Count = 34, -- REWARDS e OBJECTS: número de avisos (selo vermelho)
 			CountText = 20,
+			FreeW = 58, -- OBJECTS: caixa grátis esperando
+			FreeH = 30,
+			FreeTouch = 1.45, -- celular: a letra tem tamanho mínimo, o selo cresce junto
 			CountAt = table.freeze({ -15, 18 }), -- raio ~20: sai só ~4 px do botão (vão mínimo ~5)
 			Dot = 18, -- OBJECTS/INDEX: bolinha sem texto
 			DotAt = table.freeze({ -8, 4 }),

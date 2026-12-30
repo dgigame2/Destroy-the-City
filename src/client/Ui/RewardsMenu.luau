@@ -13,6 +13,7 @@ local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local Rewards = require(Shared.Logic.Rewards)
 
+local GroupMenu = require(script.Parent.GroupMenu)
 local Menu = require(script.Parent.Menu)
 local ProgressBar = require(script.Parent.ProgressBar)
 local Pulse = require(script.Parent.Pulse)
@@ -30,6 +31,9 @@ local DAY_W, DAY_H, DAY_Y = 90, 118, 118
 local BIG_W = 128 -- último dia: prêmio inteiro no cartão
 local GIFT_W, GIFT_H, GIFT_Y = 173, 92, 268
 local COLS = 4
+local TAB_GAP = 18 -- a aba cresce com o mouse em cima e não pode encostar na outra
+local TAB_W = (W - 134 - TAB_GAP) / 2 -- as duas abas ocupam o lugar do cabeçalho
+local GROUP_SCALE = 1.2 -- a tela do grupo foi desenhada para uma janela de 620 px
 
 local RewardsMenu = {}
 
@@ -74,9 +78,41 @@ end
 function RewardsMenu.build(): Built
 	local window = Menu.window("REWARDS", MonetizationConfig.Icons.Rewards, {}, W, H, "orange")
 	local root = window.Root
+	window.Header.Visible = false
 	local body = Menu.frame(root, 0, 0, W, H)
 	body.Name = "Body"
 	body.ZIndex = 2
+	local group = Menu.frame(root, (W - 620 * GROUP_SCALE) / 2, 12, 620, 404)
+	group.Name = "Group"
+	group.ZIndex = 2
+	scaled(group, GROUP_SCALE)
+	GroupMenu.draw(group)
+	local tabs: { TextButton } = {}
+	local function choose(index: number)
+		body.Visible, group.Visible = index == 1, index == 2
+		for i, tab in tabs do
+			Menu.repaint(tab, if i == index then "orange" else "windowRewardsTile", 16)
+		end
+	end
+	for i, info in { { "REWARDS", MonetizationConfig.Icons.Rewards }, { "GROUP REWARDS", UiConfig.HudArt.SkillIcon } } do
+		local tab = Menu.button(
+			root,
+			"windowRewardsTile",
+			LEFT + (i - 1) * (TAB_W + TAB_GAP),
+			30,
+			TAB_W,
+			56,
+			16,
+			function()
+				choose(i)
+			end
+		)
+		tab.Name = `Tab{i}`
+		Menu.icon(tab, info[2], 36, Menu.mid(56), 46)
+		text(tab, TAB_W / 2 + 26, Menu.mid(56), TAB_W - 84, info[1], 22)
+		tabs[i] = tab
+	end
+	choose(1)
 
 	local bars: { [number]: ProgressBar.Bar } = {}
 	local shown = "" -- estados desenhados (se mudar com o tempo, desenha de novo)
@@ -279,7 +315,10 @@ function RewardsMenu.build(): Built
 		drawGifts(s)
 	end
 
-	window.OnOpen = render
+	window.OnOpen = function()
+		choose(1)
+		render()
+	end
 	RewardsData.onChanged(function()
 		if window.IsOpen() then
 			render()

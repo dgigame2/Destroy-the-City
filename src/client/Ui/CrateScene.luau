@@ -25,6 +25,7 @@ export type Options = {
 	Reserve: number,
 	Model: (id: string) -> PVInstance,
 	Burst: (at: UDim2, color: Color3, amount: number, reach: number) -> (),
+	Bare: boolean?, -- sem janela atrás: sem o clarão, que mostraria o retângulo dela
 }
 export type Scene = { Run: (alive: () -> boolean) -> (), Finish: () -> (), Destroy: () -> () }
 
@@ -206,6 +207,7 @@ function CrateScene.new(overlay: Frame, options: Options): Scene?
 	flash.Position = UDim2.fromScale(0.5, 0.5)
 	flash.Size = UDim2.fromScale(1, 1)
 	flash.BackgroundTransparency = 1
+	flash.Visible = not options.Bare
 
 	local plates: { { Root: Frame, Scale: UIScale } } = {}
 	for i, result in options.Results do

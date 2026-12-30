@@ -1,9 +1,8 @@
 -- Visual da onda do Tidal Surge / Typhoon (client/City/TidalWaveFx). Só aparência: dano e trajeto em Config/SkillConfig.
--- A onda QUEBRA trocando de malha: 12 quadros (assets/blender/build_wave_break.py), de marola a lâmina de espuma.
+-- A onda QUEBRA trocando de malha: 24 quadros (Config/TidalWave24Frames, malhas em SkillAssets.TyphoonWaveBreak24), de marola a lâmina de espuma.
 -- Largura em X, altura em Y, frente em +Z. Todos os quadros usam a mesma origem (chão, meio da onda).
 
 return table.freeze({
-	Mesh = "M_WaveBreak%02d", -- MeshParts em ReplicatedStorage.Assets (assets/malhas.luau). Sem elas, o SkillFx usa o visual antigo (Look "Tide")
 	-- Máximo de cada eixo nas sequências de 12 e 24 quadros. Os spans são por raio de dano.
 	RefSize = table.freeze({ 22.45, 14.202, 36.431 }),
 	BodySpan = table.freeze({ 1.56, 0.84, 1.16 }),

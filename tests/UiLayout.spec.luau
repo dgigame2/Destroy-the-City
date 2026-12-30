@@ -6,6 +6,7 @@ local UiLayout = require("../src/shared/Logic/UiLayout")
 local UiConfig = require("../src/shared/Config/UiConfig")
 local IndexLayout = require("../src/shared/Logic/IndexLayout")
 local IndexConfig = require("../src/shared/Config/IndexConfig")
+local Tornado = require("../src/shared/Logic/Tornado")
 local WindConfig = require("../src/shared/Config/WindConfig")
 local TornadoConfig = require("../src/shared/Config/TornadoConfig")
 local MonetizationConfig = require("../src/shared/Config/MonetizationConfig")
@@ -193,12 +194,12 @@ return function(t)
 		t.equal(UiLayout.shrink(40, 0.7, 44), 40)
 	end)
 
-	t.test("menu da esquerda menor: PC 30% e celular nunca abaixo do alvo de 48 px", function()
+	t.test("menu da esquerda menor: PC corta Shrink.Shop e celular nunca abaixo do alvo de 48 px", function()
 		local lp = c.LowPoly
 		local old = table.clone(lp)
 		old.MenuShrink = 1
-		local pc = UiLayout.hudDock(1920, 1022, 0.95, false, lp)
-		local pcOld = UiLayout.hudDock(1920, 1022, 0.95, false, old)
+		local pc = UiLayout.hudDock(1920, 1022, 1.33, false, lp)
+		local pcOld = UiLayout.hudDock(1920, 1022, 1.33, false, old)
 		t.truthy(math.abs(pc.Scale - pcOld.Scale * c.Shrink.Shop) < 1e-6)
 		for _, v in { { 667, 317 }, { 844, 332 }, { 1133, 666 } } do
 			local phone = UiLayout.hudDock(v[1], v[2], 0.38, true, lp, 58)
@@ -264,57 +265,52 @@ return function(t)
 
 	t.test("INDEX > OBJECTS: grade e detalhe inteiros, sem rolagem, com alvo de 44 px em 854x394", function()
 		local ic = IndexConfig :: any
-		local catalog, detail = IndexLayout.split(536, 166, ic)
+		local tall = IndexConfig.Height
+		local catalog, detail = IndexLayout.split(536, tall, ic)
 		t.equal(catalog.W + ic.Gap + detail.W, 536) -- ocupa exatamente a largura útil
 		t.truthy(not IndexLayout.intersects(catalog, detail))
-		-- 166 = menor painel (janela de 350 com abas em faixa: celular curto e PC 16:9); 854x394 menos a barra do
-		-- Roblox (58) dá escala (336 - 16) / 350
-		local scale = (394 - 58 - 16) / 350
-		local side, pages = checkTiles(catalog.W, 166, ic.Tiles, true)
+		-- janela = painel + cabeçalho (54) + borda (20); 854x394 menos a barra do Roblox (58) e as margens
+		local scale = math.min(1, (394 - 58 - 16) / (tall + 74))
+		local side, pages = checkTiles(catalog.W, tall, ic.Tiles, true)
 		t.truthy(side * scale >= 44 - 0.2 and ic.Tiles.NavH * scale >= 43.8)
 		t.truthy(pages <= 4)
-		checkTiles(catalog.W, 248, ic.Tiles, true) -- tablet
 		-- detalhe: cabeçalho + efeito + origem dentro do painel; sobram 3 linhas de efeito no texto padrão
 		local d = ic.Detail
-		local about = 166 - d.Pad - d.Bottom - d.Art - 3 - d.Source
+		local about = tall - d.Pad - d.Bottom - d.Art - 3 - d.Source
 		t.truthy(about >= 3 * d.Text * 1.2)
 		t.truthy(d.Text * scale >= 12)
 	end)
 
-	t.test("INDEX > FORMS: tudo no menor painel (166), sem rolagem", function()
-		local ic = IndexConfig :: any
-		local catalog, side = IndexLayout.split(536, 166, ic)
-		local forms = #TornadoConfig.Forms
-		for _, h in { 166, 248, 343 } do
-			local cells, pages = IndexLayout.tiles(catalog.W, h, forms, ic.Tiles, false)
-			t.truthy(pages == 1 and #cells >= forms)
-			t.truthy(cells[forms].Y + cells[forms].H <= h + 0.001 and cells[1].W >= ic.Tiles.Tile)
-			local f = ic.Forms
-			local at = IndexLayout.formDetail(h, f)
-			local statW = side.W - f.HeroW - f.Gap
-			t.truthy(at.Y >= 0 and at.Y + at.SkillY + f.SkillH <= h + 0.001)
-			t.truthy(at.Y + at.HeroH + f.LevelH <= h + 0.001 and at.HeroH >= 130)
-			t.truthy(4 * at.Step + f.SkillGap <= at.SkillY + 0.001)
-			t.truthy(f.BarH + 3 <= at.Step and f.BarText * 1.3 + 6 <= f.BarH) -- barras não encostam; texto dentro
-			t.truthy(statW - 2 * f.BarPad - f.ValueW >= 72)
+	t.test("INDEX > TORNADOES: um aviso por rebirth, a fileira cabe e a escolhida para no meio", function()
+		local p = IndexConfig.Path
+		local tiers = {}
+		for i, form in TornadoConfig.Forms do
+			tiers[i] = Tornado.rebirthsFor(TornadoConfig :: any, form.From)
 		end
+		local marks = 0
+		for _, on in IndexLayout.opens(tiers) do
+			marks += if on then 1 else 0
+		end
+		t.equal(marks, Tornado.maxRebirths(TornadoConfig :: any))
+		t.truthy(p.RowH + p.InfoH <= IndexConfig.Height)
+		t.truthy(p.ArtY + p.Art / 2 <= p.LevelY - 9 and p.LevelY + 9 <= p.RebirthY - 9)
+		t.truthy(p.RebirthY + 9 <= p.RowH)
+		-- nome da forma com espaço ao lado de 4 prêmios
+		t.truthy(IndexConfig.Width - (p.InfoArt + 24) - 4 * p.PrizeW - 14 >= 110)
+		-- pontas não passam do fim; no meio, a escolhida fica no centro
+		t.equal(IndexLayout.center(1, 14, 88, 2, 448), 0)
+		t.equal(IndexLayout.center(14, 14, 88, 2, 448), 14 * 90 - 2 - 448)
+		t.equal(IndexLayout.center(7, 14, 88, 2, 448), 6 * 90 + 44 - 224)
+		t.equal(IndexLayout.center(2, 3, 88, 2, 448), 0)
 	end)
 
-	t.test("INDEX > COSMETICS: skins e títulos visíveis sem rolar no menor painel (166)", function()
-		local k = IndexConfig.Cosmetics
-		local listW = 536 - k.Rail - k.Gap - k.Detail - k.Gap
-		local cardsW = listW - k.ScrollBar - 2 * k.Pad
-		t.truthy((cardsW - k.CardGap) / k.Cols >= 96)
-		for _, case in
-			{ { 2 + #MonetizationConfig.Bundles, k.SkinRows }, { 3 + #MonetizationConfig.Bundles, k.TitleRows } }
-		do
-			local h = IndexLayout.cardHeight(166 - 2 * k.Pad, case[2], k.CardGap, 999)
-			local _, total = IndexLayout.grid(cardsW, case[1], k.Cols, h, k.CardGap)
-			t.truthy(h >= 48 and total + 2 * k.Pad <= 166.001)
+	t.test("INDEX > SKINS e TITLES: colunas largas o bastante para o nome e o toque", function()
+		local k = IndexConfig.Shelf
+		for _, count in { 2 + #MonetizationConfig.Bundles, 3 + #MonetizationConfig.Bundles } do
+			t.truthy((IndexConfig.Width - k.CellGap * (count - 1)) / count >= 96)
 		end
-		t.truthy(k.PreviewSide + k.Line + 28 <= 166 - k.ActionH - 4)
-		t.truthy(k.Detail - 2 * (k.Edge + k.Arrow + 2) >= k.PreviewSide)
-		t.truthy(IndexLayout.cardHeight(400, 2, k.CardGap, k.SkinMaxH) == k.SkinMaxH)
+		t.truthy(IndexConfig.Height - k.InfoH - k.Gap - k.TextH - 6 >= 110)
+		t.truthy(k.ActionH < k.InfoH)
 	end)
 
 	t.test("OBJECTS > INVENTORY: grade rolável e cartão inteiro, do 640x360 ao PC", function()

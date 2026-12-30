@@ -76,8 +76,8 @@ local function rt(player: Player): Runtime
 	return r :: Runtime
 end
 
-local function wantOf(player: Player): number
-	return Retention.goalCount(cfg, player:GetAttribute("PerkGoals")) -- VIP: +1 quest
+local function questPay(player: Player): number
+	return (player:GetAttribute("PerkQuestPay") :: number?) or 1 -- VIP: 2x
 end
 
 -- Quests ativas (sorteia as que faltam). nil = save não carregou ou está congelado.
@@ -86,7 +86,7 @@ local function goalsOf(player: Player): Retention.Goals?
 	if entry == nil then
 		return nil
 	end
-	if Retention.fill(cfg, entry.Goals, wantOf(player), player.UserId, entry.Level) then
+	if Retention.fill(cfg, entry.Goals, cfg.GoalCount, player.UserId, entry.Level) then
 		rt(player).Dirty = true
 	end
 	return entry.Goals
@@ -119,6 +119,7 @@ function RetentionService.state(player: Player): any
 		Counting = counting(player),
 		Gifts = {},
 		Goals = {},
+		Active = if goals then Retention.active(goals) else nil, -- a quest da vez
 		Rerolls = if goals then goals.Rerolls else 0,
 		SaveEvery = cfg.SaveEvery,
 	}
@@ -140,7 +141,7 @@ function RetentionService.state(player: Player): any
 		for i, id in goals.Ids do
 			local g = Retention.find(cfg, id) :: Retention.Goal
 			local target = Retention.targetAt(goals, i, g)
-			local amount, currency = Retention.goalPrize(cfg, g, target, i, open)
+			local amount, currency = Retention.goalPrize(cfg, g, target, i, open, questPay(player))
 			out.Goals[i] = {
 				Id = id,
 				Kind = g.Kind,
@@ -284,12 +285,12 @@ local function claimGoal(player: Player, index: any): (boolean, any)
 	-- confere o progresso real, troca a quest e paga na mesma chamada (sem yield): nunca paga duas vezes
 	local entry = PlayerData.get(player) :: any -- goalsOf já garantiu que carregou
 	local open = gearsOpen(player)
-	local g, target = Retention.claimGoal(cfg, goals, index, wantOf(player), player.UserId, entry.Level)
+	local g, target = Retention.claimGoal(cfg, goals, index, cfg.GoalCount, player.UserId, entry.Level)
 	if g == nil then
 		return false, "not ready"
 	end
 	-- moeda e quantidade pela posição/meta que a quest TINHA (o servidor decide; o cliente só pediu o índice)
-	local amount, currency = Retention.goalPrize(cfg, g, target, index, open)
+	local amount, currency = Retention.goalPrize(cfg, g, target, index, open, questPay(player))
 	local scrap = if currency == "Scrap" then amount else 0
 	local _, xp = grant(player, g.XpBar, scrap)
 	local w = PlayerData.wind(player)
@@ -378,11 +379,11 @@ end
 local ACTIONS: { [string]: number } = table.freeze({
 	state = 0,
 	gift = #cfg.Gifts,
-	goal = Retention.maxGoals(cfg), -- com a 4ª quest do VIP (GoalCount recusava o CLAIM dela)
+	goal = cfg.GoalCount,
 	bonus = 0,
 	login = 0,
 	save = 0,
-	reroll = Retention.maxGoals(cfg),
+	reroll = cfg.GoalCount,
 })
 
 -- Quem quer saber de resgate (métricas): recebe "ClaimGift", "ClaimQuest" ou "ClaimLogin".
@@ -403,7 +404,7 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	if not RateLimit.take(rt(player).Bucket, os.clock()) then
 		return false, "slow down"
 	end
-	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal/reroll: 1..maxGoals)
+	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal/reroll: 1..GoalCount)
 	if type(action) ~= "string" or ACTIONS[action] == nil then
 		return false, "unknown"
 	end
@@ -478,7 +479,12 @@ local function addProgress(player: Player, kind: string, amount: number)
 	if goals == nil then
 		return
 	end
-	if Retention.progress(cfg, goals, kind, amount) then
+	-- a quest só conta enquanto está na tela (GoalStrip): antes do 1º rebirth vale a meta única, e no último nível antes
+	-- de cada rebirth a faixa mostra o rebirth
+	local entry = PlayerData.get(player) :: any -- goalsOf já garantiu que carregou
+	local r = entry.Rebirths
+	local shown = r > 0 and (r >= Tornado.maxRebirths(tcfg) or entry.Level < Tornado.tierLevel(tcfg, r))
+	if shown and Retention.progress(cfg, goals, kind, amount) then
 		rt(player).Dirty = true
 	end
 	addChain(player, goals, kind, amount)
@@ -492,10 +498,8 @@ local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("TutorialDone"):Connect(function()
 		r.Dirty = true -- terminou o tutorial: o relógio dos presentes começa
 	end)
-	player:GetAttributeChangedSignal("PerkGoals"):Connect(function()
-		if goalsOf(player) then -- VIP chegou: sorteia a quest a mais já
-			r.Dirty = true
-		end
+	player:GetAttributeChangedSignal("PerkQuestPay"):Connect(function()
+		r.Dirty = true -- VIP chegou: o prêmio mostrado dobra na hora
 	end)
 	-- EVOLVE subiu o nível / XP entrou na barra (rebirth e /lvl baixam o nível: não contam)
 	local level = player:GetAttribute("TornadoLevel") :: number?
