@@ -382,6 +382,7 @@ return table.freeze({
 		TouchTop = 1, -- celular: distância do topo da área segura (px)
 		Right = 10, -- px da borda direita (celular: 4)
 		TouchRight = 4,
+		InviteIcon = "rbxassetid://124239712543604", -- assets/ui/hud/InviteFriends.png
 		Icons = table.freeze({
 			Houses = "rbxassetid://106422234259024",
 			Cars = "rbxassetid://71226636306956", -- o Car dos OBJECTS

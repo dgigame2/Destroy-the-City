@@ -1,9 +1,11 @@
 --!strict
--- Canto de cima à direita: o botão TOP (abre Ui/TopMenu). As quests saíram daqui em 28/12: aparecem uma por vez no
--- topo da tela (GoalStrip) e se coletam sozinhas. O nome da ScreenGui ficou porque os vizinhos se posicionam por ela.
+-- Canto de cima à direita: os botões INVITE (convite do Roblox, com o bônus de XP por amigo) e TOP (abre Ui/TopMenu).
+-- As quests saíram daqui em 28/12: aparecem uma por vez no topo da tela (GoalStrip) e se coletam sozinhas.
+-- O nome da ScreenGui ficou porque os vizinhos se posicionam por ela.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,6 +24,41 @@ local cell = UiConfig.LowPoly
 local localPlayer = Players.LocalPlayer
 
 local QuestHud = {}
+
+-- INVITE à esquerda do TOP. Só entra se o Roblox deixar este jogador convidar (varia por conta e aparelho).
+local function addInvite(panel: Frame, top: GuiObject)
+	local allowed = false
+	for _ = 1, 3 do
+		local ok, can = pcall(function()
+			return SocialService:CanSendGameInviteAsync(localPlayer)
+		end)
+		if ok then
+			allowed = can
+			break
+		end
+		task.wait(5)
+	end
+	if not allowed then
+		return
+	end
+	local button = Hud.button(panel, "rewards", 0, 0, cell.Cell, cell.Radius, function()
+		pcall(function()
+			SocialService:PromptGameInvite(localPlayer)
+		end)
+	end)
+	button.Name = "Invite"
+	MenuFx.wire(button, Hud.shortcut(button, look.InviteIcon, "INVITE"), "INVITE", 7)
+	panel.Size = UDim2.fromOffset(cell.GridStep + cell.Cell, cell.Cell)
+	top.Position += UDim2.fromOffset(cell.GridStep, 0)
+
+	local label = button:FindFirstChild("Text") :: TextLabel
+	local function bonus() -- o bônus de agora: 0% sem amigo no servidor
+		local now = ((localPlayer:GetAttribute("FriendXp") :: number?) or 1) - 1
+		label.Text = `+{math.round(now * 100)}% XP`
+	end
+	localPlayer:GetAttributeChangedSignal("FriendXp"):Connect(bonus)
+	bonus()
+end
 
 function QuestHud.init()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -50,9 +87,10 @@ function QuestHud.init()
 	local button = Hud.button(panel, "top", 0, 0, cell.Cell, cell.Radius, function()
 		MenuFx.later(window.Open)
 	end)
-	button.Name = "Top" -- KillFeed mede a largura livre por este nome
+	button.Name = "Top"
 	MenuFx.mark(button, icon)
 	MenuFx.wire(button, Hud.shortcut(button, icon, "TOP"), "TOP", 6)
+	task.spawn(addInvite, panel, button)
 
 	-- lugar: encostado na direita, embaixo do painel de XP se ele ocupar a faixa da direita
 	local function place()

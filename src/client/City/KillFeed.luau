@@ -63,9 +63,9 @@ function KillFeed.init()
 			top = math.max(top, strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y + 6)
 		end
 		column.Position = UDim2.new(0.5, 0, 0, top)
-		-- largura máxima: nunca chega no botão TOP (nem no resto da direita); o texto passa de "..." quando não cabe
+		-- largura máxima: nunca chega nos botões INVITE e TOP (nem no resto da direita); o texto passa de "..." quando não cabe
 		local arrow = playerGui:FindFirstChild("QuestHud")
-		local toggle = arrow and arrow:FindFirstChild("Top", true)
+		local toggle = arrow and arrow:FindFirstChild("Panel")
 		local limit = gui.AbsoluteSize.X
 		if toggle and toggle:IsA("GuiObject") and toggle.Visible then
 			limit = toggle.AbsolutePosition.X - gui.AbsolutePosition.X
