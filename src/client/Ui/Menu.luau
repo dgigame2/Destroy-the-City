@@ -340,6 +340,7 @@ local WINDOW_TONES: { [string]: string } = {
 	QUESTS = "windowSettings",
 	["TOP 10"] = "windowSettings",
 	["JOIN THE GROUP & LEAVE A LIKE!"] = "windowRewards",
+	["INVITE FRIENDS"] = "windowRewards",
 }
 
 export type Tab = { Name: string, Icon: string, Height: number, Width: number?, Theme: string? } -- Width: só a SHOP; Theme: botão próprio à direita, fora do trilho (GIFTS, verde)

@@ -1,5 +1,5 @@
 --!strict
--- Canto de cima à direita: os botões INVITE (convite do Roblox, com o bônus de XP por amigo) e TOP (abre Ui/TopMenu).
+-- Canto de cima à direita: os botões INVITE (abre Ui/InviteMenu e mostra o bônus de XP por amigo) e TOP (abre Ui/TopMenu).
 -- As quests saíram daqui em 28/12: aparecem uma por vez no topo da tela (GoalStrip) e se coletam sozinhas.
 -- O nome da ScreenGui ficou porque os vizinhos se posicionam por ela.
 
@@ -15,6 +15,7 @@ local UiConfig = require(Shared.Config.UiConfig)
 
 local Ui = script.Parent.Parent.Ui
 local Hud = require(Ui.HudStyle)
+local InviteMenu = require(Ui.InviteMenu)
 local MenuFx = require(Ui.MenuFx)
 local Style = require(Ui.Style)
 local TopMenu = require(Ui.TopMenu)
@@ -42,9 +43,7 @@ local function addInvite(panel: Frame, top: GuiObject)
 		return
 	end
 	local button = Hud.button(panel, "rewards", 0, 0, cell.Cell, cell.Radius, function()
-		pcall(function()
-			SocialService:PromptGameInvite(localPlayer)
-		end)
+		MenuFx.later(InviteMenu.open)
 	end)
 	button.Name = "Invite"
 	MenuFx.wire(button, Hud.shortcut(button, look.InviteIcon, "INVITE"), "INVITE", 7)
