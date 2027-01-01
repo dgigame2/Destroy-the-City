@@ -300,7 +300,8 @@ local function request(player: Player, requested: unknown): (boolean, string?)
 end
 
 local function checkPlayer(player: Player)
-	if not PlayerData.get(player) then
+	local entry = PlayerData.get(player)
+	if not entry or entry.NoPasses then -- /resetdata: os bundles da conta também são ignorados
 		return
 	end
 	for _, bundle in Monetization.Bundles do
@@ -335,6 +336,10 @@ function Service.start()
 				end
 				task.wait(attempt)
 				owns = ownership(player, passId)
+			end
+			local entry = PlayerData.get(player)
+			if purchased and owns and entry then
+				entry.NoPasses = false -- comprou de verdade: os passes voltam a valer
 			end
 			if owns ~= nil then
 				confirm(player, bundle, owns)

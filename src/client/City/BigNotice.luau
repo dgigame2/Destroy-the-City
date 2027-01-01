@@ -96,18 +96,7 @@ local function newsY(): number
 	local origin = newsCard and newsCard.Root.Parent
 	local y = C.CardY
 	if origin and origin:IsA("ScreenGui") then
-		y = math.max(y, (HudFx.belowXp(origin) + C.NewsH * scaleNow() / 2) / origin.AbsoluteSize.Y)
-	end
-	-- nome da região e faixa da orb ficam no mesmo lugar: o cartão desce para baixo deles enquanto estão na tela
-	if origin and origin:IsA("ScreenGui") then
-		for gui, child in { RegionBanner = "Banner", OrbStrip = "Strip" } do
-			local holder = localPlayer.PlayerGui:FindFirstChild(gui)
-			local piece = holder and holder:FindFirstChild(child)
-			if piece and piece:IsA("GuiObject") and piece.Visible and (holder :: ScreenGui).Enabled then
-				local bottom = piece.AbsolutePosition.Y + piece.AbsoluteSize.Y - origin.AbsolutePosition.Y
-				y = math.max(y, (bottom + C.NewsH * scaleNow() / 2) / origin.AbsoluteSize.Y)
-			end
-		end
+		y = math.max(y, (HudFx.belowTop(origin) + C.NewsH * scaleNow() / 2) / origin.AbsoluteSize.Y)
 	end
 	if badge and badge:IsA("GuiObject") and badge.Visible and origin and origin:IsA("ScreenGui") then
 		local view, k = origin.AbsoluteSize, scaleNow()

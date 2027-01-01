@@ -12,7 +12,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.RainFxConfig)
+local PvpConfig = require(Shared.Config.PvpConfig)
 local CloudConfig = require(Shared.Config.LightningFxConfig).Cloud
+local AreaFill = require(script.Parent.AreaFill)
 local SkillRangeOutline = require(script.Parent.SkillRangeOutline)
 local RainCloud = require(Shared.Logic.RainCloud)
 local TidalWave = require(Shared.Logic.TidalWave)
@@ -53,7 +55,7 @@ type Bit = { -- microdestroço levado pela chuva
 
 export type State = {
 	Ring: SkillRangeOutline.State,
-	Fill: Part, -- disco fraco dentro do alcance
+	Fill: AreaFill.State, -- preenchimento do alcance
 	Bits: { Bit },
 	Folder: Folder,
 	Key: string, -- quantidade e tamanho das peças: igual = dá para reusar
@@ -111,17 +113,6 @@ local function debrisTemplates(): { MeshPart }
 		end
 	end
 	return list
-end
-
-local function newPart(folder: Folder, name: string, color: { number }, material: Enum.Material): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-	part.Material = material
-	part.Color = rgb(color)
-	part.Transparency = 1
-	part.Parent = folder
-	return part
 end
 
 -- A última chuva fica guardada fora do mapa: criar ~330 peças a cada uso travava um quadro.
@@ -258,8 +249,7 @@ function RainFx.new(parent: Instance, radius: number): State
 	local rg = Config.Range
 	local low = QualityTier.current().Name == "Low"
 	local ring = newRing()
-	local fill = newPart(folder, "RangeFill", rg.FillColor, Enum.Material.Neon)
-	fill.Shape = Enum.PartType.Cylinder
+	local fill = AreaFill.new(folder, rgb(rg.Color))
 
 	-- microdestroços: pedaços dos destroços do jogo (ou cunhas simples se o kit não está no place)
 	local bits: { Bit } = {}
@@ -393,12 +383,8 @@ function RainFx.update(state: State, center: Vector3, radius: number, t: number,
 	local rg = Config.Range
 	local pulse = if reduced then 0 else rg.Pulse * math.sin(now * math.pi * 2 / rg.PulseSeconds)
 	local opacity = (1 - math.clamp(rg.Transparency + pulse, 0, 1)) * fade
-	SkillRangeOutline.update(state.Ring, center, radius, opacity)
-	if radius > 0 then
-		state.Fill.Size = Vector3.new(0.1, radius * 2, radius * 2)
-		state.Fill.CFrame = CFrame.new(center.X, center.Y + 0.08, center.Z) * CFrame.Angles(0, 0, math.pi / 2)
-		state.Fill.Transparency = 1 - (1 - rg.FillTransparency) * fade
-	end
+	SkillRangeOutline.update(state.Ring, center, radius, opacity, PvpConfig.AreaLook.Bold)
+	AreaFill.update(state.Fill, center, radius, fade)
 
 	-- microdestroços: giram em volta do olho e sobem devagar pela parede de chuva
 	local db = Config.Debris

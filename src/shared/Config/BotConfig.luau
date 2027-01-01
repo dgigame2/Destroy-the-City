@@ -20,7 +20,8 @@ return table.freeze({
 		"Rubyy",
 	}),
 	Offset = table.freeze({ Weak = -3, Equal = -1 }), -- níveis em relação ao jogador
-	StrongFrom = 21, -- o forte é o nível dos sonhos: 21 com o jogador no 1, e sobe junto com ele
+	StrongFrom = 21, -- o forte é o nível dos sonhos: fica no 21
+	StrongAhead = 2, -- e, do 20 em diante, sempre este tanto acima do jogador
 	-- velocidade em relação à do jogador perseguido (sem os bônus dele); Wander = indo de uma construção a outra
 	Speed = table.freeze({ Weak = 0.8, Equal = 0.92, Strong = 0.85, Wander = 0.9 }),
 	Attack = table.freeze({ Weak = 0, Equal = 2.2, Strong = 2.4 }), -- segundos entre PULLs: uma perseguição inteira não mata quem está com a vida cheia

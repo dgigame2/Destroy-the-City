@@ -50,14 +50,15 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	local goalH = UiConfig.GoalStrip.H
-	local holder = Menu.frame(gui, 0, 0, UiConfig.GoalStrip.W, goalH)
+	local goalK = if TOUCH then 1 else UiConfig.GoalStrip.MouseScale
+	local goalW, goalH = UiConfig.GoalStrip.W * goalK, UiConfig.GoalStrip.H * goalK
+	local holder = Menu.frame(gui, 0, 0, goalW, goalH)
 	holder.Name = "Strip"
 	holder.AnchorPoint = Vector2.new(0.5, 0)
 	holder.Visible = false
-	local showGoal = GoalStrip.new(holder)
+	local showGoal = GoalStrip.new(holder, goalK)
 	local goalUp = false -- a meta está à vista: a orb fica embaixo dela
-	local strip = Menu.frame(holder, UiConfig.GoalStrip.W / 2, 0, C.W, C.H)
+	local strip = Menu.frame(holder, goalW / 2, 0, C.W, C.H)
 	strip.Name = "Orb"
 	strip.AnchorPoint = Vector2.new(0.5, 0)
 	strip.BackgroundColor3 = Color3.fromHex(UiConfig.LowPoly.Ink)
@@ -127,7 +128,7 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 			local box = hud and hud:FindFirstChild("SkipEvolveBox")
 			local skip = box and box:FindFirstChild("SkipEvolve")
 			if goalUp and skip and skip:IsA("GuiObject") and skip.Visible then
-				local right = gui.AbsolutePosition.X + x + UiConfig.GoalStrip.W / 2 * fit.Scale
+				local right = gui.AbsolutePosition.X + x + goalW / 2 * fit.Scale
 				local bottom = skip.AbsolutePosition.Y + skip.AbsoluteSize.Y
 				if right + UiConfig.Gap > skip.AbsolutePosition.X and top < bottom then
 					top = bottom
@@ -137,8 +138,8 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 		end
 		local drop = if strip.Visible and pill.Visible then C.Price.Drop else 0
 		local orbY = if goalUp then goalH + C.Gap + drop else 0
-		strip.Position = UDim2.fromOffset(UiConfig.GoalStrip.W / 2, orbY)
-		holder.Size = UDim2.fromOffset(UiConfig.GoalStrip.W, if strip.Visible then orbY + C.H else goalH)
+		strip.Position = UDim2.fromOffset(goalW / 2, orbY)
+		holder.Size = UDim2.fromOffset(goalW, if strip.Visible then orbY + C.H else goalH)
 		local spot =
 			UDim2.fromOffset(math.round(x), math.round(top + (C.Gap + (if goalUp then 0 else drop)) * fit.Scale))
 		-- 1 px de folga: a batida do EVOLVE não faz a faixa tremer
@@ -185,6 +186,7 @@ function OrbStrip.init(pick: (number, number) -> Target?)
 			local free = localPlayer:GetAttribute("InMatch") == true
 				and not localPlayer:GetAttribute("TutorialActive")
 				and not localPlayer:GetAttribute("LevelUpHold")
+				and not localPlayer:GetAttribute("TutorialRebirth")
 				and not NoticeQueue.busy()
 			target = if root and free then pick(root.Position.X, root.Position.Z) else nil
 			local at = target

@@ -22,6 +22,7 @@ local Remotes = require(Shared.Remotes)
 
 local Feedback = require(script.Parent.Parent.Feedback)
 local AttributeJson = require(script.Parent.AttributeJson)
+local HudFx = require(script.Parent.HudFx)
 local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 local NoticeQueue = require(script.Parent.NoticeQueue)
@@ -352,20 +353,9 @@ local function toastLabel(parent: Instance, order: number, size: number, color: 
 	return label
 end
 
--- Topo do aviso (px da ScreenGui): logo abaixo do banner de região (City/RegionBanner), que fica embaixo do EVOLVE.
--- Mesma conta do banner (âncora + altura x escala), feita mesmo com o banner fora da tela: os dois nunca se cobrem.
+-- Topo do aviso (px da ScreenGui): abaixo do EVOLVE e da faixa da orb.
 local function toastTop(gui: ScreenGui): number
-	local band = UiConfig.RegionBanner
-	local hud = gui.Parent and gui.Parent:FindFirstChild("TornadoHud")
-	local found = hud and hud:FindFirstChild("Evolve", true)
-	local evolve = if found and found:IsA("GuiObject") then found :: GuiObject else nil
-	local top = if evolve
-		then evolve.AbsolutePosition.Y + evolve.AbsoluteSize.Y - gui.AbsolutePosition.Y + band.Gap
-		else gui.AbsoluteSize.Y * 0.28
-	-- altura do banner: nome + 4 + linha de baixo, mais 6 da faixa escura que passa da borda de baixo
-	local bannerScale = Style.compact(math.max(Style.hudScale(gui), band.MinScale), UiConfig.MinText / band.Info)
-	local height = (band.Name + 4 + band.Info + 6) * bannerScale
-	return top + height + UiConfig.RewardToast.Gap
+	return HudFx.belowTop(gui) + UiConfig.RewardToast.Gap
 end
 
 local function renderGot(info: any)

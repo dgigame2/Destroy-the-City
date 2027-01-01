@@ -1257,6 +1257,9 @@ local function step(dt: number)
 			c.Model:PivotTo(c.Base * offset * c.Base:Inverse() * c.Start)
 		end
 	end
+	-- entulho puxado e pedaços caindo andam num BulkMoveTo só
+	table.clear(moveParts)
+	table.clear(moveFrames)
 	for i = #drags, 1, -1 do
 		local d = drags[i]
 		d.Age += dt
@@ -1277,12 +1280,11 @@ local function step(dt: number)
 			+ Vector3.new(way.X, 0, way.Z) * t * t
 			+ side
 			+ Vector3.yAxis * (Swallow.inside(t, d.From.Y, d.To.Y + d.Depth) - d.From.Y)
-		d.Part.CFrame = CFrame.new(at) * CFrame.Angles(t * 9, t * 7 * d.Bend, 0)
+		table.insert(moveParts, d.Part)
+		table.insert(moveFrames, CFrame.new(at) * CFrame.Angles(t * 9, t * 7 * d.Bend, 0))
 		d.Part.Size = d.Shape * d.Size * (1 - 0.7 * t * t)
 	end
 	local seconds = WreckConfig.Crumble.Seconds
-	table.clear(moveParts)
-	table.clear(moveFrames)
 	for i = #flying, 1, -1 do
 		local f = flying[i]
 		f.Age += dt

@@ -90,7 +90,6 @@ local icons = {
 	AirportCrate2 = "rbxassetid://72639385370073",
 	TurboWind = "rbxassetid://87919929212946",
 	QuickSkill = "rbxassetid://89341785145516",
-	LuckyDrops = "rbxassetid://85411128212639",
 	MeteorStorm = "rbxassetid://116454941602242",
 	Audio = "rbxassetid://72244954548002",
 	Settings = "rbxassetid://96421942102659",
@@ -120,7 +119,7 @@ local bundles: { Bundle } = {
 		Damage = 0.1,
 		Scrap = 0.25,
 		Priority = 2,
-		Limit = 1000,
+		Limit = 500,
 		PassMode = true,
 		GamePassId = 2132972440,
 		PassLaunchEnabled = true,
@@ -163,7 +162,7 @@ local passes: { Pass } = {
 	{
 		Key = "DoubleScrap",
 		PassId = 2132900520,
-		Price = "249",
+		Price = "99",
 		Name = "2x SCRAP",
 		Icon = icons.Scrap,
 		Text = "Double Scrap from buildings",
@@ -172,25 +171,16 @@ local passes: { Pass } = {
 	{
 		Key = "DoubleGears",
 		PassId = 2132630151,
-		Price = "249",
+		Price = "99",
 		Name = "2x GEARS",
 		Icon = icons.Gear,
 		Text = "Double rebirth and drop Gears",
 		Theme = "offerSteel",
 	},
 	{
-		Key = "LuckyDrops",
-		PassId = 2129971915,
-		Price = "299",
-		Name = "LUCKY DROPS",
-		Icon = icons.LuckyDrops,
-		Text = "2x Object Drop Chance",
-		Theme = "offerMagenta",
-	},
-	{
 		Key = "QuickSkill",
 		PassId = 2132950408,
-		Price = "349",
+		Price = "149",
 		Name = "QUICK SKILL",
 		Icon = icons.QuickSkill,
 		Text = "50% Shorter Skill Cooldown",
@@ -199,7 +189,7 @@ local passes: { Pass } = {
 	{
 		Key = "TurboWind", -- o jogador vê SPRINT (liga/desliga no HUD, remote Sprint)
 		PassId = 2130050065,
-		Price = "199",
+		Price = "9",
 		Name = "SPRINT",
 		Icon = icons.TurboWind,
 		Text = "2x Move Speed",
@@ -208,7 +198,7 @@ local passes: { Pass } = {
 	{
 		Key = "VIP",
 		PassId = 2132842898,
-		Price = "399",
+		Price = "199",
 		Name = "VIP",
 		Icon = icons.VipTornado,
 		Text = "Gold tag+chat, +10% XP, orb magnet, 2x quest rewards, 2x daily Scrap, +50% buff time",
@@ -218,7 +208,7 @@ local passes: { Pass } = {
 	{
 		Key = "FastEvolve", -- TornadoConfig.Evolve.Fast
 		PassId = 2134946352,
-		Price = "99",
+		Price = "29",
 		Name = "FAST EVOLVE",
 		Icon = "rbxassetid://75887777372960", -- UiConfig.FormIcons.Tornado
 		Text = "Evolve instantly with a special glow",
@@ -227,7 +217,7 @@ local passes: { Pass } = {
 	{
 		Key = "AutoCrate", -- botão AUTO OPEN na janela de caixas (WindService abre no servidor)
 		PassId = 2128824155,
-		Price = "199",
+		Price = "49",
 		Name = "AUTO OPEN",
 		Icon = icons.Chest,
 		Text = "Opens crates for you while you play",
@@ -250,16 +240,16 @@ return table.freeze({
 	Passes = table.freeze(passes),
 	-- cada degrau substitui o anterior (compra em ordem)
 	Forever = table.freeze({
-		table.freeze({ Key = "Forever2", Mult = 2, Price = "49" }),
-		table.freeze({ Key = "Forever3", Mult = 3, Price = "99" }),
-		table.freeze({ Key = "Forever5", Mult = 5, Price = "199" }),
-		table.freeze({ Key = "Forever8", Mult = 8, Price = "399" }),
-		table.freeze({ Key = "Forever12", Mult = 12, Price = "699" }),
-		table.freeze({ Key = "Forever20", Mult = 20, Price = "1,199" }),
+		table.freeze({ Key = "Forever2", Mult = 2, Price = "9" }),
+		table.freeze({ Key = "Forever3", Mult = 3, Price = "19" }),
+		table.freeze({ Key = "Forever5", Mult = 5, Price = "39" }),
+		table.freeze({ Key = "Forever8", Mult = 8, Price = "149" }),
+		table.freeze({ Key = "Forever12", Mult = 12, Price = "249" }),
+		table.freeze({ Key = "Forever20", Mult = 20, Price = "599" }),
 	}),
 	Starter = table.freeze({
 		Key = "Starter",
-		Price = "79",
+		Price = "19",
 		Scrap = 15000,
 		Gears = 150,
 		Object = "Barrel",
@@ -299,7 +289,7 @@ return table.freeze({
 			Kind = "Xp",
 			Mult = 5,
 			Seconds = 150,
-			Price = "199",
+			Price = "149",
 			Name = "x5 XP",
 			Icon = icons.Xp,
 			Text = "2:30 of x5 XP, with YOUR name on the banner!",
@@ -319,7 +309,7 @@ return table.freeze({
 			Objects = table.freeze({ "Cow" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Mult = 1,
 			Seconds = 150,
-			Price = "99",
+			Price = "199",
 			Name = "COW PARTY",
 			Icon = icons.Cow,
 			Kind = "Cow", -- AdminShows: a cada Every s cai uma vaca gigante numa zona vermelha
@@ -332,7 +322,7 @@ return table.freeze({
 			Objects = table.freeze({ "Shark" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Mult = 1,
 			Seconds = 150,
-			Price = "399",
+			Price = "199",
 			Name = "SHARK ATTACK",
 			Icon = icons.Shark,
 			Kind = "Shark", -- AdminShows: Pools poças de tubarão fixas pela cidade
@@ -349,7 +339,7 @@ return table.freeze({
 			Every = 3,
 			Count = 8, -- meteoros por rodada, espalhados pelo mapa
 			Radius = 30, -- studs derrubados na explosão
-			Price = "299",
+			Price = "199",
 			Name = "METEOR STORM",
 			Icon = icons.MeteorStorm,
 			Text = "Stand in red zones for loot!",
@@ -359,7 +349,7 @@ return table.freeze({
 			Objects = table.freeze({ "Cow", "Shark" }), -- sorteia (EventDrop): chances no "i" da loja; conta restrita não compra
 			Mult = 1,
 			Seconds = 150,
-			Price = "449",
+			Price = "349",
 			Name = "SHARK & COW",
 			Icon = icons.SharkCowParty,
 			Kind = "Party", -- AdminShows: vacas (Every) e poças de tubarão (Pools)
@@ -384,7 +374,6 @@ return table.freeze({
 	-- compra que não tem o que entregar e sem Robux conhecido (teste) paga isto em Scrap; compra real: ScrapPerRobux
 	FallbackScrap = 10000,
 	-- Slots de objeto NÃO são mais game pass (AllSlots saiu em 10/12): vendidos pelo ProductConfig (WindSlot, WindSlotPack)
-	LuckyDrops = 2,
 	QuickSkill = 0.5,
 	TurboWind = 1,
 	-- SPRINT grátis (26/12): quem abre o ESC entre MinPlayed e MaxPlayed segundos da sessão pode pegar Seconds de SPRINT, uma vez
@@ -418,7 +407,7 @@ return table.freeze({
 		Key = "XpBoost",
 		Mult = 2,
 		Seconds = 900,
-		Scrap = 3000, -- Scrap que custa o mesmo que uma compra destas (29 Robux): Perks.scrapAsBoost
+		Scrap = 3000, -- Scrap que vira uma compra destas (Perks.scrapAsBoost)
 		MaxSeconds = 86400, -- teto guardado (comprar além disso não soma: vira Scrap)
 	}),
 })

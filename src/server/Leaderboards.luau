@@ -9,6 +9,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local CityService = require(script.Parent.Match.CityService)
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -33,6 +34,7 @@ for _, board in CFG.Boards do
 	end)
 end
 local pendingKills: { [Player]: number } = {}
+local wiping: { [Player]: boolean } = {} -- pediu /resetdata: sai do ranking em vez de gravar
 local writtenXp: { [Player]: number } = {}
 local names: { [number]: string } = {}
 
@@ -78,9 +80,22 @@ local function loadKills(player: Player)
 	end
 end
 
+-- Só o /resetdata chama. No Studio não apaga: o ranking é o mesmo do jogo no ar.
+function Leaderboards.queueReset(player: Player)
+	wiping[player] = true
+end
+
 local function flush(player: Player)
 	if player.UserId <= 0 then
 		return -- jogador de mentira do teste do Studio: o ranking é o mesmo do jogo no ar
+	end
+	if wiping[player] then
+		if not RunService:IsStudio() then
+			for _, store in stores do
+				pcall(store.RemoveAsync, store, tostring(player.UserId))
+			end
+		end
+		return
 	end
 	local add = pendingKills[player]
 	if add and add > 0 then
@@ -318,6 +333,7 @@ function Leaderboards.start()
 		flush(player)
 		pendingKills[player] = nil
 		writtenXp[player] = nil
+		wiping[player] = nil
 	end)
 	-- servidor fechando: grava kills/XP de quem ainda está dentro (em paralelo; o Roblox espera até 30 s)
 	game:BindToClose(function()

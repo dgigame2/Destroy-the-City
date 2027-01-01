@@ -31,6 +31,7 @@ type Spot = { Label: TextLabel, At: number, Seconds: number, From: Vector2, Size
 local gui: ScreenGui? = nil
 local flights: { Flight } = {}
 local spots: { Spot } = {}
+local lastHit: { [number]: { Spot: Spot, Amount: number, At: number } } = {}
 local lastArea: { [string]: { Spot: Spot, Amount: number, At: number } } = {}
 
 local function textHeight(small: number, big: number): number
@@ -112,7 +113,9 @@ local function step()
 end
 
 -- XP de uma construção: nasce em `world`, voa até o tornado (target: ponto da tela). Devolve se desenhou.
-function GainNumbers.fly(world: Vector3, amount: number, delay: number, target: () -> Vector2): boolean
+-- kind = "Scrap": o mesmo voo, com a cor e o nome do Scrap.
+function GainNumbers.fly(world: Vector3, amount: number, delay: number, target: () -> Vector2, kind: "Scrap"?): boolean
+	local suffix = if kind then " SCRAP" else " XP"
 	local camera = Workspace.CurrentCamera
 	if gui == nil or camera == nil or amount < 0.5 or not Options.get().Numbers then -- abaixo disso sairia "+0 XP"
 		return false
@@ -124,11 +127,17 @@ function GainNumbers.fly(world: Vector3, amount: number, delay: number, target: 
 	local x = cfg.Xp
 	if #flights >= x.Max then -- teto: soma no último em vez de criar outro
 		local last = flights[#flights]
+		if last.Suffix ~= suffix then
+			return false
+		end
 		last.Amount += amount
 		last.Label.Text = `+{math.floor(last.Amount + 0.5)}{last.Suffix}`
 		return true
 	end
-	local label = makeLabel(`+{math.floor(amount + 0.5)} XP`, textHeight(x.TextH, x.TextHMobile))
+	local label = makeLabel(`+{math.floor(amount + 0.5)}{suffix}`, textHeight(x.TextH, x.TextHMobile))
+	if kind then
+		label.TextColor3 = Color3.fromRGB(table.unpack(cfg.Scrap.Color))
+	end
 	label.Position = UDim2.fromOffset(point.X, point.Y)
 	setLook(label, 0.35, 0)
 	if GuiService.ReducedMotionEnabled then
@@ -147,9 +156,56 @@ function GainNumbers.fly(world: Vector3, amount: number, delay: number, target: 
 			end
 			else target,
 		Amount = amount,
-		Suffix = " XP",
+		Suffix = suffix,
 	})
 	return true
+end
+
+local function damageText(n: number): string
+	return if n >= 1000 then string.format("-%.1fK", n / 1000) else `-{math.ceil(n)}`
+end
+
+-- Dano de um ataque seu ("-350"): sobe do ponto atingido. Mesmo `key` em sequência curta soma no mesmo número.
+-- killed = a construção caiu com esse golpe.
+function GainNumbers.hit(key: number, world: Vector3, amount: number, killed: boolean)
+	local camera = Workspace.CurrentCamera
+	if gui == nil or camera == nil or amount < 1 or not Options.get().Numbers then
+		return
+	end
+	local h = cfg.Hit
+	local now = os.clock()
+	for other, r in lastHit do
+		if r.Spot.Label.Parent == nil then
+			lastHit[other] = nil
+		end
+	end
+	local color = Color3.fromRGB(table.unpack(if killed then h.KillColor else h.Color))
+	local last = lastHit[key]
+	if last and now - last.At < h.Merge then
+		last.Amount += amount
+		last.At = now
+		last.Spot.At = math.max(last.Spot.At, now - h.Seconds * 0.35) -- segue na tela enquanto soma
+		last.Spot.Label.Text = damageText(last.Amount)
+		last.Spot.Label.TextColor3 = color
+		return
+	end
+	local point, visible = camera:WorldToViewportPoint(world)
+	local count = 0
+	for _ in lastHit do
+		count += 1
+	end
+	if not visible or count >= h.Max then
+		return
+	end
+	local label =
+		makeLabel(damageText(amount), textHeight(h.TextH, h.TextHMobile) * (if killed then h.KillScale else 1))
+	label.TextColor3 = color
+	local from = Vector2.new(point.X, point.Y - label.AbsoluteSize.Y * 1.2) -- uma linha acima do XP da mesma construção
+	label.Position = UDim2.fromOffset(from.X, from.Y)
+	setLook(label, 0.35, 0)
+	local spot: Spot = { Label = label, At = now, Seconds = h.Seconds, From = from, Size = label.AbsoluteSize }
+	table.insert(spots, spot)
+	lastHit[key] = { Spot = spot, Amount = amount, At = now }
 end
 
 -- Outro ganho ("+2 GEARS"): lugar aleatório da área, longe dos números que já estão na tela. Mesmo `kind` em

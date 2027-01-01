@@ -43,6 +43,7 @@ local PerkService = require(script.Parent.Parent.PerkService)
 local Grants = require(script.Parent.Parent.Grants)
 local PaidRandom = require(script.Parent.Parent.PaidRandom)
 local AdminEvents = require(script.Parent.Parent.AdminEvents)
+local Leaderboards = require(script.Parent.Parent.Leaderboards)
 
 local DevCommands = {}
 
@@ -384,6 +385,7 @@ add("resetdata", function(player, arg)
 	end
 	local status = PlayerData.queueReset(player)
 	if status == "queued" then
+		Leaderboards.queueReset(player)
 		return "Reset queued. Leave and join again to start the tutorial."
 	elseif status == "temporary" then
 		return "This session has no save. Rejoin and try again."

@@ -1,6 +1,6 @@
 --!strict
 -- Grade de objetos (INDEX > OBJECTS: cabe inteira ou vira páginas < >; janela OBJECTS: c.ScrollBar = rolagem).
--- Cor da célula = raridade; silhueta = ainda não achado; contorno branco = selecionado; amarelo = equipado.
+-- Cor da célula = raridade; silhueta = ainda não achado; contorno branco = selecionado; amarelo = equipado; SKILL = usa a tecla G.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,10 +10,12 @@ local WindConfig = require(Shared.Config.WindConfig)
 local UiPalette = require(Shared.Config.UiPalette)
 local IndexLayout = require(Shared.Logic.IndexLayout)
 local ObjectDisplay = require(Shared.Logic.ObjectDisplay)
+local Wind = require(Shared.Logic.Wind)
 local Menu = require(script.Parent.Menu)
 local MenuFx = require(script.Parent.MenuFx)
 local NativeText = require(script.Parent.NativeText)
 local OfferStage = require(script.Parent.OfferStage)
+local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 
 export type Grid = {
@@ -136,6 +138,24 @@ function ObjectGrid.build(parent: Instance, c: IndexLayout.Tiles, progress: bool
 				end
 			end
 			WindowFx.card(tile, slot)
+			if Wind.activeBuff(WindConfig, object.Id) then -- etiqueta: este é de skill (tecla G), e só cabe um
+				local tag = Menu.frame(tile, 0, 0, 0, 0)
+				tag.Name = "SkillTag"
+				tag.AnchorPoint = Vector2.new(0.5, 1)
+				tag.Position = UDim2.new(0.5, 0, 1, -c.Ring)
+				tag.Size = UDim2.fromScale(0.8, 0.28)
+				tag.BackgroundColor3 = Color3.fromRGB(122, 44, 210)
+				tag.BackgroundTransparency = 0
+				tag.ZIndex = 7
+				local round = Instance.new("UICorner")
+				round.CornerRadius = UDim.new(0, 5)
+				round.Parent = tag
+				local text = Style.heavy("Text", "SKILL", 14)
+				text.Size = UDim2.fromScale(1, 1)
+				text.TextScaled = true
+				text.ZIndex = 8
+				text.Parent = tag
+			end
 			MenuFx.upgrade(tile, ready[object.Id] == true, 24)
 			local ring = Instance.new("Frame")
 			ring.Name = "Ring"

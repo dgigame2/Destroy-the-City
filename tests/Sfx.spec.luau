@@ -15,10 +15,14 @@ return function(t)
 	end)
 
 	t.test("cada som novo tem um id próprio", function()
+		-- prêmio de quest e de abate usam os sons da caixa, em outro tom
+		local shared = { QuestDone = true, KillReward = true }
 		local seen = {}
-		for _, kind in SfxConfig.Kinds do
-			t.truthy(seen[kind.Sound.Id] == nil)
-			seen[kind.Sound.Id] = true
+		for name, kind in SfxConfig.Kinds do
+			if not shared[name] then
+				t.truthy(seen[kind.Sound.Id] == nil)
+				seen[kind.Sound.Id] = true
+			end
 		end
 	end)
 

@@ -45,13 +45,36 @@ return table.freeze({
 	}),
 	-- Círculo no chão enquanto segura o PULL: é a área que o servidor usa. Rival = cor do disco dos outros.
 	-- Cores em RGB.
+	-- Desenho do alcance no chão, igual em todos os ataques (client/City/AreaFill + SkillRangeOutline)
+	AreaLook = table.freeze({
+		Slices = 40, -- fatias do círculo inteiro
+		LowSlices = 24, -- celular fraco
+		-- opacidade do meio (0) até a borda (1)
+		Fill = table.freeze({
+			table.freeze({ 0, 0 }),
+			table.freeze({ 0.4, 0.03 }),
+			table.freeze({ 0.8, 0.13 }),
+			table.freeze({ 1, 0.36 }),
+		}),
+		Bold = 1.15, -- espessura da borda (x a linha normal)
+		FadeIn = 0.14, -- segundos para aparecer
+	}),
 	PullArea = table.freeze({
 		Color = table.freeze({ 120, 230, 255 }),
 		Rival = table.freeze({ 255, 90, 90 }),
 		Opacity = 0.95,
-		Disc = 0.78, -- transparência do disco no chão
 		Inflow = 0.55, -- segundos de cada onda que corre da borda até o tornado
 		Fade = 0.35, -- segundos para sumir depois de soltar
+	}),
+	-- Skill do objeto (G): círculo em cada ponto onde ele bate, até o golpe. Raio = PerRadius x raio do tornado, no
+	-- mínimo Min (o tamanho da explosão do carro)
+	ObjectArea = table.freeze({
+		Color = table.freeze({ 255, 42, 18 }),
+		PerRadius = 1.1,
+		Min = 7,
+		Slices = 16,
+		Fade = 0.2,
+		Wait = 1, -- segundos que o aviso do servidor tem para chegar depois do G
 	}),
 	-- Destroços: de cada construção no círculo sai até PerTarget pedaços que voam para o tornado (client/City/WreckPresenter)
 	PullDebris = table.freeze({ Targets = 8, PerTarget = 2, Seconds = 0.6, Size = 0.14, Hold = 1 }),

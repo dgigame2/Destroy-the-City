@@ -11,9 +11,9 @@ return function(t)
 		t.equal(odds[1].Percent, 5)
 		t.equal(odds[2].Percent, 5)
 		t.equal(odds[3].Percent, 90)
-		t.equal(cfg.OpCratePrices[1], 19)
-		t.equal(cfg.OpCratePrices[3], 50)
-		t.equal(cfg.OpCratePrices[10], 139)
+		t.equal(cfg.OpCratePrices[1], 9)
+		t.equal(cfg.OpCratePrices[3], 20)
+		t.equal(cfg.OpCratePrices[10], 79)
 		for _, amount in cfg.OpCrateAmounts do -- cada botão BUY tem produto, com a mesma quantidade e preço
 			local found: any = nil
 			for _, product in products do

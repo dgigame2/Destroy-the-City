@@ -13,13 +13,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.ObjectFxConfig)
 local DragonMotion = require(Shared.Config.DragonMotion)
 local Rigs = require(Shared.Config.ObjectFxRigs)
+local PvpConfig = require(Shared.Config.PvpConfig)
 local Takes = require(Shared.Config.ObjectFxTakes)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local BoneClip = require(Shared.Logic.BoneClip)
 local WindMotion = require(Shared.Logic.WindMotion)
+local AreaFill = require(script.Parent.AreaFill)
 local BlackHoleTargets = require(script.Parent.BlackHoleTargets)
 local DragonPose = require(script.Parent.DragonPose)
 local Kit = require(script.Parent.ObjectFxKit)
+local SkillRangeOutline = require(script.Parent.SkillRangeOutline)
 
 local ObjectFx = {}
 
@@ -214,14 +217,27 @@ local function cracks(s: Stage, position: Vector3, radius: number, color: Color3
 	end)
 end
 
--- Alvo vermelho girando no chão até o golpe.
-local function marker(s: Stage, position: Vector3, from: number, to: number, seconds: number)
-	Kit.shape(s.C.Folder, "M_DX_Alvo", seconds, hex("ff2a12"), true, function(u, age)
-		local r = (from + (to - from) * u) * s.K * (1 + 0.05 * math.sin(age * 22))
-		return CFrame.new(position + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, u * 3, 0),
-			Vector3.new(r, 6, r),
-			0.15 + 0.6 * math.max(0, 1 - u * 6)
+-- Círculo vermelho no chão até o golpe: cobre todos os alvos dele (no mínimo `least` unidades). Devolve o centro.
+local function marker(s: Stage, least: number, seconds: number): Vector3
+	local position = Vector3.new(s.C.At.X, s.Floor, s.C.At.Z)
+	local far = 0
+	for _, foot in s.Ground do
+		far = math.max(far, (foot - position).Magnitude)
+	end
+	local r = math.min(math.max(far + 4 * s.K, least * s.K), s.C.Radius)
+	-- mesmo desenho de área do PULL e das skills, em vermelho
+	local color, look = hex("ff2a12"), PvpConfig.AreaLook
+	local fill = AreaFill.new(s.C.Folder, color)
+	local line = SkillRangeOutline.new(color, Kit.quality() == "Low")
+	Kit.run(seconds, function(age: number)
+		local shown = math.min(age / look.FadeIn, 1)
+		AreaFill.update(fill, position, r, shown)
+		SkillRangeOutline.update(line, position, r, shown, look.Bold)
+	end, function()
+		SkillRangeOutline.destroy(line)
+		AreaFill.destroy(fill)
 	end)
+	return position
 end
 
 -- Água: jato para cima, coroa e ondas.
@@ -428,6 +444,7 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 	-- cofre cai em cada alvo, a porta abre e o Scrap jorra
 	BankVault = function(c, targets)
 		local s = stage("BankVault", c, targets)
+		marker(s, 9, s.Hit(1))
 		away(s, s.Last + 2.4)
 		for i, foot in s.Ground do
 			local hit = s.Hit(i)
@@ -728,9 +745,9 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 	-- arranha-céu despenca no meio dos alvos: mira, impacto, onda e rachaduras
 	Skyscraper = function(c, targets)
 		local s = stage("Skyscraper", c, targets)
-		local hit, foot, half = s.Hit(1), s.Center, Rigs.Skyscraper.Half
+		local hit, half = s.Hit(1), Rigs.Skyscraper.Half
+		local foot = marker(s, 16, hit)
 		away(s, hit + 2.9)
-		marker(s, foot, 16, 9, hit)
 		perform(s, "Skyscraper", {
 			{ 0, s.Home, Vector3.zero, s.Small },
 			{ 0.35, at(s, foot, -14, 0, 55), Vector3.new(0, -30, 60), 0.5 },
@@ -1063,10 +1080,9 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 	-- mira no chão, meteoro com rastro de fogo, cratera com lava
 	Meteor = function(c, targets)
 		local s = stage("Meteor", c, targets)
-		local hit, foot = s.Hit(1), s.Center
+		local hit = s.Hit(1)
+		local foot = marker(s, 16, hit)
 		local sky = at(s, foot, -47, 15, 78)
-		marker(s, foot, 16, 16, hit)
-		marker(s, foot, 10, 10, hit)
 		away(s, hit + 0.5)
 		local actor = Kit.actor("Meteor", c.Folder, s.K)
 		if actor then
@@ -1142,8 +1158,9 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 	-- buraco negro abre no meio, suga os prédios em espiral e explode roxo
 	MiniBlackHole = function(c, targets)
 		local s = stage("MiniBlackHole", c, targets)
+		local foot = marker(s, 16, s.Hit(1))
 		local open, close = 0.7, s.Last + 2.2
-		local center = up(s, s.Center, 13)
+		local center = up(s, foot, 13)
 		away(s, close + 0.3)
 		perform(s, "MiniBlackHole", {
 			{ 0, s.Home, Vector3.zero, s.Small },
@@ -1208,12 +1225,12 @@ local EFFECTS: { [string]: (Context, { Vector3 }) -> () } = {
 		end
 		task.delay(close, function()
 			star(s, center, 20, hex("f2d9ff"))
-			boom(s, s.Center, 12, ROCK, true, true)
+			boom(s, foot, 12, ROCK, true, true)
 			pops(s, center, { { -8, -1, -6, 7, 0.1 }, { 9, -1, -5, 7.5, 0.14 } }, true)
-			Kit.ring(c.Folder, up(s, s.Center, 0.3), 40 * s.K, 0.8, WHITE, 1.6)
-			Kit.ring(c.Folder, up(s, s.Center, 0.4), 48 * s.K, 0.9, hex("6a2cf0"), 1.6)
+			Kit.ring(c.Folder, up(s, foot, 0.3), 40 * s.K, 0.8, WHITE, 1.6)
+			Kit.ring(c.Folder, up(s, foot, 0.4), 48 * s.K, 0.9, hex("6a2cf0"), 1.6)
 			sparks(s, center, 26, 22, hex("d9a8ff"))
-			Kit.shake(s.Center, 3)
+			Kit.shake(foot, 3)
 		end)
 	end,
 	-- vaca pula em cima de cada alvo e pisa

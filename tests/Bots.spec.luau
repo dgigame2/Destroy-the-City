@@ -10,18 +10,19 @@ return function(t)
 			t.equal(Bots.count(cfg, players), want)
 		end
 	end)
-	t.test("níveis: forte 21 para cima, fraco 3 abaixo, parecido 1 abaixo; os dois de baixo dá para bater", function()
-		t.equal(Bots.level(cfg, "Weak", 10, 100), 7)
-		t.equal(Bots.level(cfg, "Equal", 10, 100), 9)
-		t.equal(Bots.level(cfg, "Weak", 2, 100), 1)
-		t.equal(Bots.level(cfg, "Equal", 1, 100), 1)
-		for level = 1, 100 do
-			local strong = Bots.level(cfg, "Strong", level, 100)
-			t.truthy(strong >= 21 and strong <= 100)
+	t.test(
+		"níveis: forte no 21 e depois 2 acima, fraco 3 abaixo, parecido 1 abaixo; os dois de baixo dá para bater",
+		function()
+			t.equal(Bots.level(cfg, "Weak", 10, 100), 7)
+			t.equal(Bots.level(cfg, "Equal", 10, 100), 9)
+			t.equal(Bots.level(cfg, "Weak", 2, 100), 1)
+			t.equal(Bots.level(cfg, "Equal", 1, 100), 1)
+			for level, want in { [1] = 21, [10] = 21, [19] = 21, [20] = 22, [29] = 31, [100] = 100 } do
+				t.equal(Bots.level(cfg, "Strong", level, 100), want)
+			end
+			t.truthy(-cfg.Offset.Weak <= pvp.LevelGap)
 		end
-		t.equal(Bots.level(cfg, "Strong", 6, 100), Bots.level(cfg, "Strong", 5, 100) + 1) -- sobe junto
-		t.truthy(-cfg.Offset.Weak <= pvp.LevelGap)
-	end)
+	)
 	t.test("entra jogador: sai o parecido, depois o fraco, e o forte por último", function()
 		t.equal(cfg.Roles[Bots.count(cfg, 1)], "Equal")
 		t.equal(cfg.Roles[Bots.count(cfg, 2)], "Weak")

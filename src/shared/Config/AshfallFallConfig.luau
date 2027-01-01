@@ -14,12 +14,8 @@ return table.freeze({
 	GustMid = Color3.fromRGB(202, 213, 224),
 	StoneColor = Color3.fromRGB(112, 122, 136),
 	Range = {
-		Segments = 38,
-		LowSegments = 24,
-		Width = 0.021,
-		MinWidth = 1.15,
-		Color = Color3.fromRGB(174, 186, 204),
-		Opacity = 0.84,
+		Color = Color3.fromRGB(150, 125, 200), -- cinza arroxeado: o cinza puro sumia no asfalto
+		Opacity = 0.95,
 	},
 	MaxViewDistance = 630,
 	MinOpacity = 0.91,

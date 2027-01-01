@@ -27,7 +27,6 @@ export type Result = {
 	Damage: number, -- multiplicador
 	Scrap: number, -- multiplicador
 	Gears: number, -- multiplicador
-	Drop: number, -- multiplicador da chance
 	Speed: number, -- +fração
 	Cooldown: number, -- multiplicador da recarga da skill
 	Vip: boolean,
@@ -211,7 +210,6 @@ function Perks.compute(cfg: any, data: Data, passes: { [string]: boolean }, _now
 		Damage = 1 + damage,
 		Scrap = (1 + scrap) * (if passes.DoubleScrap then 2 else 1),
 		Gears = if passes.DoubleGears then 2 else 1,
-		Drop = if passes.LuckyDrops then cfg.LuckyDrops else 1,
 		Speed = if passes.TurboWind or data.SprintLeft > 0 then cfg.TurboWind else 0,
 		Cooldown = if passes.QuickSkill then cfg.QuickSkill else 1,
 		Vip = vip,

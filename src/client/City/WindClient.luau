@@ -27,6 +27,7 @@ local Tornadoes = require(Shared.Tornadoes)
 local ObjectCoach = require(script.Parent.ObjectCoach)
 local BigNotice = require(script.Parent.BigNotice)
 local RebirthGuide = require(script.Parent.RebirthGuide)
+local SkillSwap = require(script.Parent.Parent.Ui.SkillSwap)
 local UpgradePop = require(script.Parent.Parent.Ui.UpgradePop)
 local Wind = require(Shared.Logic.Wind)
 local Tutorial = require(Shared.Logic.Tutorial)
@@ -61,6 +62,7 @@ local QualityTier = require(script.Parent.QualityTier)
 local Feedback = require(script.Parent.Parent.Feedback)
 local ProductConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ProductConfig)
 local DragonPose = require(script.Parent.DragonPose)
+local ObjectArea = require(script.Parent.ObjectArea)
 local ObjectFx = require(script.Parent.ObjectFx)
 local WindEffects = require(script.Parent.WindEffects)
 local WindMotionPlayer = require(script.Parent.WindMotionPlayer)
@@ -374,6 +376,12 @@ local function onFx(
 	end
 	local own = userId == localPlayer.UserId
 	if own then
+		ObjectArea.land(
+			id,
+			contacts or { Vector3.new(x, root.Position.Y, z) },
+			root.Position,
+			Tornado.radius(tcfg, (owner:GetAttribute("TornadoLevel") :: number?) or 1)
+		)
 		Feedback.play(SfxConfig.Objects[id] or "WindFx", { NoNumber = true })
 	end
 	local radiusOf = Tornado.radius(tcfg, (owner:GetAttribute("TornadoLevel") :: number?) or 1)
@@ -394,6 +402,8 @@ local function onFx(
 			Folder = folder,
 			From = root.Position,
 			Tornado = radiusOf,
+			At = Vector3.new(x, root.Position.Y, z),
+			Radius = radius,
 			Skill = skill,
 			Build = buildModel,
 			Owner = userId,
@@ -1080,6 +1090,7 @@ local function buildUi()
 	window:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.Visible then
 			cancelOpening()
+			SkillSwap.close()
 		end
 	end)
 	local function hideObjects()
@@ -1395,9 +1406,14 @@ local function buildUi()
 		Announced = nil :: ObjectCoach.Step?,
 		Tip = nil :: string?, -- objeto da dica já mostrado
 		Stale = false, -- mudou algo com a janela fechada: ao abrir, escolhe o objeto de novo
+		StrongerUntil = 0, -- melhorou com Gears: até quando mostra NOW STRONGER antes do X
 		Close = nil :: string?, -- acabou de equipar o 1º objeto ou de usar Gears: falta fechar (texto do RebirthGuide)
 		GearsAt = nil :: number?, -- quando a seta das Gears pode começar (depois do aviso GEARS UNLOCKED!)
 		Offered = {} :: { [string]: boolean }, -- preço da melhor caixa já avisada que o Scrap ainda paga
+		HereUntil = 0, -- 1ª caixa com Scrap: até quando mostra onde os objetos ficam
+		AgainAt = nil :: number?, -- quando pode lembrar de comprar outra caixa
+		AgainOwned = 0,
+		Again = false, -- a oferta da vez é esse lembrete
 		OfferUntil = 0,
 		OfferCrate = nil :: string?,
 		OfferLast = nil :: string?, -- caixa já avisada: abrir OBJECTS volta a guiar até ela enquanto não for comprada
@@ -1413,12 +1429,14 @@ local function buildUi()
 		StageLeft = 0,
 		StageTick = 0,
 		Waited = nil :: string?, -- passo cujo tempo acabou: a vez passa para o próximo
+		Scrap = nil :: ("on" | "over")?, -- lição da 1ª caixa com Scrap: avisou / o tempo da seta acabou (só volta com OBJECTS aberto)
+		ScrapAt = 0, -- a seta espera o cartão YOU CAN BUY A CRATE! sair
 	}
 	local function stopCrateOffer()
 		if coach.OfferCrate == nil then
 			return
 		end
-		coach.OfferCrate, coach.OfferStage = nil, nil
+		coach.OfferCrate, coach.OfferStage, coach.Again = nil, nil, false
 		RebirthGuide.crateName = nil
 		coach.OfferUntil, coach.OfferDeadline = 0, 0
 		coach.OfferOpened = false
@@ -1778,7 +1796,9 @@ local function buildUi()
 					coach.First = false
 					if first or coach.Step == "equip" then
 						if first and coach.Step ~= "equip" then
-							coach.Close = "Close" -- já tem um objeto equipado: a seta manda fechar
+							coach.Close = "CloseNew" -- já tem um objeto equipado: mostra o inventário e manda fechar
+							coach.HereUntil = os.clock() + TutorialConfig.After.EquipHereSeconds
+							coach.AgainAt = os.clock() + TutorialConfig.After.CrateAgainAfter
 						end
 						if first and (localPlayer:GetAttribute("WindEquipped") or "") == "" then
 							coach.Close, coach.Waited = nil, nil -- passou do EQUIP sem equipar: agora ensina
@@ -2860,7 +2880,18 @@ local function buildUi()
 			local data = AttributeJson("Wind") or {}
 			local owned = data.Owned and data.Owned[object.Id]
 			if owned then
-				ask(Remotes.Names.Functions.WindEquip, object.Id)
+				local equipped = data.Equipped or {}
+				local old = if Wind.activeBuff(cfg, object.Id) and not table.find(equipped, object.Id)
+					then Wind.skillObject(cfg, data :: any)
+					else nil
+				if old then -- só cabe um objeto de skill: pergunta antes de trocar
+					Feedback.play("Denied", { NoNumber = true })
+					SkillSwap.ask(window, objectOf(old) :: any, object, function()
+						ask(Remotes.Names.Functions.WindEquip, object.Id)
+					end)
+				else
+					ask(Remotes.Names.Functions.WindEquip, object.Id)
+				end
 			elseif crateOf[object.Id] then
 				setTab("crates") -- o objeto vem de uma caixa: leva para a aba CRATES
 			elseif object.Source == "Robux" then
@@ -2917,7 +2948,7 @@ local function buildUi()
 	seen.Todo.mark({}) -- sem linha de base: o que já dá para fazer ao entrar também avisa
 	local todo: { string } = {}
 	local lastOwned: { string } = {}
-	-- a janela abre no nível 5 (Wind.open), ou com o objeto de presente (WindConfig.Gift)
+	-- a janela abre no nível do presente (Wind.open), ou com o objeto de presente (WindConfig.Gift)
 	local function canOpen(data: any): boolean
 		return Wind.unlocked(cfg, (localPlayer:GetAttribute("ObjectRank") :: number?) or 0)
 			or (data ~= nil and data.Owned ~= nil and data.Owned[cfg.Gift.Id] ~= nil)
@@ -3028,12 +3059,17 @@ local function buildUi()
 			PurchasedCrates = data.PurchasedCrates,
 		}
 		local now = os.clock()
+		local ownedCount = 0
+		for _ in owned do
+			ownedCount += 1
+		end
 		local offer = coach.OfferCrate
 		if offer then
 			if
 				not ready
 				or now >= coach.OfferUntil
-				or not Wind.newCrateAffordable(cfg, access :: any, offer, rebirths)
+				or (coach.Again and (scrap < cfg.Crates[1].Price or ownedCount ~= coach.AgainOwned))
+				or (not coach.Again and not Wind.newCrateAffordable(cfg, access :: any, offer, rebirths))
 			then
 				stopCrateOffer()
 			end
@@ -3055,10 +3091,29 @@ local function buildUi()
 		if
 			best
 			and best.Id ~= cfg.Crates[1].Id
-			and ((not bought and next(coach.Offered) == nil) or Wind.isFreeCrate(access :: any, best.Id, 1))
+			and ((not bought and coach.OfferLast == nil) or Wind.isFreeCrate(access :: any, best.Id, 1))
 		then
 			coach.Offered[best.Id] = true
 			coach.OfferCrate, coach.OfferLast = best.Id, best.Id
+			coach.OfferUntil = now + TutorialConfig.After.NewCrateSeconds
+			coach.OfferDeadline = now + TutorialConfig.After.NewCrateSeconds * 3
+			return
+		end
+		-- já comprou a 1ª com Scrap e juntou para outra: lembra uma vez por sessão que caixa traz objeto novo
+		local again = cfg.Crates[1]
+		if localPlayer:GetAttribute("ScrapCrate") ~= true or coach.Offered.Again then
+			return
+		end
+		coach.AgainAt = coach.AgainAt or now + TutorialConfig.After.CrateAgainAfter
+		if
+			now >= (coach.AgainAt :: number)
+			and scrap >= again.Price
+			and ownedCount < TutorialConfig.After.CrateAgainOwned
+			and Wind.canBuy(cfg, access :: any, again, rebirths)
+		then
+			coach.Offered.Again = true
+			coach.Again, coach.AgainOwned = true, ownedCount
+			coach.OfferCrate = again.Id
 			coach.OfferUntil = now + TutorialConfig.After.NewCrateSeconds
 			coach.OfferDeadline = now + TutorialConfig.After.NewCrateSeconds * 3
 		end
@@ -3152,6 +3207,10 @@ local function buildUi()
 			end
 		end
 		local newest = Wind.crateSpotlight(cfg, { Legacy = access.Legacy, Scrap = scrap } :: any, rebirthsNow)
+		local scrapReady = ObjectCoach.scrapLesson(cfg) == "buy" and (coach.Scrap ~= "over" or panel.IsOpen())
+		if scrapReady and coach.Waited == "buy" and coach.Scrap == nil then
+			coach.Waited = nil -- era a caixa de graça
+		end
 		local step, hint, tipId, message = ObjectCoach.read(
 			cfg,
 			rebirthsNow,
@@ -3162,8 +3221,17 @@ local function buildUi()
 			cratesPane.Visible,
 			picked,
 			(localPlayer:GetAttribute("Rebirths") :: number?) == 0,
-			coach.Waited
+			coach.Waited,
+			scrapReady
 		)
+		if step == "buy" and scrapReady and coach.Scrap == nil then
+			coach.Scrap = "on"
+			if not panel.IsOpen() then
+				coach.ScrapAt = os.clock() + OrbConfig.Notice.NewsSeconds
+				BigNotice.show(cfg.Crates[1].Icon, "YOU CAN BUY A CRATE!", "OPEN OBJECTS", UiConfig.Toast.Color :: any)
+				Feedback.play("Reward", { NoNumber = true })
+			end
+		end
 		local previousStep = coach.Step
 		coach.Step = step
 		coach.Label.Text = hint or ""
@@ -3179,6 +3247,7 @@ local function buildUi()
 			coach.Close = "Close" -- a seta manda fechar (RebirthGuide)
 		elseif previousStep == "gear" and step == "complete" and panel.IsOpen() then
 			coach.Close = "CloseGears"
+			coach.StrongerUntil = os.clock() + TutorialConfig.After.StrongerSeconds
 		elseif
 			(step == "gear" or step == "equipForUpgrade")
 			and coach.GearsAt == nil
@@ -3248,7 +3317,14 @@ local function buildUi()
 			local color = hex(WindConfig.RarityColor[object.Rarity] or { 255, 255, 255 })
 			local rarity = `<font color="{color}">({object.Rarity})</font>`
 			local name = `{object.Name} {rarity}`
-			local topics = ObjectDisplay.lines(object, if mine then mine.Stars else nil, level)
+			local topics = ObjectDisplay.lines(
+				object,
+				if mine then mine.Stars else nil,
+				level,
+				if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+					then ""
+					else ` [{Options.keyText("ObjectSkill")}]`
+			)
 			row.Sub.Text = ObjectDisplay.rich(topics)
 			local rank = if mine and mine.Stars < cfg.MaxStars then mine.Stars else nil
 			row.SetNext(rank, if rank then ObjectDisplay.gains(object, rank) else {}, #topics)
@@ -3278,10 +3354,7 @@ local function buildUi()
 					setButton(
 						row,
 						art.Other,
-						if object.Source == "City"
-							then "DROP ONLY"
-							elseif object.Source == "Event" then "EVENT ONLY"
-							else string.upper(object.Source)
+						if object.Source == "Event" then "EVENT ONLY" else string.upper(object.Source)
 					)
 				end
 			end
@@ -3461,10 +3534,10 @@ local function buildUi()
 			coach.First = false
 			if ((localPlayer:GetAttribute("Rebirths") :: number?) or 0) == 0 then
 				local stage: string? = coach.Step
-				if stage ~= "equip" and stage ~= "skill" and stage ~= "buy" then
+				local now = os.clock()
+				if (stage ~= "equip" and stage ~= "skill" and stage ~= "buy") or now < coach.ScrapAt then
 					stage = nil
 				end
-				local now = os.clock()
 				if stage ~= coach.Stage then
 					coach.Stage, coach.StageLeft = stage, TutorialConfig.After.Timeout
 				elseif gui.Enabled and localPlayer:GetAttribute("LevelUpHold") ~= true then -- outra janela por cima: não conta
@@ -3473,23 +3546,20 @@ local function buildUi()
 				coach.StageTick = now
 				if stage and coach.Waited ~= stage and coach.StageLeft <= 0 then
 					coach.Waited = stage -- não fez a tempo: passa ao próximo passo
+					if stage == "buy" and coach.Scrap then
+						coach.Scrap = "over"
+					end
 					refresh()
 				end
-				if
-					canOpen(AttributeJson("Wind"))
-					and coach.Step ~= "waiting"
-					and (stage == nil or (stage == "buy" and coach.Waited == "buy"))
-				then
-					localPlayer:SetAttribute("IndexOpen", true) -- vez do INDEX (TutorialConfig.Reveal e MenuController)
-				end
 			end
-			local key = if coach.Step == "buy" and coach.Waited ~= "buy"
-				then "Objects"
+			local key = if coach.Step == "buy" and coach.Scrap
+				then if coach.Scrap == "on" and os.clock() >= coach.ScrapAt then "ScrapObjects" else nil
+				elseif coach.Step == "buy" and coach.Waited ~= "buy" then "Objects"
 				elseif coach.Step == "equip" or coach.Step == "equipForUpgrade" then "Equip"
 				elseif coach.Step == "gear" and os.clock() >= (coach.GearsAt or math.huge) then "Gears"
 				else nil
 			if key == nil and coach.OfferCrate then
-				return crateOfferStep("NewCrate", openHit)
+				return crateOfferStep(if coach.Again then "CrateAgain" else "NewCrate", openHit)
 			end
 			return key, openHit
 		end
@@ -3502,12 +3572,25 @@ local function buildUi()
 			local ok = overlay.Visible and overlay:FindFirstChild("Ok")
 			return if ok then "See" else nil, ok :: GuiObject?
 		elseif coach.Close then
+			local upgraded = rows[justUpgraded or shown or ""]
+			if coach.Close == "CloseGears" and upgraded and os.clock() < coach.StrongerUntil then
+				return "Stronger", upgraded.Frame
+			end
+			local worn = (AttributeJson("Wind") or {}).Equipped or {}
+			if
+				coach.Close == "CloseNew"
+				and os.clock() < coach.HereUntil
+				and rows[shown or ""]
+				and not table.find(worn, shown) -- já equipou: passa direto para o X
+			then
+				return "EquipHere", rows[shown :: string].Button
+			end
 			return coach.Close, closeHit
 		elseif coach.Step == "buy" then
 			if not cratesPane.Visible then
-				return "Crates", tabButtons.crates.Button
+				return if coach.Scrap then "NewCrateTab" else "Crates", tabButtons.crates.Button
 			end
-			return "Buy", crateViews[1].Buys[1]
+			return if coach.Scrap then "NewCrateBuy" else "Buy", crateViews[1].Buys[1]
 		elseif coach.Step == "equip" and coach.Tip then
 			if cratesPane.Visible then
 				return "Inventory", tabButtons.inventory.Button
@@ -3641,8 +3724,11 @@ local function buildUi()
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Wind"):Connect(refresh)
+	local function scrapDue(): boolean
+		return coach.Scrap == nil and ObjectCoach.scrapLesson(cfg) == "buy"
+	end
 	localPlayer:GetAttributeChangedSignal("TornadoLevel"):Connect(function()
-		if window.Visible then
+		if window.Visible or scrapDue() then
 			refresh()
 		end
 	end)
@@ -3660,6 +3746,7 @@ local function buildUi()
 		end
 	end)
 	localPlayer:GetAttributeChangedSignal("Rebirths"):Connect(function()
+		coach.Scrap = nil -- a lição é só antes do 1º rebirth
 		if not canOpen(AttributeJson("Wind")) then
 			window.Visible = false
 		end
@@ -3703,7 +3790,7 @@ local function buildUi()
 	end)
 	localPlayer:GetAttributeChangedSignal("Scrap"):Connect(function()
 		local balance = (localPlayer:GetAttribute("Scrap") :: number?) or 0
-		if window.Visible or (coach.Step == "scrap" and balance >= cfg.Crates[1].Price) then
+		if window.Visible or scrapDue() or (coach.Step == "scrap" and balance >= cfg.Crates[1].Price) then
 			refresh()
 		else
 			attention()

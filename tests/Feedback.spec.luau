@@ -11,6 +11,7 @@ local ACTIONS = {
 	"Reward",
 	"Smash", -- tornado
 	"Crash",
+	"Hit",
 	"Xp",
 	"EvolveCharge",
 	"Evolve",

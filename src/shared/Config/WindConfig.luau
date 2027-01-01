@@ -1,6 +1,6 @@
 --!strict
 -- Objetos no Vento (28/11, versão 6 da nota "Mecanica extra - Objetos no Vento (Debris)" no Obsidian).
--- Objeto destruído na cidade tem chance de cair na coleção (1ª cópia garantida na GuaranteeAt-ésima destruição dele).
+-- Objeto só vem de caixa (30/12: destruir construção não dá mais objeto), do bundle ou de evento ADMIN.
 -- Equipado, ele gira em volta do tornado e dá um buff único. Repetido vira Peça; as peças sobem a estrela sozinhas.
 -- Moeda nova (Scrap, salva na conta) compra CAIXAS (cada uma sorteia entre os seus objetos). Coleção e Scrap ficam depois do rebirth.
 -- Buff de 1★ a 5★: From no 1★, To no 5★ (linear). Números são o 1º chute: calibrar com jogadores.
@@ -46,7 +46,6 @@ export type Object = {
 	Name: string,
 	Rarity: string,
 	Source: string, -- "City" (cai e sai de caixa), "Crate" (só caixa ou mérito), "Event" (ainda não existe), "Robux", "Bundle" (Shop)
-	Drop: number?, -- chance por destruição DESTE objeto
 	Icon: string, -- ícone da janela OBJECTS (assets/ui/objects/Icons)
 	Color: { number }, -- cor da órbita/efeito quando não há modelo
 	Text: string, -- descrição curta para a coleção
@@ -203,7 +202,6 @@ local objects: { Object } = {
 		Name = "Car",
 		Rarity = "Common",
 		Source = "City",
-		Drop = 0.00075,
 		Color = { 220, 70, 60 },
 		Text = "+Speed, throws a car",
 		Skill = "CAR THROW",
@@ -227,7 +225,6 @@ local objects: { Object } = {
 		Name = "Cone",
 		Rarity = "Common",
 		Source = "City",
-		Drop = 0.004,
 		Color = { 255, 140, 40 },
 		Text = "+XP",
 		Buffs = { { Kind = "Xp", From = 0.1, To = 0.25 } },
@@ -238,7 +235,6 @@ local objects: { Object } = {
 		Name = "Mailbox",
 		Rarity = "Common",
 		Source = "City",
-		Drop = 0.004,
 		Color = { 60, 110, 220 },
 		Text = "+Scrap for destroying buildings",
 		Buffs = { { Kind = "ScrapPerKill", From = 1, To = 2 } },
@@ -249,7 +245,6 @@ local objects: { Object } = {
 		Name = "Barrel",
 		Rarity = "Uncommon",
 		Source = "City",
-		Drop = 0.0015,
 		Color = { 200, 90, 30 },
 		Text = "Explodes buildings",
 		-- 30/12: era 8 a 4 destruições, 2 s de dano e raio 2.2; no nível alto explodia sem parar
@@ -261,7 +256,6 @@ local objects: { Object } = {
 		Name = "Hydrant",
 		Rarity = "Uncommon",
 		Source = "City",
-		Drop = 0.003,
 		Color = { 230, 50, 50 },
 		Text = "Water jet on buildings ahead",
 		Skill = "WATER JET",
@@ -284,7 +278,6 @@ local objects: { Object } = {
 		Name = "Truck",
 		Rarity = "Rare",
 		Source = "City",
-		Drop = 0.00275,
 		Color = { 90, 140, 90 },
 		Text = "+Max HP",
 		Buffs = { { Kind = "Hp", From = 0.03, To = 0.08 } },
@@ -295,7 +288,6 @@ local objects: { Object } = {
 		Name = "Ice Cream",
 		Rarity = "Rare",
 		Source = "City",
-		Drop = 0.002,
 		Color = { 250, 180, 220 },
 		Text = "+PULL strength",
 		Buffs = { { Kind = "Blast", From = 0.1, To = 0.25 } },
@@ -306,7 +298,6 @@ local objects: { Object } = {
 		Name = "Food Cart",
 		Rarity = "Epic",
 		Source = "City",
-		Drop = 0.00225,
 		Color = { 240, 200, 60 },
 		Text = "Heal on kill",
 		Buffs = { { Kind = "Heal", From = 0.005, To = 0.015 } },
@@ -317,7 +308,6 @@ local objects: { Object } = {
 		Name = "Plane",
 		Rarity = "Legendary",
 		Source = "City",
-		Drop = 0.001,
 		Color = { 235, 235, 245 },
 		Text = "Bombs buildings ahead",
 		Skill = "BOMBING RUN",
@@ -341,7 +331,6 @@ local objects: { Object } = {
 		Rarity = "Uncommon",
 		Source = "City",
 		Unlock = 4,
-		Drop = 0.0015,
 		Color = { 80, 80, 90 },
 		Text = "Blasts buildings in a line",
 		Skill = "OIL BLAST",
@@ -376,7 +365,6 @@ local objects: { Object } = {
 		Rarity = "Epic",
 		Source = "City",
 		Unlock = 4,
-		Drop = 0.0012,
 		Color = { 200, 205, 215 },
 		Text = "+Max HP",
 		Buffs = { { Kind = "Hp", From = 0.05, To = 0.12 } },
@@ -436,7 +424,6 @@ local objects: { Object } = {
 		Source = "City",
 		Template = "ContainerStack",
 		Unlock = 6,
-		Drop = 0.002,
 		Color = { 200, 90, 50 },
 		Text = "+Max HP",
 		Buffs = { { Kind = "Hp", From = 0.05, To = 0.1 } },
@@ -448,7 +435,6 @@ local objects: { Object } = {
 		Rarity = "Epic",
 		Source = "City",
 		Unlock = 6,
-		Drop = 0.0012,
 		Color = { 240, 170, 30 },
 		Text = "Drops cargo on buildings",
 		Buffs = { { Kind = "Auto", PeriodFrom = 10, PeriodTo = 6, Seconds = 3.5, Range = 2.5 } },
@@ -460,7 +446,6 @@ local objects: { Object } = {
 		Rarity = "Legendary",
 		Source = "City",
 		Unlock = 6,
-		Drop = 0.0008,
 		Color = { 50, 90, 150 },
 		Text = "Cargo barrage ahead",
 		Skill = "CARGO BARRAGE",
@@ -530,7 +515,6 @@ local objects: { Object } = {
 		Rarity = "Epic",
 		Source = "City",
 		Unlock = 8,
-		Drop = 0.0018,
 		Color = { 250, 200, 40 },
 		Text = "+XP",
 		Buffs = { { Kind = "Xp", From = 0.15, To = 0.35 } },
@@ -556,7 +540,6 @@ local objects: { Object } = {
 		Rarity = "Mythic",
 		Source = "City",
 		Unlock = 8,
-		Drop = 0.0005,
 		Color = { 120, 200, 240 },
 		Text = "+XP, +Max HP, drops a tower",
 		Skill = "TOWER DROP",
@@ -669,10 +652,21 @@ local objects: { Object } = {
 		Source = "Crate",
 		Unlock = 10,
 		Color = { 150, 60, 255 },
-		Text = "+XP, Q singularity",
+		Text = "+XP, black hole",
+		Skill = "SINGULARITY",
 		Buffs = {
 			{ Kind = "Xp", From = 0.3, To = 0.5 },
-			{ Kind = "Skill", TargetsFrom = 3, TargetsTo = 6, Seconds = 5 },
+			{
+				Kind = "Active", -- 31/12: virou skill do G, com a recarga e a mira do Meteor
+				PeriodFrom = 14,
+				PeriodTo = 10,
+				Seconds = 5,
+				Range = 5,
+				MinDot = 0.5,
+				Radius = 2.2,
+				TargetsFrom = 3,
+				TargetsTo = 6,
+			},
 		},
 	},
 	{
@@ -740,7 +734,7 @@ return table.freeze({
 	Crates = table.freeze(crates),
 	CrateBlocked = "NOT AVAILABLE IN YOUR REGION", -- jogador com ArePaidRandomItemsRestricted (server/PaidRandom)
 	OpCrate = opCrate,
-	OpCratePrices = table.freeze({ [1] = 19, [3] = 50, [10] = 139 }),
+	OpCratePrices = table.freeze({ [1] = 9, [3] = 20, [10] = 79 }),
 	OpCrateAmounts = table.freeze({ 1, 3, 10 }), -- botões BUY do cartão; cada um é o produto OpCrate<n>
 	OpCrateMaxCopyScrap = 30000, -- texto "MAX COPY" do cartão OP CRATE (só exibição)
 	BuyMany = 3,
@@ -852,17 +846,12 @@ return table.freeze({
 	-- Neste nível, antes do 1º rebirth, abrem OBJECTS e a caixa NEIGHBORHOOD, com a 1ª caixa de graça (Wind.open). Ela
 	-- sempre traz Id, o objeto dela que tem skill (G): ensina a caixa e a skill juntas. Quem não pode abrir caixa recebe
 	-- o objeto direto. UnlockRebirths ficou só para quem chega com rebirth.
-	Gift = table.freeze({ Id = "Car", Level = 5 }),
+	Gift = table.freeze({ Id = "Car", Level = 8, FirstScrap = "Cone" }), -- FirstScrap: vem na 1ª caixa comprada com Scrap
 	UpgradeStrike = 3, -- s entre melhorar com Gears e o objeto automático atacar
 	-- 30/12: golpe de objeto procura primeiro fora do funil (Clear x raio) e, nos automáticos, na frente de quem anda
 	-- (MinDot = cosseno da meia abertura). Range = alcance mínimo da procura, em raios.
 	Aim = table.freeze({ Clear = 1.15, MinDot = 0.5, Range = 3.5 }),
 	SkillExtra = 12, -- studs somados ao alcance da skill do objeto (tornado pequeno)
-	GuaranteeAt = 25, -- 1ª cópia garantida nesta destruição do objeto (28/11: era 10, drops caíram pela metade)
-	-- Caminho por mérito (etapa 04): objeto "Crate" (só caixa) liberado pelo rebirth vira 1ª cópia sem sorte e sem compra
-	-- depois de Merit.Kills destruições de construções de classe >= Merit.MinClass. Um objeto por vez (ordem do catálogo).
-	-- Serve a quem a política do Roblox bloqueia a caixa. A CALIBRAR.
-	Merit = table.freeze({ Kills = 500, MinClass = 2 }),
 	-- Versão do save de Wind: 1 = migração das caixas por rebirth (save sem versão = perfil antigo, mantém acesso Legacy);
 	-- 2 = custo de estrela por raridade (Logic/Wind migrateStars converte a fração já cumprida).
 	SaveVersion = 2,
@@ -927,8 +916,6 @@ return table.freeze({
 	-- Scrap por construção derrubada = classe da construção (props = 0), dividido como o XP. A CALIBRAR.
 	ScrapPerClass = 1,
 	ObjectEconomy = table.freeze({ ActiveGrace = 90, MaxDelta = 0.75, Interval = 60, LevelCap = 24 }),
-	-- Item que nunca cai (evento/Robux) ganha 1 peça por dia depois de DailyKills destruições no dia.
-	DailyKills = 250,
 	-- Recompensa de entrada (12/12): prêmio do dia N da sequência; no último dia ela volta ao dia 1 (ciclo de LoginMaxStreak dias).
 	-- Buff = XP multiplicado por Seconds (os primeiros dias: ainda sem rebirth, XP vale mais); Scrap = inteiro (VIP
 	-- dobra só ele); Crate = caixa grátis (Id de Crates), Count caixas.

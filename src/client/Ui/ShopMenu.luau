@@ -876,6 +876,21 @@ local function forever(pane: Instance, scroll: ScrollingFrame, perks: any)
 	end
 end
 
+-- 2x XP por 15 min (Developer Product XpBoost): faixa da largura toda, embaixo dos XP FOREVER.
+local BOOST_H = 76
+local function xpBoost(pane: Instance, scroll: ScrollingFrame)
+	local def = MonetizationConfig.XpBoost
+	local sale = productOnSale(def.Key)
+	local card = Menu.block(pane, "offerGold", 6, CARD_Y, PW, BOOST_H, 16, false)
+	local icon = Menu.icon(card, icons.Xp, 48, BOOST_H / 2 - 2, 52)
+	Menu.label(card, 150, BOOST_H / 2 - 2, `{def.Mult}x XP`, 26, nil, XP_GOLD)
+	Menu.label(card, 290, BOOST_H / 2 - 2, `{def.Seconds // 60} MINUTES`, 18)
+	local button, label = priceButton(card, PW - 212, 12, 200, 48, priceOf(def.Key), false, sale, function()
+		buyProduct(def.Key)
+	end, def.Key)
+	enliven(scroll, card, icon, def.Key, "Forever", 7, sale, button, label)
+end
+
 -- Cartão de passe: título no alto, disco claro com o ícone à esquerda, benefício à direita e o botão embaixo, na
 -- largura toda. Os seis cabem numa página (3 x 2). Cor de fundo por passe (Config). Texto longo (VIP) mostra um
 -- resumo e o botão "i" abre tudo.
@@ -1075,7 +1090,8 @@ local function passes(pane: Instance, scroll: ScrollingFrame, owned: any, gift: 
 end
 
 -- Pacotes de moeda (ProductConfig, Grant.Kind Scrap/Gears): uma fileira de cada, ícone que cresce com a quantia.
--- Scrap só a partir do rebirth das caixas; conta restrita (item aleatório pago) nem vê a fileira dele; Gears a partir do rebirth deles.
+-- Scrap só a partir do rebirth das caixas; conta restrita (item aleatório pago) nem vê os dele, e os 4 de Gears ficam em
+-- 2 por fileira, com o dobro da largura, para a página não ficar meio vazia; Gears a partir do rebirth deles.
 local PACK_W, PACK_H, PACK_GAP = 144, 122, 6
 local function thousands(n: number): string
 	return (string.reverse(string.gsub(string.reverse(tostring(n)), "(%d%d%d)", "%1,")):gsub("^,", ""))
@@ -1084,6 +1100,8 @@ local function packs(pane: Instance, scroll: ScrollingFrame)
 	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 	local rank = (localPlayer:GetAttribute("ObjectRank") :: number?) or 0
 	local restricted = localPlayer:GetAttribute("PaidRandomRestricted") ~= false
+	local perRow = if restricted then 2 else 4
+	local w = if restricted then PACK_W * 2 + PACK_GAP else PACK_W
 	for row, coin in if restricted then { "Gears" } else { "Scrap", "Gears" } do
 		local i = 0
 		for _, product in ProductConfig do
@@ -1103,9 +1121,9 @@ local function packs(pane: Instance, scroll: ScrollingFrame)
 			local card = Menu.block(
 				pane,
 				if coin == "Scrap" then "offerOrange" else "offerSteel",
-				6 + (i - 1) * (PACK_W + PACK_GAP),
-				CARD_Y + (row - 1) * (PACK_H + PACK_GAP),
-				PACK_W,
+				6 + (i - 1) % perRow * (w + PACK_GAP),
+				CARD_Y + (row - 1 + (i - 1) // perRow) * (PACK_H + PACK_GAP),
+				w,
 				PACK_H,
 				16,
 				false
@@ -1115,12 +1133,12 @@ local function packs(pane: Instance, scroll: ScrollingFrame)
 				else (icons.ScrapPacks[product.Key] or icons.Scrap)
 			-- Gears: a arte tem mais folga em volta, então entra maior (62 a 68 px); Scrap 40, 45, 50, 55 px
 			local size = if coin == "Gears" then 62 + (i - 1) * 2 else 40 + (i - 1) * 5
-			local icon = Menu.icon(card, art, 38, 36, size)
-			local amount = Menu.label(card, 102, 34, thousands(product.Grant.Amount), 20)
+			local icon = Menu.icon(card, art, w / 2 - 34, 36, size)
+			local amount = Menu.label(card, w / 2 + 30, 34, thousands(product.Grant.Amount), 20)
 			Menu.fitText(amount, 74) -- 66..140: sem encostar no ícone (até 55 px, de 10 a 66)
 			local price =
 				Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(sellKey(product.Key))), priceOf(product.Key))
-			local button, label = priceButton(card, 8, 70, PACK_W - 16, 44, price, false, sale, function()
+			local button, label = priceButton(card, 8, 70, w - 16, 44, price, false, sale, function()
 				if lock then
 					InterfaceController.toast(lock)
 				else
@@ -1425,6 +1443,9 @@ function ShopMenu.build(manageSkin: (string) -> ()): (Menu.Window, (string) -> (
 			bundlePage(page(3, bundle.Key), scroll, perks, manageSkin, bundle)
 		end
 		forever(page(4, "Forever"), scroll, perks)
+		if not giftMode then -- o 2x XP de 15 min não tem produto de presente
+			xpBoost(page(4, "XpBoost", CARD_Y + BOOST_H + 6), scroll)
+		end
 		packs(page(5, "Packs"), scroll)
 		if not giftMode then
 			for first = 1, #MonetizationConfig.Admin, ADMIN_PER_PAGE do

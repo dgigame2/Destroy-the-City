@@ -222,7 +222,6 @@ function PlayerData.publishWind(player: Player)
 			Legacy = w.Legacy,
 			FreeCrates = w.FreeCrates,
 			PurchasedCrates = w.PurchasedCrates,
-			Kills = w.Kills,
 			Onboarding = entry.Onboarding,
 		})
 	)
@@ -275,7 +274,7 @@ end
 -- Objetos no Vento para LER e MUDAR (nil = save não carregou ou está congelado). Quem muda chama publishWind.
 function PlayerData.markOnboarding(
 	player: Player,
-	step: "FirstDestroy" | "EquippedObject" | "GearUpgrade" | "ObjectSkill" | "Index"
+	step: "FirstDestroy" | "EquippedObject" | "GearUpgrade" | "ObjectSkill" | "ScrapCrate"
 ): boolean
 	local entry = editable(player)
 	if entry == nil or entry.Onboarding[step] then
@@ -286,8 +285,8 @@ function PlayerData.markOnboarding(
 		player:SetAttribute("TutorialFirstDestroy", true)
 	elseif step == "ObjectSkill" then
 		player:SetAttribute("ObjectSkillUsed", true)
-	elseif step == "Index" then
-		player:SetAttribute("IndexSeen", true)
+	elseif step == "ScrapCrate" then
+		player:SetAttribute("ScrapCrate", true)
 	end
 	return true
 end
@@ -310,7 +309,7 @@ function PlayerData.publish(player: Player)
 	player:SetAttribute("TutorialDone", entry.Tutorial)
 	player:SetAttribute("TutorialFirstDestroy", entry.Onboarding.FirstDestroy)
 	player:SetAttribute("ObjectSkillUsed", entry.Onboarding.ObjectSkill)
-	player:SetAttribute("IndexSeen", entry.Onboarding.Index)
+	player:SetAttribute("ScrapCrate", entry.Onboarding.ScrapCrate)
 	PlayerData.publishWind(player)
 	PlayerData.publishPerks(player)
 	player:SetAttribute("Settings", HttpService:JSONEncode(entry.Settings))

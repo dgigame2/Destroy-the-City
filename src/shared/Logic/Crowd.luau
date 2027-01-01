@@ -68,21 +68,85 @@ function Crowd.wander(
 end
 
 -- Fuga: vizinho andável que mais afasta do tornado (tx, tz em células). nil = nenhum melhora.
+-- Com `last` (direção atual), `roll` e `pick` em [0,1): segue reto (chance `straight`) ou sorteia entre os lados que
+-- afastam de verdade, para o grupo se espalhar em vez de correr todo pela mesma rua.
+local FLEE_SIDE = 0.35 -- quanto da direção precisa apontar para longe do tornado
 function Crowd.flee(
 	grid: Grid,
 	kinds: { [string]: boolean },
 	x: number,
 	z: number,
 	tx: number,
-	tz: number
+	tz: number,
+	last: { number }?,
+	straight: number?,
+	roll: number?,
+	pick: number?
 ): (number?, number?)
-	local best, bx, bz = (x - tx) ^ 2 + (z - tz) ^ 2, nil, nil
+	local ax, az = x - tx, z - tz
+	local away = math.sqrt(ax * ax + az * az)
+	local best, bx, bz = away * away, nil, nil
+	local sides = {}
 	for _, d in DIRS do
 		local nx, nz = x + d[1], z + d[2]
 		if walkable(grid, kinds, nx, nz) then
 			local dist = (nx - tx) ^ 2 + (nz - tz) ^ 2
 			if dist > best then
 				best, bx, bz = dist, d[1], d[2]
+			end
+			if d[1] * ax + d[2] * az >= FLEE_SIDE * away then
+				if last and d[1] == last[1] and d[2] == last[2] and (roll or 1) < (straight or 0) then
+					return d[1], d[2]
+				end
+				table.insert(sides, d)
+			end
+		end
+	end
+	if last and #sides > 1 then
+		local d = sides[math.min(#sides, math.floor((pick or 0) * #sides) + 1)]
+		return d[1], d[2]
+	end
+	return bx, bz
+end
+
+-- Separação ao andar: há alguém a menos de `apart` na direção (dx, dz)? Devolve o lado andável com mais espaço livre
+-- (também a volta), ou nil para seguir normal. `margin` = quanto espaço a mais o lado precisa ter (senão a pessoa
+-- ficaria indo e voltando entre duas). Com (tx, tz), só lados que não levam ao tornado. Tudo em células.
+function Crowd.part(
+	grid: Grid,
+	kinds: { [string]: boolean },
+	x: number,
+	z: number,
+	dx: number,
+	dz: number,
+	others: { { number } },
+	apart: number,
+	margin: number,
+	tx: number?,
+	tz: number?
+): (number?, number?)
+	local function room(sx: number, sz: number): number
+		local free = apart
+		for _, o in others do
+			local ox, oz = o[1] - x, o[2] - z
+			local dist = math.sqrt(ox * ox + oz * oz)
+			if dist < free and ox * sx + oz * sz >= dist * 0.5 then
+				free = dist
+			end
+		end
+		return free
+	end
+	local ahead = if (dx ~= 0 or dz ~= 0) and walkable(grid, kinds, x + dx, z + dz) then room(dx, dz) else -margin
+	if ahead >= apart then
+		return nil, nil
+	end
+	local best, bx, bz = ahead + margin, nil, nil
+	for _, d in DIRS do
+		local safe = tx == nil or tz == nil or d[1] * (x - tx) + d[2] * (z - tz) >= 0
+		if safe and walkable(grid, kinds, x + d[1], z + d[2]) then
+			local free = room(d[1], d[2])
+			if free > best then
+				best, bx, bz = free, d[1], d[2]
 			end
 		end
 	end

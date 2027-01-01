@@ -19,6 +19,8 @@ local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tornado = require(Shared.Logic.Tornado)
+local Tutorial = require(Shared.Logic.Tutorial)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local ShopFxConfig = require(Shared.Config.ShopFxConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local Wind = require(Shared.Logic.Wind)
@@ -63,6 +65,7 @@ local KillFx = require(script.Parent.KillFx)
 local KillFxConfig = require(Shared.Config.KillFxConfig)
 local Kit = require(script.Parent.ObjectFxKit)
 local VisualModels = require(script.Parent.VisualModels)
+local RebirthGuide = require(script.Parent.RebirthGuide)
 local TornadoSkins = require(Shared.Logic.TornadoSkins)
 local ViewCone = require(Shared.Logic.ViewCone)
 local TornadoSkinConfig = require(Shared.Config.TornadoSkinConfig)
@@ -1570,7 +1573,7 @@ local function buildHud()
 	reset.Size = UDim2.fromOffset(W - 36, 28)
 	reset.ZIndex = 21
 	reset.Parent = window
-	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(380, 72), 36)
+	local confirmHit, confirmText = Style.artButton("Confirm", hudArt.Evolve, "REBIRTH!", UDim2.fromOffset(380, 64), 36)
 	confirmHit.AnchorPoint = Vector2.new(0.5, 1)
 	confirmHit.Position = UDim2.new(0.5, 0, 1, -16)
 	confirmHit.ZIndex = 21
@@ -1644,6 +1647,10 @@ local function buildHud()
 		gleam()
 	end
 	closeHit.Activated:Connect(panel.Hide)
+	RebirthGuide.rebirth = function(): (string?, GuiObject?)
+		local first = panel.IsOpen() and window.Visible and localPlayer:GetAttribute("Rebirths") == 0
+		return if first then "RebirthConfirm" else nil, confirmHit
+	end
 
 	local asking = false
 	local function ask(name: string)
@@ -1719,7 +1726,9 @@ local function buildHud()
 				and not windowOpen()
 			then
 				full += step
-				if (fast or full >= evolveFx.AutoSeconds) and not asking then
+				local first = Tutorial.firstEvolve(level, rebirths, localPlayer:GetAttribute("TutorialActive") == true)
+				local wait = if first then TutorialConfig.FirstEvolveSeconds else evolveFx.AutoSeconds
+				if (fast or full >= wait) and not asking then
 					full = 0
 					ask(Remotes.Names.Functions.Evolve)
 				end

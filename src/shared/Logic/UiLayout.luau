@@ -218,7 +218,6 @@ function UiLayout.hudDock(
 	local k = math.min(s * c.GridScale, w / (step + cell) * 0.22, h / columnH * 0.64) * big
 	k = UiLayout.shrink(k, c.MenuShrink or 1, c.MenuMouseFloor)
 	local wallet = math.min(s * c.WalletScale, w * 0.19 / c.WalletWidth, h * 0.29 / c.WalletHeight) * big
-	wallet = UiLayout.shrink(wallet, c.WalletShrink or 1, c.WalletFloor)
 	local top = math.max(10, h * 0.018)
 	-- bloco inteiro (2 colunas x 3 linhas) centrado na vertical, colado à esquerda; nunca sobe sobre a carteira
 	local blockH = columnH * k

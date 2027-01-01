@@ -17,6 +17,8 @@ return function(t)
 
 	t.test("objetos: um tópico por buff, sem recarga nem alvos", function()
 		t.equal(join(ObjectDisplay.lines(find("Car"), 5, 20)), "Speed:+14% SPEED | Skill:CAR THROW")
+		t.equal(join(ObjectDisplay.lines(find("Car"), 5, 20, " [G]")), "Speed:+14% SPEED | Skill:SKILL [G]: CAR THROW")
+		t.equal(join(ObjectDisplay.lines(find("Jet"), 1, 20, " [G]")), "Skill:STRAFING RUN") -- não é do G
 		t.equal(join(ObjectDisplay.lines(find("Barrel"), 5, 20)), "Auto:EXPLOSION EVERY 12 DESTROYS")
 		t.equal(join(ObjectDisplay.lines(find("BankVault"), 4, 20)), "Scrap:+52 SCRAP/MIN | Skill:VAULT DROP")
 		t.equal(join(ObjectDisplay.lines(find("Jet"), 1, 20)), "Skill:STRAFING RUN")

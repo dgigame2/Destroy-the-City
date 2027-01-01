@@ -61,6 +61,17 @@ local kinds: { [string]: FeedbackConfig.Kind } = {
 		Shake = { Ui = 8, Seconds = 0.35 },
 		Number = NONE,
 	},
+	-- quest completa e abate: som de prêmio só deles (30/12: o abate só tinha o estrondo, igual às outras explosões)
+	QuestDone = {
+		Sound = sound(96125079837865, 0.7, 1.25, 0, 0.3, { 0, 0, -6 }),
+		Shake = { Seconds = 0.1 },
+		Number = NONE,
+	},
+	KillReward = {
+		Sound = sound(125018156489437, 0.9, 1.2, 0, 0.3, { 0, -2, -5 }),
+		Shake = { Seconds = 0.1 },
+		Number = NONE,
+	},
 	-- mudou de forma (novo tornado): maior que o EVOLVE comum
 	FormChange = {
 		Sound = sound(122708507662462, 0.92, 1, 0, 1, { -8, 10, 6 }),

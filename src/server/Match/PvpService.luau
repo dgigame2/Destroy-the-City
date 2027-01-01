@@ -397,7 +397,16 @@ local function hitAround(player: Player, pos: Vector3, charge: number, hpShare: 
 	end
 	local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 	local windBlast = (player:GetAttribute("WindBlast") :: number?) or 0
-	TornadoService.hitCity(player, pos.X, pos.Z, reach, Tornado.dps(tcfg, level, rebirths) * seconds * (1 + windBlast))
+	TornadoService.hitCity(
+		player,
+		pos.X,
+		pos.Z,
+		reach,
+		Tornado.dps(tcfg, level, rebirths) * seconds * (1 + windBlast),
+		nil,
+		nil,
+		TornadoService.reportHits(player)
+	)
 	OrbService.pull(player, function(ox, oz)
 		return (ox - pos.X) ^ 2 + (oz - pos.Z) ^ 2 <= reach * reach
 	end, orbs)

@@ -6,7 +6,7 @@ return function(t)
 			t.truthy(SocialOffer.shareable(key))
 		end
 		for _, key in
-			{ "AdminCow", "Forever3", "Forever20", "Gift_VIP", "Revive", "ReviveEvolve", "BuffXp3x60", "Storm" }
+			{ "AdminCow", "Forever3", "Forever20", "Gift_VIP", "Revive", "ReviveEvolve", "BuffXp3x60", "AllGifts" }
 		do
 			t.falsy(SocialOffer.shareable(key))
 		end

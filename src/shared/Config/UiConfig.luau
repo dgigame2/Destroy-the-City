@@ -30,12 +30,12 @@ return table.freeze({
 		MenuShrink = SHRINK.Shop,
 		MenuTouchFloor = 0.5, -- 48 px de toque (Cell 96)
 		MenuMouseFloor = 0.667, -- PC: nome do botão (18) >= 12 px
-		WalletShrink = SHRINK.Hud,
+		WalletShrink = SHRINK.Hud, -- celular
 		WalletFloor = 0.45,
 		GridStep = 104,
 		Cell = 96,
 		GridScale = 1.24, -- PC: menu da esquerda ~12% menor (era 1.41; 13/12)
-		WalletScale = 1.0, -- PC: carteira ~18% menor (era 1.22)
+		WalletScale = 1.1, -- PC: região, Scrap e Gears grandes no canto (30/12: era 0.56)
 		WalletWidth = 254,
 		WalletRow = 62,
 		WalletHeight = 192,
@@ -317,7 +317,7 @@ return table.freeze({
 		DimOut = 0.7,
 		Blur = 14,
 		Fade = 0.18,
-		HideExtra = table.freeze({ "SprintHud", "CrateStrip", "OrbStrip", "RegionBanner", "BigNotice", "SocialBanner" }), -- além de Avoid: ScreenGuis escondidas durante a tela
+		HideExtra = table.freeze({ "SprintHud", "CrateStrip", "OrbStrip", "BigNotice", "SocialBanner", "GainNumbers" }), -- além de Avoid: ScreenGuis escondidas durante a tela
 		Avoid = table.freeze({
 			"TornadoHud",
 			"PvpHud",
@@ -329,19 +329,6 @@ return table.freeze({
 			"KillFeed",
 			"StarterHud",
 		}), -- ScreenGuis escondidas durante a tela (o StarterHud também desvia delas)
-	}),
-	-- Banner de região (City/RegionBanner): nome grande + "LV 9+ · texto" embaixo do EVOLVE, some sozinho.
-	RegionBanner = table.freeze({
-		W = 560, -- px de design (x escala)
-		Name = 44, -- altura do nome
-		Info = 20, -- altura da linha de baixo
-		MinScale = 0.7, -- piso: linha de baixo >= ~13 px no celular curto
-		Gap = 10, -- vão abaixo do EVOLVE
-		Hold = 3, -- segundos parado na tela
-		In = 0.3, -- entrada (desce + aparece; nome com overshoot)
-		Stagger = 0.1, -- a linha de baixo entra depois do nome
-		Out = 0.2, -- saída (sobe + some, Quad In)
-		Drop = 18, -- px que o banner desce ao entrar
 	}),
 	-- HUD dos buffs-orbs (City/BuffHud): fichas "2x XP 0:42" na direita, embaixo do botão REWARDS, e a oferta de
 	-- compra discreta quando a amostra grátis já foi usada (evento OrbOffer).
@@ -440,6 +427,9 @@ return table.freeze({
 	}),
 	-- Meta única do topo (City/GoalStrip), na mesma peça da faixa da orb. px de design, x escala dela.
 	GoalStrip = table.freeze({
+		DoneColor = table.freeze({ 120, 255, 130 }), -- QUEST COMPLETE!
+		RemindColor = table.freeze({ 255, 214, 70 }), -- YOU CAN REBIRTH!
+		MouseScale = 1.25, -- PC: maior (30/12)
 		W = 460,
 		H = 58,
 		Icon = 68,
@@ -474,11 +464,11 @@ return table.freeze({
 	}),
 	-- aviso "YOU GOT +N SCRAP/GEARS" ao pegar presente/meta/bônus (Ui/RewardsData): sem caixa, ícone da moeda num
 	-- disco dourado à esquerda e texto com contorno. Camada própria ACIMA das janelas (Menus = 20). Fica logo ABAIXO
-	-- do banner de região (RegionBanner, embaixo do EVOLVE), para os dois nunca se cobrirem.
+	-- do EVOLVE e da faixa da orb (HudFx.belowTop).
 	RewardToast = table.freeze({
 		DisplayOrder = 45, -- acima das janelas (20) e da tela de morte (40), abaixo dos números de feedback (50)
 		Seconds = 2.5,
-		Gap = 10, -- px de tela entre o fundo do banner de região e o topo do aviso
+		Gap = 10, -- px de tela entre o EVOLVE (ou a faixa da orb) e o topo do aviso
 		Disc = 92, -- lado do desenho da moeda (px de design)
 		Space = -6, -- o texto encosta no desenho
 		Line = 40, -- "+50 SCRAP"
@@ -510,6 +500,24 @@ return table.freeze({
 		TouchGap = 4, -- celular: px entre QUESTS/TOP e os quadrados das ofertas
 		Step = 8, -- passo da varredura (px)
 		Center = table.freeze({ 0.42, 0.28, 0.58, 0.85 }), -- X0,Y0,X1,Y1 em fração da tela: tornado
+	}),
+	-- oferta redonda do 2x XP por 15 min (City/BoostPopup), px de design
+	BoostPopup = table.freeze({
+		Every = 180, -- s de jogo entre uma e outra
+		Show = 8, -- s na tela
+		Size = 112, -- diâmetro até o anel
+		TouchScale = 1, -- x a escala do botão TOP
+		PcScale = 1.25,
+		Width = 12, -- anel do tempo
+		Border = 4, -- contorno preto
+		PillH = 38,
+		Text = 26,
+		Gap = 10,
+		Wiggle = 1.6, -- s entre um balanço e outro do ícone
+		Ring = "FF7A2F",
+		Track = "1F4FB8",
+		Pill = "1B1E3C",
+		Face = table.freeze({ "9BE4FF", "3FA2F5" }),
 	}),
 	-- dicas da tela de morte, em rodízio (só mecânicas que existem no jogo)
 	DeathTips = table.freeze({

@@ -10,11 +10,6 @@ return function(t)
 			local without = {
 				XpBoost = true,
 				AllGifts = true,
-				GoalReroll = true,
-				Storm = true,
-				BuffXp15 = true,
-				BuffXp30 = true,
-				BuffXp30x15 = true,
 			}
 			for _, pass in MonetizationConfig.Passes do
 				t.truthy(cfg.Cards[pass.Key])
@@ -43,7 +38,7 @@ return function(t)
 		t.equal(of("Scrap3000", "+ 3000 Scrap").Name, "+3,000 SCRAP")
 		t.equal(of("VIP", "VIP", "sent").Sub, "GIFT SENT!")
 		t.equal(of("VIP", "VIP", "gift").Sub, "A GIFT FOR YOU!")
-		t.equal(of("Storm", "+ 2x XP"), nil)
+		t.equal(of("XpBoost", "+ 2x XP for 15 min"), nil)
 		t.equal(PurchaseCard.of(cfg, nil, "x"), nil)
 		t.equal(cfg.Cards.VIP.Sub, "UNLOCKED!") -- a Config não muda
 	end)

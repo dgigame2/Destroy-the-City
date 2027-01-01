@@ -68,7 +68,6 @@ return table.freeze({
 		Starter = table.freeze({ Motion = "Sway", Tint = table.freeze({ "FFE27A", "FFFFFF" }), Glow = "FFB03A" }),
 		DoubleScrap = table.freeze({ Motion = "Hop", Tint = table.freeze({ "FFD9A0", "FFFFFF" }), Glow = "FFD070" }),
 		DoubleGears = table.freeze({ Motion = "Rock", Tint = table.freeze({ "A9C8FF", "FFFFFF" }), Glow = "7FD0FF" }),
-		LuckyDrops = table.freeze({ Motion = "Drift", Tint = table.freeze({ "7CFF8A", "FFE27A" }), Glow = "FF9ADD" }),
 		QuickSkill = table.freeze({ Motion = "Tick", Tint = table.freeze({ "FFE27A", "D0B0FF" }), Glow = "D88CFF" }),
 		TurboWind = table.freeze({ Motion = "Dash", Tint = table.freeze({ "BDF3FF", "FFFFFF" }), Glow = "7FFFF0" }),
 		FastEvolve = table.freeze({ Motion = "Dash", Tint = table.freeze({ "BDF3FF", "FFFFFF" }), Glow = "7FFFF0" }),

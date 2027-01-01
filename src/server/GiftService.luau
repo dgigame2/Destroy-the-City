@@ -3,7 +3,8 @@
 -- (StoreService chama deliver). Vale para tudo da loja, menos ADMIN (lista em ProductConfig).
 -- Passe: a posse vai direto para o GiftStore. Resto: vai para a caixa de correio de quem recebe e é entregue no save dele,
 -- na hora se ele está neste servidor, ou quando ele entrar de novo.
--- Preço regional: deixe DESLIGADO nos produtos Gift_*, senão dá para comprar barato num país e presentear em outro.
+-- Preço regional LIGADO nos produtos Gift_* (pedido do usuário 30/12): dá para comprar barato num país e presentear em outro.
+-- Se virar abuso: MarketplaceService:GetUsersPriceLevelsAsync compara quem dá com quem recebe.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")

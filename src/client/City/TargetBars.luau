@@ -10,9 +10,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MatchCity = require(Shared.Logic.MatchCity)
 local Tornado = require(Shared.Logic.Tornado)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local Numbers = require(Shared.Config.GainNumbersConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 
+local Remotes = require(Shared.Remotes)
 local CityClient = require(script.Parent.CityClient)
+local GainNumbers = require(script.Parent.GainNumbers)
+local HitReact = require(script.Parent.HitReact)
+local Feedback = require(script.Parent.Parent.Feedback)
 local Style = require(script.Parent.Parent.Ui.Style)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 
@@ -24,6 +29,7 @@ local localPlayer = Players.LocalPlayer
 local tcfg = TornadoConfig :: Tornado.Config
 local C = UiConfig.TargetBar
 local bars: { Bar } = {}
+local struck: { [number]: number } = {} -- atingida por um objeto seu: até quando a barra vale mesmo de longe
 
 local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
@@ -87,7 +93,7 @@ local function onDamaged(id: number, info: MatchCity.Info, groundY: number, hp: 
 	local radius = Tornado.radius(tcfg, level)
 	local b, p = info.Box, root.Position
 	local near = Vector2.new(math.clamp(p.X, b[1], b[3]) - p.X, math.clamp(p.Z, b[2], b[4]) - p.Z).Magnitude
-	if near > radius * C.Reach + C.ReachExtra then
+	if near > radius * C.Reach + C.ReachExtra and os.clock() > (struck[id] or 0) then
 		return
 	end
 	local bar = barFor(id)
@@ -109,7 +115,60 @@ local function onDamaged(id: number, info: MatchCity.Info, groundY: number, hp: 
 	bar.Gui.Enabled = true
 end
 
+-- Atingida há pouco por um ataque seu (skill, objeto ou PULL)?
+function TargetBars.struck(id: number): boolean
+	return os.clock() <= (struck[id] or 0)
+end
+
+-- Seus ataques (skill, objeto e PULL): número do dano, barra de vida a qualquer distância, e a que ficou de pé pisca e
+-- treme. Dano negativo = a construção caiu com ele.
+local function onObjectHit(ids: { number }, dealt: { number })
+	local now = os.clock()
+	for id, untilAt in struck do
+		if now > untilAt then
+			struck[id] = nil
+		end
+	end
+	local radius = Tornado.radius(tcfg, (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1)
+	local many = #ids > Numbers.Hit.Each
+	-- PULL segurado bate sem parar: piscar e tremer 5 construções o tempo todo pesa; a reação fica para quando solta
+	local holding = localPlayer:GetAttribute("PullHold") ~= nil
+	local total, killed, top, topAt = 0, false, 0, nil :: Vector3?
+	local standing: Vector3? = nil
+	for i, id in ids do
+		struck[id] = now + C.Seconds
+		local at, height = CityClient.site(id)
+		if at == nil then
+			continue
+		end
+		local amount, fell = math.abs(dealt[i]), dealt[i] < 0
+		local head = at + Vector3.new(0, math.min(height, radius * C.MaxHeight), 0)
+		if not fell then
+			standing = standing or at
+			if not holding then
+				HitReact.play(id, height)
+			end
+		end
+		if not many then
+			GainNumbers.hit(id, head, amount, fell)
+			continue
+		end
+		total += amount
+		killed = killed or fell
+		if amount > top then
+			top, topAt = amount, head
+		end
+	end
+	if topAt then
+		GainNumbers.hit(-1, topAt, total, killed) -- muitos alvos: um número só, no que levou mais
+	end
+	if standing then
+		Feedback.play("Hit", { World = standing, NoNumber = true })
+	end
+end
+
 function TargetBars.init()
+	Remotes.unreliable(Remotes.Names.Unreliable.ObjectHit).OnClientEvent:Connect(onObjectHit)
 	local folder = Instance.new("Folder")
 	folder.Name = "TargetBars"
 	folder.Parent = Workspace

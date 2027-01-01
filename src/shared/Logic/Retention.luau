@@ -42,7 +42,7 @@ export type Config = {
 
 -- Quests ativas (salvas em PlayerData.Goals). Ids/Progress/Claimed têm o mesmo tamanho. Claimed fica sempre false
 -- (o CLAIM troca a quest na hora); o campo segue por causa do StoreService (troca paga). Rolls = sorteios feitos
--- (semente do próximo), Rerolls = trocas pagas. Progresso pode ter fração (XpBar, Minutes).
+-- (semente do próximo), Rerolls = trocas pagas (não existem mais; fica por causa dos saves). Progresso pode ter fração (XpBar, Minutes).
 -- Targets = meta de cada quest, fixada no sorteio pelo nível do tornado (save antigo sem o campo = meta base).
 export type Goals = {
 	Ids: { string },
@@ -306,18 +306,6 @@ function Retention.claimGoal(
 		goals.Progress[goals.Active] = 0 -- saves de quando todas contavam juntas
 	end
 	return g, target
-end
-
--- Troca paga (produto GoalReroll): troca a quest `index` por outra (progresso volta a 0). true = trocou.
-function Retention.reroll(cfg: Config, goals: Goals, index: any, seed: number, level: any): boolean
-	if type(index) ~= "number" or index ~= math.floor(index) or goals.Ids[index] == nil then
-		return false
-	end
-	if not replace(cfg, goals, index, seed, level) then
-		return false
-	end
-	goals.Rerolls += 1
-	return true
 end
 
 -- Prêmio maior para meta maior, um pouco mais que proporcional: base x (meta / base)^Exponent, inteiro, nunca < base.

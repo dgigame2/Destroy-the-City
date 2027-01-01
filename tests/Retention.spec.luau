@@ -219,20 +219,6 @@ return function(t)
 		t.equal(g.Ids[3], last)
 	end)
 
-	t.test("troca paga: outra id, progresso 0, não repete as outras; índice ruim recusa", function()
-		local g = Retention.newGoals()
-		Retention.fill(cfg, g, cfg.GoalCount, 7)
-		g.Progress[2] = 3
-		local old = table.clone(g.Ids)
-		t.truthy(Retention.reroll(cfg, g, 2, 7))
-		t.truthy(kindsUnique(g))
-		t.truthy(g.Ids[2] ~= old[2] and g.Ids[2] ~= old[1] and g.Ids[2] ~= old[3])
-		t.equal(g.Progress[2], 0)
-		t.equal(g.Rerolls, 1)
-		t.equal(Retention.reroll(cfg, g, 9, 7), false)
-		t.equal(Retention.reroll(cfg, g, "1", 7), false)
-	end)
-
 	t.test('prêmio para a UI: "+N"; moeda pela posição (par = Gears só com Gears abertos)', function()
 		local d30 = Retention.find(cfg, "Houses30") :: any
 		t.equal(Retention.prize(60), "+60")

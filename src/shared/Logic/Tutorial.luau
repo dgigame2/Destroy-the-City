@@ -484,4 +484,9 @@ function Tutorial.spawnSpots(box: { number }, dist: number, ox: number, oz: numb
 	return spots
 end
 
+-- 1º EVOLVE de um jogador novo (nível 1, sem rebirth, tutorial em andamento): o AUTO EVOLVE espera ele clicar.
+function Tutorial.firstEvolve(level: number, rebirths: number, active: boolean): boolean
+	return active and level <= 1 and rebirths == 0
+end
+
 return Tutorial

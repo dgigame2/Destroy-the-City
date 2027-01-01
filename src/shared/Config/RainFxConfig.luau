@@ -28,16 +28,10 @@ return table.freeze({
 	FallbackColor = table.freeze({ 70, 76, 94 }),
 	-- anel do alcance no chão: faixa de blocos na borda da zona de dano + disco fraco por dentro (mostra o range da skill)
 	Range = table.freeze({
-		Segments = 64,
-		LowSegments = 32,
-		Width = 0.035, -- espessura da faixa = fração do raio (mínimo MinWidth studs)
-		MinWidth = 1.6,
-		Color = table.freeze({ 150, 205, 255 }),
-		Transparency = 0.25,
-		Pulse = 0.12, -- variação da transparência do anel (pulsa devagar)
+		Color = table.freeze({ 70, 145, 255 }),
+		Transparency = 0.1,
+		Pulse = 0.08, -- variação da transparência do anel (pulsa devagar)
 		PulseSeconds = 1.6,
-		FillTransparency = 0.92, -- disco fraco dentro do alcance
-		FillColor = table.freeze({ 90, 150, 235 }),
 	}),
 	-- microdestroços na chuva: pedacinhos dos destroços do jogo (ReplicatedStorage.SkillDebrisMeshes) girando em volta do olho
 	-- e subindo devagar na parede de chuva. Só aparência.

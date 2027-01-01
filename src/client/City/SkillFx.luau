@@ -617,6 +617,13 @@ local function onEnd(userId: any, x: any, z: any, radius: any, mult: any, index:
 			return -- o inicio foi descartado pelo teto (ou nao chegou), sem impacto orfao
 		end
 	end
+	if def and def.SpeedBoost then -- correndo, o ponto do servidor fica para trás, em cima da câmera: explode onde o tornado está
+		local owner = Players:GetPlayerByUserId(userId)
+		local root = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			x, z = root.Position.X, root.Position.Z
+		end
+	end
 	if def and (def.NoEndFx or def.Look == "Maelstrom" or def.Look == "Fang") then
 		return -- a skill só some: sem explosão, som nem tremida no fim
 	end

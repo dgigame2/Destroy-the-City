@@ -58,12 +58,12 @@ require(script.Ui.SocialBanner).init() -- "fulano just bought" com botão de com
 require(script.City.CrowdClient).init() -- pessoas da cidade (só visual; amigos do Roblox ou Bacon Hair)
 require(script.City.HorizonClient).init() -- névoa por tier + horizonte falso (mapa vasto)
 require(script.City.RegionClient).init() -- detecta troca de região do mapa (só informa; banner é da UI)
-require(script.City.RegionBanner).init() -- banner animado com o nome da região
 require(script.City.KillFeed).init() -- "FULANO destroyed CICLANO" no topo centro
 require(script.City.QuestHud).init() -- botão TOP (canto de cima à direita)
 require(script.City.RebirthGuide).init() -- depois do 1º rebirth: OBJECTS, caixa e EQUIP com seta
 require(script.City.BuffHud).init() -- buffs-orbs ativos (contagem) e oferta de compra
 require(script.City.StarterHud).init() -- botão do STARTER PACK (topo esquerdo)
+require(script.City.BoostPopup).init() -- oferta redonda do 2x XP 15 min, a cada 3 min de jogo
 require(script.City.CrateStrip).init() -- faixa dos últimos objetos ganhos (caixas), acima do SPRINT
 require(script.City.SprintTrial).init() -- SPRINT grátis: faixa com CLAIM quando o jogador abre o ESC
 require(script.City.SprintButton).init() -- botão SPRINT (liga/desliga ou compra) acima de PULL/SKILL

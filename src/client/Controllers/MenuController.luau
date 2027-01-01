@@ -9,7 +9,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
-local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 
@@ -22,7 +21,6 @@ local IndexMenu = require(script.Parent.Parent.Ui.IndexMenu)
 local SettingsMenu = require(script.Parent.Parent.Ui.SettingsMenu)
 local Options = require(script.Parent.Parent.Options)
 local PaintballOffer = require(script.Parent.Parent.Ui.PaintballOffer)
-local RebirthGuide = require(script.Parent.Parent.City.RebirthGuide)
 
 local icons = MonetizationConfig.Icons
 local localPlayer = Players.LocalPlayer
@@ -161,27 +159,6 @@ function MenuController.init()
 	index = button("index", icons.Index, "INDEX", windows.Index, 2)
 	local settings = button("settings", icons.Gear, "SETTINGS", windows.Settings, 3)
 	indexHit = index
-	-- último passo do nível 5: seta no INDEX até abrir a janela, por no máximo After.Timeout segundos
-	local indexLeft, indexTick = TutorialConfig.After.Timeout, 0
-	RebirthGuide.index = function(): (string?, GuiObject?)
-		if
-			localPlayer:GetAttribute("IndexOpen") ~= true
-			or localPlayer:GetAttribute("IndexSeen") ~= false
-			or ((localPlayer:GetAttribute("Rebirths") :: number?) or 0) > 0
-			or not index.Visible
-			or not gui.Enabled -- outra janela aberta: o tempo não conta
-			or windows.Index.IsOpen()
-		then
-			return nil, nil
-		end
-		local now = os.clock()
-		indexLeft -= math.min(now - indexTick, 0.5)
-		indexTick = now
-		if indexLeft <= 0 then
-			return nil, nil
-		end
-		return "Index", index
-	end
 	local slot = Instance.new("Frame") -- casa do REWARDS (RewardsController)
 	slot.Name = "RewardsSlot"
 	slot.BackgroundTransparency = 1
@@ -244,7 +221,7 @@ function MenuController.init()
 			setFreeSkinRoom(banner)
 		end
 		local m = UiLayout.leftMenu(d.Horizontal, lp, touch, d.Compact)
-		-- antes do nível 5 não há OBJECTS nem INDEX: SETTINGS e REWARDS sobem para o lugar deles. Só com OBJECTS, REWARDS
+		-- antes do nível do presente (WindConfig.Gift) não há OBJECTS nem INDEX: SETTINGS e REWARDS sobem para o lugar deles. Só com OBJECTS, REWARDS
 		-- guarda o lugar do INDEX: o vazio fica no último canto da grade, nunca no meio
 		local opened = ((localPlayer:GetAttribute("ObjectRank") :: number?) or 0) > 0
 		local home = {

@@ -48,6 +48,20 @@ return function(t)
 		t.equal(dx, nil)
 	end)
 
+	t.test("fuga em grupo: segue reto ou se divide entre os lados que afastam; nunca volta para o tornado", function()
+		local open = { Width = 9, Depth = 9, Kind = table.create(81, "Walk") }
+		local dx, dz = Crowd.flee(open, KINDS, 4, 4, 1, 1, { 0, 1 }, 0.75, 0.5, 0)
+		t.equal(dx, 0)
+		t.equal(dz, 1) -- já ia para um lado bom: continua
+		local seen = {}
+		for pick = 0, 9 do
+			dx, dz = Crowd.flee(open, KINDS, 4, 4, 1, 1, { -1, 0 }, 0.75, 0.5, pick / 10)
+			t.truthy((dx :: number) >= 0 and (dz :: number) >= 0)
+			seen[`{dx},{dz}`] = true
+		end
+		t.truthy(seen["1,0"] and seen["0,1"])
+	end)
+
 	t.test("volume: perto = máximo, longe = mínimo, além = 0", function()
 		t.equal(Crowd.screamVolume(SCREAM, 5), 0.9)
 		t.near(Crowd.screamVolume(SCREAM, 180 - 1e-9), 0.1)
@@ -203,5 +217,23 @@ return function(t)
 		t.equal(Crowd.eatGrant(cfg, 20, 0, 0 / 0), 0)
 		t.equal(Crowd.eatGrant(cfg, 20, 0, -5), 0)
 		t.equal(Crowd.eatGrant(cfg, 20, 0, "9"), 0)
+	end)
+
+	t.test("part: alguém perto na frente = lado mais vazio; livre ou empatado = segue", function()
+		local kind = {}
+		for i = 1, 81 do
+			kind[i] = "Walk"
+		end
+		local open = { Width = 9, Depth = 9, Kind = kind }
+		local walk = { Walk = true }
+		t.equal(Crowd.part(open, walk, 4, 4, 1, 0, {}, 10, 3), nil)
+		t.equal(Crowd.part(open, walk, 4, 4, 1, 0, { { 0, 4 } }, 10, 3), nil) -- está atrás
+		local dx, dz = Crowd.part(open, walk, 4, 4, 1, 0, { { 6, 4 }, { 4, 7 }, { 4, 0 } }, 10, 3)
+		t.equal(dx, -1)
+		t.equal(dz, 0)
+		t.equal(Crowd.part(open, walk, 4, 4, 1, 0, { { 7, 4 }, { 1, 4 }, { 4, 7 }, { 4, 1 } }, 10, 3), nil) -- cercada: não vai e volta
+		-- fugindo de um tornado à esquerda: não volta para ele
+		dx, dz = Crowd.part(open, walk, 4, 4, 1, 0, { { 6, 4 } }, 10, 3, 0, 4)
+		t.equal(dx, 0)
 	end)
 end

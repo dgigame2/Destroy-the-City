@@ -3,8 +3,8 @@
 local SocialOffer = {}
 
 -- fora: eventos ADMIN (já têm aviso próprio), Forever 3x para cima, presentes e o que só dá para comprar numa
--- situação (morte, orb no chão, meta do dia)
-local HIDDEN = { "^Admin", "^Gift", "^Revive", "^Buff", "^Storm$", "^AllGifts$", "^GoalReroll$" }
+-- situação (morte, orb no chão)
+local HIDDEN = { "^Admin", "^Gift", "^Revive", "^Buff", "^AllGifts$" }
 
 function SocialOffer.shareable(key: string): boolean
 	for _, pattern in HIDDEN do

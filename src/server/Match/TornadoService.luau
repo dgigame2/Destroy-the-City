@@ -306,7 +306,7 @@ function TornadoService.hitCity(
 	damage: number,
 	limit: number?,
 	cause: { Owner: number, Start: number }?,
-	hitIds: { number }?,
+	onHit: ((number, number, boolean) -> ())?, -- (construção, dano que entrou, caiu?)
 	fromObject: boolean?,
 	targets: { number }? -- só estas construções (nil = as do círculo)
 ): number
@@ -322,8 +322,8 @@ function TornadoService.hitCity(
 		local info = CityService.info(id) :: MatchCity.Info
 		local dealt, killed, shares =
 			CityService.hit(id, damage * Resistance.factor(rcfg, info.Class, form, level, info.MinLevel), player)
-		if hitIds and dealt > 0 then
-			table.insert(hitIds, id)
+		if onHit and dealt > 0 then
+			onHit(id, dealt, killed)
 		end
 		if killed then
 			count += 1
@@ -335,6 +335,47 @@ function TornadoService.hitCity(
 	end
 	giveAll(gains)
 	return count
+end
+
+-- Aviso ao dono do que um ataque dele acertou (número, reação e barra no cliente, City/TargetBars): soma por construção e
+-- manda em lotes, para o dano contínuo das skills não virar uma mensagem por tique. Dano negativo = caiu.
+local HIT_CAP = 10 -- construções por aviso; o dano das outras entra na última
+local hits: { [Player]: { Dealt: { [number]: number }, Fell: { [number]: boolean } } } = {}
+
+function TornadoService.reportHits(player: Player): (number, number, boolean) -> ()
+	return function(id: number, dealt: number, killed: boolean)
+		local h = hits[player] or { Dealt = {}, Fell = {} }
+		hits[player] = h
+		h.Dealt[id] = (h.Dealt[id] or 0) + dealt
+		h.Fell[id] = h.Fell[id] or killed
+	end
+end
+
+local function flushHits()
+	for player, h in hits do
+		hits[player] = nil
+		local ids = {}
+		for id in h.Dealt do
+			table.insert(ids, id)
+		end
+		table.sort(ids, function(a, b)
+			return h.Dealt[a] > h.Dealt[b]
+		end)
+		local sent, dealt = {}, {}
+		for i, id in ids do
+			if i <= HIT_CAP then
+				sent[i], dealt[i] = id, h.Dealt[id]
+			else
+				dealt[HIT_CAP] += h.Dealt[id]
+			end
+		end
+		for i, id in sent do
+			dealt[i] = math.max(math.round(dealt[i]), 1) * (if h.Fell[id] then -1 else 1)
+		end
+		if player.Parent then
+			Remotes.unreliable(Remotes.Names.Unreliable.ObjectHit):FireClient(player, sent, dealt)
+		end
+	end
 end
 
 -- Bot farmando: `seconds` do dano de contato. Jogador que já tinha batido recebe o XP cheio; se só o bot bateu,
@@ -391,7 +432,6 @@ local function step()
 		local pos = root.Position
 		local track = rebirths == 0
 			and level <= TutorialConfig.SkillMaxLevel
-			and player:GetAttribute("TutorialDone") == false
 			and player:GetAttribute("TutorialSkillContact") ~= true
 		local contacts: { number }? = if track then {} else nil
 		for _, id in CityService.query(pos.X, pos.Z, Tornado.radius(cfg, level), cfg.MaxTargets) do
@@ -466,6 +506,7 @@ end
 
 function TornadoService.start()
 	registerCollisionGroups()
+	Loop.every("TornadoHits", 0.12, flushHits)
 	Remotes.func(Remotes.Names.Functions.Rebirth).OnServerInvoke = rebirth
 	Remotes.func(Remotes.Names.Functions.Evolve).OnServerInvoke = evolve
 	Grants.register("SkipEvolve", skipEvolve)

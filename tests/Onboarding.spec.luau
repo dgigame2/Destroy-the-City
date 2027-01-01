@@ -3,10 +3,13 @@ local Rewards = require("../src/shared/Config/OnboardingConfig")
 local Wind = require("../src/shared/Logic/Wind")
 local ObjectDisplay = require("../src/shared/Logic/ObjectDisplay")
 local Config = require("../src/shared/Config/WindConfig") :: any
+local Retention = require("../src/shared/Config/RetentionConfig")
+local Tornado = require("../src/shared/Config/TornadoConfig")
+local Tutorial = require("../src/shared/Config/TutorialConfig")
 
 return function(t)
 	t.test(
-		"clean profile: level 5 opens one free Neighborhood crate, equip survives reload, R1 pays for first star",
+		"clean profile: the gift level opens one free Neighborhood crate, equip survives reload, R1 pays for first star",
 		function()
 			local wind = Wind.new(Config)
 			local p = Onboarding.progress(nil, false)
@@ -96,7 +99,46 @@ return function(t)
 		t.equal(Onboarding.step(0, p, true, true, 0, nil, 0, true), nil)
 	end)
 
-	t.test("level 5, one step at a time: free crate, equip, skill, then INDEX", function()
+	t.test("scrap lesson: from its level until the first crate paid with Scrap", function()
+		local L = Tutorial.ScrapLevel
+		local price = Config.Crates[1].Price
+		t.equal(Onboarding.scrapLesson(L - 1, L, 0, false, true, false, price, price), nil)
+		t.equal(Onboarding.scrapLesson(L, L, 0, false, true, false, price - 1, price), "save")
+		t.equal(Onboarding.scrapLesson(L, L, 0, false, true, false, price, price), "buy") -- já chegou com o Scrap
+		t.equal(Onboarding.scrapLesson(L, L, 0, true, true, false, price, price), nil) -- já comprou
+		t.equal(Onboarding.scrapLesson(L, L, 0, false, false, false, price, price), nil) -- caixas bloqueadas
+		t.equal(Onboarding.scrapLesson(L, L, 0, false, true, true, price, price), nil) -- a de graça vem antes
+		t.equal(Onboarding.scrapLesson(L, L, 1, false, true, false, price, price), nil)
+		local p = Onboarding.progress({ EquippedObject = true }, true)
+		t.falsy(p.ScrapCrate)
+		t.equal(Onboarding.first(p, true, true, false, nil, true), "buy")
+		t.equal(Onboarding.first(p, true, true, false, "buy", false), "skill") -- a seta saiu da frente
+		t.equal(Onboarding.first(Onboarding.progress(nil, false), true, true, false, nil, true), "equip")
+		t.truthy(Onboarding.progress({ ScrapCrate = true }, true).ScrapCrate)
+	end)
+
+	t.test("one lesson at a time: PULL, skill, free crate, object skill, Scrap, rebirth", function()
+		local order = {
+			Tutorial.PullLevel,
+			Tutorial.SkillLevel,
+			Config.Gift.Level,
+			Tutorial.ObjectSkillLevel,
+			Tutorial.ScrapLevel,
+			Tornado.MaxLevels[1],
+		}
+		for i = 2, #order do
+			t.truthy(order[i - 1] < order[i])
+		end
+		-- as metas do nível 8 em diante pagam a 1ª caixa: a lição nunca trava por falta de Scrap
+		local paid, counting = 0, false
+		for _, goal in Retention.Chain.Goals do
+			counting = counting or goal.Kind == "Level"
+			paid += if counting then goal.Scrap else 0
+		end
+		t.truthy(paid >= Config.Crates[1].Price)
+	end)
+
+	t.test("gift level, one step at a time: free crate, equip, skill", function()
 		local p = Onboarding.progress(nil, false)
 		t.falsy(p.ObjectSkill)
 		t.equal(Onboarding.step(0, p, true, true, 0, nil, 0, true), nil)
@@ -106,14 +148,48 @@ return function(t)
 		t.equal(Onboarding.first(p, false, true, true, "buy"), "buy") -- não abriu a tempo: a dica da janela fica
 		t.equal(Onboarding.first(p, true, true, false, "buy"), "equip") -- abriu depois do prazo
 		t.equal(Onboarding.first(p, true, false, true, nil), "equip") -- caixa bloqueada: ganhou o objeto direto
-		t.equal(Onboarding.first(p, true, true, false, "equip"), nil) -- não equipou a tempo: INDEX
+		t.equal(Onboarding.first(p, true, true, false, "equip"), nil) -- não equipou a tempo
 		p.EquippedObject = true
 		t.equal(Onboarding.first(p, true, true, false, nil), "skill")
 		t.equal(Onboarding.first(p, true, true, false, "equip"), "skill") -- equipou depois do prazo
 		t.equal(Onboarding.first(p, true, true, false, "skill"), nil)
 		p.ObjectSkill = true
-		t.equal(Onboarding.first(p, true, false, true, nil), nil) -- caixa bloqueada na região: vai para o INDEX
+		t.equal(Onboarding.first(p, true, false, true, nil), nil) -- caixa bloqueada na região
 		t.equal(Onboarding.first(p, true, true, false, nil), nil)
 		t.truthy(Onboarding.progress({ ObjectSkill = true }, true).ObjectSkill)
 	end)
+
+	t.test(
+		"lição do Scrap: uma parte do preço por construção, até o preço da caixa, e nunca dá menos que o normal",
+		function()
+			t.equal(Onboarding.lessonScrap(2, 0.25, 0, 500), 125)
+			t.equal(Onboarding.lessonScrap(2, 0.25, 490, 500), 10) -- o extra para no preço
+			t.equal(Onboarding.lessonScrap(2, 0.25, 499, 500), 2)
+			t.equal(Onboarding.lessonScrap(2, 0.25, 900, 500), 2)
+		end
+	)
+
+	t.test(
+		"1ª caixa comprada com Scrap: Cone; já tem, outro que falta; tem tudo ou não é a 1ª, sorteio",
+		function()
+			local id = Config.Crates[1].Id
+			local function buy(owned: { string }, first: boolean, amount: number): any
+				local data = Wind.new(Config)
+				data.Scrap = 5000
+				for _, name in owned do
+					Wind.addCopy(Config, data, name)
+				end
+				local ok, results = Wind.openCrates(Config, data, id, amount, { 0, 0, 0 }, 1, first)
+				t.truthy(ok)
+				t.equal(#results, amount)
+				return results[1]
+			end
+			t.equal(buy({ "Car" }, true, 1).Id, "Cone")
+			t.equal(buy({ "Car" }, true, 1).Result, "new")
+			t.equal(buy({ "Car" }, true, 3).Id, "Cone")
+			t.equal(buy({ "Car", "Cone" }, true, 1).Id, "Mailbox")
+			t.equal(buy({ "Car", "Cone", "Mailbox" }, true, 1).Id, "Car") -- sorteio com 0 = o 1º
+			t.equal(buy({}, false, 1).Id, "Car")
+		end
+	)
 end

@@ -21,12 +21,13 @@ return table.freeze({
 		PullRemind = "YOU CAN HOLD TO PULL", -- lembrete (28/12): só o texto, sem seta nem foco
 		SkillKey = "PRESS %s!",
 		SkillTouch = "TAP!",
+		ObjectSkill = "SOME OBJECTS HAVE SKILLS!\n", -- 30/12: aviso simples (sem escurecer nem mostrar o alcance)
 		EvolveTouch = "TAP!",
-		RebirthTouch = "TAP!",
+		RebirthTouch = "TAP REBIRTH!",
 		RebirthPad = "PRESS %s!",
 		CoreComplete = "BASICS COMPLETE",
 		RebirthGoal = "LVL %d: REBIRTH!", -- nível máximo sem rebirth (TornadoConfig.MaxLevels)
-		Rebirth = "PRESS %s!",
+		Rebirth = "CLICK REBIRTH!",
 	}),
 	-- depois do 1º rebirth (client/City/RebirthGuide): %s = CLICK, TAP ou PRESS
 	After = table.freeze({
@@ -34,7 +35,6 @@ return table.freeze({
 		Equip = "%s TO EQUIP",
 		Crates = "%s CRATES",
 		Buy = "%s: FIRST CRATE!",
-		Index = "%s INDEX",
 		See = "", -- só a seta: o botão já diz o que faz e o prêmio fica à vista
 		Inventory = "%s INVENTORY",
 		EquipNow = "%s EQUIP!",
@@ -45,14 +45,33 @@ return table.freeze({
 		Gears = "%s TO USE GEARS",
 		PickObject = "%s YOUR OBJECT",
 		Upgrade = "%s TO UPGRADE!",
-		CloseGears = "STRONGER! %s X",
+		Stronger = "YOUR OBJECT IS\nNOW STRONGER!", -- primeiro isto, no cartão dele; só depois o X
+		StrongerSeconds = 3,
+		CloseGears = "%s X",
+		RebirthConfirm = "", -- só anel e seta ao lado: o texto taparia os bônus da janela
+		ScrapObjects = "%s OBJECTS", -- já dá para comprar a 1ª caixa com Scrap
 		NewCrate = "NEW CRATE!",
 		NewCrateTab = "%s CRATES",
 		NewCrateBuy = "%s BUY 1!",
+		-- comprou a 1ª caixa com Scrap: onde os objetos ficam (não manda equipar), depois o X
+		EquipHere = "YOU CAN EQUIP\nOBJECTS HERE!",
+		EquipHereSeconds = 4,
+		CloseNew = "DONE! %s X",
+		-- lembrete, uma vez por sessão, enquanto tiver poucos objetos: já dá para comprar outra caixa
+		CrateAgain = "GET ANOTHER OBJECT!",
+		CrateAgainAfter = 90, -- segundos de jogo depois da 1ª compra (ou de entrar)
+		CrateAgainOwned = 5, -- com tantos objetos ele já aprendeu (o dragão grátis conta)
 		NewCrateSeconds = 8, -- per navigation step, at most three steps
 		NewCrateCooldown = 30, -- avoid another crate hint immediately after dismissing one
 		TouchArrowOnly = table.freeze({ EquipNow = true, EquipForUpgrade = true, Buy = true }), -- celular: só seta e contorno
-		LeftMenu = table.freeze({ Index = true, Objects = true, Equip = true, Gears = true, NewCrate = true }), -- alvos no menu da esquerda
+		LeftMenu = table.freeze({
+			Objects = true,
+			Equip = true,
+			Gears = true,
+			NewCrate = true,
+			CrateAgain = true,
+			ScrapObjects = true,
+		}), -- alvos no menu da esquerda
 		RewardsQuiet = 6, -- segundos sem passo na tela para a janela REWARDS abrir sozinha depois do tutorial
 		RewardsWait = 240, -- e no máximo isto
 		Timeout = 20, -- segundos em cada passo antes de sair da frente
@@ -61,7 +80,7 @@ return table.freeze({
 	-- aviso curto no banner (1ª destruição, efeito da orb que acabou de pegar), em segundos
 	NoteSeconds = 2.5,
 	-- ataque de clique (PULL) tem nível mínimo; a dica de skill exige contato contínuo
-	PullLevel = 1, -- 27/12: o PULL vem antes da skill
+	PullLevel = 2, -- 30/12: uma lição por vez; no nível 1 só destruir e evoluir
 	-- sem usar o PULL por Every segundos: um texto aparece por Seconds, até Uses usos nesta sessão (só antes do 1º rebirth)
 	PullRemind = table.freeze({ Every = 45, Seconds = 7, Uses = 3 }),
 	PullReach = 1.6, -- a dica do PULL só começa com um alvo quebrável a até tantos raios (ele alcança isso)
@@ -70,11 +89,20 @@ return table.freeze({
 	-- dica quando parado: segundos sem mover nem destruir, e até que nível ela aparece
 	StillSeconds = 10,
 	HintMaxLevel = 3,
-	SkillMaxLevel = 4,
+	SkillLevel = 5, -- a skill do tornado é ensinada daqui até SkillMaxLevel: antes dos objetos (WindConfig.Gift)
+	SkillMaxLevel = 7,
+	ObjectSkillLevel = 9, -- a skill do objeto (G), um nível depois de ganhar o objeto
+	ScrapLevel = 10, -- juntar Scrap e comprar a 1ª caixa com ele (Onboarding.scrapLesson)
+	-- durante essa lição cada construção dá esta parte do preço da caixa, até o preço (Onboarding.lessonScrap): 4 construções, ~5 s.
+	-- As outras quests ficam pausadas até ele comprar (server/RetentionService)
+	ScrapLessonShare = 0.25,
+	FirstEvolveSeconds = 6, -- 1º EVOLVE do jogador novo: o AUTO espera tanto tempo, com seta leve no botão; não clicou, evolui sozinho
 	EvolveHints = 2, -- quantas vezes o tutorial manda clicar no EVOLVE; depois só o botão pulsa
 	SkillHintSeconds = 9, -- menor que Focus.Timeout: a dica termina no foco, sem virar um segundo aviso
 	SkillReach = 6, -- a dica de skill só começa com um alvo quebrável a até tantos raios (a rajada da Breeze passa disso)
 	MilestoneHintSeconds = 6,
+	RebirthRemind = 90, -- barra cheia para o rebirth: YOU CAN REBIRTH! na tela, de novo a cada tantos segundos
+	RebirthHintDelay = 3.5, -- a seta espera esse aviso sair
 	-- REBIRTH! com foco: segundos que o aviso fica (o foco em si some antes, em Focus.Timeout)
 	RebirthHintSeconds = 10,
 	-- nesta distância (studs) uma orb ganha da construção mais perto (orb é XP mais rápido)
@@ -133,9 +161,8 @@ return table.freeze({
 	Reveal = table.freeze({
 		table.freeze({ Key = "Menu", Level = 4, At = 0, Gui = "MenuButtons" }), -- SETTINGS, REWARDS, SHOP e FREE SKIN
 		table.freeze({ Key = "Sprint", Level = 4, At = 0, Gui = "SprintHud" }), -- pedido 23/12: já no nível 4
-		table.freeze({ Key = "Objects", Level = 5, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- 27/12: nível do objeto de graça (WindConfig.Gift); o local fica à vista
-		-- Wait = atributo do jogador que também precisa valer (até o 1º rebirth): INDEX só depois do passo dos objetos
-		table.freeze({ Key = "Index", Level = 5, At = 0, Gui = "MenuButtons", Child = "INDEX", Wait = "IndexOpen" }),
+		table.freeze({ Key = "Objects", Level = 8, At = 0, Gui = "WindObjects", Child = "OpenObjects" }), -- 27/12: nível do objeto de graça (WindConfig.Gift); o local fica à vista
+		table.freeze({ Key = "Index", Level = 8, At = 0, Gui = "MenuButtons", Child = "INDEX" }), -- junto com OBJECTS
 		table.freeze({ Key = "Top", Level = REBIRTH, At = 0, Gui = "QuestHud" }),
 		table.freeze({ Key = "Starter", Level = REBIRTH, At = 0, Gui = "StarterHud" }),
 		-- Own = quem mostra é o dono (só com oferta na hora); aqui só fica trancada antes do rebirth

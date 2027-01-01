@@ -1,14 +1,43 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
+local TornadoConfig = require(Shared.Config.TornadoConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local Onboarding = require(Shared.Logic.Onboarding)
+local Tornado = require(Shared.Logic.Tornado)
 local Wind = require(Shared.Logic.Wind)
 local ObjectDisplay = require(Shared.Logic.ObjectDisplay)
 
+local AttributeJson = require(script.Parent.Parent.Ui.AttributeJson)
 local TutorialLocalization = require(script.Parent.TutorialLocalization)
 
 local Coach = {}
 export type Step = Onboarding.Step | "equipForUpgrade"
+
+-- Lição do Scrap agora (GoalStrip mostra o progresso, WindClient a seta). Com o rebirth pronto, ele vem primeiro.
+function Coach.scrapLesson(cfg: Wind.Config): ("save" | "buy")?
+	local player = Players.LocalPlayer
+	local function number(name: string): number
+		return (player:GetAttribute(name) :: number?) or 0
+	end
+	local level, rebirths = number("TornadoLevel"), number("Rebirths")
+	if Tornado.canRebirth(TornadoConfig :: Tornado.Config, level, number("TornadoXp"), rebirths) then
+		return nil
+	end
+	local crate = cfg.Crates[1]
+	local free = (AttributeJson("Wind") or {}).FreeCrates
+	return Onboarding.scrapLesson(
+		level,
+		TutorialConfig.ScrapLevel,
+		rebirths,
+		player:GetAttribute("ScrapCrate") ~= false,
+		player:GetAttribute("CratesBlocked") == false,
+		type(free) == "table" and free[crate.Id] == true,
+		number("Scrap"),
+		crate.Price
+	)
+end
 
 function Coach.read(
 	cfg: Wind.Config,
@@ -20,7 +49,8 @@ function Coach.read(
 	inCrates: boolean,
 	selected: string?,
 	early: boolean, -- antes do 1º rebirth: Onboarding.first
-	waited: string?
+	waited: string?,
+	scrapReady: boolean -- hora de comprar a 1ª caixa com Scrap
 ): (Step?, string?, string?, string?) -- passo, dica da janela, objeto da dica, aviso com a janela fechada
 	local owned = data.Owned or {}
 	local equipped = data.Equipped or {}
@@ -43,7 +73,7 @@ function Coach.read(
 		canBuy = policy == false
 	end
 	local step = if early
-		then Onboarding.first(progress, firstId ~= nil, canBuy, free, waited)
+		then Onboarding.first(progress, firstId ~= nil, canBuy, free, waited, scrapReady)
 		else Onboarding.step(
 			rebirths,
 			progress,
@@ -107,10 +137,7 @@ function Coach.read(
 				`{missingGears} more Gears for +1 star. Rebirth and Quests give Gears.`
 			)
 	elseif step == "find" then
-		return step,
-			"Crates are not available. Break buildings to find an object.",
-			nil,
-			"Break buildings to find your first object!"
+		return step, "Crates are not available on this account.", nil, nil
 	elseif step == "max" then
 		return step, "Your objects have all their stars. Gears can upgrade your next object.", nil
 	end

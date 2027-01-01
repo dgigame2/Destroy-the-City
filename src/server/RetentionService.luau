@@ -12,7 +12,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
-local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Retention = require(Shared.Logic.Retention)
@@ -21,7 +20,6 @@ local RateLimit = require(Shared.Logic.RateLimit)
 local RetentionConfig = require(Shared.Config.RetentionConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
 local WindConfig = require(Shared.Config.WindConfig)
-local ProductConfig = require(Shared.Config.ProductConfig)
 local Remotes = require(Shared.Remotes)
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -329,31 +327,6 @@ function RetentionService.claimAllGifts(player: Player): number?
 	return #gifts
 end
 
-local rerollProduct = 0
-for _, product in ProductConfig do
-	if product.Key == "GoalReroll" then
-		rerollProduct = product.ProductId
-	end
-end
-
--- Pedido de troca de meta paga: valida o índice, guarda a escolha em "RerollPick" (atributo posto AQUI, no servidor;
--- o recibo do StoreService lê) e abre a compra. Com ProductId 0 (vendas OFF): "soon".
-local function askReroll(player: Player, index: any): (boolean, any)
-	local goals = goalsOf(player)
-	if goals == nil then
-		return false, "not loaded"
-	end
-	if type(index) ~= "number" or index ~= math.floor(index) or goals.Ids[index] == nil then
-		return false, "bad goal"
-	end
-	if rerollProduct == 0 then
-		return false, "soon"
-	end
-	player:SetAttribute("RerollPick", index)
-	MarketplaceService:PromptProductPurchase(player, rerollProduct)
-	return true, "prompt"
-end
-
 -- "Salvar agora": reusa PlayerData.save (UpdateAsync com trava, 1 por vez). No máximo 1 save pedido a cada SaveEvery
 -- segundos; dentro da janela devolve "recent" (o último deu certo, o progresso está salvo).
 local function saveNow(player: Player): (boolean, any)
@@ -383,7 +356,6 @@ local ACTIONS: { [string]: number } = table.freeze({
 	bonus = 0,
 	login = 0,
 	save = 0,
-	reroll = cfg.GoalCount,
 })
 
 -- Quem quer saber de resgate (métricas): recebe "ClaimGift", "ClaimQuest" ou "ClaimLogin".
@@ -404,13 +376,13 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 	if not RateLimit.take(rt(player).Bucket, os.clock()) then
 		return false, "slow down"
 	end
-	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal/reroll: 1..GoalCount)
+	-- tudo que vem do cliente: ação da lista fixa e índice inteiro na faixa (gift: 1..#Gifts; goal: 1..GoalCount)
 	if type(action) ~= "string" or ACTIONS[action] == nil then
 		return false, "unknown"
 	end
 	local maxIndex = ACTIONS[action]
 	if maxIndex > 0 and (type(arg) ~= "number" or arg ~= math.floor(arg) or arg < 1 or arg > maxIndex) then
-		return false, if action == "reroll" then "bad goal" else "not ready"
+		return false, "not ready"
 	end
 	if action == "state" then
 		return true, RetentionService.state(player)
@@ -434,23 +406,8 @@ local function onInvoke(player: Player, action: any, arg: any): (boolean, any)
 		return true, got or {}
 	elseif action == "save" then
 		return saveNow(player)
-	elseif action == "reroll" then
-		return askReroll(player, arg)
 	end
 	return false, "unknown"
-end
-
--- Troca a quest `index` do jogador por outra (progresso volta a 0). Gancho do produto pago (sessão monetizacao):
--- NÃO é chamado por nenhum remote; quem cobra o Robux chama isto depois de entregar. true = trocou.
-function RetentionService.rerollGoal(player: Player, index: number): boolean
-	local goals = goalsOf(player)
-	local entry = PlayerData.get(player)
-	if goals == nil or entry == nil or not Retention.reroll(cfg, goals, index, player.UserId, entry.Level) then
-		return false
-	end
-	rt(player).Dirty = true
-	task.spawn(PlayerData.save, player)
-	return true
 end
 
 -- Meta única até o 1º rebirth: completou, paga na hora e a próxima entra (a faixa do cliente mostra).
@@ -475,6 +432,9 @@ local function addChain(player: Player, goals: Retention.Goals, kind: string, am
 end
 
 local function addProgress(player: Player, kind: string, amount: number)
+	if WindService.scrapLesson(player) then
+		return -- lição do Scrap na tela: as quests ficam pausadas e continuam de onde pararam
+	end
 	local goals = goalsOf(player)
 	if goals == nil then
 		return
@@ -510,9 +470,10 @@ local function onPlayer(player: Player)
 			addProgress(player, "Evolve", 1)
 		end
 		local goals = if now then goalsOf(player) else nil
-		if goals and now then
+		if goals and now and WindService.scrapLesson(player) == nil then
 			addChain(player, goals, "Level", now)
 		end
+		r.Dirty = true -- o prêmio da meta mostrado muda com o nível (Chain.BuffLevel)
 		level, xp = now, player:GetAttribute("TornadoXp") :: number?
 	end)
 	player:GetAttributeChangedSignal("TornadoXp"):Connect(function()

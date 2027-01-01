@@ -78,15 +78,14 @@ local attack: { [string]: string } = table.freeze({
 	Shark = "SHARK BITE",
 	BabyDragon = "FIRE BREATH",
 	Jet = "STRAFING RUN",
-	MiniBlackHole = "SINGULARITY",
 })
 
 local function at(from: number?, to: number?, rank: number): number
 	return Wind.value(from or 0, to or from or 0, rank, WindConfig.MaxStars)
 end
 
--- O que o objeto faz, um tópico por buff. Recarga e alvos ficam de fora: o jogador vê usando.
-function ObjectDisplay.lines(item: Object, stars: number?, level: number?): { Line }
+-- O que o objeto faz, um tópico por buff. key = marca da tecla da skill (" [G]"; "" no toque): o nome dela vem com SKILL. Recarga e alvos ficam de fora: o jogador vê usando.
+function ObjectDisplay.lines(item: Object, stars: number?, level: number?, key: string?): { Line }
 	local rank = math.clamp(stars or 1, 1, WindConfig.MaxStars)
 	local out: { Line } = {}
 	for _, buff in item.Buffs do
@@ -110,6 +109,9 @@ function ObjectDisplay.lines(item: Object, stars: number?, level: number?): { Li
 			text = attack[item.Id] or "ATTACK"
 		elseif kind == "Active" or kind == "Skill" then
 			style, text = "Skill", item.Skill or attack[item.Id] or "SKILL"
+			if kind == "Active" and key then
+				text = `SKILL{key}: {text}`
+			end
 		end
 		if text then
 			table.insert(out, { Style = style, Text = text })

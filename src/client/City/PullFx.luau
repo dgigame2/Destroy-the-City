@@ -28,6 +28,7 @@ local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
 local CityClient = require(script.Parent.CityClient)
+local AreaFill = require(script.Parent.AreaFill)
 local Outline = require(script.Parent.SkillRangeOutline)
 local VisualModels = require(script.Parent.VisualModels)
 
@@ -55,9 +56,8 @@ type Hold = {
 	Held: number,
 	Released: number?, -- segundos desde que soltou
 	NextDebris: number,
-	Floor: number, -- chão mais alto dentro do disco
-	NextFloor: number,
-	Disc: BasePart,
+	Born: number, -- os.clock() em que apareceu
+	Area: AreaFill.State?, -- outros: só nasce quando começa a puxar (toque não desenha)
 	Lines: Lines?, -- só no do jogador local
 }
 type Pool = { Parts: { MeshPart }, Glows: { SurfaceAppearance | false }, Used: number }
@@ -68,6 +68,7 @@ local template: Model? = nil
 local folder: Folder? = nil
 local connection: RBXScriptConnection? = nil
 local holds: { [Player]: Hold } = {} -- quem está segurando o PULL (e quem acabou de soltar, até sumir)
+local ownDraw: { Area: AreaFill.State, Lines: Lines, Tier: string }? = nil -- desenho do meu PULL: o mesmo em todo clique
 local chargeSound: Sound? = nil -- loop do segurar (SfxConfig.PullCharge); só depois do tempo de toque
 local nextChargeSound = 0 -- o som da sucção recomeça enquanto segura
 local CHARGE_SOUND = 1.06 -- duração dele (SfxConfig.PullCharge)
@@ -103,6 +104,8 @@ end
 
 -- Desenha uma peça da PullPose. `frame` = pé do funil virado para o golpe (RightVector = direção do ataque).
 local frame = CFrame.identity
+local moveParts: { BasePart } = {} -- as malhas do quadro andam num BulkMoveTo só (fim do step)
+local moveFrames: { CFrame } = {}
 local function draw(
 	mesh: string,
 	forward: number,
@@ -123,12 +126,16 @@ local function draw(
 	local piece = (fx.Pieces :: any)[mesh]
 	local size, center = piece.Size, piece.Center
 	p.Size = Vector3.new(size[1] * sx, size[2] * sy, size[3] * sz)
-	p.CFrame = frame
-		* CFrame.new(forward, height, 0)
-		* CFrame.Angles(0, theta, 0)
-		* CFrame.Angles(0, 0, math.rad(tilt))
-		* CFrame.Angles(0, inner, 0)
-		* CFrame.new(center[1] * sx, center[2] * sy, center[3] * sz)
+	table.insert(moveParts, p)
+	table.insert(
+		moveFrames,
+		frame
+			* CFrame.new(forward, height, 0)
+			* CFrame.Angles(0, theta, 0)
+			* CFrame.Angles(0, 0, math.rad(tilt))
+			* CFrame.Angles(0, inner, 0)
+			* CFrame.new(center[1] * sx, center[2] * sy, center[3] * sz)
+	)
 	p.Transparency = math.clamp(1 - alpha, 0.02, 1) -- 0 exato troca o modo de mistura e serrilha a borda da textura
 	if glow and glow.Parent then
 		glow.EmissiveStrength = fx.Glow * (1 + fx.FlashGlow * flash)
@@ -147,31 +154,6 @@ end
 
 local function ground(root: BasePart): number
 	return root.Position.Y - TornadoConfig.RootToGround
-end
-
--- Topo do chão mais alto dentro do círculo: terrenos em degraus (praças, aeroporto) não cortam o disco.
-local floorParams: OverlapParams? = nil
-local function highestFloor(at: Vector3, radius: number): number
-	local city = Workspace:FindFirstChild("City")
-	local floor = city and city:FindFirstChild("Ground")
-	if floor == nil then
-		return at.Y
-	end
-	local params = floorParams
-	if params == nil then
-		params = OverlapParams.new()
-		params.FilterType = Enum.RaycastFilterType.Include
-		floorParams = params
-	end
-	(params :: OverlapParams).FilterDescendantsInstances = { floor }
-	local top = at.Y
-	for _, part in Workspace:GetPartBoundsInBox(CFrame.new(at), Vector3.new(radius * 2, 6, radius * 2), params) do
-		local y = part.Position.Y + part.Size.Y / 2
-		if part.CFrame.UpVector.Y > 0.99 and part.Transparency < 1 and y < at.Y + 3 then
-			top = math.max(top, y)
-		end
-	end
-	return top
 end
 
 local function qualityScale(): number
@@ -253,34 +235,34 @@ local function dropHold(player: Player)
 		return
 	end
 	holds[player] = nil
-	h.Disc:Destroy()
-	if h.Lines then
-		Outline.destroy(h.Lines.Edge)
-		Outline.destroy(h.Lines.Inflow)
+	if h.Lines then -- o meu fica guardado, escondido
+		if h.Area then
+			AreaFill.update(h.Area, Vector3.zero, h.Area.Reach, 0)
+		end
+		Outline.update(h.Lines.Edge, Vector3.zero, 0, 0)
+		Outline.update(h.Lines.Inflow, Vector3.zero, 0, 0)
+	elseif h.Area then
+		AreaFill.destroy(h.Area)
 	end
 end
 
 local function startHold(player: Player, start: number)
 	dropHold(player)
+	wake() -- cria a pasta das peças
 	local look = PvpConfig.PullArea
 	local own = player == Players.LocalPlayer
-	local disc = Instance.new("Part")
-	disc.Name = "PullArea"
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Material = Enum.Material.Neon
-	disc.Color = color((if own then look.Color else look.Rival) :: any)
-	disc.Transparency = 1
-	disc.Anchored = true
-	disc.CanCollide = false
-	disc.CanQuery = false
-	disc.CanTouch = false
-	disc.CastShadow = false
-	local lines: Lines? = nil
-	if own then
-		local low = QualityTier.current().Name == "Low"
-		lines = {
-			Edge = Outline.new(color(look.Color :: any), low),
-			Inflow = Outline.new(color(look.Color :: any), low),
+	local tier = QualityTier.current().Name
+	if own and (ownDraw == nil or ownDraw.Tier ~= tier) then
+		if ownDraw then
+			AreaFill.destroy(ownDraw.Area)
+			Outline.destroy(ownDraw.Lines.Edge)
+			Outline.destroy(ownDraw.Lines.Inflow)
+		end
+		local tint = color(look.Color :: any)
+		ownDraw = {
+			Area = AreaFill.new(folder :: Folder, tint),
+			Lines = { Edge = Outline.new(tint, tier == "Low"), Inflow = Outline.new(tint, tier == "Low") },
+			Tier = tier,
 		}
 	end
 	holds[player] = {
@@ -288,13 +270,10 @@ local function startHold(player: Player, start: number)
 		Turned = 0,
 		Held = 0,
 		NextDebris = 0,
-		Floor = -math.huge,
-		NextFloor = 0,
-		Disc = disc,
-		Lines = lines,
+		Born = os.clock(),
+		Area = if own and ownDraw then ownDraw.Area else nil,
+		Lines = if own and ownDraw then ownDraw.Lines else nil,
 	}
-	wake()
-	disc.Parent = folder
 end
 
 -- Um quadro de quem está segurando (ou acabou de soltar).
@@ -326,21 +305,16 @@ local function stepHold(player: Player, h: Hold, dt: number, scale: number)
 	local charge = Pvp.pullCharge(pcfg, h.Held)
 	local reach = Pvp.pullReach(pcfg, radius, charge)
 	local at = Vector3.new(root.Position.X, ground(root), root.Position.Z)
-	-- disco = a área toda (0,7: acima da grama e das calçadas)
-	local size = 2 * reach
-	h.Disc.Size = Vector3.new(0.1, size, size)
-	if h.Held >= h.NextFloor then
-		h.NextFloor = h.Held + 0.15
-		h.Floor = highestFloor(at, size / 2)
-	end
-	h.Disc.CFrame = CFrame.new(at.X, h.Floor + 0.7, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
-	h.Disc.Transparency = 1 - (1 - look.Disc) * shown
+	shown *= math.min((os.clock() - h.Born) / PvpConfig.AreaLook.FadeIn, 1)
+	local area = h.Area or AreaFill.new(folder :: Folder, color(look.Rival :: any))
+	h.Area = area
+	AreaFill.update(area, at, reach, shown)
 	local lines = h.Lines
 	if lines then
 		local opacity = look.Opacity * shown
-		Outline.update(lines.Edge, at, reach, opacity, 2)
+		Outline.update(lines.Edge, at, reach, opacity, PvpConfig.AreaLook.Bold)
 		local wave = (h.Held / look.Inflow) % 1
-		Outline.update(lines.Inflow, at, reach + (radius - reach) * wave ^ 1.3, opacity * (1 - wave), 1.5)
+		Outline.update(lines.Inflow, at, reach + (radius - reach) * wave ^ 1.3, opacity * (1 - wave) * 0.6, 1)
 	end
 	if holding and h.Held >= h.NextDebris then
 		h.NextDebris = h.Held + pcfg.Pull.Hold.Debris
@@ -359,6 +333,8 @@ function step(dt: number)
 	for _, pool in pools do
 		pool.Used = 0
 	end
+	table.clear(moveParts)
+	table.clear(moveFrames)
 	local pullTime = pcfg.Pull.PullSeconds
 	local scale = qualityScale()
 	for i = #active, 1, -1 do
@@ -374,6 +350,9 @@ function step(dt: number)
 	end
 	for player, h in holds do
 		stepHold(player, h, dt, scale)
+	end
+	if #moveParts > 0 then
+		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	-- peças que sobraram do quadro anterior
 	for _, pool in pools do

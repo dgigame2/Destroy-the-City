@@ -27,7 +27,6 @@ export type Object = {
 	Id: string,
 	Rarity: string,
 	Source: string,
-	Drop: number?,
 	Template: string?, -- modelo da cidade quando difere do Id
 	Skill: string?, -- nome da skill (buff Active)
 	Unlock: number?, -- rebirths para o objeto novo cair/entrar na mérito; nil = sempre
@@ -51,11 +50,10 @@ export type Config = {
 	Crates: { Crate },
 	BuyMany: number,
 	UnlockRebirths: number,
-	Gift: { Id: string, Level: number },
+	Gift: { Id: string, Level: number, FirstScrap: string },
 	SkillExtra: number,
 	Aim: { Clear: number, MinDot: number, Range: number },
 	UpgradeStrike: number,
-	GuaranteeAt: number,
 	StarCost: { number }, -- peças por estrela de Event/Exclusive e régua da migração v1->v2
 	StarCostByRarity: { [string]: { number } }, -- peças por estrela da coleção normal (por raridade)
 	CopyScrapShares: { number }, -- parte do valor do objeto devolvida por cópia repetida, na ordem dos Items da caixa
@@ -66,7 +64,6 @@ export type Config = {
 	XpCap: number,
 	BonusCap: { [string]: number }?,
 	ObjectEconomy: { ActiveGrace: number, MaxDelta: number, Interval: number, LevelCap: number },
-	DailyKills: number,
 	Login: { LoginPrize },
 	LoginMaxStreak: number,
 	GearsUnlock: number,
@@ -77,7 +74,6 @@ export type Config = {
 	GearCost: { number }, -- Gears por estrela de Event/Exclusive
 	GearCostByRarity: { [string]: { number } }, -- Gears por estrela da coleção normal (por raridade)
 	GearsBarsCap: number, -- teto do multiplicador de barras do Gears do rebirth
-	Merit: { Kills: number, MinClass: number },
 	SaveVersion: number,
 }
 
@@ -88,11 +84,8 @@ export type Data = {
 	Equipped: { string },
 	Slots: number,
 	Third: boolean, -- comprou o slot 3 (dá para comprar antes do 2)
-	Kills: { [string]: number }, -- destruições do objeto até a 1ª cópia (garantia)
 	Scrap: number,
 	Gears: number, -- 2ª moeda: sobe 1★ direto (forceStar)
-	Day: number, -- dia da missão diária das peças
-	DayKills: number,
 	LoginDay: number, -- último dia em que pegou a recompensa de entrada
 	Streak: number, -- dias seguidos entrando (1 = hoje)
 	Ver: number, -- versão da migração (cfg.SaveVersion)
@@ -192,11 +185,8 @@ function Wind.new(cfg: Config): Data
 		Equipped = {},
 		Slots = cfg.FreeSlots,
 		Third = false,
-		Kills = {},
 		Scrap = 0,
 		Gears = 0,
-		Day = -1,
-		DayKills = 0,
 		LoginDay = -1,
 		Streak = 0,
 		Ver = cfg.SaveVersion,
@@ -258,7 +248,7 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 			end
 		end
 	end
-	-- Legacy saves never recorded purchases. Existing ownership is ambiguous (city drops/free crates).
+	-- Legacy saves never recorded purchases. Existing ownership is ambiguous (old city drops/free crates).
 	-- Suppress first-purchase hints for those uncertain crates but do not claim they were bought.
 	for _, crate in cfg.Crates do
 		if type(saved.PurchasedCrates) == "table" then
@@ -292,18 +282,9 @@ function Wind.sanitize(cfg: Config, saved: any): Data
 			end
 		end
 	end
-	if type(saved.Kills) == "table" then
-		for id, n in saved.Kills do
-			if type(id) == "string" and Wind.find(cfg, id) then
-				data.Kills[id] = count(n, 0, 1e9, 0)
-			end
-		end
-	end
 	local scrap = tonumber(saved.Scrap)
 	data.Scrap = if scrap and scrap == scrap then math.clamp(scrap, 0, 1e12) else 0
 	data.Gears = count(saved.Gears, 0, 1e9, 0)
-	data.Day = count(saved.Day, -1, 1e9, -1)
-	data.DayKills = count(saved.DayKills, 0, 1e9, 0)
 	data.LoginDay = count(saved.LoginDay, -1, 1e9, -1)
 	data.Streak = count(saved.Streak, 0, 1e6, 0)
 	-- migração versionada e idempotente: save sem Ver é de antes das caixas por rebirth (mantém o acesso); com Ver
@@ -360,7 +341,6 @@ function Wind.addCopy(cfg: Config, data: Data, id: string, scrapBack: number?): 
 	local owned = data.Owned[id]
 	if owned == nil then
 		data.Owned[id] = { Stars = 1, Pieces = 0 }
-		data.Kills[id] = nil
 		return "new", 0
 	end
 	if owned.Stars >= cfg.MaxStars then
@@ -441,22 +421,6 @@ function Wind.rarityOdds(odds: { { Rarity: string, Weight: number } }): { { Rari
 	return out
 end
 
--- Chance (em %) de cada objeto cair da cidade, sem e com o Lucky Drops (`mult`, igual ao que Wind.onKill recebe
--- dividindo o sorteio). Só objetos que caem; o garantido depois de GuaranteeAt mortes não entra aqui.
-function Wind.dropChances(cfg: Config, mult: number): { { Id: string, Before: number, After: number } }
-	local list = {}
-	for _, object in cfg.Objects do
-		if object.Source == "City" and object.Drop ~= nil then
-			table.insert(list, {
-				Id = object.Id,
-				Before = math.min(1, object.Drop) * 100,
-				After = math.min(1, object.Drop * mult) * 100,
-			})
-		end
-	end
-	return list
-end
-
 -- Compra de slots (dev product): sobe até o máximo; o que não cabe vira Scrap (o Robux nunca some sem entregar).
 -- Devolve (slots novos, slots que sobraram).
 function Wind.slotGrant(slots: number, maxSlots: number, amount: number): (number, number)
@@ -478,78 +442,9 @@ function Wind.slotIndex(i: number, slots: number, third: boolean): number?
 	return if i <= slots then i else nil
 end
 
--- Objeto da coleção pelo nome do modelo da cidade (Template, ou o próprio Id).
-function Wind.findByTemplate(cfg: Config, template: string): Object?
-	for _, object in cfg.Objects do
-		if (object.Template or object.Id) == template then
-			return object
-		end
-	end
-	return nil
-end
-
 -- Este objeto já está liberado para quem tem `rebirths`? (os 12 originais: sempre.)
 function Wind.itemUnlocked(object: Object, rebirths: number): boolean
 	return object.Unlock == nil or rebirths >= object.Unlock
-end
-
--- Destruiu a construção do modelo `template`. `roll` em [0, 1). Devolve o resultado de addCopy ou nil (não caiu).
--- Objeto novo ainda bloqueado pelo rebirth não cai nem conta para a garantia. Devolve também o id que caiu.
-function Wind.onKill(cfg: Config, data: Data, template: string, roll: number, rebirths: number): (string?, string?)
-	local object = Wind.findByTemplate(cfg, template)
-	if object == nil or object.Source ~= "City" or object.Drop == nil or not Wind.itemUnlocked(object, rebirths) then
-		return nil, nil
-	end
-	local id = object.Id
-	local have = data.Owned[id]
-	if have and have.Stars >= cfg.MaxStars then
-		return nil, nil -- já no máximo: nada a ganhar, não rola (sem aviso falso)
-	end
-	if have == nil then
-		local kills = (data.Kills[id] or 0) + 1
-		data.Kills[id] = kills
-		if kills >= cfg.GuaranteeAt then
-			return (Wind.addCopy(cfg, data, id)), id
-		end
-	end
-	if roll < object.Drop then
-		return (Wind.addCopy(cfg, data, id)), id
-	end
-	return nil, nil
-end
-
--- Mérito (sem sorte, sem compra): conta uma destruição de classe `class` para o 1º objeto "Crate" liberado que ainda
--- não é do jogador. Ao chegar em cfg.Merit.Kills entrega a 1ª cópia. Devolve (id, resultado) ou nil.
-function Wind.merit(cfg: Config, data: Data, class: number, rebirths: number): (string?, string?)
-	if class < cfg.Merit.MinClass then
-		return nil, nil
-	end
-	for _, object in cfg.Objects do
-		if object.Source == "Crate" and data.Owned[object.Id] == nil and Wind.itemUnlocked(object, rebirths) then
-			local n = (data.Kills[object.Id] or 0) + 1
-			data.Kills[object.Id] = n
-			if n >= cfg.Merit.Kills then
-				return object.Id, (Wind.addCopy(cfg, data, object.Id))
-			end
-			return nil, nil
-		end
-	end
-	return nil, nil
-end
-
--- Contador do detalhe: { Have, Need } de destruições até a 1ª cópia (garantia da cidade ou mérito); nil se já tem
--- ou se o objeto não tem esse caminho.
-function Wind.progress(cfg: Config, data: Data, id: string): { Have: number, Need: number }?
-	local object = Wind.find(cfg, id)
-	if object == nil or data.Owned[id] ~= nil then
-		return nil
-	end
-	if object.Source == "City" and object.Drop ~= nil then
-		return { Have = data.Kills[id] or 0, Need = cfg.GuaranteeAt }
-	elseif object.Source == "Crate" then
-		return { Have = data.Kills[id] or 0, Need = cfg.Merit.Kills }
-	end
-	return nil
 end
 
 -- Pode comprar esta caixa? true ou false + motivo. Perfil Legacy segue nas caixas antigas desde o R de abertura dos Objects.
@@ -686,6 +581,18 @@ function Wind.freeCrate(cfg: Config, data: Data, crateId: string, roll: number):
 	return if crate then drawFrom(cfg, data, crate, roll, 0) else nil
 end
 
+-- Objeto garantido da 1ª caixa comprada com Scrap: cfg.Gift.FirstScrap; se já tem (ou não é desta caixa), outro dela que
+-- ele ainda não tem. nil = sorteio normal.
+local function firstPick(cfg: Config, data: Data, crate: Crate): string?
+	local pick: string? = nil
+	for _, item in crate.Items do
+		if data.Owned[item.Id] == nil and (pick == nil or item.Id == cfg.Gift.FirstScrap) then
+			pick = item.Id
+		end
+	end
+	return pick
+end
+
 -- Compra `count` caixas de Scrap (1 ou cfg.BuyMany) e sorteia o objeto de cada uma pelo peso dos Items.
 -- `rolls` = um número em [0, 1) por caixa (quem chama sorteia; aqui continua puro).
 -- Devolve true + { CrateResult } (Result = o de addCopy; repetido traz Scrap) ou false + motivo.
@@ -695,7 +602,8 @@ function Wind.openCrates(
 	crateId: string,
 	amount: number,
 	rolls: { number },
-	rebirths: number
+	rebirths: number,
+	first: boolean? -- 1ª compra com Scrap do jogador: o 1º objeto é o de firstPick
 ): (boolean, any)
 	local crate = findCrate(cfg, crateId)
 	if crate == nil then
@@ -713,6 +621,10 @@ function Wind.openCrates(
 	if cost == 0 and crateId == cfg.Crates[1].Id and data.Owned[cfg.Gift.Id] == nil then
 		-- a caixa de graça do nível 5 sempre traz o objeto com skill
 		table.insert(results, { Id = cfg.Gift.Id, Result = Wind.addCopy(cfg, data, cfg.Gift.Id), Scrap = 0 })
+	end
+	local sure = if first and cost > 0 then firstPick(cfg, data, crate) else nil
+	if sure then
+		table.insert(results, { Id = sure, Result = Wind.addCopy(cfg, data, sure), Scrap = 0 })
 	end
 	for i = #results + 1, amount do
 		local got = drawFrom(cfg, data, crate, rolls[i] or 0, 0)
@@ -1007,19 +919,23 @@ function Wind.clutchHeal(
 	return math.min(maxHp * (buff.Cap or 0), (maxHp - hp) * Wind.value(buff.From or 0, buff.To or 0, stars, maxStars))
 end
 
-export type Target = { Id: number, Box: { number } }
+export type Target = { Id: number, Box: { number }, Prop: boolean? } -- Prop = cerca, árvore, veículo...: só se não houver construção
 
--- Separa os alvos: fora do funil primeiro (na mesma ordem), os que ele já cobre no fim. Devolve também quantos estão fora.
+-- Separa os alvos: fora do funil primeiro, os que ele já cobre no fim; em cada parte, construções antes de objetos
+-- pequenos (a ordem de distância fica). Devolve também quantos estão fora.
 local function clearFirst(cfg: Config, items: { Target }, x: number, z: number, radius: number): ({ Target }, number)
 	local clear = (radius * cfg.Aim.Clear) ^ 2
-	local out, under = {}, {}
+	local out, props, under, underProps = {}, {}, {}, {}
 	for _, item in items do
 		local box = item.Box
 		local nx, nz = math.clamp(x, box[1], box[3]) - x, math.clamp(z, box[2], box[4]) - z
-		table.insert(if nx * nx + nz * nz >= clear then out else under, item)
+		local free = nx * nx + nz * nz >= clear
+		table.insert(if item.Prop then (if free then props else underProps) elseif free then out else under, item)
 	end
+	table.move(props, 1, #props, #out + 1, out)
 	local outside = #out
-	table.move(under, 1, #under, outside + 1, out)
+	table.move(under, 1, #under, #out + 1, out)
+	table.move(underProps, 1, #underProps, #out + 1, out)
 	return out, outside
 end
 
@@ -1058,21 +974,35 @@ function Wind.skillTargets(
 ): { number }
 	local limit = math.round(Wind.value(buff.TargetsFrom or 1, buff.TargetsTo or 1, stars, cfg.MaxStars))
 	local range = Wind.skillRange(cfg, buff, radius)
+	local sorted = clearFirst(cfg, items, x, z, radius)
 	local ids: { number } = {}
-	local cx, cz = 0, 0
-	for _, item in clearFirst(cfg, items, x, z, radius) do
-		local box = item.Box
-		local hit = Pvp.coneBox(x, z, dx, dz, range, buff.MinDot or 0.5, box)
-		if hit and buff.Radius and #ids > 0 then
-			local nx, nz = math.clamp(cx, box[1], box[3]) - cx, math.clamp(cz, box[2], box[4]) - cz
-			hit = nx * nx + nz * nz <= (radius * buff.Radius + cfg.SkillExtra) ^ 2
-		end
-		if hit then
-			if #ids == 0 then
-				cx, cz = (box[1] + box[3]) / 2, (box[2] + box[4]) / 2
-			end
+	for _, item in sorted do
+		if #ids >= limit then
+			break
+		elseif Pvp.coneBox(x, z, dx, dz, range, buff.MinDot or 0.5, item.Box) then
 			table.insert(ids, item.Id)
-			if #ids >= limit then
+			local area = Wind.skillArea(cfg, buff, radius)
+			if area then -- cai num ponto: os outros alvos são os mais perto dele, construções antes de objetos pequenos
+				local b = item.Box
+				local cx, cz = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2
+				local around = {}
+				for _, other in sorted do
+					local box = other.Box
+					local nx, nz = math.clamp(cx, box[1], box[3]) - cx, math.clamp(cz, box[2], box[4]) - cz
+					local far = nx * nx + nz * nz
+					if other.Id ~= item.Id and far <= area * area then
+						table.insert(around, { Id = other.Id, Far = far, Prop = other.Prop == true })
+					end
+				end
+				table.sort(around, function(p, q)
+					if p.Prop ~= q.Prop then
+						return q.Prop
+					end
+					return if p.Far ~= q.Far then p.Far < q.Far else p.Id < q.Id
+				end)
+				for i = 1, math.min(#around, limit - 1) do
+					table.insert(ids, around[i].Id)
+				end
 				break
 			end
 		end
@@ -1080,29 +1010,13 @@ function Wind.skillTargets(
 	return ids
 end
 
-function Wind.skillRange(cfg: Config, buff: Buff, radius: number): number
-	return radius * (buff.Range or 0) + cfg.SkillExtra
+-- Raio máximo do círculo onde cai a skill com Radius (cofre, prédio, meteoro); nil = a skill acerta o cone inteiro.
+function Wind.skillArea(cfg: Config, buff: Buff, radius: number): number?
+	return if buff.Radius then radius * buff.Radius + cfg.SkillExtra else nil
 end
 
--- Missão diária das peças: conta destruições do dia; ao chegar em DailyKills, cada item que não cai
--- (evento/Robux) e ainda não está no 5★ ganha 1 peça. Devolve os ids que ganharam (uma vez por dia).
-function Wind.daily(cfg: Config, data: Data, day: number): { string }
-	if data.Day ~= day then
-		data.Day = day
-		data.DayKills = 0
-	end
-	data.DayKills += 1
-	local got = {}
-	if data.DayKills == cfg.DailyKills then
-		for id, owned in data.Owned do
-			local object = Wind.find(cfg, id)
-			if object and object.Source ~= "City" and object.Source ~= "Crate" and owned.Stars < cfg.MaxStars then
-				Wind.addCopy(cfg, data, id)
-				table.insert(got, id)
-			end
-		end
-	end
-	return got
+function Wind.skillRange(cfg: Config, buff: Buff, radius: number): number
+	return radius * (buff.Range or 0) + cfg.SkillExtra
 end
 
 -- Recompensa de entrada: 1x por dia. Dia seguinte ao último soma na sequência; depois do dia maxStreak volta ao 1

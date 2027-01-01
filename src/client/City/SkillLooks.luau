@@ -16,9 +16,12 @@ local WindBurstLook = require(ReplicatedStorage:WaitForChild("Shared").Config.Wi
 local DebrisFx = require(script.Parent.SkillDebrisFx)
 local CrosswindFx = require(script.Parent.CrosswindFx)
 local FangMeshFx = require(script.Parent.FangMeshFx)
+local ObjectFxKit = require(script.Parent.ObjectFxKit)
 local Feedback = require(script.Parent.Parent.Feedback)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
+
+local DASH_DEBRIS = { Color3.fromRGB(222, 196, 150), Color3.fromRGB(150, 110, 70), Color3.fromRGB(236, 236, 240) }
 
 local SkillLooks = {
 	Aim = nil :: Vector3?,
@@ -1403,6 +1406,8 @@ function SkillLooks.burst(look: string, center: Vector3, radius: number, strengt
 		DebrisFx.burst(parent, center, radius * cfg.ImpactSpread, "Dust", cfg.ImpactCount)
 		shockRing(parent, center, radius * 1.6, rgb(244, 226, 187), 0.45) -- onda de choque no chão
 		shockRing(parent, center, radius, rgb(255, 255, 255), 0.3)
+		-- a mesma bola de fogo dos objetos: a skill acabou AQUI. Menor que o alcance: do tamanho dele engole a câmera
+		ObjectFxKit.explode(parent, center, math.min(radius * 0.3, 6), DASH_DEBRIS)
 	elseif look == "Twin" or look == "Eye" or look == "Tide" or look == "Inferno" or look == "Hole" then
 		radius = radius * (if look == "Eye" then 1.2 else 1.8) * SkillLooks.Scale
 		shakeAt(center, 1.5, 0.9)

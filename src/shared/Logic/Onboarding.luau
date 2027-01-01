@@ -6,7 +6,7 @@ export type Progress = {
 	EquippedObject: boolean,
 	GearUpgrade: boolean,
 	ObjectSkill: boolean,
-	Index: boolean,
+	ScrapCrate: boolean,
 }
 export type Step = "skill" | "waiting" | "buy" | "scrap" | "find" | "equip" | "gear" | "moreGears" | "max" | "complete"
 
@@ -17,7 +17,7 @@ function Onboarding.progress(raw: any, hasEquipped: boolean): Progress
 		EquippedObject = saved.EquippedObject == true or hasEquipped,
 		GearUpgrade = saved.GearUpgrade == true,
 		ObjectSkill = saved.ObjectSkill == true, -- já usou a skill de um objeto (G)
-		Index = saved.Index == true, -- já abriu o INDEX
+		ScrapCrate = saved.ScrapCrate == true, -- já comprou uma caixa com Scrap (a de graça não conta)
 	}
 end
 
@@ -28,19 +28,45 @@ function Onboarding.rebirthReward(previous: number, current: number, scrap: numb
 	return if current == 1 then scrap else 0, if current == 1 then gears else nil
 end
 
+-- Antes do 1º rebirth, a partir de `minLevel`: "save" = juntando Scrap para a 1ª caixa; "buy" = já dá para comprar.
+-- Com a caixa de graça ainda fechada, ou caixas bloqueadas na conta, não há lição.
+function Onboarding.scrapLesson(
+	level: number,
+	minLevel: number,
+	rebirths: number,
+	bought: boolean,
+	canBuy: boolean?,
+	freeCrate: boolean,
+	scrap: number,
+	price: number
+): ("save" | "buy")?
+	if rebirths > 0 or level < minLevel or bought or not canBuy or freeCrate then
+		return nil
+	end
+	return if scrap >= price then "buy" else "save"
+end
+
+-- Scrap de uma construção durante a lição "save": a parte `share` do preço da caixa, mas o extra para no preço (nunca vira fonte infinita).
+function Onboarding.lessonScrap(gain: number, share: number, scrap: number, price: number): number
+	return math.max(gain, math.min(math.ceil(price * share), price - scrap))
+end
+
 -- Antes do 1º rebirth, um passo por vez: abrir a caixa de graça (sempre traz um objeto com skill) -> equipar -> usar a
--- skill -> nil (vez do INDEX). `waited` = último passo cujo tempo acabou: passa para o próximo sem ter feito.
+-- skill -> nil. `scrapReady` = hora de comprar com Scrap (scrapLesson). `waited` = último passo cujo tempo acabou: passa para o próximo sem ter feito.
 function Onboarding.first(
 	progress: Progress,
 	hasObject: boolean,
 	canBuy: boolean?,
 	freeCrate: boolean,
-	waited: string?
+	waited: string?,
+	scrapReady: boolean?
 ): Step?
 	if freeCrate and canBuy ~= false and waited == nil then
 		return if canBuy then "buy" else "waiting" -- a permissão ainda não chegou
 	elseif hasObject and not progress.EquippedObject and (waited == nil or waited == "buy") then
 		return "equip"
+	elseif scrapReady then
+		return "buy"
 	elseif progress.EquippedObject and not progress.ObjectSkill and waited ~= "skill" then
 		return "skill"
 	end

@@ -5,12 +5,16 @@
 -- Medidas em px do mockup da janela.
 
 local GuiService = game:GetService("GuiService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
+local ProductConfig = require(Shared.Config.ProductConfig)
 local UiConfig = require(Shared.Config.UiConfig)
+local Prices = require(Shared.Logic.Prices)
 local Rewards = require(Shared.Logic.Rewards)
 
 local GroupMenu = require(script.Parent.GroupMenu)
@@ -18,6 +22,7 @@ local Menu = require(script.Parent.Menu)
 local ProgressBar = require(script.Parent.ProgressBar)
 local Pulse = require(script.Parent.Pulse)
 local RewardsData = require(script.Parent.RewardsData)
+local Style = require(script.Parent.Style)
 local WindowFx = require(script.Parent.WindowFx)
 
 local look = UiConfig.RewardsMenu
@@ -25,15 +30,23 @@ local LIGHT = Color3.fromHex("#F5F8FF")
 local YELLOW = Color3.fromHex("#FFD36E")
 local CHECK = Color3.fromHex("#82DFCC")
 
-local W, H = 780, 492
+local W, H = 780, 524
 local LEFT, GAP = 32, 8
 local DAY_W, DAY_H, DAY_Y = 90, 118, 118
 local BIG_W = 128 -- último dia: prêmio inteiro no cartão
-local GIFT_W, GIFT_H, GIFT_Y = 173, 92, 268
+local GIFT_W, GIFT_H, GIFT_Y = 173, 92, 300
+local ALL_W, ALL_H, ALL_Y = 250, 44, 246 -- CLAIM ALL: entre o DAILY e os presentes, encostado na direita
 local COLS = 4
 local TAB_GAP = 18 -- a aba cresce com o mouse em cima e não pode encostar na outra
 local TAB_W = (W - 134 - TAB_GAP) / 2 -- as duas abas ocupam o lugar do cabeçalho
 local GROUP_SCALE = 1.2 -- a tela do grupo foi desenhada para uma janela de 620 px
+
+local allGifts: any = nil -- produto que pega todos os presentes da sessão de uma vez
+for _, product in ProductConfig do
+	if product.Key == "AllGifts" then
+		allGifts = product
+	end
+end
 
 local RewardsMenu = {}
 
@@ -82,7 +95,7 @@ function RewardsMenu.build(): Built
 	local body = Menu.frame(root, 0, 0, W, H)
 	body.Name = "Body"
 	body.ZIndex = 2
-	local group = Menu.frame(root, (W - 620 * GROUP_SCALE) / 2, 12, 620, 404)
+	local group = Menu.frame(root, (W - 620 * GROUP_SCALE) / 2, 28, 620, 404)
 	group.Name = "Group"
 	group.ZIndex = 2
 	scaled(group, GROUP_SCALE)
@@ -201,8 +214,26 @@ function RewardsMenu.build(): Built
 			else Menu.block(body, theme or "windowRewardsTile", x, y, w, h, 14)
 	end
 
-	local function title(y: number, value: string)
-		Menu.label(body, LEFT + 4, y, value, 17, "l", YELLOW)
+	local function title(y: number, value: string, size: number?)
+		Menu.label(body, LEFT + 4, y, value, size or 17, "l", YELLOW)
+	end
+
+	-- só enquanto há presente esperando o tempo: o que já dá para pegar é grátis
+	local function drawClaimAll(s: RewardsData.Snapshot)
+		local waiting = false
+		for _, gift in s.Gifts do
+			waiting = waiting or gift.State == "locked"
+		end
+		if not waiting or allGifts == nil or allGifts.ProductId == 0 then
+			return
+		end
+		local x = LEFT + COLS * GIFT_W + (COLS - 1) * GAP - ALL_W
+		local button = Menu.button(body, "shopBuy", x, ALL_Y, ALL_W, ALL_H, 12, function()
+			MarketplaceService:PromptProductPurchase(Players.LocalPlayer, allGifts.ProductId)
+		end)
+		button.Name = "ClaimAll"
+		local price = Prices.label(ReplicatedStorage:GetAttribute(Prices.attr(allGifts.Key)), allGifts.PriceLabel)
+		text(button, ALL_W / 2, Menu.mid(ALL_H), ALL_W - 24, `CLAIM ALL  {Style.Robux} {price}`, 20)
 	end
 
 	local function drawDays(login: any)
@@ -255,7 +286,8 @@ function RewardsMenu.build(): Built
 	end
 
 	local function drawGifts(s: RewardsData.Snapshot)
-		title(253, "PLAY TIME")
+		title(ALL_Y + ALL_H / 2, "PLAY TIME", 24)
+		drawClaimAll(s)
 		for i, gift in s.Gifts do
 			local x = LEFT + (i - 1) % COLS * (GIFT_W + GAP)
 			local y = GIFT_Y + (i - 1) // COLS * (GIFT_H + GAP)

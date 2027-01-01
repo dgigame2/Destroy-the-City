@@ -13,7 +13,9 @@ end
 
 -- top = trava de segurança dos níveis infinitos (TornadoConfig.Infinite.MaxLevel).
 function Bots.level(cfg: any, role: Role, playerLevel: number, top: number): number
-	local level = if role == "Strong" then cfg.StrongFrom + playerLevel - 1 else playerLevel + cfg.Offset[role]
+	local level = if role == "Strong"
+		then math.max(cfg.StrongFrom, playerLevel + cfg.StrongAhead)
+		else playerLevel + cfg.Offset[role]
 	return math.clamp(level, 1, top)
 end
 

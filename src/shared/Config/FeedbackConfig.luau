@@ -166,6 +166,12 @@ local kinds: { [string]: Kind } = {
 		Shake = { Camera = 0.45, Seconds = 0.35 },
 		Number = { Color = { 255, 255, 255 }, Format = "%d", Merge = 0 },
 	},
+	-- ataque seu acertou e a construção ficou de pé: batida curta e seca, bem mais fraca que a destruição
+	Hit = {
+		Sound = sound("rbxassetid://9114686041", 0.14, 1.5, 0.08, 0.18, nil, 0.45, 0.25),
+		Shake = { Camera = 0.06, Seconds = 0.1 },
+		Number = { Color = { 255, 140, 40 }, Format = "-%d", Merge = 0 },
+	},
 	-- XP ganho (somado em sequência, sai do tornado)
 	Xp = {
 		Sound = sound(COIN, 0.11, 1.2, 0.08, 0.3),
@@ -257,6 +263,8 @@ return table.freeze({
 	Tornado = table.freeze({
 		HearReach = 3, -- só toca o que quebrou a até 3x o seu raio (+ Margin): a destruição dos outros longe fica muda
 		HearMargin = 20, -- studs
+		AttackStrength = 1.4, -- caiu com um ataque seu (skill, objeto, PULL): tremida e volume x tanto
+		AttackVolume = 1.35,
 		BigHeight = 24, -- construção com essa altura (studs) ou mais = estrondo (Crash) em vez de pop
 		-- tom e tremida pela altura do que quebrou: Small ou menos = primeiro valor, Big ou mais = segundo
 		BySize = { Small = 4, Big = 70, Pitch = { 1.2, 0.84 }, Strength = { 0.7, 2 } },

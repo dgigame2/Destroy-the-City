@@ -19,7 +19,6 @@ end
 local PASS_COLORS = {
 	DoubleScrap = "Orange",
 	DoubleGears = "Blue",
-	LuckyDrops = "Pink",
 	QuickSkill = "Purple",
 	TurboWind = "Cyan",
 	VIP = "Gold",

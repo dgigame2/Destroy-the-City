@@ -6,8 +6,10 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local OrbConfig = require(Shared.Config.OrbConfig)
 local ProductConfig = require(Shared.Config.ProductConfig)
 local Pvp = require(Shared.Logic.Pvp)
 local PvpConfig = require(Shared.Config.PvpConfig)
@@ -20,6 +22,7 @@ local Feedback = require(script.Parent.Parent.Feedback)
 local UiConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.UiConfig)
 local UiLayout = require(Shared.Logic.UiLayout)
 local Tornadoes = require(Shared.Tornadoes)
+local BigNotice = require(script.Parent.BigNotice)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local OfferFx = require(script.Parent.Parent.Ui.OfferFx)
@@ -330,9 +333,18 @@ local function onKilled(victim: any, boostSeconds: any)
 	local character = localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	Feedback.play("Kill", { World = if root then root.Position else nil, NoNumber = true })
-	if boostSeconds > 0 then
+	task.delay(0.25, Feedback.play, "KillReward", { NoNumber = true }) -- depois do estrondo
+	-- bônus já ativo não renova (boostSeconds 0): mostra o tempo que ainda falta
+	local untilAt = (localPlayer:GetAttribute("DestroyBoostUntil") :: number?) or 0
+	local left = math.max(boostSeconds, untilAt - Workspace:GetServerTimeNow())
+	if left >= 1 then
 		local share = math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)
-		InterfaceController.toast(`+{share}% destroy XP for {math.floor(boostSeconds)}s`, nil, true)
+		BigNotice.show(
+			UiConfig.Icons.Skull,
+			`KILL BONUS: +{share}% XP`,
+			`YOU DESTROYED {string.upper(victim)} · {math.floor(left)}s`,
+			OrbConfig.Notice.XpColor
+		)
 	end
 end
 

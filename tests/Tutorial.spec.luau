@@ -301,7 +301,7 @@ return function(t)
 			local r = TutorialConfig.RevealLevel
 			t.equal(#Tutorial.unlocked(sch, -1, 99), 0)
 			t.equal(#Tutorial.unlocked(sch, 99, r - 1), 0)
-			for _, level in { r, r + 1, 99 } do
+			for _, level in { r, r + 1, WindConfig.Gift.Level, 99 } do
 				local open = Tutorial.unlocked(sch, 99, level)
 				local gift = level >= WindConfig.Gift.Level
 				t.equal(#open, if gift then 4 else 2)
@@ -311,6 +311,7 @@ return function(t)
 				t.equal(open[2], "Sprint")
 			end
 			t.equal(#Tutorial.unlocked(sch, 99, math.huge), #sch) -- rebirth: tudo
+			t.truthy(TutorialConfig.SkillMaxLevel < WindConfig.Gift.Level) -- skill do tornado ensinada antes dos objetos
 		end
 	)
 
@@ -443,5 +444,12 @@ return function(t)
 	t.test("place: sem lugar = nil", function()
 		local cx = Tutorial.place(200, 100, 0, 540, 64, 1, 0.9, 8, 8)
 		t.equal(cx, nil)
+	end)
+
+	t.test("1º EVOLVE: só no nível 1, sem rebirth e com o tutorial em andamento", function()
+		t.truthy(Tutorial.firstEvolve(1, 0, true))
+		t.falsy(Tutorial.firstEvolve(2, 0, true))
+		t.falsy(Tutorial.firstEvolve(1, 1, true))
+		t.falsy(Tutorial.firstEvolve(1, 0, false)) -- pulou o tutorial
 	end)
 end

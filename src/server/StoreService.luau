@@ -103,9 +103,8 @@ end
 -- ---- Ganchos dos consumíveis de outras sessões (retencao, orbs). Contratos:
 --   RetentionService.claimAllGifts(player): number?  -> quantos presentes pegou agora (0 = nenhum faltando); nil = save
 --     não carregou. Ainda NÃO existe (pedido à sessão retencao): sem ele a compra fica pendente e o Roblox tenta depois.
---   RetentionService.rerollGoal(player, index): boolean  (já existe)
---   "OrbBuff" (buffs-orbs e Storm Orb): a sessão orbs registra no Grants (OrbService.start -> OrbService.grantBuff).
--- Sem nada a entregar (todos os presentes já pegos, nenhuma meta trocável) paga em Scrap: nunca cobra sem entregar.
+--   "OrbBuff" (orbs raras): a sessão orbs registra no Grants (OrbService.start -> OrbService.grantBuff).
+-- Sem nada a entregar (todos os presentes já pegos) paga em Scrap: nunca cobra sem entregar.
 
 local function allGifts(player: Player): string
 	local hook = (RetentionService :: any).claimAllGifts
@@ -121,33 +120,8 @@ local function allGifts(player: Player): string
 	return if count == 1 then "1 Gift" else `{count} Gifts`
 end
 
--- Meta escolhida: atributo "RerollPick" (o SERVIDOR põe quando o cliente pede a troca; o cliente não muda atributo
--- no servidor). Sem escolha válida, troca a 1ª meta ainda não pega.
-local function goalReroll(player: Player): string
-	local entry = PlayerData.get(player)
-	if entry == nil then
-		return ""
-	end
-	local order = {}
-	local pick = player:GetAttribute("RerollPick")
-	if type(pick) == "number" then
-		table.insert(order, pick)
-	end
-	for i = 1, #entry.Goals.Ids do
-		table.insert(order, i)
-	end
-	for _, index in order do
-		if entry.Goals.Claimed[index] ~= true and RetentionService.rerollGoal(player, index) then
-			player:SetAttribute("RerollPick", nil)
-			return "New Daily Goal"
-		end
-	end
-	return Grants.compensate(player)
-end
-
 function StoreService.init()
 	Grants.register("AllGifts", allGifts)
-	Grants.register("GoalReroll", goalReroll)
 	MarketplaceService.ProcessReceipt = processReceipt
 	task.delay(5, function() -- depois que todos os serviços registraram (TornadoService: SkipEvolve, ReviveEvolve)
 		for _, product in ProductConfig do

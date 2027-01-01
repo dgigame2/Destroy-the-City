@@ -24,6 +24,9 @@ return table.freeze({
 		Shark = { Lead = 1.75, Gap = 1.35, Stops = 3, Across = true },
 		BabyDragon = { Lead = 1.5, Gap = 0.75, Stops = 3, Across = true },
 	}) :: { [string]: { Lead: number, Gap: number, Stops: number?, Across: boolean? } },
+	-- sem animação própria: s que o objeto leva até a construção (client/City/WindEffects); o dano entra aí
+	Contact = table.freeze({ Car = 0.5, Hydrant = 0.45 }) :: { [string]: number },
+	EmptyAim = 0.6, -- skill usada sem nada na mira: a animação sai no chão a esta parte do alcance
 	Cross = math.rad(60), -- desvio entre a linha tornado -> alvos e o caminho do objeto (ele passa de lado, à vista)
 	-- studs por unidade do Blender: cresce com o raio do tornado
 	Unit = table.freeze({ PerRadius = 0.2, Min = 2.6, Max = 6 }),

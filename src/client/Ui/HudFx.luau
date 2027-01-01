@@ -280,4 +280,20 @@ function HudFx.belowXp(gui: LayerCollector): number
 	return bottom - gui.AbsolutePosition.Y
 end
 
+-- Igual, mas também abaixo da faixa da orb enquanto ela está na tela.
+function HudFx.belowTop(gui: LayerCollector): number
+	local bottom = HudFx.belowXp(gui)
+	local holder = gui.Parent and gui.Parent:FindFirstChild("OrbStrip")
+	local strip = holder and holder:FindFirstChild("Strip")
+	if strip and strip:IsA("GuiObject") and strip.Visible and (holder :: ScreenGui).Enabled then
+		bottom = math.max(bottom, strip.AbsolutePosition.Y + strip.AbsoluteSize.Y - gui.AbsolutePosition.Y)
+	end
+	local tutorial = gui.Parent and gui.Parent:FindFirstChild("TutorialBanner")
+	local banner = tutorial and tutorial:FindFirstChildOfClass("Frame")
+	if banner and banner.Visible and (tutorial :: ScreenGui).Enabled then
+		bottom = math.max(bottom, banner.AbsolutePosition.Y + banner.AbsoluteSize.Y + 8 - gui.AbsolutePosition.Y)
+	end
+	return bottom
+end
+
 return HudFx

@@ -197,6 +197,7 @@ local function run(player: Player, playerGui: Instance)
 	local pullTarget = false -- há alvo ao alcance do PULL: dá para ver o efeito
 	local skillTarget = false -- há alvo ao alcance da skill: dá para ver o efeito
 	local hintSent = false
+	local rebirthHintAt = 0
 	local rebirthReadyLeft: number? = nil
 	local pullLeft = C.SkillHintSeconds
 	local pullIdle, pullUses, remindLeft = 0, 0, 0 -- lembrete do PULL (C.PullRemind)
@@ -293,7 +294,7 @@ local function run(player: Player, playerGui: Instance)
 			art == UiConfig.Icons.Rebirth
 			and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		then
-			above.WindObjects, above.RegionBanner = "Region", "Banner"
+			above.WindObjects = "Region"
 		end
 		for gui, child in above do
 			local holder = playerGui:FindFirstChild(gui)
@@ -533,6 +534,7 @@ local function run(player: Player, playerGui: Instance)
 	local focusing = false
 	local guiding = false -- seta em cima da construção mais perto que este nível já quebra (Tutorial.guides)
 	local focus = TutorialFocus.new(playerGui)
+	local lightFocus = TutorialFocus.new(playerGui, "TutorialLightFocus", nil, nil, true) -- 1º EVOLVE: não escurece
 
 	local lastPos: Vector3? = nil
 	local accum, sampleAccum = 0, 0
@@ -676,7 +678,9 @@ local function run(player: Player, playerGui: Instance)
 			and CityGen.inSafeZone(layout.SafeZone, root.Position.X, root.Position.Z)
 		-- 1º rebirth disponível: REBIRTH! com foco no botão (o mesmo botão do EVOLVE)
 		if rebirths == 0 and Tornado.canRebirth(cfg, level, xp, rebirths) then
-			rebirthReadyLeft = rebirthReadyLeft or C.RebirthHintSeconds
+			if rebirthReadyLeft == nil then
+				rebirthReadyLeft, rebirthHintAt = C.RebirthHintSeconds, t + C.RebirthHintDelay
+			end
 		else
 			rebirthReadyLeft = nil
 		end
@@ -690,7 +694,7 @@ local function run(player: Player, playerGui: Instance)
 			targets(pos.X, pos.Z, level, playing and not busy and player:GetAttribute("LevelUpHold") ~= true)
 			local remind = C.PullRemind
 			if
-				(not done and not (skillShown and pullShown))
+				(rebirths == 0 and level <= C.SkillMaxLevel and not (skillShown and (done or pullShown)))
 				or (rebirths == 0 and pullUses < remind.Uses and pullIdle >= remind.Every)
 			then
 				local at = CityClient.nearestTarget(pos.X, pos.Z, level)
@@ -732,10 +736,7 @@ local function run(player: Player, playerGui: Instance)
 			end
 			local missing = false
 			for _, item in C.Reveal do
-				local wait: string? = (item :: any).Wait
-				if
-					not open[item.Key] or (wait and rebirths == 0 and not skipped and player:GetAttribute(wait) ~= true)
-				then
+				if not open[item.Key] then
 					setShown(playerGui, item, false)
 				elseif not opened[item.Key] and not busy then
 					-- janela aberta: o Menu.focus desligou o HUD; a peça volta quando ela fechar
@@ -759,21 +760,21 @@ local function run(player: Player, playerGui: Instance)
 		local early = level <= C.SkillMaxLevel and rebirths == 0 and not inSafe
 		local pullUsed = player:GetAttribute("TutorialPullUsed") == true
 		local skillUsed = player:GetAttribute("TutorialSkillUsed") == true
-		-- só depois da 1ª destruição: uma mecânica por vez
-		local skillEligible = active
+		-- só depois da 1ª destruição: uma mecânica por vez. Vale também depois do tutorial, até os objetos abrirem
+		local skillEligible = early
+			and level >= C.SkillLevel
 			and player:GetAttribute("TutorialFirstDestroy") == true
 			and player:GetAttribute("TutorialSkillContact") == true
 			and not skillUsed
 		-- começa com alvo ao alcance, sem outro aviso na tela (a dica da orb termina antes)
-		local calm = noteLeft <= 0 and (stage == "fill" or stage == "play") and orbTip == nil
+		local calm = noteLeft <= 0 and (stage == "fill" or stage == "play" or stage == "off") and orbTip == nil
 		local attack = if early
 			then Tutorial.attackLesson({
-				Pull = calm
-					and pullTarget
-					and level >= C.PullLevel
-					and player:GetAttribute("TutorialFirstDestroy") == true,
+				Pull = calm and not done and pullTarget and level >= C.PullLevel and player:GetAttribute(
+					"TutorialFirstDestroy"
+				) == true,
 				PullStarted = pullShown,
-				PullDone = pullUsed or pullLeft <= 0,
+				PullDone = pullUsed or pullLeft <= 0 or done, -- fim do tutorial: falta só a skill
 				Skill = calm and skillTarget and skillEligible and skillLeft > 0,
 				SkillStarted = skillShown and skillEligible and skillLeft > 0,
 			})
@@ -805,7 +806,8 @@ local function run(player: Player, playerGui: Instance)
 			and (not skillEligible or skillLeft <= 0)
 			and nextGoalLeft > 0
 			and rebirths == 0
-		local rebirthHint = (rebirthReadyLeft or 0) > 0
+		local rebirthHint = (rebirthReadyLeft or 0) > 0 and t >= rebirthHintAt
+		local firstEvolve = Tutorial.firstEvolve(level, rebirths, active)
 		local coaching = usePull or useSkill or nextGoal or rebirthHint
 
 		-- micro tutorial de orb: orb perto, tipo ainda não ensinado, primeiros níveis
@@ -857,7 +859,7 @@ local function run(player: Player, playerGui: Instance)
 			if useSkill then
 				pulseTarget = nil -- o anel do foco já marca o botão
 			elseif
-				(stage == "evolve" and not Options.get().AutoEvolve)
+				(stage == "evolve" and (firstEvolve or not Options.get().AutoEvolve))
 				or rebirthHint
 				or (canEvolve and level <= C.HintMaxLevel and not coaching)
 			then
@@ -1003,7 +1005,7 @@ local function run(player: Player, playerGui: Instance)
 				focusKey, focusTarget = "skill", if plate and plate:IsA("GuiObject") then plate else key
 			elseif
 				stage == "evolve"
-				and not Options.get().AutoEvolve
+				and (firstEvolve or not Options.get().AutoEvolve)
 				and (table.find(evolveTold, level) or #evolveTold < C.EvolveHints)
 			then
 				if not table.find(evolveTold, level) then
@@ -1020,7 +1022,10 @@ local function run(player: Player, playerGui: Instance)
 			elseif rebirthHint then
 				rebirthReadyLeft = math.max(0, (rebirthReadyLeft or 0) - step)
 				local T = C.Text
-				text = controlText("Rebirth", "tutorial_press", T.Rebirth, T.RebirthPad, T.RebirthTouch)
+				text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+					then T.RebirthTouch
+					elseif Options.gamepad() then string.format(T.RebirthPad, Options.keyText("Rebirth"))
+					else T.Rebirth
 				art = UiConfig.Icons.Rebirth
 				focusKey, focusTarget = "rebirth", evolveButton
 			elseif stage == "fill" and not usePull then
@@ -1059,8 +1064,10 @@ local function run(player: Player, playerGui: Instance)
 				text, art = string.format(C.Text.RebirthGoal, Tornado.maxLevel(cfg, rebirths)), UiConfig.Icons.Rebirth
 			end
 		end
-		local focused =
-			focus(focusKey, if focusTarget and focusTarget:IsA("GuiObject") then focusTarget else nil, text, focusIcon)
+		local button = if focusTarget and focusTarget:IsA("GuiObject") then focusTarget else nil
+		local light = firstEvolve and stage == "evolve"
+		local dark = focus(if light then nil else focusKey, button, text, focusIcon)
+		local focused = lightFocus(if light then focusKey else nil, button, text, focusIcon) or dark
 		focusing = focused or (coaching and playing and not busy)
 		skillLesson = useSkill and playing and not busy and not evolving
 		if focused then
@@ -1069,6 +1076,7 @@ local function run(player: Player, playerGui: Instance)
 		showBanner(text, art)
 		-- com dica na tela o meu nome some: a seta e o texto passavam por cima dele (NameTags)
 		player:SetAttribute("TutorialHideName", focused or banner.Visible)
+		player:SetAttribute("TutorialRebirth", rebirthHint) -- OrbStrip: as faixas saem de baixo da seta
 	end)
 end
 

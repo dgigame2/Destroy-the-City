@@ -48,20 +48,32 @@ return function(t)
 		t.truthy(Wind.unlocked(cfg, 4))
 	end)
 
+	t.test("todo objeto City/Crate sai de alguma caixa; os outros (evento, bundle) de nenhuma", function()
+		local boxed = {}
+		for _, crate in cfg.Crates do
+			for _, item in crate.Items do
+				boxed[item.Id] = true
+			end
+		end
+		for _, object in cfg.Objects do
+			t.equal(boxed[object.Id] == true, object.Source == "City" or object.Source == "Crate")
+		end
+		t.equal(boxed.BabyDragon, nil)
+	end)
+
+	t.test("skill e ataque sozinho miram a construção antes da cerca mais perto", function()
+		local near = { Id = 1, Box = { 20, -2, 22, 2 }, Prop = true }
+		local house = { Id = 2, Box = { 30, -4, 40, 4 } }
+		local buff = { Kind = "Active", Range = 5, MinDot = 0.94, TargetsFrom = 1, TargetsTo = 1 }
+		t.equal(Wind.skillTargets(cfg, buff, 1, { near, house }, 0, 0, 1, 0, 10)[1], 2)
+		t.equal(Wind.skillTargets(cfg, buff, 1, { near }, 0, 0, 1, 0, 10)[1], 1)
+		t.equal((Wind.autoTarget(cfg, { near, house }, 0, 0, 1, 0, 50, 10) :: any).Id, 2)
+	end)
+
 	t.test("1★ dá From e 5★ dá To", function()
 		t.near(Wind.value(0.06, 0.14, 1, 5), 0.06)
 		t.near(Wind.value(0.06, 0.14, 5, 5), 0.14)
 		t.near(Wind.value(0.06, 0.14, 3, 5), 0.10)
-	end)
-
-	t.test("1ª cópia garantida na 10ª destruição, sem sorte", function()
-		local data = Wind.new(cfg)
-		for _ = 1, cfg.GuaranteeAt - 1 do
-			t.equal(Wind.onKill(cfg, data, "Car", 0.99, 10), nil)
-		end
-		t.equal(Wind.onKill(cfg, data, "Car", 0.99, 10), "new")
-		t.equal(data.Owned.Car.Stars, 1)
-		t.equal(data.Kills.Car, nil)
 	end)
 
 	t.test("repetidas viram peças e sobem estrela (2/3/4/6 = 15 até 5★)", function()
@@ -76,13 +88,6 @@ return function(t)
 		t.equal(data.Owned.Cone.Stars, 5)
 		t.equal(stars, 4)
 		t.equal(data.Owned.Cone.Pieces, 0)
-	end)
-
-	t.test("item de evento/Robux nunca cai da cidade", function()
-		local data = Wind.new(cfg)
-		for _ = 1, 50 do
-			t.equal(Wind.onKill(cfg, data, "Shark", 0, 10), nil)
-		end
 	end)
 
 	t.test("Vaca e Tubarão são só de evento (Source Event); todo objeto de Robux tem produto", function()
@@ -205,7 +210,7 @@ return function(t)
 		t.equal(#data.Equipped, 1)
 	end)
 
-	t.test("skill de objeto (G): uma por caixa e só um equipado por vez", function()
+	t.test("skill de objeto (G): toda caixa tem e só um equipado por vez", function()
 		for _, crate in cfg.Crates do
 			local n = 0
 			for _, item in crate.Items do
@@ -216,7 +221,7 @@ return function(t)
 					t.truthy(buff.PeriodTo <= buff.PeriodFrom and buff.TargetsTo >= buff.TargetsFrom, item.Id)
 				end
 			end
-			t.equal(n, 1)
+			t.truthy(n >= 1, crate.Id)
 		end
 		local data = Wind.new(cfg)
 		data.Slots = 3
@@ -247,7 +252,12 @@ return function(t)
 		t.equal(table.concat(Wind.skillTargets(cfg, buff, 5, items, 0, 0, 1, 0, 10), ","), "2,3,4")
 		t.equal(#Wind.skillTargets(cfg, buff, 5, items, 0, 0, -1, 0, 10), 0)
 		local area = { Kind = "Active", Range = 30, MinDot = 0.6, Radius = 1, TargetsFrom = 5, TargetsTo = 5 }
-		t.equal(table.concat(Wind.skillTargets(cfg, area, 1, items, 0, 0, 1, 0, 10), ","), "2,3,4") -- o 5 está longe do 1º
+		t.equal(table.concat(Wind.skillTargets(cfg, area, 1, items, 0, 0, 1, 0, 10), ","), "2,3,4,1") -- todos os do círculo, também fora da mira; o 5 está longe do 1º
+		area.TargetsFrom = 2
+		local spread = { at(7, 14, 0), at(6, 13, -10), at(8, 17, 0) }
+		t.equal(table.concat(Wind.skillTargets(cfg, area, 1, spread, 0, 0, 1, 0, 10), ","), "7,8") -- o mais perto de onde cai
+		t.equal(Wind.skillArea(cfg, area, 10), 10 + cfg.SkillExtra) -- o círculo desenhado
+		t.equal(Wind.skillArea(cfg, buff, 10), nil)
 	end)
 
 	t.test("golpe de objeto sai do funil e vai para a frente; sem nada fora, pega o que houver", function()
@@ -273,7 +283,7 @@ return function(t)
 		end
 	end)
 
-	t.test("OBJECTS abre no nível 5 (ou com rebirth), uma vez, e não fecha ao perder nível", function()
+	t.test("OBJECTS abre no nível do presente (ou com rebirth), uma vez, e não fecha ao perder nível", function()
 		local data = Wind.new(cfg)
 		local level = cfg.Gift.Level
 		t.falsy(Wind.open(cfg, data, level - 1, 0))
@@ -308,7 +318,7 @@ return function(t)
 		t.falsy(Wind.openCrates(cfg, data, id, 1, { 0 }, 1))
 	end)
 
-	t.test("caixa de graça do rebirth: a que ele abre, uma vez, sem gastar a do nível 5", function()
+	t.test("caixa de graça do rebirth: a que ele abre, uma vez, sem gastar a do presente", function()
 		t.equal(Wind.rebirthCrate(cfg, 1), nil)
 		t.equal(Wind.rebirthCrate(cfg, 3), nil)
 		local data = Wind.new(cfg)
@@ -369,23 +379,6 @@ return function(t)
 		t.equal(#data.Equipped, 1)
 		t.equal(data.Slots, cfg.MaxSlots)
 		t.equal(data.Scrap, 0)
-	end)
-
-	t.test("missão diária: 1 peça por dia para item que não cai", function()
-		local data = Wind.new(cfg)
-		Wind.addCopy(cfg, data, "Shark")
-		Wind.addCopy(cfg, data, "Car")
-		local got = {}
-		for _ = 1, cfg.DailyKills + 10 do
-			for _, id in Wind.daily(cfg, data, 7) do
-				table.insert(got, id)
-			end
-		end
-		t.equal(#got, 1)
-		t.equal(got[1], "Shark")
-		t.equal(data.Owned.Shark.Pieces, 1)
-		Wind.daily(cfg, data, 8)
-		t.equal(data.DayKills, 1)
 	end)
 
 	t.test("recompensa de entrada: 1x por dia, sequência sobe e quebra se pular um dia", function()
@@ -507,15 +500,6 @@ return function(t)
 		t.near(rarity[2].Percent, 25)
 	end)
 
-	t.test("Lucky Drops: chance antes e depois (x1.5), nunca passa de 100%", function()
-		local list = Wind.dropChances(cfg, 1.5)
-		t.truthy(#list > 0)
-		for _, row in list do
-			t.near(row.After, math.min(100, row.Before * 1.5))
-			t.truthy(row.After >= row.Before)
-		end
-	end)
-
 	t.test("slot 3 comprado antes do 2: o 2 segue fechado e ainda sai de graça no rebirth", function()
 		local data = Wind.sanitize(cfg, { Ver = cfg.SaveVersion, Slots = 2, Third = true })
 		t.equal(data.Third, true)
@@ -622,28 +606,21 @@ return function(t)
 		end
 	end)
 
-	t.test(
-		"origem: os 7 novos de cidade têm modelo no mapa; os 14 outros são só de caixa; Container usa ContainerStack",
-		function()
-			local city, crate = 0, 0
-			for _, object in cfg.Objects do
-				if object.Unlock ~= nil then
-					if object.Source == "City" then
-						city += 1
-						t.truthy(object.Drop ~= nil)
-					else
-						crate += 1
-						t.equal(object.Source, "Crate")
-						t.equal(object.Drop, nil)
-					end
+	t.test("origem: 7 novos com modelo no mapa e 14 só de caixa", function()
+		local city, crate = 0, 0
+		for _, object in cfg.Objects do
+			if object.Unlock ~= nil then
+				if object.Source == "City" then
+					city += 1
+				else
+					crate += 1
+					t.equal(object.Source, "Crate")
 				end
 			end
-			t.equal(city, 7) -- Buoy saiu da cidade: não há boia no Garden Village
-			t.equal(crate, 14)
-			t.equal(Wind.findByTemplate(cfg, "ContainerStack").Id, "Container")
-			t.equal(Wind.findByTemplate(cfg, "Car").Id, "Car")
 		end
-	)
+		t.equal(city, 7) -- Buoy saiu da cidade: não há boia no Garden Village
+		t.equal(crate, 14)
+	end)
 
 	t.test("compra por rebirth: R0 trava tudo, conta nova só abre a caixa do seu R, saldo exato", function()
 		local data = Wind.new(cfg)
@@ -699,49 +676,6 @@ return function(t)
 		t.equal(data.Owned.Plane.Stars, 1)
 	end)
 
-	t.test("drop da cidade: objeto novo só cai a partir do rebirth da caixa; original sempre; garantia 25", function()
-		local data = Wind.new(cfg)
-		for _ = 1, 100 do
-			t.equal(Wind.onKill(cfg, data, "OilTank", 0, 3), nil) -- R3 < R4: nem conta
-		end
-		t.equal(data.Kills.OilTank, nil)
-		for _ = 1, cfg.GuaranteeAt - 1 do
-			t.equal(Wind.onKill(cfg, data, "OilTank", 0.99, 4), nil)
-		end
-		t.equal(data.Kills.OilTank, cfg.GuaranteeAt - 1)
-		local res, id = Wind.onKill(cfg, data, "OilTank", 0.99, 4)
-		t.equal(res, "new")
-		t.equal(id, "OilTank")
-		-- Container cai do template ContainerStack
-		local res2, id2 = Wind.onKill(cfg, data, "ContainerStack", 0, 6)
-		t.equal(res2, "new")
-		t.equal(id2, "Container")
-		t.equal(Wind.onKill(cfg, data, "Car", 0, 1), "new") -- original, sem trava
-		t.equal(Wind.onKill(cfg, data, "Excavator", 0, 10), nil) -- só de caixa
-	end)
-
-	t.test("mérito: só objeto de caixa liberado, um por vez, classe mínima, sem compra e sem sorte", function()
-		local data = Wind.new(cfg)
-		t.equal(Wind.merit(cfg, data, 5, 3), nil) -- nenhum objeto de caixa liberado no R3 além dos de cidade
-		for _ = 1, 50 do
-			t.equal(Wind.merit(cfg, data, cfg.Merit.MinClass - 1, 4), nil)
-		end
-		for _ = 1, cfg.Merit.Kills - 1 do
-			t.equal(Wind.merit(cfg, data, cfg.Merit.MinClass, 4), nil)
-		end
-		t.equal(data.Kills.Excavator, cfg.Merit.Kills - 1)
-		local id, res = Wind.merit(cfg, data, cfg.Merit.MinClass, 4)
-		t.equal(id, "Excavator")
-		t.equal(res, "new")
-		t.equal(Wind.progress(cfg, data, "Excavator"), nil) -- já tem
-		t.equal(Wind.progress(cfg, data, "ATM").Need, cfg.Merit.Kills)
-		t.equal(Wind.progress(cfg, data, "Car").Need, cfg.GuaranteeAt)
-		t.equal(Wind.progress(cfg, data, "Shark"), nil)
-		-- o próximo (R5) só começa depois
-		t.equal(Wind.merit(cfg, data, 5, 4), nil)
-		t.equal(data.Kills.ATM, nil)
-	end)
-
 	t.test("caixa Robux (rollCrate) continua só com os 9 originais", function()
 		local odds = require("../src/shared/Config/MonetizationConfig").Crate.Odds
 		for a = 0, 9 do
@@ -752,15 +686,6 @@ return function(t)
 				end
 			end
 		end
-	end)
-
-	t.test("missão diária não dá peça a objeto de caixa (ele sai por caixa ou mérito)", function()
-		local data = Wind.new(cfg)
-		Wind.addCopy(cfg, data, "Excavator")
-		for _ = 1, cfg.DailyKills + 5 do
-			Wind.daily(cfg, data, 7)
-		end
-		t.equal(data.Owned.Excavator.Pieces, 0)
 	end)
 
 	-- ===== Etapa 05: estrelas por raridade, cópia no máximo, migração v2 =====
@@ -860,13 +785,6 @@ return function(t)
 		local got = Wind.freeCrate(cfg, data, "Airport", 0.9)
 		t.truthy(got ~= nil and got.Result == "max" and got.Scrap == 0)
 		t.equal(data.Scrap, 0)
-	end)
-
-	t.test("drop da cidade de objeto no 5★ não rola nem avisa", function()
-		local data = Wind.new(cfg)
-		maxed(data, "Cone")
-		t.equal(Wind.onKill(cfg, data, "Cone", 0, 10), nil)
-		t.equal(data.Owned.Cone.Pieces, 0)
 	end)
 
 	t.test("Gears: promoção direta mantém as peças e reavalia se já bastam para outra estrela", function()

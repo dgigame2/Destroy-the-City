@@ -90,7 +90,8 @@ local function zoneTick(a: Active, zone: Skills.Zone, dt: number)
 			zone.R,
 			cityDps(a) * def.CityRate * dt,
 			nil,
-			causeOf(a)
+			causeOf(a),
+			TornadoService.reportHits(a.Player)
 		)
 	end
 	if def.Orbs then
@@ -123,7 +124,16 @@ local function finish(a: Active)
 	local x, z = Skills.burstAt(def, a.CX, a.CZ, a.OX, a.OZ, a.DX, a.DZ, a.Radius)
 	local mult = Skills.burstMult(def, a.Collected)
 	local r = burst.Size * a.Radius
-	TornadoService.hitCity(a.Player, x, z, r, cityDps(a) * burst.City * mult, nil, causeOf(a))
+	TornadoService.hitCity(
+		a.Player,
+		x,
+		z,
+		r,
+		cityDps(a) * burst.City * mult,
+		nil,
+		causeOf(a),
+		TornadoService.reportHits(a.Player)
+	)
 	Remotes.unreliable(Remotes.Names.Unreliable.SkillEndFx)
 		:FireAllClients(a.Player.UserId, x, z, r, mult, a.Index, a.OY)
 end
@@ -174,7 +184,8 @@ local function step(dt: number)
 						fire.R,
 						cityDps(a) * def.TrailRate * dt,
 						nil,
-						causeOf(a)
+						causeOf(a),
+						TornadoService.reportHits(a.Player)
 					)
 				end
 			end

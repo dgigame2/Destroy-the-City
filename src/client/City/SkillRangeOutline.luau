@@ -163,7 +163,8 @@ function Outline.sector(
 	direction: Vector3,
 	reach: number,
 	minDot: number,
-	opacity: number
+	opacity: number,
+	bold: number?
 )
 	local half = math.acos(minDot)
 	local facing = math.atan2(direction.Z, direction.X)
@@ -173,7 +174,7 @@ function Outline.sector(
 		local a = facing - half + (i - 2) / (count - 2) * 2 * half
 		state.Directions[i] = Vector3.new(math.cos(a), 0, math.sin(a))
 	end
-	Outline.update(state, center, reach, opacity, 2)
+	Outline.update(state, center, reach, opacity, bold or 2)
 end
 
 function Outline.destroy(state: State)

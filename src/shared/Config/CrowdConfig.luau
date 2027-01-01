@@ -10,7 +10,10 @@ return table.freeze({
 	ActiveRadius = 260,
 	-- quem ficou longe reaparece numa calçada a esta distância do tornado (não "brota" na cara)
 	SpawnMinDist = 60,
-	SpawnTries = 20,
+	Apart = 35, -- 30/12: aparece a pelo menos tantos studs das outras (sem lugar assim: o mais isolado que achou)
+	ApartMargin = 10, -- andando: só muda de lado se lá houver tantos studs a mais de espaço
+	RingStep = 12, -- o tornado andou tantos studs: refaz a lista de calçadas em volta
+	SpawnTries = 24,
 	RetryDelay = 0.3, -- não achou calçada: espera isso antes de tentar de novo
 	-- pessoa calma longe (ou atrás da câmera) anda só 1 a cada FarEvery frames (mesma distância no total)
 	FarDist = 90,

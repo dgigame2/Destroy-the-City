@@ -14,6 +14,32 @@ return table.freeze({
 		Wait = 0.3, -- s esperando a destruição chegar quando o XP chegou primeiro; depois disso, sem número
 		Pending = 60, -- destruições guardadas (as mais antigas saem)
 	}),
+	-- Scrap de uma construção (só na lição do Scrap): sai dela logo depois do XP
+	Scrap = table.freeze({ Color = { 120, 235, 255 }, Delay = 0.25 }),
+	-- dano dos seus ataques (skill, objeto e PULL): sobe da construção atingida; a que caiu mostra maior e em vermelho
+	Hit = table.freeze({
+		Color = { 255, 140, 40 },
+		KillColor = { 255, 70, 50 },
+		KillScale = 1.2,
+		TextH = 34,
+		TextHMobile = 27,
+		Seconds = 1.1,
+		Each = 3, -- atingiu mais que isso de uma vez: um número só, com a soma
+		Merge = 0.7, -- s: golpes seguidos na mesma construção somam no mesmo número
+		Max = 8,
+	}),
+	-- construção atingida que ficou de pé: pisca e treme (client/City/HitReact)
+	React = table.freeze({
+		Seconds = 0.25,
+		Every = 0.5, -- s até a mesma reagir de novo
+		Flash = 0.35, -- transparência do branco no começo
+		Shake = 0.02, -- balanço = fração da altura, entre ShakeMin e ShakeMax studs
+		ShakeMin = 0.25,
+		ShakeMax = 1.2,
+		Speed = 55,
+		Max = 5,
+		LowMax = 2, -- celular fraco
+	}),
 	-- outros ganhos (Gears, peças): ponto aleatório da faixa de CIMA da tela (fração da tela; abaixo da barra de XP, acima do
 	-- tornado, longe dos painéis dos lados), sem cair em cima de outro número. O rótulo inteiro fica dentro da tela.
 	Area = table.freeze({

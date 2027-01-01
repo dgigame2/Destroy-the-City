@@ -17,16 +17,19 @@ local Wind = require(Shared.Logic.Wind)
 local WindMotion = require(Shared.Logic.WindMotion)
 local Rewards = require(Shared.Logic.Rewards)
 local Retention = require(Shared.Logic.Retention)
+local Onboarding = require(Shared.Logic.Onboarding)
 local Tornado = require(Shared.Logic.Tornado)
 local MatchCity = require(Shared.Logic.MatchCity)
 local FarmSpot = require(Shared.Logic.FarmSpot)
 local Pvp = require(Shared.Logic.Pvp)
 local MatchConfig = require(Shared.Config.MatchConfig)
 local RateLimit = require(Shared.Logic.RateLimit)
+local StarterCluster = require(Shared.Logic.StarterCluster)
 local WindConfig = require(Shared.Config.WindConfig)
 local ObjectFxConfig = require(Shared.Config.ObjectFxConfig)
 local OrbitVisualConfig = require(Shared.Config.OrbitVisualConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local Remotes = require(Shared.Remotes)
 
 local CityService = require(script.Parent.CityService)
@@ -139,6 +142,7 @@ local function strike(
 	cause: { Owner: number, Start: number }? -- Mini Black Hole: as que caírem entram nele
 ): number
 	busy[player] = true
+	local report = TornadoService.reportHits(player)
 	local ok, count = pcall(
 		TornadoService.hitCity,
 		player,
@@ -148,7 +152,12 @@ local function strike(
 		dpsOf(player) * seconds,
 		limit,
 		cause,
-		hitIds,
+		function(id: number, damage: number, killed: boolean)
+			if hitIds then
+				table.insert(hitIds, id)
+			end
+			report(id, damage, killed)
+		end,
 		true,
 		targets
 	)
@@ -207,6 +216,20 @@ local function objectStrike(
 			:FireAllClients(player.UserId, id, x, z, fxRadius, roofs, cause and cause.Start)
 		return
 	end
+	local contact = ObjectFxConfig.Contact[id]
+	if contact and targets then
+		-- o objeto voa até cada alvo: o efeito sai já e o dano entra quando ele chega
+		for _, target in targets do
+			local box = (CityService.info(target) :: MatchCity.Info).Box
+			fx(player, id, (box[1] + box[3]) / 2, (box[2] + box[4]) / 2, fxRadius)
+		end
+		task.delay(contact, function()
+			if player.Parent and aliveInMatch(player) then
+				strike(player, x, z, radius, seconds, limit, nil, targets, skillCause)
+			end
+		end)
+		return
+	end
 	-- Only record existing successful hits for visual placement; the strike is unchanged.
 	local clips = ReplicatedStorage:FindFirstChild("WindMotionClips")
 	local ids: { number }? = if WindMotion.supported(id) and clips and clips:FindFirstChild(id) then {} else nil
@@ -247,6 +270,7 @@ end
 local function breakables(player: Player, x: number, z: number, range: number): { Wind.Target }
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 	local form = Tornado.form(tcfg, level)
+	local layout = CityService.layout()
 	local items = {}
 	for _, target in CityService.query(x, z, range, math.huge) do
 		local info = CityService.info(target)
@@ -255,7 +279,13 @@ local function breakables(player: Player, x: number, z: number, range: number): 
 			and FarmSpot.breaks(MatchConfig.Resistance, info, level, form)
 			and not CityService.inSafeZone((info.Box[1] + info.Box[3]) / 2, (info.Box[2] + info.Box[4]) / 2)
 		then
-			table.insert(items, { Id = target, Box = info.Box })
+			local placement = layout and layout.Placements[target]
+			table.insert(items, {
+				Id = target,
+				Box = info.Box,
+				Prop = placement ~= nil
+					and not StarterCluster.structure(info, placement.Template, TutorialConfig.Spawn),
+			})
 		end
 	end
 	return items
@@ -328,41 +358,48 @@ local function incomeTick(player: Player, data: Wind.Data, r: Runtime, root: Bas
 end
 
 -- Cada construção que caiu com parte deste jogador.
-local function onKill(player: Player, id: number, info: MatchCity.Info, share: number, fromObject: boolean?)
+-- Lição do Scrap deste jogador agora (Onboarding.scrapLesson, com os dados do servidor).
+function WindService.scrapLesson(player: Player): ("save" | "buy")?
+	local entry = PlayerData.get(player)
+	local w = PlayerData.wind(player)
+	if
+		entry == nil
+		or w == nil
+		or Tornado.canRebirth(TornadoConfig :: Tornado.Config, entry.Level, entry.Xp, entry.Rebirths)
+	then
+		return nil
+	end
+	local crate = cfg.Crates[1]
+	return Onboarding.scrapLesson(
+		entry.Level,
+		TutorialConfig.ScrapLevel,
+		entry.Rebirths,
+		entry.Onboarding.ScrapCrate == true,
+		not PaidRandom.cratesBlocked(player),
+		Wind.isFreeCrate(w, crate.Id, 1),
+		w.Scrap,
+		crate.Price
+	)
+end
+
+local function onKill(player: Player, _id: number, info: MatchCity.Info, share: number, fromObject: boolean?)
 	local w = PlayerData.wind(player)
 	if w == nil or not unlocked(player) then
 		return
 	end
 	local changed = false
 	if info.Class >= 1 then
-		w.Scrap += info.Class * WindConfig.ScrapPerClass * share * perk(player, "PerkScrap")
+		local gain = info.Class * WindConfig.ScrapPerClass * share * perk(player, "PerkScrap")
+		if WindService.scrapLesson(player) == "save" then
+			gain = Onboarding.lessonScrap(gain, TutorialConfig.ScrapLessonShare, w.Scrap, cfg.Crates[1].Price)
+		end
+		w.Scrap += gain
 		local rebirths = (player:GetAttribute("Rebirths") :: number?) or 0
 		if Wind.gearsUnlocked(cfg, rebirths) and rng:NextNumber() < cfg.GearsDrop then
 			local gears = perk(player, "PerkGears")
 			w.Gears += gears -- o "+N GEARS" é desenhado pelo cliente ao ver o atributo Gears subir (TornadoJuice)
 			changed = true
 		end
-	end
-	local template = CityService.templateOf(id)
-	if template then
-		local rebirths = rankOf(player)
-		local result, got = Wind.onKill(cfg, w, template, rng:NextNumber() / perk(player, "PerkDrop"), rebirths)
-		if result and got then
-			announce(player, got, result)
-			changed = true
-		end
-	end
-	do -- mérito: caminho sem sorte nem compra para os objetos só de caixa (vale para quem a política bloqueia)
-		local rebirths = rankOf(player)
-		local meritId, result = Wind.merit(cfg, w, info.Class, rebirths)
-		if meritId and result then
-			announce(player, meritId, result)
-			changed = true
-		end
-	end
-	for _, got in Wind.daily(cfg, w, math.floor(os.time() / 86400)) do
-		announce(player, got, "piece")
-		changed = true
 	end
 	local hpBeforeHeal = (player:GetAttribute("Hp") :: number?) or 0
 	local heal = (player:GetAttribute("WindHeal") :: number?) or 0
@@ -490,6 +527,12 @@ local function acted(player: Player, action: string, id: string)
 	end
 end
 
+-- Ainda não comprou nenhuma caixa com Scrap: a 1ª traz o Cone (Wind.openCrates).
+local function firstScrap(player: Player): boolean
+	local entry = PlayerData.get(player)
+	return entry ~= nil and entry.Onboarding.ScrapCrate ~= true
+end
+
 local function crate(player: Player, id: unknown, count: unknown): (boolean, any)
 	local w = PlayerData.wind(player)
 	if w == nil or type(id) ~= "string" or type(count) ~= "number" or not allowed(player) then
@@ -505,8 +548,12 @@ local function crate(player: Player, id: unknown, count: unknown): (boolean, any
 	for i = 1, cfg.BuyMany do
 		rolls[i] = math.random()
 	end
-	local ok, result = Wind.openCrates(cfg, w, id, count, rolls, rankOf(player))
+	local free = Wind.isFreeCrate(w, id, count)
+	local ok, result = Wind.openCrates(cfg, w, id, count, rolls, rankOf(player), firstScrap(player))
 	if ok then
+		if not free then
+			PlayerData.markOnboarding(player, "ScrapCrate")
+		end
 		PlayerData.publishWind(player)
 		task.spawn(PlayerData.save, player)
 		acted(player, "Crate", id)
@@ -535,8 +582,12 @@ local function autoOpen(player: Player, id: string)
 		for i = 1, cfg.BuyMany do
 			rolls[i] = math.random()
 		end
-		local ok, result = Wind.openCrates(cfg, w, id, autoAmounts[player] or 1, rolls, rebirths)
+		local free = Wind.isFreeCrate(w, id, autoAmounts[player] or 1)
+		local ok, result = Wind.openCrates(cfg, w, id, autoAmounts[player] or 1, rolls, rebirths, firstScrap(player))
 		if ok then
+			if not free then
+				PlayerData.markOnboarding(player, "ScrapCrate")
+			end
 			PlayerData.publishWind(player)
 			Remotes.event(Remotes.Names.Events.AutoCrateOpened):FireClient(player, id, result)
 			acted(player, "Crate", id)
@@ -596,10 +647,7 @@ local function equip(player: Player, id: unknown): (boolean, string)
 	end
 	local level = (player:GetAttribute("TornadoLevel") :: number?) or 1
 	local previousIncome = Wind.activeIncome(w, cfg, level)
-	local ok, reason, swapped = Wind.equip(cfg, w, id)
-	if swapped then
-		say(player, `ONLY 1 SKILL OBJECT: {string.upper(nameOf(swapped))} OUT`)
-	end
+	local ok, reason = Wind.equip(cfg, w, id) -- o cliente já perguntou se troca a skill (Ui/SkillSwap)
 	if ok then
 		if table.find(w.Equipped, id) and PlayerData.markOnboarding(player, "EquippedObject") then
 			task.defer(PlayerData.save, player)
@@ -632,11 +680,9 @@ local function useSkill(player: Player, dx: unknown, dz: unknown): (boolean, (nu
 	end
 	local radius, stars = radiusOf(player), w.Owned[id].Stars
 	local pos = root.Position
-	local items = breakables(player, pos.X, pos.Z, Wind.skillRange(cfg, buff, radius))
+	local area = Wind.skillArea(cfg, buff, radius)
+	local items = breakables(player, pos.X, pos.Z, Wind.skillRange(cfg, buff, radius) + (area or 0))
 	local targets = Wind.skillTargets(cfg, buff, stars, items, pos.X, pos.Z, x, z, radius)
-	if #targets == 0 then
-		return false, "NOTHING IN RANGE" -- não gasta a recarga
-	end
 	local cooldown = if player:GetAttribute("NoCooldown") == true
 		then 0
 		else Wind.value(buff.PeriodFrom or 12, buff.PeriodTo or 8, stars, cfg.MaxStars) * perk(
@@ -644,6 +690,15 @@ local function useSkill(player: Player, dx: unknown, dz: unknown): (boolean, (nu
 			"PerkCooldown"
 		)
 	r.NextSkill = now + cooldown
+	if #targets == 0 then
+		-- nada na mira: a animação sai no chão à frente, sem dano nenhum
+		local far = Wind.skillRange(cfg, buff, radius) * ObjectFxConfig.EmptyAim
+		local ax, az = pos.X + x * far, pos.Z + z * far
+		local contacts = if ObjectFxConfig.Strikes[id] then { Vector3.new(ax, pos.Y, az) } else nil
+		Remotes.unreliable(Remotes.Names.Unreliable.WindFx)
+			:FireAllClients(player.UserId, id, ax, az, area or radius, contacts)
+		return true, cooldown
+	end
 	local box = (CityService.info(targets[1]) :: MatchCity.Info).Box
 	objectStrike(
 		player,
@@ -653,7 +708,7 @@ local function useSkill(player: Player, dx: unknown, dz: unknown): (boolean, (nu
 		radius,
 		buff.Seconds or 1,
 		nil,
-		radius * (buff.Radius or 1),
+		area or radius,
 		targets
 	)
 	if PlayerData.markOnboarding(player, "ObjectSkill") then
@@ -811,12 +866,6 @@ local function onPlayer(player: Player)
 end
 
 function WindService.start()
-	-- abriu o INDEX uma vez: a seta do começo do jogo não volta (só esconde uma dica, então basta o aviso do cliente)
-	Remotes.event(Remotes.Names.Events.Track).OnServerEvent:Connect(function(player, name: unknown, detail: unknown)
-		if name == "Menu" and detail == "INDEX" then
-			PlayerData.markOnboarding(player, "Index")
-		end
-	end)
 	Remotes.func(Remotes.Names.Functions.WindCrate).OnServerInvoke = crate
 	Remotes.func(Remotes.Names.Functions.AutoCrate).OnServerInvoke = autoCrate
 	Remotes.func(Remotes.Names.Functions.WindEquip).OnServerInvoke = equip

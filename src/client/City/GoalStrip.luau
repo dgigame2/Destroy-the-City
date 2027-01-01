@@ -12,11 +12,14 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MonetizationConfig = require(Shared.Config.MonetizationConfig)
 local TornadoConfig = require(Shared.Config.TornadoConfig)
+local TutorialConfig = require(Shared.Config.TutorialConfig)
 local UiConfig = require(Shared.Config.UiConfig)
 local WindConfig = require(Shared.Config.WindConfig)
 local Rewards = require(Shared.Logic.Rewards)
 local Tornado = require(Shared.Logic.Tornado)
 local Feedback = require(script.Parent.Parent.Feedback)
+local BigNotice = require(script.Parent.BigNotice)
+local ObjectCoach = require(script.Parent.ObjectCoach)
 local QuestFx = require(script.Parent.QuestFx)
 local Ui = script.Parent.Parent.Ui
 local AttributeJson = require(Ui.AttributeJson)
@@ -90,6 +93,19 @@ local function goalView(): View?
 	}
 end
 
+-- Lição do Scrap (TutorialConfig.ScrapLevel): quanto falta para a 1ª caixa, com a foto dela no fim.
+local function scrapView(): View
+	local crate = WindConfig.Crates[1]
+	return {
+		Id = "Scrap",
+		Icon = MonetizationConfig.Icons.ScrapSmall,
+		Text = "SCRAP",
+		Now = math.min(number("Scrap", 0), crate.Price),
+		Target = crate.Price,
+		Coin = crate.Icon,
+	}
+end
+
 local function questView(goal: RewardsData.Goal): View
 	return {
 		Id = "Quest" .. goal.Text, -- o texto leva a meta junto: quest nova = outro texto
@@ -116,9 +132,27 @@ local function pickQuest(): (View?, number?)
 	return questView(goal), if Rewards.goalDone(goal) then goal.Index else nil
 end
 
+-- Barra cheia para o rebirth: YOU CAN REBIRTH! no meio da tela, e de novo a cada RebirthRemind segundos até fazer.
+local remindAt = 0
+local function remind()
+	local rebirths = number("Rebirths", 0)
+	local view = if Tornado.canRebirth(cfg, number("TornadoLevel", 1), number("TornadoXp", 0), rebirths)
+		then rebirthView()
+		else nil
+	if view == nil then
+		remindAt = 0
+	elseif os.clock() >= remindAt then
+		remindAt = os.clock() + TutorialConfig.RebirthRemind
+		BigNotice.show(UiConfig.Icons.Rebirth, "YOU CAN REBIRTH!", `EARN {view.Sub}`, C.RemindColor)
+	end
+end
+
 -- Devolve quem atualiza: update(livre) -> a meta está à vista?
-function GoalStrip.new(parent: GuiObject): (boolean) -> boolean
+function GoalStrip.new(parent: GuiObject, scale: number): (boolean) -> boolean
 	local root = Menu.frame(parent, 0, 0, C.W, C.H)
+	local size = Instance.new("UIScale")
+	size.Scale = scale
+	size.Parent = root
 	root.Name = "Goal"
 	root.Visible = false
 	local content = Menu.frame(root, C.W / 2, C.H / 2, C.W, C.H)
@@ -154,6 +188,8 @@ function GoalStrip.new(parent: GuiObject): (boolean) -> boolean
 
 	local burst = QuestFx.new()
 	local shown: View? = nil
+	local chain: View? = nil -- meta da vez antes do rebirth, também com outra coisa na faixa
+	local saving = false -- a lição do Scrap já apareceu nesta sessão
 	local doneUntil = 0
 	local nextClaim = 0 -- um pedido por vez; o recusado espera também
 
@@ -177,31 +213,51 @@ function GoalStrip.new(parent: GuiObject): (boolean) -> boolean
 	local function celebrate(view: View)
 		doneUntil = os.clock() + C.DoneSeconds
 		draw(view, false)
-		name.Text = "COLLECTED!"
+		name.Text = if view.Prize then "COLLECTED!" else "COMPLETE!"
 		bar.Set(1, nil, ProgressBar.color("QuestDone"), C.FillTime)
-		Feedback.play("Reward", { Gui = root, NoNumber = true })
+		Feedback.play("QuestDone", { NoNumber = true })
+		BigNotice.show(
+			view.Icon,
+			"QUEST COMPLETE!",
+			if view.Currency
+				then `{view.Prize} {string.upper(view.Currency)}`
+				elseif view.Prize then `XP BOOST {view.Prize}`
+				else "YOU BOUGHT A CRATE",
+			C.DoneColor
+		)
 		if not GuiService.ReducedMotionEnabled then
 			pop.Scale = C.Pop
 			TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
-		burst(root, view.Prize or "", view.Currency)
+		if root.Visible and view.Prize then -- com janela aberta os números passariam por cima dela
+			burst(root, view.Prize, view.Currency)
+		end
 	end
 
 	return function(free: boolean): boolean
 		local now = os.clock()
 		local questNow, ready = pickQuest()
 		local goal = goalView()
-		local view = (if ready then questNow else nil) or rebirthView() or goal or questNow
+		local lesson = if ObjectCoach.scrapLesson(WindConfig :: any) then scrapView() else nil
+		saving = saving or lesson ~= nil
+		local view = (if ready then questNow else nil) or rebirthView() or lesson or goal or questNow
 		local before = shown
 		-- meta de antes do rebirth que saiu da vez: o servidor já pagou
-		local passed = before ~= nil
-			and string.sub(before.Id, 1, 4) == "Goal"
-			and number("Rebirths", 0) == 0
-			and (goal == nil or goal.Id ~= before.Id)
+		local passed = chain ~= nil and number("Rebirths", 0) == 0 and (goal == nil or goal.Id ~= chain.Id)
+		-- comprou a 1ª caixa com Scrap: festeja quando a janela fecha
+		local screen = parent:FindFirstAncestorOfClass("ScreenGui") -- desligada com janela aberta (Menu.focus)
+		local open = free and screen ~= nil and screen.Enabled
+		local bought = saving and open and localPlayer:GetAttribute("ScrapCrate") == true
 		if now < doneUntil then
 			view = nil -- a coleta ainda está na tela
-		elseif before and passed and root.Visible then
-			celebrate(before)
+		elseif chain and passed then -- também com a faixa escondida (aviso ou tela de evolução): o cartão entra na fila
+			celebrate(chain)
+			shown, chain = nil, goal
+		elseif bought then
+			saving = false
+			local done = scrapView()
+			done.Now = done.Target
+			celebrate(done)
 			shown = nil
 		elseif view then
 			draw(view, before == nil or before.Id ~= view.Id)
@@ -215,6 +271,12 @@ function GoalStrip.new(parent: GuiObject): (boolean) -> boolean
 			end
 		else
 			shown = nil
+		end
+		if not passed then
+			chain = goal
+		end
+		if free then
+			remind()
 		end
 		root.Visible = free and (view ~= nil or now < doneUntil)
 		return root.Visible

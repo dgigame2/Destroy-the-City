@@ -125,7 +125,7 @@ local function tornadoes(pane: Frame)
 				table.insert(prizes, { icons.Gear, `+{gears} GEARS` })
 			end
 			for i, crate in WindConfig.Crates do
-				if i > 1 and crate.Rebirth == tier then -- a 1ª abre no nível 5 (WindConfig.Gift)
+				if i > 1 and crate.Rebirth == tier then -- a 1ª abre no nível do presente (WindConfig.Gift)
 					table.insert(prizes, { crate.Icon, "NEW CRATE" })
 				end
 			end
@@ -243,12 +243,8 @@ end
 
 local function sourceText(object: WindConfig.Object): string
 	local crate = crateOf(object)
-	local from = if object.Unlock then ` (Rebirth {object.Unlock}+)` else ""
-	return if object.Source == "City"
-		then `City drop{from}` .. (if crate then ` or {crate.Name}` else "")
-		elseif
-			object.Source == "Crate"
-		then `{if crate then crate.Name else "Crate"} (Rebirth {object.Unlock or 1}+) or destroy big buildings`
+	return if crate
+		then crate.Name .. (if object.Unlock then ` (Rebirth {object.Unlock}+)` else "")
 		elseif object.Source == "Robux" then "Robux"
 		elseif object.Source == "Bundle" then "Galaxy Dragon bundle"
 		elseif object.Source == "Event" then (if object.Id == "Shark"
@@ -262,12 +258,6 @@ end
 local function ownedObjects(): { [string]: any }
 	local data = AttributeJson("Wind")
 	return if data and type(data.Owned) == "table" then data.Owned else {}
-end
-
--- destruições até a 1ª cópia (garantia da cidade ou mérito), publicadas junto com o save
-local function killCounts(): { [string]: number }
-	local data = AttributeJson("Wind")
-	return if data and type(data.Kills) == "table" then data.Kills else {}
 end
 
 -- INDEX > OBJECTS: grade (páginas) + detalhe ao lado, os dois inteiros na tela.
@@ -323,12 +313,6 @@ local function objects(tab: ScrollingFrame, root: GuiObject)
 		if entry then
 			local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 			text = ObjectDisplay.rich(ObjectDisplay.lines(object, entry.Stars, level))
-		else
-			local save = { Owned = {}, Kills = killCounts() } :: any
-			local progress = Wind.progress(WindConfig :: any, save, object.Id)
-			if progress then
-				text ..= `\nPROGRESS {math.min(progress.Have, progress.Need)}/{progress.Need} DESTROYED`
-			end
 		end
 		local top = D.Art + 3
 		local about = fitted(text, D.TextMax, Color3.new(1, 1, 1))

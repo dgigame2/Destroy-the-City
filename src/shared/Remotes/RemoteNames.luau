@@ -39,6 +39,7 @@ return table.freeze({
 		-- servidor -> todos: (skill, userId, início, ox, oy, oz, dirX, dirZ, raio) Q começou; o cliente calcula as zonas
 		SkillFx = "SkillFx",
 		SkillEndFx = "SkillEndFx", -- servidor -> todos: (userId, x, z, raio, força) explosão final do Q
+		ObjectHit = "ObjectHit", -- servidor -> dono: ({construções}, {dano}) golpe de um objeto: número e barra de vida
 		WindFx = "WindFx", -- servidor -> todos: (userId, objeto, x, z, raio) efeito de um Objeto no Vento
 	}),
 	Functions = table.freeze({
@@ -51,7 +52,7 @@ return table.freeze({
 		WindCrate = "WindCrate", -- (caixa, 1 ou 3) -> (sucesso, { {Id, Result} } ou motivo) comprar caixa de Objetos com Scrap
 		AutoCrate = "AutoCrate", -- (caixa, ou false = desligar) -> (sucesso, motivo) AUTO OPEN; só com o passe. Estado no atributo AutoCrate
 		WindStar = "WindStar", -- (objeto) -> (sucesso, motivo) gastar Gears para subir 1★ direto
-		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "reroll" i · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
+		-- (ação, arg) -> (sucesso, info): "gift" i · "goal" i · "bonus" · "stay" · "save" · "state". Servidor confere tudo (RetentionService)
 		Retention = "Retention",
 		ClaimTornadoSkinReward = "ClaimTornadoSkinReward", -- (skin) -> (sucesso, motivo); relogio e posse no servidor
 		ClaimSprintTrial = "ClaimSprintTrial", -- () -> sucesso; SPRINT grátis: o servidor confere o tempo de jogo e se já pegou

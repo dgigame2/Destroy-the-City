@@ -52,7 +52,7 @@ local TOGGLES = {
 	Notices = true,
 	AutoEvolve = true,
 	FastEvolve = true,
-	AutoSkill = true,
+	AutoSkill = false, -- 30/12: o jogador é quem liga
 }
 -- teclas que o jogo/Roblox já usam: não podem ser escolhidas
 local RESERVED = { Escape = true, Unknown = true, W = true, A = true, S = true, D = true, Slash = true, Tab = true }

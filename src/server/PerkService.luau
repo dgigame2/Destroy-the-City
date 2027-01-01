@@ -1,7 +1,7 @@
 --!strict
 -- Compras permanentes no SERVIDOR (regras em Logic/Perks) e opções salvas do menu Settings.
 -- Efeitos viram atributos do jogador, lidos por quem aplica:
---   PerkXp, PerkDamage (TornadoService/PvpService) · PerkScrap, PerkGears, PerkDrop (WindService)
+--   PerkXp, PerkDamage (TornadoService/PvpService) · PerkScrap, PerkGears (WindService)
 --   PerkSpeed (TornadoService) · PerkCooldown (SkillService) · NameTag, Vip, Passes (cliente)
 --   VIP ampliado: PerkOrbReach, PerkBuffTime (OrbService) · PerkQuestPay (RetentionService) · PerkLogin (WindService)
 --   PassesReady = true quando a checagem dos game passes da entrada terminou (o login espera por ele).
@@ -54,7 +54,6 @@ local function refresh(player: Player)
 	player:SetAttribute("PerkDamage", r.Damage)
 	player:SetAttribute("PerkScrap", r.Scrap)
 	player:SetAttribute("PerkGears", r.Gears)
-	player:SetAttribute("PerkDrop", r.Drop)
 	player:SetAttribute("PerkSpeed", if sprintOff[player] then 0 else r.Speed)
 	player:SetAttribute("PerkCooldown", r.Cooldown)
 	player:SetAttribute("Vip", r.Vip)

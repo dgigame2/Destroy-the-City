@@ -36,17 +36,15 @@ local Tornadoes = require(Shared.Tornadoes)
 
 local PullFx = require(script.Parent.PullFx)
 local CityClient = require(script.Parent.CityClient)
-local QualityTier = require(script.Parent.QualityTier)
 local RebirthGuide = require(script.Parent.RebirthGuide)
-local SkillRangeOutline = require(script.Parent.SkillRangeOutline)
 local TutorialLocalization = require(script.Parent.TutorialLocalization)
-local InterfaceController = require(script.Parent.Parent.Controllers.InterfaceController)
 local Style = require(script.Parent.Parent.Ui.Style)
 local Menu = require(script.Parent.Parent.Ui.Menu)
 local Hud = require(script.Parent.Parent.Ui.HudStyle)
 local ProgressBar = require(script.Parent.Parent.Ui.ProgressBar)
 local SvgIcons = require(script.Parent.Parent.Ui.SvgIcons)
 local Options = require(script.Parent.Parent.Options)
+local ObjectArea = require(script.Parent.ObjectArea)
 
 local PvpClient = {}
 
@@ -55,7 +53,6 @@ local tcfg = TornadoConfig :: Tornado.Config
 local wcfg = WindConfig :: any
 local localPlayer = Players.LocalPlayer
 local KEYS_H = UiConfig.LowPoly.KeyGap + 70 -- altura das placas SKILL e PULL
-local CONE_COLOR = Color3.fromRGB(255, 160, 40) -- a cor do botão OBJECT
 local nextBurst = 0
 local specialCooldown = 1 -- recarga da última skill usada (o preto da tecla)
 local nextSpecial = 0 -- só para mostrar a recarga; quem confere é o servidor
@@ -221,9 +218,28 @@ local function onKnock(vx: any, vz: any, seconds: any)
 	end
 end
 
+-- Skill de corrida (Dust Dash): parado, o tornado corre sozinho para a mira; quem já anda continua no comando.
+local DASH = "DustDash"
+local function dash(humanoid: Humanoid, dir: Vector3, seconds: number)
+	local untilTime = os.clock() + seconds
+	local module = localPlayer:FindFirstChild("PlayerScripts")
+		and localPlayer.PlayerScripts:FindFirstChild("PlayerModule")
+	local controls = if module then (require(module) :: any):GetControls() else nil
+	RunService:UnbindFromRenderStep(DASH)
+	-- logo depois do controle padrão, que a cada quadro manda o boneco parar
+	RunService:BindToRenderStep(DASH, Enum.RenderPriority.Input.Value + 1, function()
+		if os.clock() >= untilTime or humanoid.Health <= 0 or humanoid.Parent == nil then
+			RunService:UnbindFromRenderStep(DASH)
+			localPlayer:Move(Vector3.zero)
+		elseif controls == nil or controls:GetMoveVector().Magnitude < 0.1 then
+			localPlayer:Move(dir, false)
+		end
+	end)
+end
+
 local asking = false
--- auto: AUTO SKILL ou clique na plaquinha SKILL (o mouse está em cima dela, não num alvo)
-local function special(auto: boolean?)
+-- auto: AUTO SKILL ou clique na plaquinha SKILL (o mouse está em cima dela, não num alvo). alone: saiu sozinha
+local function special(auto: boolean?, alone: boolean?)
 	local root = myRoot()
 	local humanoid = localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid")
 	if asking or root == nil or humanoid == nil then
@@ -244,6 +260,9 @@ local function special(auto: boolean?)
 	end
 	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local _, def = Skills.forForm(SkillConfig, Tornado.form(tcfg, level))
+	if def.SpeedBoost and not alone then -- AUTO SKILL (alone) não arrasta quem está parado
+		dash(humanoid, if dir.Magnitude > 1e-3 then dir.Unit else root.CFrame.LookVector, Skills.duration(def))
+	end
 	local cooldown = def.Cooldown * ((localPlayer:GetAttribute("PerkCooldown") :: number?) or 1)
 	if localPlayer:GetAttribute("NoCooldown") == true then -- /nocd (teste)
 		cooldown = 0
@@ -270,23 +289,32 @@ local function skillObject(): (any, Wind.Buff?)
 	return nil, nil
 end
 
--- quiet: sem o aviso de "nada por perto" (ataque automático depois da melhoria)
+-- quiet: ataque automático depois da melhoria; só sai com uma construção na mira (não gasta a recarga à toa)
 local function useObject(quiet: boolean?)
 	local dir = PvpClient.skillAim()
-	if askingObject or dir == nil or os.clock() < nextObject or skillObject() == nil then
+	local object, buff = skillObject()
+	if askingObject or dir == nil or os.clock() < nextObject or buff == nil then
 		return
+	end
+	local root = myRoot()
+	if root then
+		local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+		local reach, minDot = Wind.skillRange(wcfg, buff, Tornado.radius(tcfg, level)), buff.MinDot or 0.5
+		if not quiet then
+			if buff.Radius == nil then -- cofre, prédio e meteoro: só o círculo onde cai (ObjectFx)
+				ObjectArea.expect(object.Id)
+			end
+		elseif not CityClient.anyAhead(root.Position, level, dir, reach, minDot) then
+			return
+		end
 	end
 	askingObject = true
 	local ok, used, extra = pcall(function()
 		return Remotes.func(Remotes.Names.Functions.WindSkill):InvokeServer(dir.X, dir.Z)
 	end)
 	askingObject = false
-	if not ok then
-		return
-	elseif used == true and type(extra) == "number" then
+	if ok and used == true and type(extra) == "number" then
 		objectCooldown, nextObject = extra, os.clock() + extra
-	elseif type(extra) == "string" and not quiet then
-		InterfaceController.toast(extra, nil, true)
 	end
 end
 
@@ -306,17 +334,16 @@ function RebirthGuide.strike(id: string)
 	end
 end
 
--- 1ª vez: foco no botão quando há uma construção na mira (RebirthGuide) e o cone do alcance no chão
-local lesson: { Dir: Vector3, Reach: number, MinDot: number }? = nil
-local lessonLine: SkillRangeOutline.State? = nil
-
+-- 1ª vez: aviso simples no botão quando há uma construção na mira (RebirthGuide), sem escurecer nem desenhar o alcance
 function RebirthGuide.skill(): (string?, GuiObject?, string?)
-	lesson = nil
 	local object, buff = skillObject()
 	local root, dir = myRoot(), PvpClient.skillAim()
 	local button = objectButton
+	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
+	local rebirths = (localPlayer:GetAttribute("Rebirths") :: number?) or 0
 	if
 		localPlayer:GetAttribute("ObjectSkillUsed") ~= false
+		or (rebirths == 0 and level < TutorialConfig.ObjectSkillLevel)
 		or localPlayer:GetAttribute("TutorialActive") == true
 		or object == nil
 		or buff == nil
@@ -327,33 +354,17 @@ function RebirthGuide.skill(): (string?, GuiObject?, string?)
 	then
 		return nil, nil, nil
 	end
-	local level = (localPlayer:GetAttribute("TornadoLevel") :: number?) or 1
 	local reach, minDot = Wind.skillRange(wcfg, buff, Tornado.radius(tcfg, level)), buff.MinDot or 0.5
 	if not CityClient.anyAhead(root.Position, level, dir, reach, minDot) then
 		return nil, nil, nil
 	end
-	lesson = { Dir = dir, Reach = reach, MinDot = minDot }
 	local T = TutorialConfig.Text
-	local text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		then T.SkillTouch
-		elseif Options.gamepad() then string.format(T.SkillKey, Options.keyText("ObjectSkill"))
-		else TutorialLocalization.keyboard("tutorial_press", T.SkillKey, Options.keyText("ObjectSkill"))
+	local text = T.ObjectSkill
+		.. if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			then T.SkillTouch
+			elseif Options.gamepad() then string.format(T.SkillKey, Options.keyText("ObjectSkill"))
+			else TutorialLocalization.keyboard("tutorial_press", T.SkillKey, Options.keyText("ObjectSkill"))
 	return "ObjectSkill", button, text
-end
-
-local function drawLesson()
-	local now, root = if RebirthGuide.skillOn then lesson else nil, myRoot()
-	if now == nil or root == nil then
-		if lessonLine then
-			SkillRangeOutline.destroy(lessonLine)
-			lessonLine = nil
-		end
-		return
-	end
-	local line = lessonLine or SkillRangeOutline.new(CONE_COLOR, QualityTier.current().Name == "Low")
-	lessonLine = line
-	local at = root.Position - Vector3.new(0, TutorialConfig.Guide.Drop, 0)
-	SkillRangeOutline.sector(line, at, PvpClient.skillAim() or now.Dir, now.Reach, now.MinDot, 1)
 end
 
 -- ===== HUD =====
@@ -813,7 +824,7 @@ local function buildHud(): () -> ()
 		local boostLeft = ((localPlayer:GetAttribute("DestroyBoostUntil") :: number?) or 0) - serverNow
 		local extra = if shieldLeft > 0 then ` · SHIELD {math.ceil(shieldLeft)}s` else ""
 		if boostLeft > 0 then
-			extra ..= ` · +{math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)}% XP {math.ceil(boostLeft)}s`
+			extra ..= ` · KILL BONUS +{math.floor(pcfg.DestroyBoost.Share * 100 + 0.5)}% XP {math.ceil(boostLeft)}s`
 		end
 		hpText.Text = `HP {hp}/{math.ceil((localPlayer:GetAttribute("MaxHp") :: number?) or 0)}{extra}`
 		if touch then
@@ -1095,12 +1106,11 @@ function PvpClient.init()
 				and ((localPlayer:GetAttribute("Hp") :: number?) or 0) > 0
 				and os.clock() >= math.max(nextSpecial, evolveEnd + GroupConfig.AutoAfterEvolve)
 			then
-				special(true)
+				special(true, true)
 			end
 		end
 	end)
 	RunService.RenderStepped:Connect(updateBubbles)
-	RunService.RenderStepped:Connect(drawLesson)
 	local function forget(player: Player)
 		if bubbles[player] then
 			bubbles[player]:Destroy()

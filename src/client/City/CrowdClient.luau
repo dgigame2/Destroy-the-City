@@ -330,33 +330,87 @@ local function flatDist(a: Vector3, b: Vector3): number
 end
 
 -- Põe numa calçada aleatória perto do tornado (fora do raio dele, até ActiveRadius), FORA da tela
--- (ou bem longe): ninguém "brota" na frente do jogador. false = não achou (tenta no próximo frame).
+-- (ou bem longe): ninguém "brota" na frente do jogador. Longe das outras pessoas (cfg.Apart). false = não achou (tenta no próximo frame).
+local function isolation(p: Person, pos: Vector3): number
+	local nearest = math.huge
+	for _, other in people do
+		if other ~= p and other.Visible and other.BackAt == 0 then
+			nearest = math.min(nearest, flatDist(other.Pos, pos))
+		end
+	end
+	return nearest
+end
+
+-- Calçadas entre `near` e `far` do tornado (índices da grade). A lista vale enquanto ele não anda RingStep studs.
+local walks: { number }? = nil
+local ringCells: { number } = {}
+local ringAt, ringNear = Vector3.new(math.huge, 0, 0), 0
+local function sidewalks(center: Vector3, near: number, far: number): { number }
+	if flatDist(center, ringAt) < cfg.RingStep and near == ringNear then
+		return ringCells
+	end
+	local all = walks
+	if all == nil then
+		all = {}
+		for z = 0, grid.Depth - 1 do
+			for x = 0, grid.Width - 1 do
+				if Crowd.walkable(grid, walkKind, x, z) then
+					table.insert(all, z * grid.Width + x)
+				end
+			end
+		end
+		walks = all
+	end
+	ringCells, ringAt, ringNear = {}, center, near
+	for _, cell in all :: { number } do
+		local dx = (cell % grid.Width + 0.5 - grid.Width / 2) * CELL - center.X
+		local dz = (cell // grid.Width + 0.5 - grid.Depth / 2) * CELL - center.Z
+		local d = dx * dx + dz * dz
+		if d >= near * near and d <= far * far then
+			table.insert(ringCells, cell)
+		end
+	end
+	return ringCells
+end
+
 local function placeNear(p: Person, allowSeen: boolean?): boolean
 	local camera = Workspace.CurrentCamera
 	local center, radius = crowdCenter()
 	local far = cfg.ActiveRadius * 0.9
 	local near = math.min(math.max(cfg.SpawnMinDist, radius * 1.2), far) -- dentro do raio seria engolida na hora
-	for _ = 1, cfg.SpawnTries do
-		local angle = math.random() * math.pi * 2
-		local dist = rand(near, far)
-		local x = math.floor((center.X + math.cos(angle) * dist) / CELL + grid.Width / 2)
-		local z = math.floor((center.Z + math.sin(angle) * dist) / CELL + grid.Depth / 2)
-		local pos = Crowd.walkable(grid, walkKind, x, z) and cellCenter(x, z, p.HipY)
+	local best, bestX, bestZ, bestGap = nil :: Vector3?, 0, 0, -1
+	-- sorteia só entre as calçadas que existem na faixa (24 células acertadas, não 24 chutes no mapa: quase todos caíam
+	-- fora da calçada e a pessoa ia para a única achada, colada nas outras)
+	local ring = sidewalks(center, near, far)
+	for _ = 1, math.min(cfg.SpawnTries, #ring) do
+		local cell = ring[math.random(#ring)]
+		local x, z = cell % grid.Width, cell // grid.Width
+		local pos = cellCenter(x, z, p.HipY)
+		local dist = flatDist(pos, center)
 		local seen = false
 		if pos and camera and not allowSeen and dist < cfg.SpawnVisibleDist then
 			local _, onScreen = camera:WorldToViewportPoint(pos)
 			seen = onScreen
 		end
 		if pos and not seen then
-			p.X, p.Z = x, z
-			p.Dx, p.Dz = 0, 0
-			p.Pos = pos
-			p.Target = p.Pos
-			p.Root.CFrame = CFrame.new(p.Pos)
-			return true
+			local gap = isolation(p, pos)
+			if gap > bestGap then
+				best, bestX, bestZ, bestGap = pos, x, z, gap
+			end
+			if gap >= cfg.Apart then
+				break
+			end
 		end
 	end
-	return false
+	if best == nil then
+		return false
+	end
+	p.X, p.Z = bestX, bestZ
+	p.Dx, p.Dz = 0, 0
+	p.Pos = best
+	p.Target = best
+	p.Root.CFrame = CFrame.new(best)
+	return true
 end
 
 local function cameraPos(): Vector3
@@ -512,11 +566,21 @@ end
 
 -- chegou na célula: escolhe a próxima (fugindo ou passeando)
 local function nextStep(p: Person, threat: Vector3?)
-	local dx, dz
-	if threat then
-		local tx = threat.X / CELL + grid.Width / 2
-		local tz = threat.Z / CELL + grid.Depth / 2
-		dx, dz = Crowd.flee(grid, cfg.WalkKinds, p.X, p.Z, tx, tz)
+	local others = {}
+	for _, other in people do
+		if other ~= p and other.Visible and other.BackAt == 0 then
+			table.insert(others, { other.X, other.Z })
+		end
+	end
+	local tx = if threat then threat.X / CELL + grid.Width / 2 else nil
+	local tz = if threat then threat.Z / CELL + grid.Depth / 2 else nil
+	-- gente perto na frente: vai para o lado mais vazio, para não juntar todo mundo no mesmo quarteirão
+	local dx, dz =
+		Crowd.part(grid, cfg.WalkKinds, p.X, p.Z, p.Dx, p.Dz, others, cfg.Apart / CELL, cfg.ApartMargin / CELL, tx, tz)
+	if not dx and tx and tz then
+		local last = { p.Dx, p.Dz }
+		dx, dz =
+			Crowd.flee(grid, cfg.WalkKinds, p.X, p.Z, tx, tz, last, cfg.StraightChance, math.random(), math.random())
 	end
 	if not dx then
 		dx, dz =
@@ -720,6 +784,7 @@ local function update(dt: number)
 	local movedFrames: { CFrame } = {}
 	local world = WorldScale.get()
 	local rescales = 3 -- ScaleTo é caro: poucas pessoas por frame
+	local shrinks = 1 -- o PULL engole várias juntas: uma encolhe por frame, as outras no frame seguinte
 	for index, p in people do
 		-- pego pelo tornado: escondido até a hora de voltar
 		if p.BackAt > 0 then
@@ -801,7 +866,8 @@ local function update(dt: number)
 			local h = lift / S.Rise * sw.Rise
 			-- ScaleTo num R15 com acessórios é caro: só troca de tamanho a cada degrau (ScaleStep)
 			local stepped = math.max(math.round(scale / S.ScaleStep) * S.ScaleStep, S.EndScale)
-			if stepped ~= p.Scale then
+			if stepped ~= p.Scale and shrinks > 0 then
+				shrinks -= 1
 				p.Scale = stepped
 				p.Model:ScaleTo(stepped * cfg.Size * p.World)
 			end
@@ -809,7 +875,8 @@ local function update(dt: number)
 			-- de costas para o eixo, deitada para fora: os pés vão primeiro e os braços ficam estendidos
 			local away = Vector3.new(math.cos(a), 0, math.sin(a))
 			local wobble = math.sin(now * 12 + sw.Angle) * 0.3 * (1 - t)
-			p.Root.CFrame = CFrame.lookAt(p.Pos, p.Pos + away) * CFrame.Angles(-tilt, 0, wobble)
+			table.insert(movedRoots, p.Root)
+			table.insert(movedFrames, CFrame.lookAt(p.Pos, p.Pos + away) * CFrame.Angles(-tilt, 0, wobble))
 			p.PanicUntil = now + cfg.PanicHold -- braços pra cima; o grito é só de quem está sendo engolida
 			table.insert(screamDists, (p.Pos - camPos).Magnitude)
 			continue

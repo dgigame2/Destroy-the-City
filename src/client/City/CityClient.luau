@@ -43,6 +43,7 @@ local CityWorld = require(Shared.City.CityWorld)
 local Builder = require(Shared.City.Builder)
 local Remotes = require(Shared.Remotes)
 
+local AreaFill = require(script.Parent.AreaFill)
 local LodManager = require(script.Parent.LodManager)
 local LodMeshes = require(script.Parent.LodMeshes)
 local MergedModels = require(script.Parent.MergedModels)
@@ -1168,11 +1169,12 @@ local function build(folder: Folder, buildings: Folder, wrecks: Folder)
 		end
 		CityWorld.terrain(map, layout, folder, true)
 	end
-	if terrain then
-		local ground = folder:FindFirstChild("Ground")
-		if ground then
+	local ground = folder:FindFirstChild("Ground")
+	if ground then
+		if terrain then
 			CityWorld.hideUnderTerrain(ground)
 		end
+		AreaFill.warm(ground)
 	end
 	-- memória: depois do terreno o cliente só usa Kind/Height da grade (pessoas e horizonte); o resto era da geração
 	-- (~85 MB com 640 mil células). O servidor mantém tudo (MatchCity.groundAt usa Zone).

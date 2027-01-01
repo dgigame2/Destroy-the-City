@@ -126,19 +126,13 @@ function RewardsController.init()
 		end
 		learning = false
 		task.wait(TutorialConfig.CompleteSeconds)
-		-- e os passos do nível 5 (equipar, skill, caixa, INDEX) também: um de cada vez. Limite para nunca ficar sem abrir
+		-- 30/12: abre junto com as primeiras UIs; só espera um passo de objeto que esteja na tela (Starter Pack)
 		local limit = os.clock() + TutorialConfig.After.RewardsWait
 		while
 			localPlayer:GetAttribute("LevelUpHold") == true
 			or not gui.Enabled
 			or GuiService.MenuIsOpen
-			or (
-				os.clock() < limit
-				and (
-					(localPlayer:GetAttribute("ObjectRank") or 0) == 0 -- ainda no nível 4: os passos nem começaram
-					or os.clock() - RebirthGuide.lastStep < TutorialConfig.After.RewardsQuiet
-				)
-			)
+			or (os.clock() < limit and os.clock() - RebirthGuide.lastStep < TutorialConfig.After.RewardsQuiet)
 		do
 			task.wait(0.25)
 		end

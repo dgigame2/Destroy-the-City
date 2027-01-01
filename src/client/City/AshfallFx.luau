@@ -8,9 +8,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.AshfallFallConfig)
+local AreaLook = require(Shared.Config.PvpConfig).AreaLook
 local Fall = require(Shared.Logic.AshfallFall)
 local Options = require(script.Parent.Parent.Options)
 local QualityTier = require(script.Parent.QualityTier)
+local AreaFill = require(script.Parent.AreaFill)
 local SkillRangeOutline = require(script.Parent.SkillRangeOutline)
 
 local AshfallFx = {}
@@ -83,6 +85,7 @@ function AshfallFx.new(parent: Instance)
 	for i = 1, gustBudget do
 		table.insert(gusts, gustPart(folder, i))
 	end
+	local area = AreaFill.new(folder, Config.Range.Color)
 	local outline = SkillRangeOutline.new(Config.Range.Color, tier == "Low" or reduced)
 
 	local hidden = false
@@ -102,6 +105,7 @@ function AshfallFx.new(parent: Instance)
 			p.Transparency = 1
 		end
 		SkillRangeOutline.update(outline, Vector3.zero, 0, 0)
+		AreaFill.update(area, Vector3.zero, 0, 0)
 	end
 	return {
 		Update = function(center: Vector3, radius: number, t: number, _zone: any, progress: number)
@@ -125,7 +129,8 @@ function AshfallFx.new(parent: Instance)
 			local fade = Fall.opacity(t, progress, Config.FadeOut)
 			local scale = if reduced then 0.69 else 1
 			local upperVisible = math.max(1, math.ceil(budget * (0.58 + 0.42 * quality)))
-			SkillRangeOutline.update(outline, center, radius, Config.Range.Opacity * fade)
+			SkillRangeOutline.update(outline, center, radius, Config.Range.Opacity * fade, AreaLook.Bold)
+			AreaFill.update(area, center, radius, fade)
 
 			-- Ash remains entirely in the indicated skill cylinder, even at full lean, including its half-diagonal.
 			for i, f in flakes do

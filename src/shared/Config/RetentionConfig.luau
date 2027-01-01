@@ -75,8 +75,8 @@ local RetentionConfig = {
 			table.freeze({ Kind = "Cars", Target = 10, Text = "SMASH 10 CARS", Scrap = 80 }),
 			table.freeze({ Kind = "Skills", Target = 3, Text = "USE YOUR SKILL 3 TIMES", Scrap = 80 }),
 			table.freeze({ Kind = "Level", Target = 8, Text = "REACH LVL 8", Scrap = 160 }),
-			table.freeze({ Kind = "Houses", Target = 20, Text = "SMASH 20 HOUSES", Scrap = 120 }),
-			table.freeze({ Kind = "People", Target = 25, Text = "EAT 25 PEOPLE", Scrap = 120 }),
+			table.freeze({ Kind = "Houses", Target = 20, Text = "SMASH 20 HOUSES", Scrap = 170 }), -- as três últimas pagam uma caixa inteira
+			table.freeze({ Kind = "People", Target = 25, Text = "EAT 25 PEOPLE", Scrap = 170 }),
 		}),
 	}),
 	Goals = table.freeze({
